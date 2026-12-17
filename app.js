@@ -62,7 +62,7 @@ async function sendPrompt(){
     messages[messages.length-1].text='تعذر الاتصال: '+error.message;
   }
 
-  render();
+    render();
 }
 
 function localDemo(){let t=document.getElementById('toolInput')?.value||'';let out=document.getElementById('toolResult');if(out)out.innerHTML=`<div class="bubble">تم استلام طلبك بنجاح. هذه معاينة للواجهة وليست معالجة ذكاء اصطناعي فعلية بعد.</div>`;history.unshift(t.slice(0,80)||'استخدام '+currentTool)}
