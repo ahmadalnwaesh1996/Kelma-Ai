@@ -1,4 +1,7 @@
 const view=document.getElementById('view'),nav=document.getElementById('bottomNav'),picker=document.getElementById('filePicker');
+const SUPABASE_URL = 'https://dpnodnnlxbjjxqmgjwuq.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_xn8oQxMTBv-KaYA61MlNYg_DfivBfrw';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let page='welcome',messages=[],projects=[{name:'تطبيق الحجز',type:'كود',desc:'ملفات وأكواد ومحادثات',ico:'</>'},{name:'متجر الملابس',type:'كتابة',desc:'وصف منتجات وإعلانات',ico:'✎'},{name:'دورة اللغة',type:'ترجمة',desc:'دروس مترجمة وتسجيلات',ico:'文A'},{name:'فيديوهات القناة',type:'فيديو',desc:'ملخصات ونصوص الفيديو',ico:'▣'}],history=[];
 const tools=[['كتابة','مقالات ومنشورات','✎','writing'],['ترجمة','نص وصوت وصورة','文A','translate'],['صور','حلّل أو صف','▧','image'],['فيديو','لخّص وافهم','▣','video'],['تسجيل صوتي','إلى نص وملخص','♩','voice'],['كود','اكتب وشغّل','</>','code']];
 function shell(title,sub=''){return `<div class="page"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}`}
