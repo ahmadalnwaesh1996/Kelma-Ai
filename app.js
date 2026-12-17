@@ -87,7 +87,34 @@ function render(){
  document.getElementById('backBtn').hidden=['welcome','home','login'].includes(page);
  let html='';
  if(page==='welcome') html=`<section class="hero page"><div class="logo">ك<span>✦</span></div><h1>Kelma <em class="lime">Ai</em></h1><h2>كلمتك تصنع كل شيء</h2><p class="tagline">اكتب، ترجم، حلّل الصور والفيديو، وابنِ مشاريعك البرمجية في مكان واحد</p><div class="chips">${['كتابة','ترجمة','صور','فيديو','صوت','كود','ملفات','مشاريع'].map(x=>`<span class="chip">${x}</span>`).join('')}</div><button class="btn" onclick="go('home')">ابدأ مجاناً</button><button class="btn secondary" style="margin-top:12px" onclick="go('login')">لدي حساب</button></section>`;
- if(page==='login') html=`${shell('مرحباً بعودتك')}<div class="panel"><button class="btn secondary">المتابعة مع Google</button><button class="btn secondary" style="margin-top:10px">المتابعة مع Apple</button><p class="center" style="margin:18px">أو بالبريد</p><label>البريد الإلكتروني</label><input class="field" type="email" placeholder="name@email.com"><label>كلمة المرور</label><input class="field" type="password" placeholder="••••••••"><button class="btn" onclick="alert('هذه واجهة تجريبية؛ يلزم ربط خدمة تسجيل دخول آمنة')">تسجيل الدخول</button><p class="center" style="margin-top:15px">ليس لديك حساب؟ <a class="lime" onclick="alert('التسجيل يتطلب إعداد خدمة حسابات')">أنشئ حساباً</a></p></div></div>`;
+ 
+if(page==='login') html=`${shell('مرحباً بعودتك')}
+<div class="panel">
+  <button class="btn secondary" onclick="loginWithGoogle()">المتابعة مع Google</button>
+  <p class="center" style="margin:18px">أو بالبريد الإلكتروني</p>
+  <label>البريد الإلكتروني</label>
+  <input class="field" id="authEmail" type="email" placeholder="name@email.com">
+  <label>كلمة المرور</label>
+  <input class="field" id="authPassword" type="password" placeholder="كلمة المرور">
+  <button class="btn" onclick="loginWithEmail()">تسجيل الدخول</button>
+  <p class="center" style="margin-top:15px">
+    ليس لديك حساب؟
+    <a class="lime" onclick="go('register')">أنشئ حساباً</a>
+  </p>
+</div></div>`;
+
+if(page==='register') html=`${shell('إنشاء حساب جديد')}
+<div class="panel">
+  <label>البريد الإلكتروني</label>
+  <input class="field" id="authEmail" type="email" placeholder="name@email.com">
+  <label>كلمة المرور</label>
+  <input class="field" id="authPassword" type="password" placeholder="6 أحرف على الأقل">
+  <button class="btn" onclick="registerWithEmail()">إنشاء الحساب</button>
+  <p class="center" style="margin-top:15px">
+    لديك حساب؟
+    <a class="lime" onclick="go('login')">تسجيل الدخول</a>
+  </p>
+</div></div>`;
 if(page==='home') html=`<div class="page">
   <div class="row">
     <div>
