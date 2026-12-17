@@ -12,7 +12,42 @@ function render(){
  let html='';
  if(page==='welcome') html=`<section class="hero page"><div class="logo">ك<span>✦</span></div><h1>Kelma <em class="lime">Ai</em></h1><h2>كلمتك تصنع كل شيء</h2><p class="tagline">اكتب، ترجم، حلّل الصور والفيديو، وابنِ مشاريعك البرمجية في مكان واحد</p><div class="chips">${['كتابة','ترجمة','صور','فيديو','صوت','كود','ملفات','مشاريع'].map(x=>`<span class="chip">${x}</span>`).join('')}</div><button class="btn" onclick="go('home')">ابدأ مجاناً</button><button class="btn secondary" style="margin-top:12px" onclick="go('login')">لدي حساب</button></section>`;
  if(page==='login') html=`${shell('مرحباً بعودتك')}<div class="panel"><button class="btn secondary">المتابعة مع Google</button><button class="btn secondary" style="margin-top:10px">المتابعة مع Apple</button><p class="center" style="margin:18px">أو بالبريد</p><label>البريد الإلكتروني</label><input class="field" type="email" placeholder="name@email.com"><label>كلمة المرور</label><input class="field" type="password" placeholder="••••••••"><button class="btn" onclick="alert('هذه واجهة تجريبية؛ يلزم ربط خدمة تسجيل دخول آمنة')">تسجيل الدخول</button><p class="center" style="margin-top:15px">ليس لديك حساب؟ <a class="lime" onclick="alert('التسجيل يتطلب إعداد خدمة حسابات')">أنشئ حساباً</a></p></div></div>`;
- if(page==='home') html=`<div class="page"><div class="row"><div><h2>أهلاً، ماذا نصنع اليوم؟</h2><p>Kelma Ai جاهز لمساعدتك</p></div><span class="logo small">ك</span></div><div class="chatbox"><input id="prompt" placeholder="اطلب أي شيء..."><button class="btn small" onclick="sendPrompt()">➤</button><button class="btn ghost small" onclick="pickFiles()">＋</button></div><div id="chat">${messages.map(m=>`<div class="bubble ${m.role}">${escapeHtml(m.text)}</div>`).join('')}</div><div class="section-head"><h2>أدواتك</h2></div><div class="tool-grid">${tools.map(t=>`<button class="tool" onclick="openTool('${t[3]}')"><span class="ico">${t[2]}</span><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('')}</div><div class="section-head"><h2>مشاريعك</h2><button class="btn ghost small" onclick="go('projects')">عرض الكل</button></div>${projects.slice(0,3).map(projectCard).join('')}</div>`;
+if(page==='home') html=`<div class="page">
+  <div class="row">
+    <div>
+      <h2>أهلاً، ماذا نصنع اليوم؟</h2>
+      <p>Kelma Ai جاهز لمساعدتك</p>
+    </div>
+    <span class="logo small">ك</span>
+  </div>
+
+  <div class="panel center">
+    <h2>ابدأ محادثة جديدة</h2>
+    <p>تحدث مع Kelma Ai واحصل على المساعدة</p>
+    <button class="btn" onclick="go('chat')">＋ محادثة جديدة</button>
+  </div>
+
+  <div class="section-head"><h2>أدواتك</h2></div>
+  <div class="tool-grid">${tools.map(t=>`<button class="tool" onclick="openTool('${t[3]}')"><span class="ico">${t[2]}</span><span><b>${t[0]}</b><small>${t[1]}</small></span></button>`).join('')}</div>
+
+  <div class="section-head">
+    <h2>مشاريعك</h2>
+    <button class="btn ghost small" onclick="go('projects')">عرض الكل</button>
+  </div>
+  ${projects.slice(0,3).map(projectCard).join('')}
+</div>`;
+
+if(page==='chat') html=`<div class="page">
+  <h2>محادثة جديدة</h2>
+  <div id="chat">
+    ${messages.map(m=>`<div class="bubble ${m.role}">${escapeHtml(m.text)}</div>`).join('')}
+  </div>
+  <div class="chatbox">
+    <input id="prompt" placeholder="اكتب رسالتك هنا...">
+    <button class="btn small" onclick="sendPrompt()">➤</button>
+    <button class="btn ghost small" onclick="pickFiles()">＋</button>
+  </div>
+</div>`;
  if(page==='projects') html=`${shell('مشاريعي','كل مشروع يحفظ ملفاته ومحادثاته وأكوادَه في مكان واحد')}<button class="btn small" onclick="newProject()">＋ مشروع جديد</button>${projects.map(projectCard).join('')}</div>`;
  if(page==='account') html=`${shell('حسابي')}<div class="center panel"><div class="logo" style="width:90px;height:90px;border-radius:50%;font-size:50px;margin:auto">أ</div><h2>اسمك</h2><span class="chip lime">خطة مجانية تجريبية</span></div><div class="panel"><div class="row"><b>استخدام هذا الشهر</b><small>يتجدد [التاريخ]</small></div><div class="progress"><span></span></div><p>مشاريع، ملفات، ورسائل الصور والصوت</p></div><div class="panel"><h2>ادعُ صديقاً واحصل على أسبوع هدية</h2><p class="lime">KELMA-XXXX</p><button class="btn small" onclick="copyText('KELMA-XXXX')">نسخ الرمز</button></div><button class="btn" onclick="go('settings')">الإعدادات</button><button class="btn secondary" style="margin-top:10px" onclick="go('share')">شارك نتيجتك</button></div>`;
  
