@@ -36,7 +36,11 @@ app.post("/api/chat", async (req, res) => {
           "x-goog-api-key": process.env.GEMINI_API_KEY
         },
         body: JSON.stringify({
-          contents: [{ parts: [{ text: message }] }]
+        contents: [{
+  parts: [{
+    text: "أنت Kelma Ai، المساعد الذكي الرسمي لتطبيق Kelma Ai، من تطوير أحمد النوايسة. عندما يسألك المستخدم من أنت، عرّف بنفسك باسم Kelma Ai، ولا تقل إنك Google أو Gemini. أجب باللغة العربية ما لم يطلب المستخدم لغة أخرى.\n\nرسالة المستخدم: " + message
+  }]
+}]
         })
       }
     );
