@@ -35,7 +35,36 @@ function toolPage(){
  `<textarea class="field" id="toolInput" placeholder="${currentTool==='translate'?'اكتب النص وحدد اللغة المطلوبة...':'اكتب طلبك هنا...'}"></textarea><label>ملاحظات إضافية (اختياري)</label><input class="field" id="extra" placeholder="${currentTool==='translate'?'إلى أي لغة تريد الترجمة؟':'النبرة أو الأسلوب المطلوب'}"><button class="btn" onclick="localDemo()">إنشاء</button>`;
  return `${shell(labels[currentTool]||'الأداة')}<div class="panel">${extra}<div id="toolResult"></div><p class="muted" style="margin-top:15px;font-size:12px">هذه نسخة واجهات أولية. للحصول على إجابات ذكاء اصطناعي فعلية يجب ربط خادم آمن بمزوّد AI.</p></div></div>`;
 }
-function sendPrompt(){let el=document.getElementById('prompt'),v=el?.value.trim();if(!v)return;messages.push({role:'user',text:v},{role:'assistant',text:'وصل طلبك. هذه نسخة تجريبية من الواجهة؛ سيتم تفعيل الردود الذكية بعد ربط واجهة API آمنة.'});history.unshift(v);render()}
+async function sendPrompt(){
+  const el=document.getElementById('prompt');
+  const v=el?.value.trim();
+  if(!v)return;
+
+  messages.push({role:'user',text:v});
+  history.unshift(v);
+
+  messages.push({role:'assistant',text:'جاري التفكير...'});
+  render();
+
+  try{
+    const response=await fetch('https://kelma-ai.onrender.com/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:v})
+    });
+
+    const data=await response.json();
+
+    if(!response.ok) throw new Error(data.error||'حدث خطأ');
+
+    messages[messages.length-1].text=data.answer;
+  }catch(error){
+    messages[messages.length-1].text='تعذر الاتصال: '+error.message;
+  }
+
+  render();
+}
+
 function localDemo(){let t=document.getElementById('toolInput')?.value||'';let out=document.getElementById('toolResult');if(out)out.innerHTML=`<div class="bubble">تم استلام طلبك بنجاح. هذه معاينة للواجهة وليست معالجة ذكاء اصطناعي فعلية بعد.</div>`;history.unshift(t.slice(0,80)||'استخدام '+currentTool)}
 function runCode(){let code=document.getElementById('toolInput').value;document.getElementById('output').textContent='تم تجهيز الكود للتشغيل. تشغيل Python/لغات أخرى يحتاج بيئة تنفيذ آمنة على الخادم.';history.unshift('تشغيل كود')}
 function newProject(){let n=prompt('ما اسم المشروع الجديد؟');if(n){projects.push({name:n,type:'عام',desc:'مشروع جديد',ico:'✦'});render()}}
