@@ -7,6 +7,79 @@ const tools=[['كتابة','مقالات ومنشورات','✎','writing'],['ت
 function shell(title,sub=''){return `<div class="page"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}`}
 function projectCard(p){return `<div class="project" onclick="openProject('${p.name.replace(/'/g,"\\'")}')"><span class="ico">${p.ico}</span><div class="desc"><b>${p.name}</b><small>${p.desc}</small></div><span class="tag">${p.type}</span></div>`}
 function go(p){page=p;render()}
+
+async function loginWithEmail(){
+  const email = document.getElementById('authEmail')?.value.trim();
+  const password = document.getElementById('authPassword')?.value;
+
+  if(!email || !password){
+    alert('أدخل البريد الإلكتروني وكلمة المرور');
+    return;
+  }
+
+  const {error} = await sb.auth.signInWithPassword({email,password});
+
+  if(error){
+    alert('تعذر تسجيل الدخول: ' + error.message);
+    return;
+  }
+
+  go('home');
+}
+
+async function registerWithEmail(){
+  const email = document.getElementById('authEmail')?.value.trim();
+  const password = document.getElementById('authPassword')?.value;
+
+  if(!email || !password){
+    alert('أدخل البريد الإلكتروني وكلمة المرور');
+    return;
+  }
+
+  if(password.length < 6){
+    alert('كلمة المرور يجب أن تكون 6 أحرف على الأقل');
+    return;
+  }
+
+  const {data,error} = await sb.auth.signUp({email,password});
+
+  if(error){
+    alert('تعذر إنشاء الحساب: ' + error.message);
+    return;
+  }
+
+  if(data.session){
+    go('home');
+  }else{
+    alert('تم إنشاء الحساب. تحقق من بريدك الإلكتروني ثم سجّل الدخول.');
+    go('login');
+  }
+}
+
+async function loginWithGoogle(){
+  const {error} = await sb.auth.signInWithOAuth({
+    provider:'google',
+    options:{
+      redirectTo:'https://kelma-ai.pages.dev/'
+    }
+  });
+
+  if(error){
+    alert('تعذر تسجيل الدخول عبر Google: ' + error.message);
+  }
+}
+
+async function logoutUser(){
+  const {error} = await sb.auth.signOut();
+
+  if(error){
+    alert('تعذر تسجيل الخروج: ' + error.message);
+    return;
+  }
+
+  go('welcome');
+}
+
 document.getElementById('backBtn').onclick=()=>go('home');
 function render(){
  nav.classList.toggle('hide',['welcome','login'].includes(page));
