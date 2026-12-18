@@ -27,6 +27,8 @@ let guestMessages=Number(localStorage.getItem('kelma_guest_messages')||0);
 let page='welcome';
 let messages=[];
 let history=[];
+let conversationHistory=[];
+let isSending=false;
 let currentTool='writing';
 let currentProject='';
 
@@ -381,9 +383,15 @@ function render(){
       </div>
 
       <div class="chatbox">
-        <input id="prompt" placeholder="اكتب رسالتك هنا...">
-        <button class="btn small" onclick="sendPrompt()">➤</button>
-        <button class="btn ghost small" onclick="pickFiles()">＋</button>
+        <input id="prompt"
+          placeholder="اكتب رسالتك هنا..."
+          ${isSending?'disabled':''}>
+        <button class="btn small"
+          onclick="sendPrompt()"
+          ${isSending?'disabled':''}>➤</button>
+        <button class="btn ghost small"
+          onclick="pickFiles()"
+          ${isSending?'disabled':''}>＋</button>
       </div>
 
     </div>`;
@@ -647,13 +655,15 @@ hello()</textarea>
     </div></div>`;
 }
 
-/* إرسال المحادثة مع حد الزائر */
+/* إرسال المحادثة مع سجل المحادثة وحد الزائر */
 async function sendPrompt(){
+
+  if(isSending) return;
 
   const el=document.getElementById('prompt');
   const v=el?.value.trim();
 
-  if(!v)return;
+  if(!v) return;
 
   /* التحقق من عدد رسائل الزائر */
   if(!currentSession && guestMessages>=GUEST_MESSAGE_LIMIT){
@@ -664,23 +674,22 @@ async function sendPrompt(){
     return;
   }
 
-  /* احتساب رسالة الزائر */
-  if(!currentSession){
+  isSending=true;
 
-    guestMessages++;
+  /* حفظ رسالة المستخدم في الواجهة */
+  messages.push({
+    role:'user',
+    text:v
+  });
 
-    localStorage.setItem(
-      'kelma_guest_messages',
-      String(guestMessages)
-    );
-  }
-
-  messages.push({role:'user',text:v});
   history.unshift(v);
+
+  /* إضافة مؤشر التفكير */
+  const assistantIndex=messages.length;
 
   messages.push({
     role:'assistant',
-    text:'جاري التفكير...'
+    text:'يفكر...'
   });
 
   render();
@@ -695,7 +704,8 @@ async function sendPrompt(){
           'Content-Type':'application/json'
         },
         body:JSON.stringify({
-          message:v
+          message:v,
+          history:conversationHistory
         })
       }
     );
@@ -706,15 +716,45 @@ async function sendPrompt(){
       throw new Error(data.error||'حدث خطأ');
     }
 
-    messages[messages.length-1].text=data.answer;
+    const answer=data.answer||'لم يصل رد من المساعد';
+
+    /* عرض رد Gemini */
+    messages[assistantIndex].text=answer;
+
+    /* حفظ المحادثة للسؤال التالي */
+    conversationHistory.push(
+      {
+        role:'user',
+        text:v
+      },
+      {
+        role:'model',
+        text:answer
+      }
+    );
+
+    /* احتساب رسالة الزائر بعد نجاح الرد */
+    if(!currentSession){
+
+      guestMessages++;
+
+      localStorage.setItem(
+        'kelma_guest_messages',
+        String(guestMessages)
+      );
+    }
 
   }catch(error){
 
-    messages[messages.length-1].text=
+    messages[assistantIndex].text=
       'تعذر الاتصال: '+error.message;
-  }
 
-  render();
+  }finally{
+
+    isSending=false;
+    render();
+
+  }
 }
 
 /* معاينة الأدوات */
