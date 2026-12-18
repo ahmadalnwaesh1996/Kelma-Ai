@@ -84,7 +84,7 @@ async function logoutUser(){
 
 document.getElementById('backBtn').onclick=()=>go('home');
 function render(){
- nav.classList.toggle('hide',['welcome','login'].includes(page));
+ nav.classList.toggle('hide',['welcome','login','register'].includes(page));
  nav.querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));
  document.getElementById('backBtn').hidden=['welcome','home','login'].includes(page);
  let html='';
@@ -155,7 +155,7 @@ if(page==='chat') html=`<div class="page">
  if(page==='projects') html=`${shell('مشاريعي','كل مشروع يحفظ ملفاته ومحادثاته وأكوادَه في مكان واحد')}<button class="btn small" onclick="newProject()">＋ مشروع جديد</button>${projects.map(projectCard).join('')}</div>`;
  if(page==='account') html=`${shell('حسابي')}<div class="center panel"><div class="logo" style="width:90px;height:90px;border-radius:50%;font-size:50px;margin:auto">أ</div><h2>اسمك</h2><span class="chip lime">خطة مجانية تجريبية</span></div><div class="panel"><div class="row"><b>استخدام هذا الشهر</b><small>يتجدد [التاريخ]</small></div><div class="progress"><span></span></div><p>مشاريع، ملفات، ورسائل الصور والصوت</p></div><div class="panel"><h2>ادعُ صديقاً واحصل على أسبوع هدية</h2><p class="lime">KELMA-XXXX</p><button class="btn small" onclick="copyText('KELMA-XXXX')">نسخ الرمز</button></div><button class="btn" onclick="go('settings')">الإعدادات</button><button class="btn secondary" style="margin-top:10px" onclick="go('share')">شارك نتيجتك</button></div>`;
  
-if(page==='settings') html=`${shell('الإعدادات')}<div class="panel"><h2>اسمك</h2><p>name@email.com</p>${[['الحساب والاشتراك','›'],['اللغة واللهجة','العربية'],['المظهر','داكن'],['الإشعارات','›'],['الذاكرة','مفعّلة']].map(x=>`<div class="setting-row"><b>${x[0]}</b><span class="muted">${x[1]}</span></div>`).join('')}</div><div class="panel">${[['الخصوصية والأمان','›'],['المساعدة والدعم','›']].map(x=>`<div class="setting-row"><b>${x[0]}</b><span class="muted">${x[1]}</span></div>`).join('')}<div class="setting-row" onclick="go('developer')" style="cursor:pointer"><b>حول التطبيق</b><span class="muted">Kelma Ai 1.0 ›</span></div></div><button class="btn secondary" onclick="go('welcome')">تسجيل الخروج</button></div>`;
+if(page==='settings') html=`${shell('الإعدادات')}<div class="panel"><h2>اسمك</h2><p>name@email.com</p>${[['الحساب والاشتراك','›'],['اللغة واللهجة','العربية'],['المظهر','داكن'],['الإشعارات','›'],['الذاكرة','مفعّلة']].map(x=>`<div class="setting-row"><b>${x[0]}</b><span class="muted">${x[1]}</span></div>`).join('')}</div><div class="panel">${[['الخصوصية والأمان','›'],['المساعدة والدعم','›']].map(x=>`<div class="setting-row"><b>${x[0]}</b><span class="muted">${x[1]}</span></div>`).join('')}<div class="setting-row" onclick="go('developer')" style="cursor:pointer"><b>حول التطبيق</b><span class="muted">Kelma Ai 1.0 ›</span></div></div><button class="btn secondary" onclick="logoutUser()">تسجيل الخروج</button>
 if(page==='developer') html=`${shell('عن المطور','هوية Kelma Ai ومعلومات المطور')}<div class="panel" style="padding:8px;overflow:hidden"><img src="https://raw.githubusercontent.com/ahmadalnwaesh1996/Kelma-Ai/main/developer.png" alt="أحمد النوايسة" style="width:100%;height:auto;display:block;border-radius:18px"></div><div class="panel center"><h2>أحمد النوايسة</h2><p class="lime">المؤسس والمطور</p><p>Kelma Ai — كلمتك تصنع كل شيء</p><p class="muted">الإصدار 1.0</p><p>تم التطوير بواسطة أحمد النوايسة</p><p class="muted">© 2026 Kelma Ai. جميع الحقوق محفوظة.</p></div></div>`;
  if(page==='history') html=`${shell('السجل','محادثاتك وأعمالك الأخيرة')} ${history.length?history.map(x=>`<div class="panel"><b>${escapeHtml(x)}</b></div>`).join(''):'<div class="empty">لا توجد محادثات بعد</div>'}</div>`;
  if(page==='tool') html=toolPage();
@@ -215,16 +215,28 @@ function shareResult(){if(navigator.share)navigator.share({title:'Kelma Ai',text
 function studyAnswer(i){document.getElementById('studyResult').innerHTML=`<p class="${i===1?'lime':''}">${i===1?'إجابة صحيحة!':'ليست الإجابة الصحيحة. الإجابة: إنتاج الطاقة للخلية.'}</p>`}
 function recordVoice(){let status=document.getElementById('voiceStatus');if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){status.textContent='التعرف على الكلام غير مدعوم في هذا المتصفح.';return}let R=window.SpeechRecognition||window.webkitSpeechRecognition,r=new R();r.lang='ar';r.onresult=e=>status.textContent=e.results[0][0].transcript;r.onerror=()=>status.textContent='تعذر التسجيل. تحقق من إذن الميكروفون.';r.start();status.textContent='أستمع الآن...'}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-sb.auth.onAuthStateChange((event, session) => {
-  if(session && ['welcome','login','register'].includes(page)){
-    go('home');
-  }
-});
+async function initAuth(){
+  const {data,error} = await sb.auth.getSession();
 
-sb.auth.getSession().then(({data}) => {
-  if(data.session && ['welcome','login','register'].includes(page)){
-    go('home');
-  } else {
-    render();
+  if(error){
+    console.error(error);
   }
-});
+
+  if(data?.session && ['welcome','login','register'].includes(page)){
+    page='home';
+  }
+
+  render();
+
+  sb.auth.onAuthStateChange((event,session)=>{
+    if(session && ['welcome','login','register'].includes(page)){
+      go('home');
+    }
+
+    if(event==='SIGNED_OUT'){
+      go('welcome');
+    }
+  });
+}
+
+initAuth();
