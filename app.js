@@ -19,7 +19,16 @@ let page='welcome',messages=[],projects=[{name:'تطبيق الحجز',type:'ك�
 const tools=[['كتابة','مقالات ومنشورات','✎','writing'],['ترجمة','نص وصوت وصورة','文A','translate'],['صور','حلّل أو صف','▧','image'],['فيديو','لخّص وافهم','▣','video'],['تسجيل صوتي','إلى نص وملخص','♩','voice'],['كود','اكتب وشغّل','</>','code']];
 function shell(title,sub=''){return `<div class="page"><h1>${title}</h1>${sub?`<p>${sub}</p>`:''}`}
 function projectCard(p){return `<div class="project" onclick="openProject('${p.name.replace(/'/g,"\\'")}')"><span class="ico">${p.ico}</span><div class="desc"><b>${p.name}</b><small>${p.desc}</small></div><span class="tag">${p.type}</span></div>`}
-function go(p){page=p;render()}
+function go(p){
+  const publicPages=['welcome','login','register','developer'];
+  if(!currentSession && !publicPages.includes(p)){
+    page='welcome';
+    render();
+    return;
+  }
+  page=p;
+  render();
+}
 
 async function loginWithEmail(){
   const email = document.getElementById('authEmail')?.value.trim();
