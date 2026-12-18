@@ -18,6 +18,8 @@ const sb = window.supabase.createClient(
 );
 
 let currentSession = null;
+const GUEST_MESSAGE_LIMIT = 5;
+let guestMessages = Number(localStorage.getItem('kelma_guest_messages') || 0);
 let page='welcome',messages=[],projects=[
   {name:'تطبيق الحجز',type:'كود',desc:'ملفات وأكواد ومحادثات',ico:'</>'},
   {name:'متجر الملابس',type:'كتابة',desc:'وصف منتجات وإعلانات',ico:'✎'},
