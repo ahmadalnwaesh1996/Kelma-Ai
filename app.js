@@ -17,7 +17,7 @@ const SUPABASE_URL =
   'https://dpnodnnlxbjjxqmgjwuq.supabase.co';
 
 const SUPABASE_KEY =
-  'sb_publishable_xn8oQXMTBv-KaYA61MlNYg_DfivBfrw';
+  'sb_publishable_xn8oQxMTBv-KaYA61MlNYg_DfivBfrw';
 
 const API_URL = 'https://kelma-ai-test.onrender.com';
 
