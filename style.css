@@ -17,6 +17,11 @@
 
 *{box-sizing:border-box}
 
+html{
+  scroll-behavior:smooth;
+  background:var(--bg)
+}
+
 body{
   margin:0;
   background:var(--bg);
@@ -26,6 +31,11 @@ body{
 
 button,input,textarea,select{font:inherit}
 button{cursor:pointer;border:0;color:inherit}
+
+button:disabled{
+  opacity:.55;
+  cursor:not-allowed
+}
 
 #app{
   max-width:760px;
@@ -42,8 +52,17 @@ button{cursor:pointer;border:0;color:inherit}
   margin-bottom:14px
 }
 
-.brand-mini{display:flex;align-items:center;gap:9px;font-size:16px}
-.brand-mini em{color:var(--lime);font-style:normal}
+.brand-mini{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-size:16px
+}
+
+.brand-mini em{
+  color:var(--lime);
+  font-style:normal
+}
 
 .logo{
   display:grid;
@@ -55,8 +74,18 @@ button{cursor:pointer;border:0;color:inherit}
   position:relative
 }
 
-.logo.small{width:38px;height:38px;font-size:25px}
-.logo span{position:absolute;font-size:10px;top:2px;left:5px}
+.logo.small{
+  width:38px;
+  height:38px;
+  font-size:25px
+}
+
+.logo span{
+  position:absolute;
+  font-size:10px;
+  top:2px;
+  left:5px
+}
 
 .icon-btn{
   background:var(--panel);
@@ -76,12 +105,29 @@ button{cursor:pointer;border:0;color:inherit}
 
 h1{font-size:29px;margin:8px 0 2px}
 h2{font-size:21px;margin:0 0 7px}
-p{color:var(--muted);line-height:1.7;margin:0 0 17px}
+
+p{
+  color:var(--muted);
+  line-height:1.7;
+  margin:0 0 17px
+}
+
 .muted{color:var(--muted)}
 .center{text-align:center}
 
-.hero{padding:30px 8px 20px;text-align:center}
-.hero .logo{width:116px;height:116px;border-radius:34px;font-size:75px;margin:20px auto}
+.hero{
+  padding:30px 8px 20px;
+  text-align:center
+}
+
+.hero .logo{
+  width:116px;
+  height:116px;
+  border-radius:34px;
+  font-size:75px;
+  margin:20px auto
+}
+
 .hero h1{font-size:36px}
 .hero .tagline{font-size:18px}
 
@@ -132,8 +178,17 @@ p{color:var(--muted);line-height:1.7;margin:0 0 17px}
   width:auto
 }
 
-.btn.small{width:auto;padding:8px 16px;font-size:14px}
-.btnrow{display:flex;gap:10px;flex-wrap:wrap}
+.btn.small{
+  width:auto;
+  padding:8px 16px;
+  font-size:14px
+}
+
+.btnrow{
+  display:flex;
+  gap:10px;
+  flex-wrap:wrap
+}
 
 .tool-grid{
   display:grid;
@@ -170,7 +225,12 @@ p{color:var(--muted);line-height:1.7;margin:0 0 17px}
 .tool:nth-child(4) .ico{background:var(--purple)}
 .tool:nth-child(5) .ico{background:var(--blue)}
 .tool:nth-child(6) .ico{background:#ffc17a}
-.tool b{display:block;font-size:17px}
+
+.tool b{
+  display:block;
+  font-size:17px
+}
+
 .tool small{color:var(--muted)}
 
 .section-head{
@@ -190,10 +250,21 @@ p{color:var(--muted);line-height:1.7;margin:0 0 17px}
   margin:12px 0
 }
 
-.project .ico{width:62px;height:62px}
+.project .ico{
+  width:62px;
+  height:62px
+}
+
 .project .desc{flex:1}
 .project small{display:block;color:var(--muted)}
-.tag{border:1px solid var(--line);padding:5px 12px;border-radius:22px;color:var(--muted);font-size:13px}
+
+.tag{
+  border:1px solid var(--line);
+  padding:5px 12px;
+  border-radius:22px;
+  color:var(--muted);
+  font-size:13px
+}
 
 .bottom-nav{
   position:fixed;
@@ -220,7 +291,11 @@ p{color:var(--muted);line-height:1.7;margin:0 0 17px}
   min-width:62px
 }
 
-.bottom-nav span{font-size:27px;line-height:1.2}
+.bottom-nav span{
+  font-size:27px;
+  line-height:1.2
+}
+
 .bottom-nav button.active{color:var(--lime)}
 
 .field{
@@ -235,7 +310,11 @@ p{color:var(--muted);line-height:1.7;margin:0 0 17px}
 }
 
 .field:focus{border-color:var(--lime)}
-textarea.field{min-height:130px;resize:vertical}
+
+textarea.field{
+  min-height:130px;
+  resize:vertical
+}
 
 .row{
   display:flex;
@@ -253,6 +332,7 @@ textarea.field{min-height:130px;resize:vertical}
 }
 
 .setting-row:last-child{border:0}
+
 .lime{color:var(--lime)}
 
 .card-highlight{
@@ -265,100 +345,336 @@ textarea.field{min-height:130px;resize:vertical}
   margin:16px 0
 }
 
-/* تصميم المحادثة الجديد */
+/* =================================
+   واجهة محادثة Kelma AI الجديدة
+================================= */
 
-#app:has(.bubble){
-  padding-bottom:110px
+.chat-page{
+  min-height:calc(100dvh - 155px);
+  display:flex;
+  flex-direction:column;
+  padding:0 2px 12px;
+  animation:fade .2s ease
 }
 
-.chatbox{
+/* رأس المحادثة */
+
+.chat-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:9px 0 17px;
+  border-bottom:1px solid rgba(255,255,255,.055);
+  margin-bottom:18px
+}
+
+.chat-brand{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  min-width:0
+}
+
+.chat-brand-logo{
+  width:43px;
+  height:43px;
+  border-radius:15px;
+  background:var(--lime);
+  color:#10130a;
+  display:grid;
+  place-items:center;
+  font-size:27px;
+  font-weight:800;
+  position:relative;
+  flex:none
+}
+
+.chat-brand-logo span{
+  position:absolute;
+  top:2px;
+  left:5px;
+  font-size:9px
+}
+
+.chat-brand strong{
+  display:block;
+  font-size:16px;
+  line-height:1.5;
+  color:var(--text)
+}
+
+.chat-brand strong em{
+  color:var(--lime);
+  font-style:normal
+}
+
+.chat-brand small{
+  display:block;
+  color:var(--muted);
+  font-size:11px
+}
+
+.chat-actions{
+  display:flex;
+  align-items:center;
+  gap:7px
+}
+
+.chat-action{
+  background:#151c2d;
+  color:#dce3f2;
+  border:1px solid var(--line);
+  border-radius:22px;
+  padding:8px 12px;
+  font-size:12px;
+  white-space:nowrap;
+  transition:.2s
+}
+
+.chat-action:active{
+  border-color:var(--lime);
+  color:var(--lime)
+}
+
+.new-chat-action{
+  color:var(--lime);
+  border-color:rgba(196,245,43,.3)
+}
+
+/* شاشة الترحيب */
+
+.chat-welcome{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  padding:48px 10px 40px;
+  margin:auto 0;
+  min-height:310px
+}
+
+.welcome-symbol{
+  width:76px;
+  height:76px;
+  border-radius:25px;
+  background:var(--lime);
+  color:#10130a;
+  display:grid;
+  place-items:center;
+  font-size:45px;
+  font-weight:800;
+  position:relative;
+  margin-bottom:27px;
+  box-shadow:0 0 45px rgba(196,245,43,.12)
+}
+
+.welcome-symbol span{
+  position:absolute;
+  top:4px;
+  left:8px;
+  font-size:12px
+}
+
+.welcome-main{
+  font-size:24px;
+  font-weight:700;
+  line-height:1.8;
+  max-width:540px;
+  margin:0;
+  color:var(--text)
+}
+
+.welcome-sub{
+  color:var(--muted);
+  font-size:16px;
+  margin-top:15px;
+  margin-bottom:0
+}
+
+/* عداد رسائل الزائر */
+
+.guest-counter{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:10px 3px;
+  margin:0 0 12px;
+  color:var(--muted);
+  font-size:12px;
+  border-bottom:1px solid rgba(255,255,255,.055)
+}
+
+.guest-counter strong{
+  color:var(--lime);
+  font-size:13px;
+  direction:ltr
+}
+
+/* مساحة الرسائل */
+
+.chat-messages{
+  display:flex;
+  flex-direction:column;
+  gap:22px;
+  width:100%;
+  padding:8px 2px 20px;
+  overflow-wrap:anywhere;
+  scroll-behavior:smooth
+}
+
+.chat-message{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+  width:100%;
+  line-height:1.95;
+  font-size:15px;
+  animation:messageIn .2s ease
+}
+
+@keyframes messageIn{
+  from{
+    opacity:0;
+    transform:translateY(7px)
+  }
+  to{
+    opacity:1;
+    transform:translateY(0)
+  }
+}
+
+/* رسالة المستخدم: نص مباشر */
+
+.user-message{
+  justify-content:flex-start;
+  text-align:right;
+  direction:rtl;
+  padding:7px 2px;
+  color:#fff
+}
+
+/* رسالة المساعد: بدون صندوق */
+
+.assistant-message{
+  justify-content:flex-start;
+  text-align:right;
+  direction:rtl;
+  padding:5px 2px;
+  color:#e8ecf6
+}
+
+.assistant-mark{
+  color:var(--lime);
+  font-size:17px;
+  line-height:2;
+  flex:none;
+  margin-top:1px
+}
+
+.message-content{
+  min-width:0;
+  max-width:100%;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  line-height:2;
+  word-break:break-word
+}
+
+.user-message .message-content{
+  color:#fff;
+  font-weight:500
+}
+
+.assistant-message .message-content{
+  color:#e4e9f5
+}
+
+/* مربع الكتابة */
+
+.chat-composer{
   position:sticky;
-  bottom:12px;
+  bottom:85px;
   z-index:4;
+  display:flex;
+  align-items:center;
+  gap:9px;
+  width:100%;
+  padding:9px 11px;
+  margin-top:auto;
   background:#151c2d;
   border:1px solid #35415d;
-  border-radius:28px;
-  padding:9px 12px;
-  display:flex;
-  gap:9px;
-  align-items:center;
+  border-radius:27px;
   box-shadow:0 8px 30px #0007;
-  margin-top:18px
+  transition:border-color .2s
 }
 
-.chatbox input{
+.chat-composer:focus-within{
+  border-color:rgba(196,245,43,.55);
+  box-shadow:0 8px 30px #0007,0 0 0 2px rgba(196,245,43,.06)
+}
+
+.chat-composer input{
+  flex:1;
+  min-width:0;
   background:transparent;
   border:0;
   outline:0;
   color:var(--text);
-  flex:1;
-  min-width:0;
-  padding:11px 8px;
-  font-size:15px
+  padding:10px 5px;
+  font-size:14px;
+  direction:rtl
 }
 
-.chatbox input::placeholder{color:#8995ac}
+.chat-composer input::placeholder{
+  color:#8995ac
+}
 
-.chatbox button{
+.composer-add,
+.composer-send{
+  display:grid;
+  place-items:center;
+  flex:none;
+  width:42px;
+  height:42px;
+  border-radius:50%;
+  font-size:23px;
+  font-weight:700;
+  transition:transform .15s,opacity .15s
+}
+
+.composer-add{
+  background:#202a40;
+  color:#dce4f3;
+  border:1px solid #35415d
+}
+
+.composer-send{
   background:var(--lime);
   color:#10130a;
-  border-radius:50%;
-  width:43px;
-  height:43px;
-  flex:none;
-  font-size:20px;
-  font-weight:800
+  font-size:20px
 }
 
-/* رسائل المستخدم والمساعد */
-
-.bubble{
-  position:relative;
-  padding:13px 17px;
-  border-radius:20px;
-  margin:17px 0;
-  line-height:1.9;
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-  font-size:15px;
-  max-width:95%
+.composer-add:active,
+.composer-send:active{
+  transform:scale(.94)
 }
 
-.bubble.user{
-  background:#29334a;
-  color:#fff;
-  margin-right:auto;
-  margin-left:0;
-  border-bottom-right-radius:6px;
-  width:fit-content;
-  max-width:88%
+.chat-disclaimer{
+  text-align:center;
+  font-size:10px;
+  color:#78849b;
+  margin:10px 0 0;
+  line-height:1.6
 }
 
-.bubble:not(.user){
-  background:transparent;
-  color:var(--text);
-  border:0;
-  padding:12px 5px;
-  margin-left:0;
-  margin-right:0;
-  max-width:100%;
-  width:100%
-}
+/* إخفاء أي تنسيق قديم للفقاعات داخل المحادثة فقط */
 
-/* مساحة المحادثة */
-
-.page:has(.bubble){
-  min-height:calc(100vh - 170px);
-  padding-bottom:15px
-}
-
-.page:has(.bubble) h1{
-  font-size:24px
-}
-
-.page:has(.bubble) .empty{
-  padding:35px 12px;
-  line-height:2
+.chat-page .bubble,
+.chat-page .chatbox{
+  all:unset
 }
 
 /* الأكواد */
@@ -376,6 +692,32 @@ textarea.field{min-height:130px;resize:vertical}
   min-height:100px;
   color:#8ce3c7;
   line-height:1.7
+}
+
+/* فقاعات الأدوات فقط، لا تؤثر على المحادثة */
+
+.bubble{
+  position:relative;
+  padding:13px 17px;
+  border-radius:20px;
+  margin:17px 0;
+  line-height:1.9;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  font-size:15px;
+  max-width:95%;
+  background:var(--panel);
+  color:var(--text)
+}
+
+.bubble.user{
+  background:#29334a;
+  color:#fff;
+  margin-right:auto;
+  margin-left:0;
+  border-bottom-right-radius:6px;
+  width:fit-content;
+  max-width:88%
 }
 
 .bubble pre{
@@ -397,6 +739,8 @@ textarea.field{min-height:130px;resize:vertical}
   border-radius:5px
 }
 
+/* بطاقة المشاركة */
+
 .share-card{
   background:var(--lime);
   color:#10130a;
@@ -417,16 +761,145 @@ textarea.field{min-height:130px;resize:vertical}
 }
 
 .hide{display:none!important}
-.toggle{accent-color:var(--lime);width:22px;height:22px}
+
+.toggle{
+  accent-color:var(--lime);
+  width:22px;
+  height:22px
+}
+
+/* الشاشات الكبيرة */
 
 @media(min-width:650px){
   #app{padding-top:24px}
-  .tool-grid{grid-template-columns:repeat(3,1fr)}
+
+  .tool-grid{
+    grid-template-columns:repeat(3,1fr)
+  }
+
   .hero{padding-top:60px}
+
+  .chat-page{
+    min-height:calc(100vh - 175px)
+  }
+
+  .chat-welcome{
+    padding-top:65px;
+    padding-bottom:55px
+  }
+
+  .welcome-main{
+    font-size:27px
+  }
+
+  .chat-messages{
+    gap:26px
+  }
+
+  .chat-message{
+    font-size:16px
+  }
 }
 
+/* الهواتف */
+
 @media(max-width:480px){
-  #app{padding:10px 13px 105px}
-  .bubble{font-size:14px}
-  .chatbox{bottom:10px}
+  #app{
+    padding:10px 13px 112px
+  }
+
+  .chat-page{
+    min-height:calc(100dvh - 145px);
+    padding-bottom:8px
+  }
+
+  .chat-header{
+    margin-bottom:12px;
+    padding:7px 0 13px
+  }
+
+  .chat-brand-logo{
+    width:39px;
+    height:39px;
+    border-radius:13px;
+    font-size:24px
+  }
+
+  .chat-action{
+    padding:7px 10px;
+    font-size:11px
+  }
+
+  .chat-welcome{
+    min-height:280px;
+    padding:35px 7px 30px
+  }
+
+  .welcome-symbol{
+    width:68px;
+    height:68px;
+    font-size:40px;
+    margin-bottom:22px
+  }
+
+  .welcome-main{
+    font-size:21px;
+    line-height:1.9
+  }
+
+  .welcome-sub{
+    font-size:14px;
+    margin-top:12px
+  }
+
+  .chat-messages{
+    gap:19px;
+    padding:6px 0 17px
+  }
+
+  .chat-message{
+    font-size:14px;
+    line-height:1.9
+  }
+
+  .message-content{
+    line-height:1.95
+  }
+
+  .chat-composer{
+    bottom:85px;
+    padding:7px 9px;
+    gap:7px
+  }
+
+  .chat-composer input{
+    font-size:13px;
+    padding:9px 3px
+  }
+
+  .composer-add,
+  .composer-send{
+    width:39px;
+    height:39px
+  }
+
+  .chat-disclaimer{
+    font-size:9px
+  }
+
+  .bubble{
+    font-size:14px
+  }
+}
+
+/* احترام إعداد تقليل الحركة */
+
+@media(prefers-reduced-motion:reduce){
+  *,
+  *::before,
+  *::after{
+    animation-duration:.01ms!important;
+    animation-iteration-count:1!important;
+    scroll-behavior:auto!important
+  }
 }
