@@ -44,9 +44,13 @@ let savedConversations = [];
 let sharePhrase = 'كل رحلة تبدأ بكلمة.';
 let isGeneratingSharePhrase = false;
 
-/* الملفات */
+/* حالة المحادثة */
 let selectedFiles = [];
 let draftPrompt = '';
+let requestController = null;
+let editingMessageIndex = null;
+let isRegenerating = false;
+let lastSubmittedPrompt = '';
 
 const MAX_FILES = 5;
 const MAX_IMAGE_SIZE = 2.5 * 1024 * 1024;
@@ -81,16 +85,178 @@ const fallbackSharePhrases = [
   'أبدع بطريقتك الخاصة.'
 ];
 
+/* تنسيقات المحادثة الإضافية دون تغيير style.css */
+(function addChatEnhancements() {
+  if (document.getElementById('kelma-chat-enhancements')) return;
+
+  const style = document.createElement('style');
+  style.id = 'kelma-chat-enhancements';
+  style.textContent = `
+    .message-content {
+      line-height: 1.85;
+      overflow-wrap: anywhere;
+      text-align: right;
+    }
+    .message-content p { margin: 0 0 13px; }
+    .message-content p:last-child { margin-bottom: 0; }
+    .message-content h1,.message-content h2,
+    .message-content h3,.message-content h4 {
+      margin: 20px 0 10px;
+      line-height: 1.5;
+      font-weight: 800;
+    }
+    .message-content h1 { font-size: 1.35em; }
+    .message-content h2 { font-size: 1.22em; }
+    .message-content h3 { font-size: 1.1em; }
+    .message-content ul,.message-content ol {
+      padding-right: 25px;
+      padding-left: 0;
+      margin: 10px 0 16px;
+    }
+    .message-content li { margin: 5px 0; }
+    .message-content blockquote {
+      border-right: 3px solid var(--lime,#c4f52b);
+      margin: 14px 0;
+      padding: 8px 13px;
+      color: var(--muted,#9aa5ba);
+      background: rgba(255,255,255,.035);
+      border-radius: 7px;
+    }
+    .message-content pre {
+      direction: ltr;
+      text-align: left;
+      white-space: pre;
+      overflow-x: auto;
+      background: #080d18;
+      border: 1px solid #29344a;
+      border-radius: 12px;
+      padding: 15px;
+      margin: 13px 0;
+      font-size: 13px;
+      line-height: 1.65;
+    }
+    .message-content code {
+      direction: ltr;
+      unicode-bidi: plaintext;
+      font-family: Consolas,Monaco,monospace;
+      background: rgba(150,160,180,.13);
+      border-radius: 5px;
+      padding: 2px 5px;
+      font-size: .92em;
+    }
+    .message-content pre code {
+      background: transparent;
+      padding: 0;
+      border-radius: 0;
+    }
+    .message-content a {
+      color: var(--lime,#c4f52b);
+      text-decoration: underline;
+      overflow-wrap: anywhere;
+    }
+    .message-content table {
+      width: 100%;
+      border-collapse: collapse;
+      display: block;
+      overflow-x: auto;
+      margin: 14px 0;
+      direction: rtl;
+    }
+    .message-content th,.message-content td {
+      border: 1px solid #344056;
+      padding: 9px 11px;
+      text-align: right;
+      min-width: 90px;
+    }
+    .message-content th {
+      background: rgba(196,245,43,.09);
+      font-weight: 800;
+    }
+    .message-content hr {
+      border: 0;
+      border-top: 1px solid #344056;
+      margin: 18px 0;
+    }
+    .message-tools {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 12px 0 20px;
+      direction: rtl;
+    }
+    .message-tool {
+      border: 1px solid var(--line,#283149);
+      background: transparent;
+      color: var(--muted,#9aa5ba);
+      border-radius: 9px;
+      padding: 6px 10px;
+      font: inherit;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .message-tool:hover {
+      color: var(--lime,#c4f52b);
+      border-color: var(--lime,#c4f52b);
+    }
+    .message-edit-area {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      background: var(--panel,#151c2d);
+      color: var(--text,#f4f6ff);
+      border: 1px solid var(--line,#283149);
+      border-radius: 12px;
+      padding: 12px;
+      font: inherit;
+      line-height: 1.7;
+    }
+    .message-edit-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .message-edit-actions button {
+      border: 0;
+      border-radius: 8px;
+      padding: 8px 13px;
+      cursor: pointer;
+      font: inherit;
+    }
+    .message-edit-save {
+      background: var(--lime,#c4f52b);
+      color: #111;
+    }
+    .message-edit-cancel {
+      background: var(--panel,#151c2d);
+      color: var(--text,#f4f6ff);
+    }
+    .generation-status {
+      color: var(--muted,#9aa5ba);
+      font-size: 13px;
+      margin: 8px 0;
+    }
+    .composer-stop {
+      border: 1px solid #b94b4b;
+      color: #ff8585;
+      background: transparent;
+      border-radius: 10px;
+      padding: 7px 10px;
+      cursor: pointer;
+    }
+    .composer-camera {
+      cursor: pointer;
+    }
+  `;
+  document.head.appendChild(style);
+})();
+
 /* إيقاف الصوت */
 function stopVoiceChat() {
   voiceMode = false;
   recognitionManuallyStopped = true;
 
   if (speechRecognition) {
-    try {
-      speechRecognition.stop();
-    } catch (e) {}
-
+    try { speechRecognition.stop(); } catch (e) {}
     speechRecognition = null;
   }
 
@@ -104,14 +270,8 @@ function stopVoiceChat() {
 /* التنقل بين الصفحات */
 function go(p) {
   const publicPages = [
-    'welcome',
-    'login',
-    'register',
-    'developer',
-    'settings',
-    'home',
-    'chat',
-    'share'
+    'welcome', 'login', 'register', 'developer',
+    'settings', 'home', 'chat', 'share'
   ];
 
   if (!currentSession && !publicPages.includes(p)) {
@@ -120,20 +280,13 @@ function go(p) {
     return;
   }
 
-  if (p !== 'chat') {
-    stopVoiceChat();
-  }
+  if (p !== 'chat') stopVoiceChat();
 
   page = p;
   render();
 
-  if (p === 'history' && currentSession) {
-    loadSavedConversations();
-  }
-
-  if (p === 'share') {
-    generateSharePhrase();
-  }
+  if (p === 'history' && currentSession) loadSavedConversations();
+  if (p === 'share') generateSharePhrase();
 }
 
 /* بدء محادثة جديدة */
@@ -143,10 +296,13 @@ function startNewChat() {
   stopVoiceChat();
 
   messages = [];
+  history = [];
   conversationHistory = [];
   currentConversationId = null;
   selectedFiles = [];
   draftPrompt = '';
+  editingMessageIndex = null;
+  lastSubmittedPrompt = '';
 
   page = 'chat';
   render();
@@ -169,9 +325,7 @@ async function loadSavedConversations() {
 
   savedConversations = data || [];
 
-  if (page === 'history') {
-    render();
-  }
+  if (page === 'history') render();
 }
 
 /* فتح محادثة قديمة */
@@ -212,6 +366,7 @@ async function openSavedConversation(id) {
 
   selectedFiles = [];
   draftPrompt = '';
+  editingMessageIndex = null;
 
   page = 'chat';
   render();
@@ -220,7 +375,6 @@ async function openSavedConversation(id) {
 /* حذف محادثة */
 async function deleteSavedConversation(id) {
   if (!currentSession) return;
-
   if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟')) return;
 
   const { error } = await sb
@@ -244,7 +398,7 @@ async function deleteSavedConversation(id) {
 }
 
 /* حفظ المحادثة */
-async function saveConversation(v, answer) {
+async function saveConversation(v, answer, options = {}) {
   if (!currentSession) return;
 
   try {
@@ -268,15 +422,17 @@ async function saveConversation(v, answer) {
       currentConversationId = conversationId;
     }
 
-    const { error: userMessageError } = await sb
-      .from('messages')
-      .insert({
-        conversation_id: conversationId,
-        role: 'user',
-        content: v
-      });
+    if (!options.skipUser) {
+      const { error: userMessageError } = await sb
+        .from('messages')
+        .insert({
+          conversation_id: conversationId,
+          role: 'user',
+          content: v
+        });
 
-    if (userMessageError) throw userMessageError;
+      if (userMessageError) throw userMessageError;
+    }
 
     const { error: assistantMessageError } = await sb
       .from('messages')
@@ -290,9 +446,7 @@ async function saveConversation(v, answer) {
 
     const { error: updateError } = await sb
       .from('conversations')
-      .update({
-        updated_at: new Date().toISOString()
-      })
+      .update({ updated_at: new Date().toISOString() })
       .eq('id', conversationId)
       .eq('user_id', currentSession.user.id);
 
@@ -302,11 +456,7 @@ async function saveConversation(v, answer) {
 
   } catch (error) {
     console.error('Conversation saving error:', error);
-
-    alert(
-      'وصل رد Kelma AI، لكن تعذر حفظ المحادثة في قاعدة البيانات. ' +
-      error.message
-    );
+    alert('وصل رد Kelma AI، لكن تعذر حفظ المحادثة: ' + error.message);
   }
 }
 
@@ -321,8 +471,7 @@ async function loginWithEmail() {
   }
 
   const { data, error } = await sb.auth.signInWithPassword({
-    email,
-    password
+    email, password
   });
 
   if (error) {
@@ -350,10 +499,7 @@ async function registerWithEmail() {
     return;
   }
 
-  const { data, error } = await sb.auth.signUp({
-    email,
-    password
-  });
+  const { data, error } = await sb.auth.signUp({ email, password });
 
   if (error) {
     alert('تعذر إنشاء الحساب: ' + error.message);
@@ -374,14 +520,10 @@ async function registerWithEmail() {
 async function loginWithGoogle() {
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
-    options: {
-      redirectTo: window.location.origin
-    }
+    options: { redirectTo: window.location.origin }
   });
 
-  if (error) {
-    alert('تعذر تسجيل الدخول عبر Google: ' + error.message);
-  }
+  if (error) alert('تعذر تسجيل الدخول عبر Google: ' + error.message);
 }
 
 /* تسجيل الخروج */
@@ -407,6 +549,280 @@ async function logoutUser() {
 
 document.getElementById('backBtn').onclick = () => go('home');
 
+/* الملفات المختارة */
+function renderSelectedFiles() {
+  if (!selectedFiles.length) return '';
+
+  return `
+    <div class="selected-files">
+      ${selectedFiles.map((file, index) => `
+        <div class="attachment-chip">
+          <span>${file.type.startsWith('image/') ? '🖼️' : '📄'}</span>
+          <span class="attachment-name">${escapeHtml(file.name)}</span>
+          <button type="button"
+            onclick="removeAttachment(${index})"
+            aria-label="إزالة الملف">×</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function removeAttachment(index) {
+  selectedFiles.splice(index, 1);
+  render();
+}
+/* حماية النصوص */
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]);
+}
+
+/* تنسيق الروابط والنصوص داخل Markdown */
+function renderInlineMarkdown(text) {
+  let s = escapeHtml(text);
+
+  s = s.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+  );
+
+  s = s.replace(
+    /`([^`]+)`/g,
+    '<code>$1</code>'
+  );
+
+  s = s.replace(
+    /\*\*(.+?)\*\*/g,
+    '<strong>$1</strong>'
+  );
+
+  s = s.replace(
+    /__(.+?)__/g,
+    '<strong>$1</strong>'
+  );
+
+  s = s.replace(
+    /\*(.+?)\*/g,
+    '<em>$1</em>'
+  );
+
+  s = s.replace(
+    /(^|[\s(])(https?:\/\/[^\s<]+)/g,
+    '$1<a href="$2" target="_blank" rel="noopener noreferrer">$2</a>'
+  );
+
+  return s;
+}
+
+/* تحويل Markdown إلى HTML */
+function renderMarkdown(rawText) {
+  const text = String(rawText || '').replace(/\r\n/g, '\n');
+  const lines = text.split('\n');
+
+  let html = '';
+  let paragraph = [];
+  let listType = null;
+  let inCode = false;
+  let codeLines = [];
+  let codeLanguage = '';
+
+  function flushParagraph() {
+    if (!paragraph.length) return;
+
+    html += `<p>${paragraph.map(renderInlineMarkdown).join('<br>')}</p>`;
+    paragraph = [];
+  }
+
+  function closeList() {
+    if (listType) {
+      html += `</${listType}>`;
+      listType = null;
+    }
+  }
+
+  function closeCode() {
+    const code = escapeHtml(codeLines.join('\n'));
+    html += `<pre><code class="language-${escapeHtml(codeLanguage)}">${code}</code></pre>`;
+    codeLines = [];
+    codeLanguage = '';
+    inCode = false;
+  }
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+
+    if (trimmed.startsWith('```')) {
+      flushParagraph();
+      closeList();
+
+      if (!inCode) {
+        inCode = true;
+        codeLanguage = trimmed.slice(3).trim();
+        codeLines = [];
+      } else {
+        closeCode();
+      }
+      continue;
+    }
+
+    if (inCode) {
+      codeLines.push(line);
+      continue;
+    }
+
+    if (!trimmed) {
+      flushParagraph();
+      closeList();
+      continue;
+    }
+
+    const heading = trimmed.match(/^(#{1,4})\s+(.+)$/);
+
+    if (heading) {
+      flushParagraph();
+      closeList();
+
+      const level = heading[1].length;
+      html += `<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`;
+      continue;
+    }
+
+    if (/^([-*_])\1\1+\s*$/.test(trimmed)) {
+      flushParagraph();
+      closeList();
+      html += '<hr>';
+      continue;
+    }
+
+    if (trimmed.startsWith('>')) {
+      flushParagraph();
+      closeList();
+      html += `<blockquote>${renderInlineMarkdown(trimmed.replace(/^>\s?/, ''))}</blockquote>`;
+      continue;
+    }
+
+    const ordered = trimmed.match(/^\d+[.)]\s+(.+)$/);
+    const unordered = trimmed.match(/^[-*+]\s+(.+)$/);
+
+    if (ordered || unordered) {
+      flushParagraph();
+
+      const wantedType = ordered ? 'ol' : 'ul';
+
+      if (listType !== wantedType) {
+        closeList();
+        listType = wantedType;
+        html += `<${listType}>`;
+      }
+
+      html += `<li>${renderInlineMarkdown((ordered || unordered)[1])}</li>`;
+      continue;
+    }
+
+    closeList();
+    paragraph.push(trimmed);
+  }
+
+  flushParagraph();
+  closeList();
+
+  if (inCode) closeCode();
+
+  return html;
+}
+
+/* عرض أدوات الرسالة */
+function renderMessageTools(message, index) {
+  if (message.role === 'user') {
+    return `
+      <div class="message-tools">
+        <button class="message-tool"
+          onclick="editMessage(${index})">
+          ✎ تعديل
+        </button>
+        <button class="message-tool"
+          onclick="copyMessage(${index})">
+          نسخ
+        </button>
+      </div>
+    `;
+  }
+
+  if (message.role === 'assistant' && message.text !== 'يفكر...') {
+    return `
+      <div class="message-tools">
+        <button class="message-tool"
+          onclick="copyMessage(${index})">
+          ▢ نسخ
+        </button>
+        <button class="message-tool"
+          onclick="regenerateAnswer(${index})">
+          ↻ إعادة المحاولة
+        </button>
+        <button class="message-tool"
+          onclick="shareMessage(${index})">
+          ↗ مشاركة
+        </button>
+      </div>
+    `;
+  }
+
+  return '';
+}
+
+/* تحرير رسالة المستخدم */
+function renderMessageEditor(index) {
+  const message = messages[index];
+
+  return `
+    <div class="message-editor">
+      <textarea id="edit-message-${index}"
+        class="message-edit-area">${escapeHtml(message.text)}</textarea>
+
+      <div class="message-edit-actions">
+        <button class="message-edit-save"
+          onclick="saveEditedMessage(${index})">
+          إعادة الإرسال
+        </button>
+
+        <button class="message-edit-cancel"
+          onclick="cancelEditMessage()">
+          إلغاء
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+/* عرض جميع الرسائل */
+function renderMessages() {
+  return messages.map((m, index) => {
+    const isEditing = editingMessageIndex === index;
+
+    return `
+      <article class="chat-message ${m.role === 'user' ? 'user-message' : 'assistant-message'}">
+        ${m.role === 'assistant' ? `
+          <span class="assistant-mark">✦</span>
+        ` : ''}
+
+        <div class="message-content">
+          ${isEditing
+            ? renderMessageEditor(index)
+            : renderMarkdown(m.text)}
+        </div>
+
+        ${!isEditing ? renderMessageTools(m, index) : ''}
+      </article>
+    `;
+  }).join('');
+}
+
 /* عرض الملفات المختارة */
 function renderSelectedFiles() {
   if (!selectedFiles.length) return '';
@@ -426,10 +842,15 @@ function renderSelectedFiles() {
   `;
 }
 
-/* إزالة ملف */
-function removeAttachment(index) {
-  selectedFiles.splice(index, 1);
-  render();
+/* إظهار حالة التوليد */
+function renderGenerationStatus() {
+  if (!isSending) return '';
+
+  return `
+    <div class="generation-status">
+      ✦ Kelma AI يكتب الآن...
+    </div>
+  `;
 }
 
 /* عرض الصفحات */
@@ -448,12 +869,11 @@ function render() {
 
   let html = '';
 
-  /* صفحة الترحيب */
+  /* الترحيب */
   if (page === 'welcome') {
     html = `
       <section class="hero page">
         <div class="logo">ك<span>✦</span></div>
-
         <h1>Kelma <em class="lime">Ai</em></h1>
         <h2>كلمتك تصنع كل شيء</h2>
 
@@ -605,7 +1025,6 @@ function render() {
   if (page === 'chat') {
     html = `
       <div class="chat-page">
-
         <header class="chat-header">
           <div class="chat-brand">
             <span class="chat-brand-logo">ك<span>✦</span></span>
@@ -632,11 +1051,9 @@ function render() {
         ${messages.length === 0 ? `
           <section class="chat-welcome">
             <div class="welcome-symbol">ك<span>✦</span></div>
-
             <h1 class="welcome-main">
               أهلاً بك! 👋 أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
             </h1>
-
             <p class="welcome-sub">كيف يمكنني مساعدتك؟</p>
           </section>
         ` : ''}
@@ -652,15 +1069,8 @@ function render() {
         ` : ''}
 
         <div id="chat" class="chat-messages">
-          ${messages.map(m => `
-            <article class="chat-message ${m.role === 'user' ? 'user-message' : 'assistant-message'}">
-              ${m.role === 'assistant' ? `
-                <span class="assistant-mark">✦</span>
-              ` : ''}
-
-              <div class="message-content">${escapeHtml(m.text)}</div>
-            </article>
-          `).join('')}
+          ${renderMessages()}
+          ${renderGenerationStatus()}
         </div>
 
         ${renderSelectedFiles()}
@@ -669,17 +1079,13 @@ function render() {
           <button class="composer-add"
             onclick="pickFiles()"
             ${isSending ? 'disabled' : ''}
-            aria-label="إضافة صورة أو ملف">
-            ＋
-          </button>
+            aria-label="إضافة صورة أو ملف">＋</button>
 
           <button class="composer-camera"
             onclick="openCamera()"
             ${isSending ? 'disabled' : ''}
             aria-label="التقاط صورة بالكاميرا"
-            title="التقاط صورة">
-            📷
-          </button>
+            title="التقاط صورة">📷</button>
 
           <input id="prompt"
             value="${escapeHtml(draftPrompt)}"
@@ -701,23 +1107,24 @@ function render() {
             ${voiceMode ? '⏹️' : '🗣️'}
           </button>
 
-          <button class="composer-send"
-            onclick="sendPrompt()"
-            ${isSending ? 'disabled' : ''}
-            aria-label="إرسال الرسالة">
-            ➤
-          </button>
+          ${isSending ? `
+            <button class="composer-stop"
+              onclick="stopGeneration()"
+              aria-label="إيقاف التوليد">■</button>
+          ` : `
+            <button class="composer-send"
+              onclick="sendPrompt()"
+              aria-label="إرسال الرسالة">➤</button>
+          `}
         </div>
 
         <p class="chat-disclaimer">
           قد يخطئ الذكاء الاصطناعي أحياناً، تحقق من المعلومات المهمة.
         </p>
-
       </div>
     `;
   }
-
-  /* سجل المحادثات */
+    /* سجل المحادثات */
   if (page === 'history') {
     html = `
       <div class="page">
@@ -774,14 +1181,10 @@ function render() {
           <p>استمتع بالمحادثة الذكية ومساعدتك في إنجاز مهامك.</p>
         </div>
 
-        <button class="btn" onclick="go('settings')">
-          الإعدادات
-        </button>
+        <button class="btn" onclick="go('settings')">الإعدادات</button>
 
         <button class="btn secondary" style="margin-top:10px"
-          onclick="go('share')">
-          شارك Kelma AI
-        </button>
+          onclick="go('share')">شارك Kelma AI</button>
       </div>
     `;
   }
@@ -878,22 +1281,13 @@ function render() {
 
         <div class="share-card">
           <b>✦ ترجمة بـ Kelma</b>
-
-          <strong id="sharePhrase">
-            ${escapeHtml(sharePhrase)}
-          </strong>
-
+          <strong id="sharePhrase">${escapeHtml(sharePhrase)}</strong>
           <b>صُنع بـ Kelma Ai</b>
         </div>
 
         <div class="btnrow" style="margin-top:15px">
-          <button class="btn" onclick="shareResult()">
-            مشاركة
-          </button>
-
-          <button class="btn secondary" onclick="copyShareText()">
-            نسخ النص
-          </button>
+          <button class="btn" onclick="shareResult()">مشاركة</button>
+          <button class="btn secondary" onclick="copyShareText()">نسخ النص</button>
         </div>
 
         <button class="btn ghost" style="margin-top:12px;width:100%"
@@ -922,12 +1316,161 @@ function render() {
   }
 }
 
+/* نسخ رسالة */
+async function copyMessage(index) {
+  const message = messages[index];
+  if (!message) return;
+
+  try {
+    await navigator.clipboard.writeText(message.text);
+    showNotice('تم نسخ الرسالة');
+  } catch (error) {
+    copyText(message.text);
+  }
+}
+
+/* مشاركة رسالة */
+async function shareMessage(index) {
+  const message = messages[index];
+  if (!message) return;
+
+  const text = `${message.text}\n\nصُنع بـ Kelma AI`;
+
+  if (navigator.share) {
+    try {
+      await navigator.share({
+        title: 'Kelma AI',
+        text
+      });
+    } catch (error) {}
+  } else {
+    copyText(text);
+  }
+}
+
+/* رسالة إشعار بسيطة */
+function showNotice(message) {
+  const old = document.getElementById('kelma-notice');
+  if (old) old.remove();
+
+  const notice = document.createElement('div');
+  notice.id = 'kelma-notice';
+  notice.textContent = message;
+
+  notice.style.cssText = `
+    position:fixed;
+    bottom:95px;
+    left:50%;
+    transform:translateX(-50%);
+    z-index:99999;
+    background:#202a3c;
+    color:#fff;
+    padding:11px 18px;
+    border:1px solid #3b4960;
+    border-radius:12px;
+    font-size:13px;
+    box-shadow:0 5px 25px #0005;
+  `;
+
+  document.body.appendChild(notice);
+  setTimeout(() => notice.remove(), 2200);
+}
+
+/* تعديل رسالة المستخدم */
+function editMessage(index) {
+  if (isSending) return;
+  if (!messages[index] || messages[index].role !== 'user') return;
+
+  editingMessageIndex = index;
+  render();
+
+  const textarea = document.getElementById(`edit-message-${index}`);
+  if (textarea) {
+    textarea.focus();
+    textarea.setSelectionRange(
+      textarea.value.length,
+      textarea.value.length
+    );
+  }
+}
+
+/* إلغاء التعديل */
+function cancelEditMessage() {
+  editingMessageIndex = null;
+  render();
+}
+
+/* حفظ التعديل وإعادة الإرسال */
+function saveEditedMessage(index) {
+  if (isSending) return;
+
+  const textarea = document.getElementById(`edit-message-${index}`);
+  const newText = textarea?.value.trim();
+
+  if (!newText) {
+    alert('اكتب الرسالة أولاً.');
+    return;
+  }
+
+  if (!messages[index] || messages[index].role !== 'user') return;
+
+  /*
+    نحتفظ بالرسائل السابقة فقط ونحذف الردود التالية
+    من العرض المحلي، ثم نعيد إرسال السؤال المعدل.
+  */
+  messages = messages.slice(0, index);
+  conversationHistory = conversationHistory.slice(0, index);
+  editingMessageIndex = null;
+  draftPrompt = newText;
+
+  render();
+  sendPrompt();
+}
+
+/* إعادة توليد إجابة المساعد */
+function regenerateAnswer(index) {
+  if (isSending) return;
+
+  if (!messages[index] || messages[index].role !== 'assistant') return;
+
+  let userIndex = index - 1;
+
+  while (userIndex >= 0 && messages[userIndex].role !== 'user') {
+    userIndex--;
+  }
+
+  if (userIndex < 0) {
+    alert('لم أتمكن من العثور على السؤال الأصلي.');
+    return;
+  }
+
+  const originalPrompt = messages[userIndex].text
+    .replace(/\n\n\[المرفقات:.*\]$/s, '')
+    .trim();
+
+  messages = messages.slice(0, index);
+  conversationHistory = conversationHistory.slice(0, userIndex);
+
+  draftPrompt = originalPrompt;
+  isRegenerating = true;
+
+  render();
+  sendPrompt();
+}
+
+/* إيقاف توليد الإجابة */
+function stopGeneration() {
+  if (!isSending) return;
+
+  if (requestController) {
+    requestController.abort();
+  }
+}
 /* توليد عبارة مشاركة */
 async function generateSharePhrase() {
   if (isGeneratingSharePhrase) return;
 
   isGeneratingSharePhrase = true;
-
   if (page === 'share') render();
 
   const prompt = `
@@ -947,13 +1490,8 @@ async function generateSharePhrase() {
   try {
     const response = await fetch(`${API_URL}/api/chat`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        message: prompt,
-        history: []
-      })
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: prompt, history: [] })
     });
 
     const data = await response.json();
@@ -989,7 +1527,6 @@ async function generateSharePhrase() {
 
   } finally {
     isGeneratingSharePhrase = false;
-
     if (page === 'share') render();
   }
 }
@@ -1003,7 +1540,7 @@ function copyShareText() {
   copyText(getShareText());
 }
 
-/* فتح منتقي الملفات */
+/* اختيار الملفات */
 function pickFiles() {
   if (isSending) return;
 
@@ -1041,8 +1578,7 @@ function addSelectedFiles(fileList) {
       file.type === 'application/pdf' ||
       file.name.toLowerCase().endsWith('.pdf');
 
-    const isWord =
-      file.name.toLowerCase().endsWith('.docx');
+    const isWord = file.name.toLowerCase().endsWith('.docx');
 
     const isText =
       file.type === 'text/plain' ||
@@ -1078,7 +1614,7 @@ function addSelectedFiles(fileList) {
   render();
 }
 
-/* استقبال الملفات */
+/* استقبال الملفات والصور */
 if (picker) {
   picker.addEventListener('change', () => {
     addSelectedFiles(picker.files);
@@ -1086,7 +1622,6 @@ if (picker) {
   });
 }
 
-/* استقبال الصور من الكاميرا */
 cameraPicker.addEventListener('change', () => {
   addSelectedFiles(cameraPicker.files);
   cameraPicker.value = '';
@@ -1162,13 +1697,10 @@ async function prepareAttachments(files) {
     }
   }
 
-  return {
-    images,
-    attachmentsText
-  };
+  return { images, attachmentsText };
 }
 
-/* إرسال المحادثة */
+/* إرسال السؤال إلى الخادم */
 async function sendPrompt() {
   if (isSending) return;
 
@@ -1184,6 +1716,9 @@ async function sendPrompt() {
     return;
   }
 
+  const regenerating = isRegenerating;
+  isRegenerating = false;
+
   const attachmentNames = files.map(f => f.name);
 
   const v = typedText ||
@@ -1193,14 +1728,17 @@ async function sendPrompt() {
     ? `${v}\n\n[المرفقات: ${attachmentNames.join('، ')}]`
     : v;
 
+  lastSubmittedPrompt = v;
   isSending = true;
+  requestController = new AbortController();
 
-  messages.push({
-    role: 'user',
-    text: savedUserText
-  });
-
-  history.unshift(v);
+  /* لا نكرر رسالة المستخدم عند إعادة توليد الرد */
+  if (!regenerating) {
+    messages.push({
+      role: 'user',
+      text: savedUserText
+    });
+  }
 
   const assistantIndex = messages.length;
 
@@ -1219,9 +1757,8 @@ async function sendPrompt() {
 
     const response = await fetch(`${API_URL}/api/chat`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
+      headers: { 'Content-Type': 'application/json' },
+      signal: requestController.signal,
       body: JSON.stringify({
         message: v,
         history: conversationHistory.slice(-20),
@@ -1247,14 +1784,8 @@ async function sendPrompt() {
     messages[assistantIndex].text = answer;
 
     conversationHistory.push(
-      {
-        role: 'user',
-        text: v
-      },
-      {
-        role: 'model',
-        text: answer
-      }
+      { role: 'user', text: v },
+      { role: 'model', text: answer }
     );
 
     if (!currentSession) {
@@ -1265,10 +1796,13 @@ async function sendPrompt() {
         String(guestMessages)
       );
     } else {
-      await saveConversation(savedUserText, answer);
+      await saveConversation(savedUserText, answer, {
+        skipUser: regenerating
+      });
     }
 
     isSending = false;
+    requestController = null;
     render();
 
     if (voiceMode) {
@@ -1278,20 +1812,25 @@ async function sendPrompt() {
   } catch (error) {
     console.error('Send message error:', error);
 
-    messages[assistantIndex].text =
-      'تعذر إكمال الطلب: ' + error.message;
+    if (error.name === 'AbortError') {
+      messages[assistantIndex].text =
+        'تم إيقاف توليد الإجابة. يمكنك إرسال سؤال جديد أو إعادة المحاولة.';
+    } else {
+      messages[assistantIndex].text =
+        'تعذر إكمال الطلب: ' + error.message;
 
-    selectedFiles = files;
+      selectedFiles = files;
+    }
 
     isSending = false;
+    requestController = null;
     render();
 
-    if (voiceMode) {
+    if (voiceMode && error.name !== 'AbortError') {
       startVoiceRecognition(true);
     }
   }
 }
-
 /* التسجيل الصوتي لمرة واحدة */
 function toggleVoiceInput() {
   if (isSending) return;
@@ -1323,9 +1862,13 @@ function startVoiceRecognition(isContinuous = voiceMode) {
   }
 
   if (speechRecognition) {
+    recognitionManuallyStopped = true;
+
     try {
       speechRecognition.stop();
     } catch (e) {}
+
+    speechRecognition = null;
   }
 
   recognitionManuallyStopped = false;
@@ -1348,13 +1891,12 @@ function startVoiceRecognition(isContinuous = voiceMode) {
     }
 
     transcript = transcript.trim();
-
     if (!transcript) return;
 
     if (voiceMode) {
       draftPrompt = transcript;
 
-      if (!isSending) {
+      if (!isSending && !isVoiceSpeaking) {
         sendPrompt();
       }
 
@@ -1379,6 +1921,11 @@ function startVoiceRecognition(isContinuous = voiceMode) {
     ) {
       voiceMode = false;
       recognitionManuallyStopped = true;
+
+      if (speechRecognition === recognition) {
+        speechRecognition = null;
+      }
+
       alert('يرجى السماح باستخدام الميكروفون من إعدادات المتصفح.');
       render();
     }
@@ -1401,7 +1948,9 @@ function startVoiceRecognition(isContinuous = voiceMode) {
           voiceMode &&
           !speechRecognition &&
           !isVoiceSpeaking &&
-          !isSending
+          !isSending &&
+          !recognitionManuallyStopped &&
+          page === 'chat'
         ) {
           startVoiceRecognition(true);
         }
@@ -1452,7 +2001,7 @@ function toggleVoiceChat() {
   startVoiceRecognition(true);
 }
 
-/* قراءة رد المساعد أثناء المحادثة الصوتية */
+/* نطق رد المساعد داخل المحادثة الصوتية فقط */
 function speakText(text, continueVoice = false) {
   if (!('speechSynthesis' in window)) {
     alert('قراءة النص صوتياً غير مدعومة في هذا المتصفح.');
@@ -1496,18 +2045,18 @@ function speakText(text, continueVoice = false) {
 }
 
 /* نسخ النص */
-function copyText(t) {
+function copyText(text) {
   if (!navigator.clipboard) {
-    alert(t);
+    alert(text);
     return;
   }
 
-  navigator.clipboard.writeText(t)
-    .then(() => alert('تم النسخ'))
-    .catch(() => alert(t));
+  navigator.clipboard.writeText(String(text))
+    .then(() => showNotice('تم النسخ'))
+    .catch(() => alert(text));
 }
 
-/* مشاركة */
+/* مشاركة بطاقة Kelma */
 function shareResult() {
   const text = getShareText();
 
@@ -1519,17 +2068,6 @@ function shareResult() {
   } else {
     copyText(text);
   }
-}
-
-/* حماية النصوص */
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[c]);
 }
 
 /* تهيئة تسجيل الدخول */
