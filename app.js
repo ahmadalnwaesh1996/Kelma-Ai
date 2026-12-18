@@ -44,7 +44,7 @@ let savedConversations = [];
 let sharePhrase = 'كل رحلة تبدأ بكلمة.';
 let isGeneratingSharePhrase = false;
 
-/* حالة المحادثة */
+/* حالة المحادثة والمرفقات */
 let selectedFiles = [];
 let draftPrompt = '';
 let requestController = null;
@@ -55,6 +55,7 @@ let lastSubmittedPrompt = '';
 const MAX_FILES = 5;
 const MAX_IMAGE_SIZE = 2.5 * 1024 * 1024;
 const MAX_TOTAL_IMAGE_SIZE = 6 * 1024 * 1024;
+const MAX_DOCUMENT_SIZE = 10 * 1024 * 1024;
 
 if (picker) {
   picker.accept = 'image/jpeg,image/png,image/webp,application/pdf,.docx,.txt';
@@ -85,35 +86,45 @@ const fallbackSharePhrases = [
   'أبدع بطريقتك الخاصة.'
 ];
 
-/* تنسيقات المحادثة الإضافية دون تغيير style.css */
+/* تنسيقات المحادثة الإضافية */
 (function addChatEnhancements() {
   if (document.getElementById('kelma-chat-enhancements')) return;
 
   const style = document.createElement('style');
   style.id = 'kelma-chat-enhancements';
+
   style.textContent = `
     .message-content {
       line-height: 1.85;
       overflow-wrap: anywhere;
       text-align: right;
     }
+
     .message-content p { margin: 0 0 13px; }
     .message-content p:last-child { margin-bottom: 0; }
-    .message-content h1,.message-content h2,
-    .message-content h3,.message-content h4 {
+
+    .message-content h1,
+    .message-content h2,
+    .message-content h3,
+    .message-content h4 {
       margin: 20px 0 10px;
       line-height: 1.5;
       font-weight: 800;
     }
+
     .message-content h1 { font-size: 1.35em; }
     .message-content h2 { font-size: 1.22em; }
     .message-content h3 { font-size: 1.1em; }
-    .message-content ul,.message-content ol {
+
+    .message-content ul,
+    .message-content ol {
       padding-right: 25px;
       padding-left: 0;
       margin: 10px 0 16px;
     }
+
     .message-content li { margin: 5px 0; }
+
     .message-content blockquote {
       border-right: 3px solid var(--lime,#c4f52b);
       margin: 14px 0;
@@ -122,6 +133,7 @@ const fallbackSharePhrases = [
       background: rgba(255,255,255,.035);
       border-radius: 7px;
     }
+
     .message-content pre {
       direction: ltr;
       text-align: left;
@@ -135,6 +147,7 @@ const fallbackSharePhrases = [
       font-size: 13px;
       line-height: 1.65;
     }
+
     .message-content code {
       direction: ltr;
       unicode-bidi: plaintext;
@@ -144,16 +157,19 @@ const fallbackSharePhrases = [
       padding: 2px 5px;
       font-size: .92em;
     }
+
     .message-content pre code {
       background: transparent;
       padding: 0;
       border-radius: 0;
     }
+
     .message-content a {
       color: var(--lime,#c4f52b);
       text-decoration: underline;
       overflow-wrap: anywhere;
     }
+
     .message-content table {
       width: 100%;
       border-collapse: collapse;
@@ -162,21 +178,26 @@ const fallbackSharePhrases = [
       margin: 14px 0;
       direction: rtl;
     }
-    .message-content th,.message-content td {
+
+    .message-content th,
+    .message-content td {
       border: 1px solid #344056;
       padding: 9px 11px;
       text-align: right;
       min-width: 90px;
     }
+
     .message-content th {
       background: rgba(196,245,43,.09);
       font-weight: 800;
     }
+
     .message-content hr {
       border: 0;
       border-top: 1px solid #344056;
       margin: 18px 0;
     }
+
     .message-tools {
       display: flex;
       flex-wrap: wrap;
@@ -184,6 +205,7 @@ const fallbackSharePhrases = [
       margin: 12px 0 20px;
       direction: rtl;
     }
+
     .message-tool {
       border: 1px solid var(--line,#283149);
       background: transparent;
@@ -194,10 +216,12 @@ const fallbackSharePhrases = [
       font-size: 12px;
       cursor: pointer;
     }
+
     .message-tool:hover {
       color: var(--lime,#c4f52b);
       border-color: var(--lime,#c4f52b);
     }
+
     .message-edit-area {
       width: 100%;
       min-height: 90px;
@@ -210,11 +234,13 @@ const fallbackSharePhrases = [
       font: inherit;
       line-height: 1.7;
     }
+
     .message-edit-actions {
       display: flex;
       gap: 8px;
       margin-top: 8px;
     }
+
     .message-edit-actions button {
       border: 0;
       border-radius: 8px;
@@ -222,19 +248,23 @@ const fallbackSharePhrases = [
       cursor: pointer;
       font: inherit;
     }
+
     .message-edit-save {
       background: var(--lime,#c4f52b);
       color: #111;
     }
+
     .message-edit-cancel {
       background: var(--panel,#151c2d);
       color: var(--text,#f4f6ff);
     }
+
     .generation-status {
       color: var(--muted,#9aa5ba);
       font-size: 13px;
       margin: 8px 0;
     }
+
     .composer-stop {
       border: 1px solid #b94b4b;
       color: #ff8585;
@@ -243,12 +273,148 @@ const fallbackSharePhrases = [
       padding: 7px 10px;
       cursor: pointer;
     }
-    .composer-camera {
+
+    .composer-camera { cursor: pointer; }
+
+    /* المرفقات المختارة قبل الإرسال */
+    .selected-files {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 10px 12px;
+      direction: rtl;
+    }
+
+    .attachment-chip {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      max-width: 100%;
+      min-width: 0;
+      padding: 7px;
+      border: 1px solid var(--line,#283149);
+      border-radius: 12px;
+      background: var(--panel,#151c2d);
+    }
+
+    .attachment-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      max-width: 150px;
+      font-size: 12px;
+    }
+
+    .attachment-remove {
+      border: 0;
+      background: transparent;
+      color: #ff8585;
+      font-size: 20px;
+      cursor: pointer;
+      padding: 0 5px;
+    }
+
+    .selected-image-preview {
+      width: 58px;
+      height: 58px;
+      object-fit: cover;
+      border-radius: 8px;
+      cursor: pointer;
+      display: block;
+    }
+
+    /* مرفقات الرسائل */
+    .message-attachments {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      direction: rtl;
+    }
+
+    .message-attachment-image {
+      width: min(220px, 65vw);
+      max-height: 240px;
+      object-fit: cover;
+      border-radius: 13px;
+      border: 1px solid var(--line,#283149);
+      cursor: zoom-in;
+      display: block;
+    }
+
+    .message-file-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 100%;
+      min-width: 150px;
+      padding: 11px 13px;
+      background: var(--panel,#151c2d);
+      border: 1px solid var(--line,#283149);
+      border-radius: 11px;
+      font-size: 12px;
+    }
+
+    .message-file-icon {
+      font-size: 23px;
+      flex-shrink: 0;
+    }
+
+    .message-file-name {
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    /* عارض الصور المكبرة */
+    .image-preview-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 999999;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(0,0,0,.88);
+    }
+
+    .image-preview-overlay img {
+      max-width: 100%;
+      max-height: 85vh;
+      object-fit: contain;
+      border-radius: 12px;
+    }
+
+    .image-preview-close {
+      position: absolute;
+      top: 18px;
+      left: 18px;
+      width: 42px;
+      height: 42px;
+      border: 1px solid #ffffff55;
+      border-radius: 50%;
+      background: #202a3c;
+      color: white;
+      font-size: 25px;
       cursor: pointer;
     }
   `;
+
   document.head.appendChild(style);
 })();
+
+/* تحرير روابط المعاينة المؤقتة للملفات المختارة */
+function clearSelectedFiles() {
+  selectedFiles.forEach(file => {
+    if (file.previewUrl) {
+      try {
+        URL.revokeObjectURL(file.previewUrl);
+      } catch (error) {}
+    }
+  });
+
+  selectedFiles = [];
+}
 
 /* إيقاف الصوت */
 function stopVoiceChat() {
@@ -256,7 +422,10 @@ function stopVoiceChat() {
   recognitionManuallyStopped = true;
 
   if (speechRecognition) {
-    try { speechRecognition.stop(); } catch (e) {}
+    try {
+      speechRecognition.stop();
+    } catch (e) {}
+
     speechRecognition = null;
   }
 
@@ -285,8 +454,13 @@ function go(p) {
   page = p;
   render();
 
-  if (p === 'history' && currentSession) loadSavedConversations();
-  if (p === 'share') generateSharePhrase();
+  if (p === 'history' && currentSession) {
+    loadSavedConversations();
+  }
+
+  if (p === 'share') {
+    generateSharePhrase();
+  }
 }
 
 /* بدء محادثة جديدة */
@@ -295,11 +469,12 @@ function startNewChat() {
 
   stopVoiceChat();
 
+  clearSelectedFiles();
+
   messages = [];
   history = [];
   conversationHistory = [];
   currentConversationId = null;
-  selectedFiles = [];
   draftPrompt = '';
   editingMessageIndex = null;
   isRegenerating = false;
@@ -326,7 +501,55 @@ async function loadSavedConversations() {
 
   savedConversations = data || [];
 
-  if (page === 'history') render();
+  if (page === 'history') {
+    render();
+  }
+}
+
+/* استخراج أسماء المرفقات من الرسائل القديمة */
+function extractSavedAttachments(text) {
+  const match = String(text || '').match(/\n\n\[المرفقات:\s*(.*?)\]\s*$/s);
+
+  if (!match) {
+    return {
+      text: String(text || ''),
+      attachments: []
+    };
+  }
+
+  const names = match[1]
+    .split(/[،,]/)
+    .map(name => name.trim())
+    .filter(Boolean);
+
+  const attachments = names.map(name => {
+    const lower = name.toLowerCase();
+
+    let type = 'application/octet-stream';
+
+    if (/\.(jpg|jpeg|png|webp|gif)$/i.test(lower)) {
+      type = 'image/unknown';
+    } else if (lower.endsWith('.pdf')) {
+      type = 'application/pdf';
+    } else if (lower.endsWith('.docx')) {
+      type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    } else if (lower.endsWith('.txt')) {
+      type = 'text/plain';
+    }
+
+    return {
+      name,
+      type,
+      size: 0,
+      previewUrl: null,
+      oldAttachment: true
+    };
+  });
+
+  return {
+    text: String(text || '').slice(0, match.index).trim(),
+    attachments
+  };
 }
 
 /* فتح محادثة قديمة */
@@ -334,6 +557,7 @@ async function openSavedConversation(id) {
   if (!currentSession || isSending) return;
 
   stopVoiceChat();
+  clearSelectedFiles();
 
   const conversation = savedConversations.find(x => x.id === id);
 
@@ -355,18 +579,25 @@ async function openSavedConversation(id) {
 
   currentConversationId = id;
 
-  messages = (data || []).map(m => ({
-    id: m.id,
-    role: m.role,
-    text: m.content
-  }));
+  messages = (data || []).map(m => {
+    const parsed = m.role === 'user'
+      ? extractSavedAttachments(m.content)
+      : { text: m.content, attachments: [] };
 
-  conversationHistory = (data || []).map(m => ({
+    return {
+      id: m.id,
+      role: m.role,
+      text: parsed.text,
+      attachments: parsed.attachments
+    };
+  });
+
+  /* لا نضيف أسماء الملفات إلى سياق الذكاء الاصطناعي */
+  conversationHistory = messages.map(m => ({
     role: m.role === 'assistant' ? 'model' : 'user',
-    text: m.content
+    text: m.text
   }));
 
-  selectedFiles = [];
   draftPrompt = '';
   editingMessageIndex = null;
   isRegenerating = false;
@@ -378,6 +609,7 @@ async function openSavedConversation(id) {
 /* حذف محادثة */
 async function deleteSavedConversation(id) {
   if (!currentSession) return;
+
   if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟')) return;
 
   const { error } = await sb
@@ -476,6 +708,7 @@ async function saveConversation(v, answer, options = {}) {
     return null;
   }
 }
+
 /* تسجيل الدخول بالبريد */
 async function loginWithEmail() {
   const email = document.getElementById('authEmail')?.value.trim();
@@ -487,7 +720,8 @@ async function loginWithEmail() {
   }
 
   const { data, error } = await sb.auth.signInWithPassword({
-    email, password
+    email,
+    password
   });
 
   if (error) {
@@ -515,7 +749,10 @@ async function registerWithEmail() {
     return;
   }
 
-  const { data, error } = await sb.auth.signUp({ email, password });
+  const { data, error } = await sb.auth.signUp({
+    email,
+    password
+  });
 
   if (error) {
     alert('تعذر إنشاء الحساب: ' + error.message);
@@ -536,10 +773,14 @@ async function registerWithEmail() {
 async function loginWithGoogle() {
   const { error } = await sb.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: window.location.origin }
+    options: {
+      redirectTo: window.location.origin
+    }
   });
 
-  if (error) alert('تعذر تسجيل الدخول عبر Google: ' + error.message);
+  if (error) {
+    alert('تعذر تسجيل الدخول عبر Google: ' + error.message);
+  }
 }
 
 /* تسجيل الخروج */
@@ -553,40 +794,175 @@ async function logoutUser() {
     return;
   }
 
+  clearSelectedFiles();
+
   currentSession = null;
   currentConversationId = null;
   savedConversations = [];
   messages = [];
   conversationHistory = [];
-  selectedFiles = [];
 
   go('welcome');
 }
 
 document.getElementById('backBtn').onclick = () => go('home');
+/* تحديد أيقونة الملف حسب نوعه */
+function getAttachmentIcon(file) {
+  const name = String(file?.name || '').toLowerCase();
+  const type = String(file?.type || '');
 
-/* الملفات المختارة */
+  if (type.startsWith('image/') || /\.(jpg|jpeg|png|webp|gif)$/i.test(name)) {
+    return '🖼️';
+  }
+
+  if (type === 'application/pdf' || name.endsWith('.pdf')) {
+    return '📕';
+  }
+
+  if (name.endsWith('.docx')) {
+    return '📘';
+  }
+
+  if (name.endsWith('.txt')) {
+    return '📄';
+  }
+
+  return '📎';
+}
+
+/* فتح معاينة صورة */
+function openImagePreview(src) {
+  if (!src) return;
+
+  closeImagePreview();
+
+  const overlay = document.createElement('div');
+  overlay.className = 'image-preview-overlay';
+  overlay.id = 'kelmaImagePreview';
+
+  overlay.innerHTML = `
+    <button type="button" class="image-preview-close"
+      aria-label="إغلاق">×</button>
+    <img src="${escapeHtml(src)}" alt="معاينة الصورة">
+  `;
+
+  overlay.addEventListener('click', event => {
+    if (
+      event.target === overlay ||
+      event.target.classList.contains('image-preview-close')
+    ) {
+      closeImagePreview();
+    }
+  });
+
+  document.body.appendChild(overlay);
+}
+
+/* إغلاق معاينة الصورة */
+function closeImagePreview() {
+  const overlay = document.getElementById('kelmaImagePreview');
+  if (overlay) overlay.remove();
+}
+
+/* معاينة صورة من الملفات المختارة */
+function openSelectedImage(index) {
+  const file = selectedFiles[index];
+
+  if (file?.previewUrl) {
+    openImagePreview(file.previewUrl);
+  }
+}
+
+/* معاينة صورة داخل رسالة */
+function openMessageImage(messageIndex, attachmentIndex) {
+  const attachment = messages[messageIndex]?.attachments?.[attachmentIndex];
+
+  if (attachment?.previewUrl) {
+    openImagePreview(attachment.previewUrl);
+  }
+}
+
+/* عرض الملفات المختارة قبل الإرسال */
 function renderSelectedFiles() {
   if (!selectedFiles.length) return '';
 
   return `
     <div class="selected-files">
-      ${selectedFiles.map((file, index) => `
-        <div class="attachment-chip">
-          <span>${file.type.startsWith('image/') ? '🖼️' : '📄'}</span>
-          <span class="attachment-name">${escapeHtml(file.name)}</span>
-          <button type="button"
-            onclick="removeAttachment(${index})"
-            aria-label="إزالة الملف">×</button>
-        </div>
-      `).join('')}
+      ${selectedFiles.map((file, index) => {
+        const isImage = (file.type || '').startsWith('image/');
+
+        return `
+          <div class="attachment-chip">
+            ${
+              isImage && file.previewUrl
+                ? `<img class="selected-image-preview"
+                    src="${escapeHtml(file.previewUrl)}"
+                    alt="${escapeHtml(file.name)}"
+                    onclick="openSelectedImage(${index})">`
+                : `<span class="message-file-icon">${getAttachmentIcon(file)}</span>`
+            }
+
+            <span class="attachment-name" title="${escapeHtml(file.name)}">
+              ${escapeHtml(file.name)}
+            </span>
+
+            <button type="button"
+              class="attachment-remove"
+              onclick="removeAttachment(${index})"
+              aria-label="إزالة الملف">×</button>
+          </div>
+        `;
+      }).join('')}
     </div>
   `;
 }
 
+/* إزالة مرفق */
 function removeAttachment(index) {
+  const file = selectedFiles[index];
+
+  if (file?.previewUrl) {
+    try {
+      URL.revokeObjectURL(file.previewUrl);
+    } catch (error) {}
+  }
+
   selectedFiles.splice(index, 1);
   render();
+}
+
+/* عرض مرفقات الرسالة */
+function renderMessageAttachments(attachments, messageIndex) {
+  if (!Array.isArray(attachments) || !attachments.length) return '';
+
+  return `
+    <div class="message-attachments">
+      ${attachments.map((file, attachmentIndex) => {
+        const isImage =
+          (file.type || '').startsWith('image/') ||
+          /\.(jpg|jpeg|png|webp|gif)$/i.test(file.name || '');
+
+        if (isImage && file.previewUrl) {
+          return `
+            <img
+              class="message-attachment-image"
+              src="${escapeHtml(file.previewUrl)}"
+              alt="${escapeHtml(file.name || 'صورة مرفقة')}"
+              onclick="openMessageImage(${messageIndex},${attachmentIndex})">
+          `;
+        }
+
+        return `
+          <div class="message-file-card">
+            <span class="message-file-icon">${getAttachmentIcon(file)}</span>
+            <span class="message-file-name">
+              ${escapeHtml(file.name || 'ملف مرفق')}
+            </span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
 }
 
 /* حماية النصوص */
@@ -636,6 +1012,7 @@ function renderMarkdown(rawText) {
 
   function flushParagraph() {
     if (!paragraph.length) return;
+
     html += `<p>${paragraph.map(renderInlineMarkdown).join('<br>')}</p>`;
     paragraph = [];
   }
@@ -649,7 +1026,9 @@ function renderMarkdown(rawText) {
 
   function closeCode() {
     const code = escapeHtml(codeLines.join('\n'));
+
     html += `<pre><code class="language-${escapeHtml(codeLanguage)}">${code}</code></pre>`;
+
     codeLines = [];
     codeLanguage = '';
     inCode = false;
@@ -669,6 +1048,7 @@ function renderMarkdown(rawText) {
       } else {
         closeCode();
       }
+
       continue;
     }
 
@@ -688,8 +1068,10 @@ function renderMarkdown(rawText) {
     if (heading) {
       flushParagraph();
       closeList();
+
       const level = heading[1].length;
       html += `<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`;
+
       continue;
     }
 
@@ -703,7 +1085,11 @@ function renderMarkdown(rawText) {
     if (trimmed.startsWith('>')) {
       flushParagraph();
       closeList();
-      html += `<blockquote>${renderInlineMarkdown(trimmed.replace(/^>\s?/, ''))}</blockquote>`;
+
+      html += `<blockquote>${renderInlineMarkdown(
+        trimmed.replace(/^>\s?/, '')
+      )}</blockquote>`;
+
       continue;
     }
 
@@ -712,6 +1098,7 @@ function renderMarkdown(rawText) {
 
     if (ordered || unordered) {
       flushParagraph();
+
       const wantedType = ordered ? 'ol' : 'ul';
 
       if (listType !== wantedType) {
@@ -720,7 +1107,10 @@ function renderMarkdown(rawText) {
         html += `<${listType}>`;
       }
 
-      html += `<li>${renderInlineMarkdown((ordered || unordered)[1])}</li>`;
+      html += `<li>${renderInlineMarkdown(
+        (ordered || unordered)[1]
+      )}</li>`;
+
       continue;
     }
 
@@ -773,6 +1163,7 @@ function renderMessageEditor(index) {
         <button class="message-edit-save" onclick="saveEditedMessage(${index})">
           إعادة الإرسال
         </button>
+
         <button class="message-edit-cancel" onclick="cancelEditMessage()">
           إلغاء
         </button>
@@ -789,9 +1180,12 @@ function renderMessages() {
     return `
       <article class="chat-message ${m.role === 'user' ? 'user-message' : 'assistant-message'}">
         ${m.role === 'assistant' ? '<span class="assistant-mark">✦</span>' : ''}
+
         <div class="message-content">
           ${isEditing ? renderMessageEditor(index) : renderMarkdown(m.text)}
+          ${!isEditing ? renderMessageAttachments(m.attachments, index) : ''}
         </div>
+
         ${!isEditing ? renderMessageTools(m, index) : ''}
       </article>
     `;
@@ -801,6 +1195,7 @@ function renderMessages() {
 /* إظهار حالة التوليد */
 function renderGenerationStatus() {
   if (!isSending) return '';
+
   return `<div class="generation-status">✦ Kelma AI يكتب الآن...</div>`;
 }
 /* عرض الصفحات */
@@ -1103,10 +1498,16 @@ function render() {
 
   if (page === 'chat') {
     const chatMessages = document.getElementById('chat');
-    if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    if (chatMessages) {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
 
     const promptInput = document.getElementById('prompt');
-    if (promptInput && !isSending) promptInput.value = draftPrompt;
+
+    if (promptInput && !isSending) {
+      promptInput.value = draftPrompt;
+    }
   }
 }
 
@@ -1138,6 +1539,7 @@ async function shareMessage(index) {
     copyText(text);
   }
 }
+
 /* رسالة إشعار بسيطة */
 function showNotice(message) {
   const old = document.getElementById('kelma-notice');
@@ -1146,12 +1548,14 @@ function showNotice(message) {
   const notice = document.createElement('div');
   notice.id = 'kelma-notice';
   notice.textContent = message;
+
   notice.style.cssText = `
     position:fixed;bottom:95px;left:50%;transform:translateX(-50%);
     z-index:99999;background:#202a3c;color:#fff;padding:11px 18px;
     border:1px solid #3b4960;border-radius:12px;font-size:13px;
     box-shadow:0 5px 25px #0005;
   `;
+
   document.body.appendChild(notice);
   setTimeout(() => notice.remove(), 2200);
 }
@@ -1165,6 +1569,7 @@ function editMessage(index) {
   render();
 
   const textarea = document.getElementById(`edit-message-${index}`);
+
   if (textarea) {
     textarea.focus();
     textarea.setSelectionRange(textarea.value.length, textarea.value.length);
@@ -1177,7 +1582,7 @@ function cancelEditMessage() {
   render();
 }
 
-/* حفظ التعديل وإعادة الإرسال مع مزامنة قاعدة البيانات */
+/* حفظ التعديل وإعادة الإرسال */
 async function saveEditedMessage(index) {
   if (isSending) return;
 
@@ -1217,7 +1622,7 @@ async function saveEditedMessage(index) {
   sendPrompt();
 }
 
-/* إعادة توليد إجابة المساعد مع حذف الرد القديم من قاعدة البيانات */
+/* إعادة توليد إجابة المساعد */
 async function regenerateAnswer(index) {
   if (isSending) return;
   if (!messages[index] || messages[index].role !== 'assistant') return;
@@ -1272,6 +1677,7 @@ async function generateSharePhrase() {
   if (isGeneratingSharePhrase) return;
 
   isGeneratingSharePhrase = true;
+
   if (page === 'share') render();
 
   const prompt = `
@@ -1292,11 +1698,17 @@ async function generateSharePhrase() {
     const response = await fetch(`${API_URL}/api/chat`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: prompt, history: [] })
+      body: JSON.stringify({
+        message: prompt,
+        history: []
+      })
     });
 
     const data = await response.json();
-    if (!response.ok) throw new Error(data.error || 'تعذر توليد العبارة');
+
+    if (!response.ok) {
+      throw new Error(data.error || 'تعذر توليد العبارة');
+    }
 
     let phrase = String(data.answer || '')
       .replace(/```[\s\S]*?```/g, '')
@@ -1314,12 +1726,18 @@ async function generateSharePhrase() {
 
   } catch (error) {
     console.error('Share phrase generation error:', error);
-    const alternatives = fallbackSharePhrases.filter(phrase => phrase !== sharePhrase);
-    sharePhrase = alternatives[Math.floor(Math.random() * alternatives.length)]
-      || 'كل فكرة عظيمة تبدأ بخطوة.';
+
+    const alternatives = fallbackSharePhrases.filter(
+      phrase => phrase !== sharePhrase
+    );
+
+    sharePhrase = alternatives[
+      Math.floor(Math.random() * alternatives.length)
+    ] || 'كل فكرة عظيمة تبدأ بخطوة.';
 
   } finally {
     isGeneratingSharePhrase = false;
+
     if (page === 'share') render();
   }
 }
@@ -1336,10 +1754,12 @@ function copyShareText() {
 /* اختيار الملفات */
 function pickFiles() {
   if (isSending) return;
+
   if (!picker) {
     alert('تعذر العثور على أداة اختيار الملفات.');
     return;
   }
+
   picker.click();
 }
 
@@ -1359,10 +1779,21 @@ function addSelectedFiles(fileList) {
       break;
     }
 
-    const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
-    const isPDF = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    const isImage = [
+      'image/jpeg',
+      'image/png',
+      'image/webp'
+    ].includes(file.type);
+
+    const isPDF =
+      file.type === 'application/pdf' ||
+      file.name.toLowerCase().endsWith('.pdf');
+
     const isWord = file.name.toLowerCase().endsWith('.docx');
-    const isText = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
+
+    const isText =
+      file.type === 'text/plain' ||
+      file.name.toLowerCase().endsWith('.txt');
 
     if (!isImage && !isPDF && !isWord && !isText) {
       alert(`نوع الملف غير مدعوم: ${file.name}`);
@@ -1376,14 +1807,19 @@ function addSelectedFiles(fileList) {
       }
 
       const totalImageSize = selectedFiles
-        .filter(f => f.type.startsWith('image/'))
+        .filter(f => (f.type || '').startsWith('image/'))
         .reduce((sum, f) => sum + f.size, 0);
 
       if (totalImageSize + file.size > MAX_TOTAL_IMAGE_SIZE) {
         alert('إجمالي حجم الصور يجب ألا يتجاوز 6 ميغابايت.');
         continue;
       }
-    } else if (file.size > 10 * 1024 * 1024) {
+
+      if (!file.previewUrl) {
+        file.previewUrl = URL.createObjectURL(file);
+      }
+
+    } else if (file.size > MAX_DOCUMENT_SIZE) {
       alert(`حجم الملف كبير: ${file.name}. الحد الأقصى 10 ميغابايت.`);
       continue;
     }
@@ -1421,10 +1857,16 @@ function fileToBase64(file) {
         return;
       }
 
-      resolve({ mimeType: file.type, data: base64 });
+      resolve({
+        mimeType: file.type,
+        data: base64
+      });
     };
 
-    reader.onerror = () => reject(new Error(`حدث خطأ أثناء قراءة الصورة: ${file.name}`));
+    reader.onerror = () => {
+      reject(new Error(`حدث خطأ أثناء قراءة الصورة: ${file.name}`));
+    };
+
     reader.readAsDataURL(file);
   });
 }
@@ -1440,14 +1882,20 @@ async function extractDocumentText(file) {
   });
 
   let data;
+
   try {
     data = await response.json();
   } catch (e) {
     throw new Error('تعذر قراءة استجابة استخراج الملف.');
   }
 
-  if (!response.ok) throw new Error(data.error || `تعذر استخراج الملف: ${file.name}`);
-  if (!data.text) throw new Error(`لم يتم العثور على نص قابل للاستخراج في ${file.name}`);
+  if (!response.ok) {
+    throw new Error(data.error || `تعذر استخراج الملف: ${file.name}`);
+  }
+
+  if (!data.text) {
+    throw new Error(`لم يتم العثور على نص قابل للاستخراج في ${file.name}`);
+  }
 
   return `\n\n--- محتوى الملف: ${file.name} ---\n${data.text}`;
 }
@@ -1458,15 +1906,19 @@ async function prepareAttachments(files) {
   let attachmentsText = '';
 
   for (const file of files) {
-    if (file.type.startsWith('image/')) {
+    if ((file.type || '').startsWith('image/')) {
       images.push(await fileToBase64(file));
     } else {
       attachmentsText += await extractDocumentText(file);
     }
   }
 
-  return { images, attachmentsText };
+  return {
+    images,
+    attachmentsText
+  };
 }
+
 /* إرسال السؤال إلى الخادم */
 async function sendPrompt() {
   if (isSending) return;
@@ -1503,11 +1955,24 @@ async function sendPrompt() {
   requestController = new AbortController();
 
   if (!regenerating) {
-    messages.push({ role: 'user', text: savedUserText });
+    messages.push({
+      role: 'user',
+      text: savedUserText,
+      attachments: files.map(file => ({
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        previewUrl: file.previewUrl || null
+      }))
+    });
   }
 
   const assistantIndex = messages.length;
-  messages.push({ role: 'assistant', text: 'يفكر...' });
+
+  messages.push({
+    role: 'assistant',
+    text: 'يفكر...'
+  });
 
   selectedFiles = [];
   draftPrompt = '';
@@ -1518,7 +1983,9 @@ async function sendPrompt() {
 
     const response = await fetch(`${API_URL}/api/chat`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json'
+      },
       signal: requestController.signal,
       body: JSON.stringify({
         message: v,
@@ -1529,15 +1996,19 @@ async function sendPrompt() {
     });
 
     let data;
+
     try {
       data = await response.json();
     } catch (e) {
       throw new Error('استجابة الخادم غير صالحة.');
     }
 
-    if (!response.ok) throw new Error(data.error || 'حدث خطأ أثناء إرسال الرسالة');
+    if (!response.ok) {
+      throw new Error(data.error || 'حدث خطأ أثناء إرسال الرسالة');
+    }
 
     const answer = data.answer || 'لم يصل رد من المساعد';
+
     messages[assistantIndex].text = answer;
 
     conversationHistory.push(
@@ -1548,8 +2019,13 @@ async function sendPrompt() {
     if (!currentSession) {
       if (!regenerating) {
         guestMessages++;
-        localStorage.setItem('kelma_guest_messages', String(guestMessages));
+
+        localStorage.setItem(
+          'kelma_guest_messages',
+          String(guestMessages)
+        );
       }
+
     } else {
       const savedIds = await saveConversation(savedUserText, answer, {
         skipUser: regenerating
@@ -1570,7 +2046,9 @@ async function sendPrompt() {
     requestController = null;
     render();
 
-    if (voiceMode) speakText(answer, true);
+    if (voiceMode) {
+      speakText(answer, true);
+    }
 
   } catch (error) {
     console.error('Send message error:', error);
@@ -1579,7 +2057,9 @@ async function sendPrompt() {
       messages[assistantIndex].text =
         'تم إيقاف توليد الإجابة. يمكنك إرسال سؤال جديد أو إعادة المحاولة.';
     } else {
-      messages[assistantIndex].text = 'تعذر إكمال الطلب: ' + error.message;
+      messages[assistantIndex].text =
+        'تعذر إكمال الطلب: ' + error.message;
+
       selectedFiles = files;
     }
 
@@ -1599,7 +2079,11 @@ function toggleVoiceInput() {
 
   if (speechRecognition) {
     recognitionManuallyStopped = true;
-    try { speechRecognition.stop(); } catch (e) {}
+
+    try {
+      speechRecognition.stop();
+    } catch (e) {}
+
     speechRecognition = null;
     return;
   }
@@ -1609,7 +2093,9 @@ function toggleVoiceInput() {
 
 /* تشغيل التعرف على الكلام */
 function startVoiceRecognition(isContinuous = voiceMode) {
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
   if (!Recognition) {
     alert('التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome.');
@@ -1619,7 +2105,11 @@ function startVoiceRecognition(isContinuous = voiceMode) {
 
   if (speechRecognition) {
     recognitionManuallyStopped = true;
-    try { speechRecognition.stop(); } catch (e) {}
+
+    try {
+      speechRecognition.stop();
+    } catch (e) {}
+
     speechRecognition = null;
   }
 
@@ -1637,19 +2127,27 @@ function startVoiceRecognition(isContinuous = voiceMode) {
     let transcript = '';
 
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
+      if (event.results[i].isFinal) {
+        transcript += event.results[i][0].transcript;
+      }
     }
 
     transcript = transcript.trim();
+
     if (!transcript) return;
 
     if (voiceMode) {
       draftPrompt = transcript;
-      if (!isSending && !isVoiceSpeaking) sendPrompt();
+
+      if (!isSending && !isVoiceSpeaking) {
+        sendPrompt();
+      }
+
       return;
     }
 
     const input = document.getElementById('prompt');
+
     if (input) {
       draftPrompt = transcript;
       input.value = transcript;
@@ -1660,11 +2158,16 @@ function startVoiceRecognition(isContinuous = voiceMode) {
   recognition.onerror = event => {
     console.error('Speech recognition error:', event.error);
 
-    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+    if (
+      event.error === 'not-allowed' ||
+      event.error === 'service-not-allowed'
+    ) {
       voiceMode = false;
       recognitionManuallyStopped = true;
 
-      if (speechRecognition === recognition) speechRecognition = null;
+      if (speechRecognition === recognition) {
+        speechRecognition = null;
+      }
 
       alert('يرجى السماح باستخدام الميكروفون من إعدادات المتصفح.');
       render();
@@ -1672,7 +2175,9 @@ function startVoiceRecognition(isContinuous = voiceMode) {
   };
 
   recognition.onend = () => {
-    if (speechRecognition === recognition) speechRecognition = null;
+    if (speechRecognition === recognition) {
+      speechRecognition = null;
+    }
 
     if (
       voiceMode &&
@@ -1698,6 +2203,7 @@ function startVoiceRecognition(isContinuous = voiceMode) {
 
   try {
     recognition.start();
+
   } catch (error) {
     console.error('Speech recognition start error:', error);
     speechRecognition = null;
@@ -1718,7 +2224,9 @@ function toggleVoiceChat() {
     return;
   }
 
-  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const Recognition =
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
   if (!Recognition) {
     alert('التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome.');
@@ -1732,6 +2240,7 @@ function toggleVoiceChat() {
 
   voiceMode = true;
   recognitionManuallyStopped = false;
+
   render();
   startVoiceRecognition(true);
 }
@@ -1746,22 +2255,31 @@ function speakText(text, continueVoice = false) {
   if (!text) return;
 
   window.speechSynthesis.cancel();
+
   const utterance = new SpeechSynthesisUtterance(String(text));
 
   utterance.lang = 'ar';
   utterance.rate = 1;
   utterance.pitch = 1;
+
   isVoiceSpeaking = true;
 
   utterance.onend = () => {
     isVoiceSpeaking = false;
-    if (continueVoice && voiceMode && page === 'chat' && !isSending) {
+
+    if (
+      continueVoice &&
+      voiceMode &&
+      page === 'chat' &&
+      !isSending
+    ) {
       startVoiceRecognition(true);
     }
   };
 
   utterance.onerror = () => {
     isVoiceSpeaking = false;
+
     if (continueVoice && voiceMode && page === 'chat') {
       startVoiceRecognition(true);
     }
@@ -1787,7 +2305,10 @@ function shareResult() {
   const text = getShareText();
 
   if (navigator.share) {
-    navigator.share({ title: 'Kelma Ai', text }).catch(() => {});
+    navigator.share({
+      title: 'Kelma Ai',
+      text
+    }).catch(() => {});
   } else {
     copyText(text);
   }
@@ -1798,37 +2319,54 @@ async function initAuth() {
   try {
     const { data, error } = await sb.auth.getSession();
 
-    if (error) console.error(error);
+    if (error) {
+      console.error(error);
+    }
 
     currentSession = data?.session || null;
 
-    if (currentSession && ['welcome', 'login', 'register'].includes(page)) {
+    if (
+      currentSession &&
+      ['welcome', 'login', 'register'].includes(page)
+    ) {
       page = 'home';
     }
 
-    if (currentSession) await loadSavedConversations();
+    if (currentSession) {
+      await loadSavedConversations();
+    }
 
     render();
 
     sb.auth.onAuthStateChange((event, session) => {
       currentSession = session || null;
 
-      if (session && ['welcome', 'login', 'register'].includes(page)) {
+      if (
+        session &&
+        ['welcome', 'login', 'register'].includes(page)
+      ) {
         go('home');
       }
 
       if (event === 'SIGNED_OUT') {
         stopVoiceChat();
+        clearSelectedFiles();
+
         messages = [];
         conversationHistory = [];
         currentConversationId = null;
         savedConversations = [];
-        selectedFiles = [];
+
         go('welcome');
       }
 
-      if (event === 'SIGNED_IN') loadSavedConversations();
-      if (page === 'settings') render();
+      if (event === 'SIGNED_IN') {
+        loadSavedConversations();
+      }
+
+      if (page === 'settings') {
+        render();
+      }
     });
 
   } catch (error) {
