@@ -396,17 +396,16 @@ function render(){
           </p>
 
           <h1 style="font-size:27px;margin-bottom:10px">
-            أهلاً بك! 👋
+            مرحباً بك! ✨
           </h1>
 
-          <h2 style="font-size:21px">
-            ما الذي يدور في ذهنك اليوم؟
-          </h2>
-
-          <p style="line-height:1.9">
-            أنا هنا لأحوّل أفكارك إلى إنجازات.
-            اسأل، اكتشف، ابتكر، ودع الذكاء الاصطناعي يساعدك.
+          <p style="line-height:1.9;font-size:16px">
+            يسعدني وجودك هنا! أنا مساعدك الذكي، وجاهز لمساعدتك في الإجابة عن أسئلتك، وتنظيم أفكارك، والإبداع معك.
           </p>
+
+          <h2 style="font-size:21px;margin-top:18px">
+            ما الذي تود أن ننجزه اليوم؟
+          </h2>
 
           <div style="text-align:right;margin-top:22px">
             <h3>كيف يمكنني مساعدتك؟</h3>
@@ -794,7 +793,7 @@ async function sendPrompt(){
   try{
 
     const response=await fetch(
-      'https://kelma-ai.onrender.com/api/chat',
+      'https://kelma-ai-test.onrender.com/api/chat',
       {
         method:'POST',
         headers:{
