@@ -302,6 +302,7 @@ function startNewChat() {
   selectedFiles = [];
   draftPrompt = '';
   editingMessageIndex = null;
+  isRegenerating = false;
   lastSubmittedPrompt = '';
 
   page = 'chat';
@@ -355,6 +356,7 @@ async function openSavedConversation(id) {
   currentConversationId = id;
 
   messages = (data || []).map(m => ({
+    id: m.id,
     role: m.role,
     text: m.content
   }));
@@ -367,6 +369,7 @@ async function openSavedConversation(id) {
   selectedFiles = [];
   draftPrompt = '';
   editingMessageIndex = null;
+  isRegenerating = false;
 
   page = 'chat';
   render();
@@ -397,9 +400,9 @@ async function deleteSavedConversation(id) {
   await loadSavedConversations();
 }
 
-/* حفظ المحادثة */
+/* حفظ المحادثة مع إرجاع معرّفات الرسائل */
 async function saveConversation(v, answer, options = {}) {
-  if (!currentSession) return;
+  if (!currentSession) return null;
 
   try {
     let conversationId = currentConversationId;
@@ -422,27 +425,35 @@ async function saveConversation(v, answer, options = {}) {
       currentConversationId = conversationId;
     }
 
+    let userMessageId = null;
+
     if (!options.skipUser) {
-      const { error: userMessageError } = await sb
+      const { data, error } = await sb
         .from('messages')
         .insert({
           conversation_id: conversationId,
           role: 'user',
           content: v
-        });
+        })
+        .select('id')
+        .single();
 
-      if (userMessageError) throw userMessageError;
+      if (error) throw error;
+
+      userMessageId = data.id;
     }
 
-    const { error: assistantMessageError } = await sb
+    const { data: assistantData, error: assistantError } = await sb
       .from('messages')
       .insert({
         conversation_id: conversationId,
         role: 'assistant',
         content: answer
-      });
+      })
+      .select('id')
+      .single();
 
-    if (assistantMessageError) throw assistantMessageError;
+    if (assistantError) throw assistantError;
 
     const { error: updateError } = await sb
       .from('conversations')
@@ -454,12 +465,17 @@ async function saveConversation(v, answer, options = {}) {
 
     await loadSavedConversations();
 
+    return {
+      userMessageId,
+      assistantMessageId: assistantData.id
+    };
+
   } catch (error) {
     console.error('Conversation saving error:', error);
     alert('وصل رد Kelma AI، لكن تعذر حفظ المحادثة: ' + error.message);
+    return null;
   }
 }
-
 /* تسجيل الدخول بالبريد */
 async function loginWithEmail() {
   const email = document.getElementById('authEmail')?.value.trim();
@@ -572,6 +588,7 @@ function removeAttachment(index) {
   selectedFiles.splice(index, 1);
   render();
 }
+
 /* حماية النصوص */
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({
@@ -592,25 +609,10 @@ function renderInlineMarkdown(text) {
     '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
   );
 
-  s = s.replace(
-    /`([^`]+)`/g,
-    '<code>$1</code>'
-  );
-
-  s = s.replace(
-    /\*\*(.+?)\*\*/g,
-    '<strong>$1</strong>'
-  );
-
-  s = s.replace(
-    /__(.+?)__/g,
-    '<strong>$1</strong>'
-  );
-
-  s = s.replace(
-    /\*(.+?)\*/g,
-    '<em>$1</em>'
-  );
+  s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+  s = s.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  s = s.replace(/__(.+?)__/g, '<strong>$1</strong>');
+  s = s.replace(/\*(.+?)\*/g, '<em>$1</em>');
 
   s = s.replace(
     /(^|[\s(])(https?:\/\/[^\s<]+)/g,
@@ -634,7 +636,6 @@ function renderMarkdown(rawText) {
 
   function flushParagraph() {
     if (!paragraph.length) return;
-
     html += `<p>${paragraph.map(renderInlineMarkdown).join('<br>')}</p>`;
     paragraph = [];
   }
@@ -687,7 +688,6 @@ function renderMarkdown(rawText) {
     if (heading) {
       flushParagraph();
       closeList();
-
       const level = heading[1].length;
       html += `<h${level}>${renderInlineMarkdown(heading[2])}</h${level}>`;
       continue;
@@ -712,7 +712,6 @@ function renderMarkdown(rawText) {
 
     if (ordered || unordered) {
       flushParagraph();
-
       const wantedType = ordered ? 'ol' : 'ul';
 
       if (listType !== wantedType) {
@@ -742,14 +741,8 @@ function renderMessageTools(message, index) {
   if (message.role === 'user') {
     return `
       <div class="message-tools">
-        <button class="message-tool"
-          onclick="editMessage(${index})">
-          ✎ تعديل
-        </button>
-        <button class="message-tool"
-          onclick="copyMessage(${index})">
-          نسخ
-        </button>
+        <button class="message-tool" onclick="editMessage(${index})">✎ تعديل</button>
+        <button class="message-tool" onclick="copyMessage(${index})">نسخ</button>
       </div>
     `;
   }
@@ -757,18 +750,9 @@ function renderMessageTools(message, index) {
   if (message.role === 'assistant' && message.text !== 'يفكر...') {
     return `
       <div class="message-tools">
-        <button class="message-tool"
-          onclick="copyMessage(${index})">
-          ▢ نسخ
-        </button>
-        <button class="message-tool"
-          onclick="regenerateAnswer(${index})">
-          ↻ إعادة المحاولة
-        </button>
-        <button class="message-tool"
-          onclick="shareMessage(${index})">
-          ↗ مشاركة
-        </button>
+        <button class="message-tool" onclick="copyMessage(${index})">▢ نسخ</button>
+        <button class="message-tool" onclick="regenerateAnswer(${index})">↻ إعادة المحاولة</button>
+        <button class="message-tool" onclick="shareMessage(${index})">↗ مشاركة</button>
       </div>
     `;
   }
@@ -776,7 +760,7 @@ function renderMessageTools(message, index) {
   return '';
 }
 
-/* تحرير رسالة المستخدم */
+/* محرر رسالة المستخدم */
 function renderMessageEditor(index) {
   const message = messages[index];
 
@@ -786,13 +770,10 @@ function renderMessageEditor(index) {
         class="message-edit-area">${escapeHtml(message.text)}</textarea>
 
       <div class="message-edit-actions">
-        <button class="message-edit-save"
-          onclick="saveEditedMessage(${index})">
+        <button class="message-edit-save" onclick="saveEditedMessage(${index})">
           إعادة الإرسال
         </button>
-
-        <button class="message-edit-cancel"
-          onclick="cancelEditMessage()">
+        <button class="message-edit-cancel" onclick="cancelEditMessage()">
           إلغاء
         </button>
       </div>
@@ -807,58 +788,24 @@ function renderMessages() {
 
     return `
       <article class="chat-message ${m.role === 'user' ? 'user-message' : 'assistant-message'}">
-        ${m.role === 'assistant' ? `
-          <span class="assistant-mark">✦</span>
-        ` : ''}
-
+        ${m.role === 'assistant' ? '<span class="assistant-mark">✦</span>' : ''}
         <div class="message-content">
-          ${isEditing
-            ? renderMessageEditor(index)
-            : renderMarkdown(m.text)}
+          ${isEditing ? renderMessageEditor(index) : renderMarkdown(m.text)}
         </div>
-
         ${!isEditing ? renderMessageTools(m, index) : ''}
       </article>
     `;
   }).join('');
 }
 
-/* عرض الملفات المختارة */
-function renderSelectedFiles() {
-  if (!selectedFiles.length) return '';
-
-  return `
-    <div class="selected-files">
-      ${selectedFiles.map((file, index) => `
-        <div class="attachment-chip">
-          <span>${file.type.startsWith('image/') ? '🖼️' : '📄'}</span>
-          <span class="attachment-name">${escapeHtml(file.name)}</span>
-          <button type="button"
-            onclick="removeAttachment(${index})"
-            aria-label="إزالة الملف">×</button>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
 /* إظهار حالة التوليد */
 function renderGenerationStatus() {
   if (!isSending) return '';
-
-  return `
-    <div class="generation-status">
-      ✦ Kelma AI يكتب الآن...
-    </div>
-  `;
+  return `<div class="generation-status">✦ Kelma AI يكتب الآن...</div>`;
 }
-
 /* عرض الصفحات */
 function render() {
-  nav.classList.toggle(
-    'hide',
-    ['welcome', 'login', 'register'].includes(page)
-  );
+  nav.classList.toggle('hide', ['welcome', 'login', 'register'].includes(page));
 
   nav.querySelectorAll('button').forEach(b => {
     b.classList.toggle('active', b.dataset.page === page);
@@ -869,104 +816,65 @@ function render() {
 
   let html = '';
 
-  /* الترحيب */
   if (page === 'welcome') {
     html = `
       <section class="hero page">
         <div class="logo">ك<span>✦</span></div>
         <h1>Kelma <em class="lime">Ai</em></h1>
         <h2>كلمتك تصنع كل شيء</h2>
-
         <p class="tagline">
           مساعدك الذكي للكتابة والترجمة والتفكير والإبداع.
           اطلب ما تريد من خلال محادثة واحدة.
         </p>
-
         <div class="chips">
           ${['كتابة', 'ترجمة', 'تحليل', 'تلخيص', 'أفكار', 'برمجة']
             .map(x => `<span class="chip">${x}</span>`).join('')}
         </div>
-
-        <button class="btn" onclick="startNewChat()">
-          ابدأ المحادثة مجاناً
-        </button>
-
-        <button class="btn secondary" style="margin-top:12px"
-          onclick="go('register')">
-          إنشاء حساب
-        </button>
-
-        <button class="btn secondary" style="margin-top:12px"
-          onclick="go('login')">
-          لدي حساب
-        </button>
+        <button class="btn" onclick="startNewChat()">ابدأ المحادثة مجاناً</button>
+        <button class="btn secondary" style="margin-top:12px" onclick="go('register')">إنشاء حساب</button>
+        <button class="btn secondary" style="margin-top:12px" onclick="go('login')">لدي حساب</button>
       </section>
     `;
   }
 
-  /* تسجيل الدخول */
   if (page === 'login') {
     html = `
       <div class="page">
         <h1>مرحباً بعودتك</h1>
-
         <div class="panel">
-          <button class="btn secondary" onclick="loginWithGoogle()">
-            المتابعة مع Google
-          </button>
-
+          <button class="btn secondary" onclick="loginWithGoogle()">المتابعة مع Google</button>
           <p class="center" style="margin:18px">أو بالبريد الإلكتروني</p>
-
           <label>البريد الإلكتروني</label>
-          <input class="field" id="authEmail" type="email"
-            placeholder="name@email.com">
-
+          <input class="field" id="authEmail" type="email" placeholder="name@email.com">
           <label>كلمة المرور</label>
-          <input class="field" id="authPassword" type="password"
-            placeholder="كلمة المرور">
-
-          <button class="btn" onclick="loginWithEmail()">
-            تسجيل الدخول
-          </button>
-
+          <input class="field" id="authPassword" type="password" placeholder="كلمة المرور">
+          <button class="btn" onclick="loginWithEmail()">تسجيل الدخول</button>
           <p class="center" style="margin-top:15px">
-            ليس لديك حساب؟
-            <a class="lime" onclick="go('register')">أنشئ حساباً</a>
+            ليس لديك حساب؟ <a class="lime" onclick="go('register')">أنشئ حساباً</a>
           </p>
         </div>
       </div>
     `;
   }
 
-  /* إنشاء حساب */
   if (page === 'register') {
     html = `
       <div class="page">
         <h1>إنشاء حساب جديد</h1>
-
         <div class="panel">
           <label>البريد الإلكتروني</label>
-          <input class="field" id="authEmail" type="email"
-            placeholder="name@email.com">
-
+          <input class="field" id="authEmail" type="email" placeholder="name@email.com">
           <label>كلمة المرور</label>
-          <input class="field" id="authPassword" type="password"
-            placeholder="6 أحرف على الأقل">
-
-          <button class="btn" onclick="registerWithEmail()">
-            إنشاء الحساب
-          </button>
-
+          <input class="field" id="authPassword" type="password" placeholder="6 أحرف على الأقل">
+          <button class="btn" onclick="registerWithEmail()">إنشاء الحساب</button>
           <p class="center" style="margin-top:15px">
-            لديك حساب؟
-            <a class="lime" onclick="go('login')">تسجيل الدخول</a>
+            لديك حساب؟ <a class="lime" onclick="go('login')">تسجيل الدخول</a>
           </p>
         </div>
       </div>
     `;
   }
 
-  /* الرئيسية */
   if (page === 'home') {
     html = `
       <div class="page home-page">
@@ -977,19 +885,13 @@ function render() {
           </div>
           <span class="logo small">ك<span>✦</span></span>
         </div>
-
         <div class="panel center" style="margin-top:25px">
           <div class="logo" style="margin:auto">ك<span>✦</span></div>
           <h2>ابدأ من فكرة</h2>
           <p>اكتب سؤالك أو اطلب المساعدة في أي موضوع.</p>
-
-          <button class="btn" onclick="startNewChat()">
-            ＋ ابدأ محادثة جديدة
-          </button>
-
+          <button class="btn" onclick="startNewChat()">＋ ابدأ محادثة جديدة</button>
           ${currentSession ? `
-            <button class="btn secondary" style="margin-top:10px"
-              onclick="go('history')">
+            <button class="btn secondary" style="margin-top:10px" onclick="go('history')">
               عرض محادثاتي السابقة
             </button>
           ` : `
@@ -998,18 +900,12 @@ function render() {
               ${Math.max(0, GUEST_MESSAGE_LIMIT - guestMessages)}
               من ${GUEST_MESSAGE_LIMIT}
             </p>
-
-            <button class="btn secondary" style="margin-top:10px"
-              onclick="go('register')">
+            <button class="btn secondary" style="margin-top:10px" onclick="go('register')">
               إنشاء حساب مجاني
             </button>
           `}
         </div>
-
-        <div class="section-head" style="margin-top:25px">
-          <h2>يمكنك أن تطلب مني</h2>
-        </div>
-
+        <div class="section-head" style="margin-top:25px"><h2>يمكنك أن تطلب مني</h2></div>
         <div class="panel">
           <p>✦ كتابة وتحرير النصوص</p>
           <p>✦ الترجمة إلى مختلف اللغات</p>
@@ -1021,39 +917,24 @@ function render() {
     `;
   }
 
-  /* المحادثة */
   if (page === 'chat') {
     html = `
       <div class="chat-page">
         <header class="chat-header">
           <div class="chat-brand">
             <span class="chat-brand-logo">ك<span>✦</span></span>
-            <div>
-              <strong>Kelma <em>AI</em></strong>
-              <small>مساعدك الذكي</small>
-            </div>
+            <div><strong>Kelma <em>AI</em></strong><small>مساعدك الذكي</small></div>
           </div>
-
           <div class="chat-actions">
-            ${currentSession ? `
-              <button class="chat-action" onclick="go('history')">
-                المحادثات
-              </button>
-            ` : ''}
-
-            <button class="chat-action new-chat-action"
-              onclick="startNewChat()">
-              ＋ جديد
-            </button>
+            ${currentSession ? `<button class="chat-action" onclick="go('history')">المحادثات</button>` : ''}
+            <button class="chat-action new-chat-action" onclick="startNewChat()">＋ جديد</button>
           </div>
         </header>
 
         ${messages.length === 0 ? `
           <section class="chat-welcome">
             <div class="welcome-symbol">ك<span>✦</span></div>
-            <h1 class="welcome-main">
-              أهلاً بك! 👋 أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
-            </h1>
+            <h1 class="welcome-main">أهلاً بك! 👋 أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟</h1>
             <p class="welcome-sub">كيف يمكنني مساعدتك؟</p>
           </section>
         ` : ''}
@@ -1061,10 +942,7 @@ function render() {
         ${!currentSession ? `
           <div class="guest-counter">
             <span>الرسائل المجانية المتبقية</span>
-            <strong>
-              ${Math.max(0, GUEST_MESSAGE_LIMIT - guestMessages)}
-              / ${GUEST_MESSAGE_LIMIT}
-            </strong>
+            <strong>${Math.max(0, GUEST_MESSAGE_LIMIT - guestMessages)} / ${GUEST_MESSAGE_LIMIT}</strong>
           </div>
         ` : ''}
 
@@ -1076,87 +954,50 @@ function render() {
         ${renderSelectedFiles()}
 
         <div class="chat-composer">
-          <button class="composer-add"
-            onclick="pickFiles()"
-            ${isSending ? 'disabled' : ''}
+          <button class="composer-add" onclick="pickFiles()" ${isSending ? 'disabled' : ''}
             aria-label="إضافة صورة أو ملف">＋</button>
-
-          <button class="composer-camera"
-            onclick="openCamera()"
-            ${isSending ? 'disabled' : ''}
-            aria-label="التقاط صورة بالكاميرا"
-            title="التقاط صورة">📷</button>
-
-          <input id="prompt"
-            value="${escapeHtml(draftPrompt)}"
-            placeholder="اسأل Kelma AI أي شيء..."
-            autocomplete="off"
+          <button class="composer-camera" onclick="openCamera()" ${isSending ? 'disabled' : ''}
+            aria-label="التقاط صورة بالكاميرا" title="التقاط صورة">📷</button>
+          <input id="prompt" value="${escapeHtml(draftPrompt)}"
+            placeholder="اسأل Kelma AI أي شيء..." autocomplete="off"
             ${isSending ? 'disabled' : ''}
             oninput="draftPrompt=this.value"
             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrompt()}">
-
-          <button class="composer-mic"
-            onclick="toggleVoiceInput()"
-            ${isSending ? 'disabled' : ''}
+          <button class="composer-mic" onclick="toggleVoiceInput()" ${isSending ? 'disabled' : ''}
             aria-label="تسجيل صوتي">🎙️</button>
-
-          <button class="composer-voice"
-            onclick="toggleVoiceChat()"
-            ${isSending ? 'disabled' : ''}
-            aria-label="محادثة صوتية">
-            ${voiceMode ? '⏹️' : '🗣️'}
-          </button>
-
+          <button class="composer-voice" onclick="toggleVoiceChat()" ${isSending ? 'disabled' : ''}
+            aria-label="محادثة صوتية">${voiceMode ? '⏹️' : '🗣️'}</button>
           ${isSending ? `
-            <button class="composer-stop"
-              onclick="stopGeneration()"
-              aria-label="إيقاف التوليد">■</button>
+            <button class="composer-stop" onclick="stopGeneration()" aria-label="إيقاف التوليد">■</button>
           ` : `
-            <button class="composer-send"
-              onclick="sendPrompt()"
-              aria-label="إرسال الرسالة">➤</button>
+            <button class="composer-send" onclick="sendPrompt()" aria-label="إرسال الرسالة">➤</button>
           `}
         </div>
-
-        <p class="chat-disclaimer">
-          قد يخطئ الذكاء الاصطناعي أحياناً، تحقق من المعلومات المهمة.
-        </p>
+        <p class="chat-disclaimer">قد يخطئ الذكاء الاصطناعي أحياناً، تحقق من المعلومات المهمة.</p>
       </div>
     `;
   }
-    /* سجل المحادثات */
+
   if (page === 'history') {
     html = `
       <div class="page">
         <h1>محادثاتي</h1>
         <p>محادثاتك المحفوظة في حسابك</p>
-
-        <button class="btn small" onclick="startNewChat()">
-          ＋ محادثة جديدة
-        </button>
-
+        <button class="btn small" onclick="startNewChat()">＋ محادثة جديدة</button>
         ${savedConversations.length
           ? savedConversations.map(c => `
             <div class="panel" style="margin-top:12px">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-                <div style="flex:1;cursor:pointer"
-                  onclick="openSavedConversation('${c.id}')">
+                <div style="flex:1;cursor:pointer" onclick="openSavedConversation('${c.id}')">
                   <b>${escapeHtml(c.title)}</b>
                   <p class="muted" style="font-size:12px;margin-top:7px">
                     ${new Date(c.updated_at).toLocaleString('ar')}
                   </p>
                 </div>
-
-                <button class="btn ghost small"
-                  onclick="deleteSavedConversation('${c.id}')">
-                  حذف
-                </button>
+                <button class="btn ghost small" onclick="deleteSavedConversation('${c.id}')">حذف</button>
               </div>
-
               <button class="btn secondary small" style="margin-top:10px"
-                onclick="openSavedConversation('${c.id}')">
-                فتح المحادثة
-              </button>
+                onclick="openSavedConversation('${c.id}')">فتح المحادثة</button>
             </div>
           `).join('')
           : '<div class="empty">لا توجد محادثات محفوظة بعد. ابدأ محادثة جديدة وستُحفظ تلقائياً.</div>'}
@@ -1164,102 +1005,66 @@ function render() {
     `;
   }
 
-  /* الحساب */
   if (page === 'account') {
     html = `
       <div class="page">
         <h1>حسابي</h1>
-
         <div class="center panel">
           <div class="logo" style="width:90px;height:90px;border-radius:50%;font-size:50px;margin:auto">ك</div>
           <h2>${escapeHtml(currentSession?.user?.email || 'حسابي')}</h2>
           <span class="chip lime">خطة مجانية تجريبية</span>
         </div>
-
         <div class="panel">
           <h3>استخدام Kelma AI</h3>
           <p>استمتع بالمحادثة الذكية ومساعدتك في إنجاز مهامك.</p>
         </div>
-
         <button class="btn" onclick="go('settings')">الإعدادات</button>
-
-        <button class="btn secondary" style="margin-top:10px"
-          onclick="go('share')">شارك Kelma AI</button>
+        <button class="btn secondary" style="margin-top:10px" onclick="go('share')">شارك Kelma AI</button>
       </div>
     `;
   }
 
-  /* الإعدادات */
   if (page === 'settings') {
-    const accountEmail =
-      currentSession?.user?.email || 'زائر بدون تسجيل دخول';
-
-    const accountName =
-      currentSession?.user?.user_metadata?.full_name ||
-      'مرحباً بك في Kelma Ai';
+    const accountEmail = currentSession?.user?.email || 'زائر بدون تسجيل دخول';
+    const accountName = currentSession?.user?.user_metadata?.full_name || 'مرحباً بك في Kelma Ai';
 
     html = `
       <div class="page">
         <h1>الإعدادات</h1>
-
         <div class="panel">
           <h2>${escapeHtml(accountName)}</h2>
           <p>${escapeHtml(accountEmail)}</p>
-
           ${[
             ['الحساب والاشتراك', '›'],
             ['اللغة واللهجة', 'العربية'],
             ['المظهر', 'داكن'],
             ['الإشعارات', '›'],
             ['الذاكرة', 'مفعّلة']
-          ].map(x => `
-            <div class="setting-row">
-              <b>${x[0]}</b>
-              <span class="muted">${x[1]}</span>
-            </div>
-          `).join('')}
+          ].map(x => `<div class="setting-row"><b>${x[0]}</b><span class="muted">${x[1]}</span></div>`).join('')}
         </div>
-
         <div class="panel">
           ${[
             ['الخصوصية والأمان', '›'],
             ['المساعدة والدعم', '›']
-          ].map(x => `
-            <div class="setting-row">
-              <b>${x[0]}</b>
-              <span class="muted">${x[1]}</span>
-            </div>
-          `).join('')}
-
+          ].map(x => `<div class="setting-row"><b>${x[0]}</b><span class="muted">${x[1]}</span></div>`).join('')}
           <div class="setting-row" onclick="go('developer')" style="cursor:pointer">
-            <b>حول التطبيق</b>
-            <span class="muted">Kelma Ai 1.0 ›</span>
+            <b>حول التطبيق</b><span class="muted">Kelma Ai 1.0 ›</span>
           </div>
         </div>
-
-        ${currentSession ? `
-          <button class="btn secondary" onclick="logoutUser()">
-            تسجيل الخروج
-          </button>
-        ` : ''}
+        ${currentSession ? `<button class="btn secondary" onclick="logoutUser()">تسجيل الخروج</button>` : ''}
       </div>
     `;
   }
 
-  /* عن المطور */
   if (page === 'developer') {
     html = `
       <div class="page">
         <h1>عن المطور</h1>
         <p>هوية Kelma Ai ومعلومات المطور</p>
-
         <div class="panel" style="padding:8px;overflow:hidden">
-          <img
-            src="https://raw.githubusercontent.com/ahmadalnwaesh1996/Kelma-Ai/main/developer.png"
-            alt="المطور"
-            style="width:100%;height:auto;display:block;border-radius:18px">
+          <img src="https://raw.githubusercontent.com/ahmadalnwaesh1996/Kelma-Ai/main/developer.png"
+            alt="المطور" style="width:100%;height:auto;display:block;border-radius:18px">
         </div>
-
         <div class="panel center">
           <h2>أحمد النوايسة</h2>
           <p class="lime">المؤسس والمطور</p>
@@ -1272,27 +1077,22 @@ function render() {
     `;
   }
 
-  /* المشاركة */
   if (page === 'share') {
     html = `
       <div class="page">
         <h1>شارك نتيجتك</h1>
         <p>بطاقة جاهزة للنشر</p>
-
         <div class="share-card">
           <b>✦ ترجمة بـ Kelma</b>
           <strong id="sharePhrase">${escapeHtml(sharePhrase)}</strong>
           <b>صُنع بـ Kelma Ai</b>
         </div>
-
         <div class="btnrow" style="margin-top:15px">
           <button class="btn" onclick="shareResult()">مشاركة</button>
           <button class="btn secondary" onclick="copyShareText()">نسخ النص</button>
         </div>
-
         <button class="btn ghost" style="margin-top:12px;width:100%"
-          onclick="generateSharePhrase()"
-          ${isGeneratingSharePhrase ? 'disabled' : ''}>
+          onclick="generateSharePhrase()" ${isGeneratingSharePhrase ? 'disabled' : ''}>
           ${isGeneratingSharePhrase ? 'جارٍ إنشاء عبارة جديدة...' : '✦ عبارة جديدة'}
         </button>
       </div>
@@ -1303,16 +1103,10 @@ function render() {
 
   if (page === 'chat') {
     const chatMessages = document.getElementById('chat');
-
-    if (chatMessages) {
-      chatMessages.scrollTop = chatMessages.scrollHeight;
-    }
+    if (chatMessages) chatMessages.scrollTop = chatMessages.scrollHeight;
 
     const promptInput = document.getElementById('prompt');
-
-    if (promptInput && !isSending) {
-      promptInput.value = draftPrompt;
-    }
+    if (promptInput && !isSending) promptInput.value = draftPrompt;
   }
 }
 
@@ -1338,16 +1132,12 @@ async function shareMessage(index) {
 
   if (navigator.share) {
     try {
-      await navigator.share({
-        title: 'Kelma AI',
-        text
-      });
+      await navigator.share({ title: 'Kelma AI', text });
     } catch (error) {}
   } else {
     copyText(text);
   }
 }
-
 /* رسالة إشعار بسيطة */
 function showNotice(message) {
   const old = document.getElementById('kelma-notice');
@@ -1356,22 +1146,12 @@ function showNotice(message) {
   const notice = document.createElement('div');
   notice.id = 'kelma-notice';
   notice.textContent = message;
-
   notice.style.cssText = `
-    position:fixed;
-    bottom:95px;
-    left:50%;
-    transform:translateX(-50%);
-    z-index:99999;
-    background:#202a3c;
-    color:#fff;
-    padding:11px 18px;
-    border:1px solid #3b4960;
-    border-radius:12px;
-    font-size:13px;
+    position:fixed;bottom:95px;left:50%;transform:translateX(-50%);
+    z-index:99999;background:#202a3c;color:#fff;padding:11px 18px;
+    border:1px solid #3b4960;border-radius:12px;font-size:13px;
     box-shadow:0 5px 25px #0005;
   `;
-
   document.body.appendChild(notice);
   setTimeout(() => notice.remove(), 2200);
 }
@@ -1387,10 +1167,7 @@ function editMessage(index) {
   const textarea = document.getElementById(`edit-message-${index}`);
   if (textarea) {
     textarea.focus();
-    textarea.setSelectionRange(
-      textarea.value.length,
-      textarea.value.length
-    );
+    textarea.setSelectionRange(textarea.value.length, textarea.value.length);
   }
 }
 
@@ -1400,8 +1177,8 @@ function cancelEditMessage() {
   render();
 }
 
-/* حفظ التعديل وإعادة الإرسال */
-function saveEditedMessage(index) {
+/* حفظ التعديل وإعادة الإرسال مع مزامنة قاعدة البيانات */
+async function saveEditedMessage(index) {
   if (isSending) return;
 
   const textarea = document.getElementById(`edit-message-${index}`);
@@ -1414,10 +1191,23 @@ function saveEditedMessage(index) {
 
   if (!messages[index] || messages[index].role !== 'user') return;
 
-  /*
-    نحتفظ بالرسائل السابقة فقط ونحذف الردود التالية
-    من العرض المحلي، ثم نعيد إرسال السؤال المعدل.
-  */
+  if (currentSession && currentConversationId) {
+    const affectedIds = messages.slice(index).map(m => m.id).filter(Boolean);
+
+    if (affectedIds.length) {
+      const { error } = await sb
+        .from('messages')
+        .delete()
+        .eq('conversation_id', currentConversationId)
+        .in('id', affectedIds);
+
+      if (error) {
+        alert('تعذر تحديث المحادثة المحفوظة: ' + error.message);
+        return;
+      }
+    }
+  }
+
   messages = messages.slice(0, index);
   conversationHistory = conversationHistory.slice(0, index);
   editingMessageIndex = null;
@@ -1427,10 +1217,9 @@ function saveEditedMessage(index) {
   sendPrompt();
 }
 
-/* إعادة توليد إجابة المساعد */
-function regenerateAnswer(index) {
+/* إعادة توليد إجابة المساعد مع حذف الرد القديم من قاعدة البيانات */
+async function regenerateAnswer(index) {
   if (isSending) return;
-
   if (!messages[index] || messages[index].role !== 'assistant') return;
 
   let userIndex = index - 1;
@@ -1448,9 +1237,23 @@ function regenerateAnswer(index) {
     .replace(/\n\n\[المرفقات:.*\]$/s, '')
     .trim();
 
+  const oldAnswerId = messages[index].id;
+
+  if (currentSession && currentConversationId && oldAnswerId) {
+    const { error } = await sb
+      .from('messages')
+      .delete()
+      .eq('id', oldAnswerId)
+      .eq('conversation_id', currentConversationId);
+
+    if (error) {
+      alert('تعذر حذف الإجابة القديمة: ' + error.message);
+      return;
+    }
+  }
+
   messages = messages.slice(0, index);
   conversationHistory = conversationHistory.slice(0, userIndex);
-
   draftPrompt = originalPrompt;
   isRegenerating = true;
 
@@ -1461,11 +1264,9 @@ function regenerateAnswer(index) {
 /* إيقاف توليد الإجابة */
 function stopGeneration() {
   if (!isSending) return;
-
-  if (requestController) {
-    requestController.abort();
-  }
+  if (requestController) requestController.abort();
 }
+
 /* توليد عبارة مشاركة */
 async function generateSharePhrase() {
   if (isGeneratingSharePhrase) return;
@@ -1495,10 +1296,7 @@ async function generateSharePhrase() {
     });
 
     const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'تعذر توليد العبارة');
-    }
+    if (!response.ok) throw new Error(data.error || 'تعذر توليد العبارة');
 
     let phrase = String(data.answer || '')
       .replace(/```[\s\S]*?```/g, '')
@@ -1516,14 +1314,9 @@ async function generateSharePhrase() {
 
   } catch (error) {
     console.error('Share phrase generation error:', error);
-
-    const alternatives = fallbackSharePhrases.filter(
-      phrase => phrase !== sharePhrase
-    );
-
-    sharePhrase = alternatives[
-      Math.floor(Math.random() * alternatives.length)
-    ] || 'كل فكرة عظيمة تبدأ بخطوة.';
+    const alternatives = fallbackSharePhrases.filter(phrase => phrase !== sharePhrase);
+    sharePhrase = alternatives[Math.floor(Math.random() * alternatives.length)]
+      || 'كل فكرة عظيمة تبدأ بخطوة.';
 
   } finally {
     isGeneratingSharePhrase = false;
@@ -1543,12 +1336,10 @@ function copyShareText() {
 /* اختيار الملفات */
 function pickFiles() {
   if (isSending) return;
-
   if (!picker) {
     alert('تعذر العثور على أداة اختيار الملفات.');
     return;
   }
-
   picker.click();
 }
 
@@ -1568,21 +1359,10 @@ function addSelectedFiles(fileList) {
       break;
     }
 
-    const isImage = [
-      'image/jpeg',
-      'image/png',
-      'image/webp'
-    ].includes(file.type);
-
-    const isPDF =
-      file.type === 'application/pdf' ||
-      file.name.toLowerCase().endsWith('.pdf');
-
+    const isImage = ['image/jpeg', 'image/png', 'image/webp'].includes(file.type);
+    const isPDF = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
     const isWord = file.name.toLowerCase().endsWith('.docx');
-
-    const isText =
-      file.type === 'text/plain' ||
-      file.name.toLowerCase().endsWith('.txt');
+    const isText = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
 
     if (!isImage && !isPDF && !isWord && !isText) {
       alert(`نوع الملف غير مدعوم: ${file.name}`);
@@ -1641,16 +1421,10 @@ function fileToBase64(file) {
         return;
       }
 
-      resolve({
-        mimeType: file.type,
-        data: base64
-      });
+      resolve({ mimeType: file.type, data: base64 });
     };
 
-    reader.onerror = () => reject(
-      new Error(`حدث خطأ أثناء قراءة الصورة: ${file.name}`)
-    );
-
+    reader.onerror = () => reject(new Error(`حدث خطأ أثناء قراءة الصورة: ${file.name}`));
     reader.readAsDataURL(file);
   });
 }
@@ -1666,20 +1440,14 @@ async function extractDocumentText(file) {
   });
 
   let data;
-
   try {
     data = await response.json();
   } catch (e) {
     throw new Error('تعذر قراءة استجابة استخراج الملف.');
   }
 
-  if (!response.ok) {
-    throw new Error(data.error || `تعذر استخراج الملف: ${file.name}`);
-  }
-
-  if (!data.text) {
-    throw new Error(`لم يتم العثور على نص قابل للاستخراج في ${file.name}`);
-  }
+  if (!response.ok) throw new Error(data.error || `تعذر استخراج الملف: ${file.name}`);
+  if (!data.text) throw new Error(`لم يتم العثور على نص قابل للاستخراج في ${file.name}`);
 
   return `\n\n--- محتوى الملف: ${file.name} ---\n${data.text}`;
 }
@@ -1699,7 +1467,6 @@ async function prepareAttachments(files) {
 
   return { images, attachmentsText };
 }
-
 /* إرسال السؤال إلى الخادم */
 async function sendPrompt() {
   if (isSending) return;
@@ -1710,19 +1477,22 @@ async function sendPrompt() {
 
   if (!typedText && !files.length) return;
 
-  if (!currentSession && guestMessages >= GUEST_MESSAGE_LIMIT) {
+  const regenerating = isRegenerating;
+
+  if (
+    !currentSession &&
+    guestMessages >= GUEST_MESSAGE_LIMIT &&
+    !regenerating
+  ) {
     alert('انتهت رسائلك المجانية. أنشئ حساباً مجانياً لمتابعة المحادثة.');
     go('register');
     return;
   }
 
-  const regenerating = isRegenerating;
   isRegenerating = false;
 
   const attachmentNames = files.map(f => f.name);
-
-  const v = typedText ||
-    'يرجى تحليل الملفات والصور المرفقة والإجابة عنها.';
+  const v = typedText || 'يرجى تحليل الملفات والصور المرفقة والإجابة عنها.';
 
   const savedUserText = attachmentNames.length
     ? `${v}\n\n[المرفقات: ${attachmentNames.join('، ')}]`
@@ -1732,24 +1502,15 @@ async function sendPrompt() {
   isSending = true;
   requestController = new AbortController();
 
-  /* لا نكرر رسالة المستخدم عند إعادة توليد الرد */
   if (!regenerating) {
-    messages.push({
-      role: 'user',
-      text: savedUserText
-    });
+    messages.push({ role: 'user', text: savedUserText });
   }
 
   const assistantIndex = messages.length;
-
-  messages.push({
-    role: 'assistant',
-    text: 'يفكر...'
-  });
+  messages.push({ role: 'assistant', text: 'يفكر...' });
 
   selectedFiles = [];
   draftPrompt = '';
-
   render();
 
   try {
@@ -1768,19 +1529,15 @@ async function sendPrompt() {
     });
 
     let data;
-
     try {
       data = await response.json();
     } catch (e) {
       throw new Error('استجابة الخادم غير صالحة.');
     }
 
-    if (!response.ok) {
-      throw new Error(data.error || 'حدث خطأ أثناء إرسال الرسالة');
-    }
+    if (!response.ok) throw new Error(data.error || 'حدث خطأ أثناء إرسال الرسالة');
 
     const answer = data.answer || 'لم يصل رد من المساعد';
-
     messages[assistantIndex].text = answer;
 
     conversationHistory.push(
@@ -1789,25 +1546,31 @@ async function sendPrompt() {
     );
 
     if (!currentSession) {
-      guestMessages++;
-
-      localStorage.setItem(
-        'kelma_guest_messages',
-        String(guestMessages)
-      );
+      if (!regenerating) {
+        guestMessages++;
+        localStorage.setItem('kelma_guest_messages', String(guestMessages));
+      }
     } else {
-      await saveConversation(savedUserText, answer, {
+      const savedIds = await saveConversation(savedUserText, answer, {
         skipUser: regenerating
       });
+
+      if (savedIds) {
+        if (!regenerating && messages[assistantIndex - 1]) {
+          messages[assistantIndex - 1].id = savedIds.userMessageId;
+        }
+
+        if (messages[assistantIndex]) {
+          messages[assistantIndex].id = savedIds.assistantMessageId;
+        }
+      }
     }
 
     isSending = false;
     requestController = null;
     render();
 
-    if (voiceMode) {
-      speakText(answer, true);
-    }
+    if (voiceMode) speakText(answer, true);
 
   } catch (error) {
     console.error('Send message error:', error);
@@ -1816,9 +1579,7 @@ async function sendPrompt() {
       messages[assistantIndex].text =
         'تم إيقاف توليد الإجابة. يمكنك إرسال سؤال جديد أو إعادة المحاولة.';
     } else {
-      messages[assistantIndex].text =
-        'تعذر إكمال الطلب: ' + error.message;
-
+      messages[assistantIndex].text = 'تعذر إكمال الطلب: ' + error.message;
       selectedFiles = files;
     }
 
@@ -1831,17 +1592,14 @@ async function sendPrompt() {
     }
   }
 }
+
 /* التسجيل الصوتي لمرة واحدة */
 function toggleVoiceInput() {
   if (isSending) return;
 
   if (speechRecognition) {
     recognitionManuallyStopped = true;
-
-    try {
-      speechRecognition.stop();
-    } catch (e) {}
-
+    try { speechRecognition.stop(); } catch (e) {}
     speechRecognition = null;
     return;
   }
@@ -1851,9 +1609,7 @@ function toggleVoiceInput() {
 
 /* تشغيل التعرف على الكلام */
 function startVoiceRecognition(isContinuous = voiceMode) {
-  const Recognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!Recognition) {
     alert('التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome.');
@@ -1863,11 +1619,7 @@ function startVoiceRecognition(isContinuous = voiceMode) {
 
   if (speechRecognition) {
     recognitionManuallyStopped = true;
-
-    try {
-      speechRecognition.stop();
-    } catch (e) {}
-
+    try { speechRecognition.stop(); } catch (e) {}
     speechRecognition = null;
   }
 
@@ -1885,9 +1637,7 @@ function startVoiceRecognition(isContinuous = voiceMode) {
     let transcript = '';
 
     for (let i = event.resultIndex; i < event.results.length; i++) {
-      if (event.results[i].isFinal) {
-        transcript += event.results[i][0].transcript;
-      }
+      if (event.results[i].isFinal) transcript += event.results[i][0].transcript;
     }
 
     transcript = transcript.trim();
@@ -1895,16 +1645,11 @@ function startVoiceRecognition(isContinuous = voiceMode) {
 
     if (voiceMode) {
       draftPrompt = transcript;
-
-      if (!isSending && !isVoiceSpeaking) {
-        sendPrompt();
-      }
-
+      if (!isSending && !isVoiceSpeaking) sendPrompt();
       return;
     }
 
     const input = document.getElementById('prompt');
-
     if (input) {
       draftPrompt = transcript;
       input.value = transcript;
@@ -1915,16 +1660,11 @@ function startVoiceRecognition(isContinuous = voiceMode) {
   recognition.onerror = event => {
     console.error('Speech recognition error:', event.error);
 
-    if (
-      event.error === 'not-allowed' ||
-      event.error === 'service-not-allowed'
-    ) {
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
       voiceMode = false;
       recognitionManuallyStopped = true;
 
-      if (speechRecognition === recognition) {
-        speechRecognition = null;
-      }
+      if (speechRecognition === recognition) speechRecognition = null;
 
       alert('يرجى السماح باستخدام الميكروفون من إعدادات المتصفح.');
       render();
@@ -1932,9 +1672,7 @@ function startVoiceRecognition(isContinuous = voiceMode) {
   };
 
   recognition.onend = () => {
-    if (speechRecognition === recognition) {
-      speechRecognition = null;
-    }
+    if (speechRecognition === recognition) speechRecognition = null;
 
     if (
       voiceMode &&
@@ -1980,9 +1718,7 @@ function toggleVoiceChat() {
     return;
   }
 
-  const Recognition =
-    window.SpeechRecognition ||
-    window.webkitSpeechRecognition;
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 
   if (!Recognition) {
     alert('التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome.');
@@ -1996,7 +1732,6 @@ function toggleVoiceChat() {
 
   voiceMode = true;
   recognitionManuallyStopped = false;
-
   render();
   startVoiceRecognition(true);
 }
@@ -2011,31 +1746,22 @@ function speakText(text, continueVoice = false) {
   if (!text) return;
 
   window.speechSynthesis.cancel();
-
   const utterance = new SpeechSynthesisUtterance(String(text));
 
   utterance.lang = 'ar';
   utterance.rate = 1;
   utterance.pitch = 1;
-
   isVoiceSpeaking = true;
 
   utterance.onend = () => {
     isVoiceSpeaking = false;
-
-    if (
-      continueVoice &&
-      voiceMode &&
-      page === 'chat' &&
-      !isSending
-    ) {
+    if (continueVoice && voiceMode && page === 'chat' && !isSending) {
       startVoiceRecognition(true);
     }
   };
 
   utterance.onerror = () => {
     isVoiceSpeaking = false;
-
     if (continueVoice && voiceMode && page === 'chat') {
       startVoiceRecognition(true);
     }
@@ -2061,10 +1787,7 @@ function shareResult() {
   const text = getShareText();
 
   if (navigator.share) {
-    navigator.share({
-      title: 'Kelma Ai',
-      text
-    }).catch(() => {});
+    navigator.share({ title: 'Kelma Ai', text }).catch(() => {});
   } else {
     copyText(text);
   }
@@ -2075,54 +1798,37 @@ async function initAuth() {
   try {
     const { data, error } = await sb.auth.getSession();
 
-    if (error) {
-      console.error(error);
-    }
+    if (error) console.error(error);
 
     currentSession = data?.session || null;
 
-    if (
-      currentSession &&
-      ['welcome', 'login', 'register'].includes(page)
-    ) {
+    if (currentSession && ['welcome', 'login', 'register'].includes(page)) {
       page = 'home';
     }
 
-    if (currentSession) {
-      await loadSavedConversations();
-    }
+    if (currentSession) await loadSavedConversations();
 
     render();
 
     sb.auth.onAuthStateChange((event, session) => {
       currentSession = session || null;
 
-      if (
-        session &&
-        ['welcome', 'login', 'register'].includes(page)
-      ) {
+      if (session && ['welcome', 'login', 'register'].includes(page)) {
         go('home');
       }
 
       if (event === 'SIGNED_OUT') {
         stopVoiceChat();
-
         messages = [];
         conversationHistory = [];
         currentConversationId = null;
         savedConversations = [];
         selectedFiles = [];
-
         go('welcome');
       }
 
-      if (event === 'SIGNED_IN') {
-        loadSavedConversations();
-      }
-
-      if (page === 'settings') {
-        render();
-      }
+      if (event === 'SIGNED_IN') loadSavedConversations();
+      if (page === 'settings') render();
     });
 
   } catch (error) {
