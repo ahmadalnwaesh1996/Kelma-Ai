@@ -85,6 +85,26 @@ function go(p){
   render();
 }
 
+/* بدء محادثة جديدة */
+function startNewChat(){
+  if(isSending) return;
+
+  messages=[];
+  conversationHistory=[];
+  page='chat';
+  render();
+}
+
+/* وضع اقتراح في مربع الكتابة */
+function useSuggestion(text){
+  const input=document.getElementById('prompt');
+
+  if(!input) return;
+
+  input.value=text;
+  input.focus();
+}
+
 /* تسجيل الدخول بالبريد */
 async function loginWithEmail(){
   const email=document.getElementById('authEmail')?.value.trim();
@@ -189,7 +209,7 @@ function render(){
 
   let html='';
 
-  /* صفحة الترحيب */
+  /* صفحة الترحيب الرئيسية */
   if(page==='welcome') html=`
     <section class="hero page">
       <div class="logo">ك<span>✦</span></div>
@@ -206,7 +226,7 @@ function render(){
           .map(x=>`<span class="chip">${x}</span>`).join('')}
       </div>
 
-      <button class="btn" onclick="go('chat')">
+      <button class="btn" onclick="startNewChat()">
         جرّب Kelma Ai مجاناً
       </button>
 
@@ -293,7 +313,7 @@ function render(){
             <h2>ابدأ محادثة جديدة</h2>
             <p>اسأل Kelma Ai واحصل على المساعدة</p>
 
-            <button class="btn" onclick="go('chat')">
+            <button class="btn" onclick="startNewChat()">
               ＋ ابدأ المحادثة
             </button>
 
@@ -329,7 +349,7 @@ function render(){
           <div class="panel center">
             <h2>ابدأ محادثة جديدة</h2>
             <p>تحدث مع Kelma Ai واحصل على المساعدة</p>
-            <button class="btn" onclick="go('chat')">
+            <button class="btn" onclick="startNewChat()">
               ＋ محادثة جديدة
             </button>
           </div>
@@ -364,7 +384,79 @@ function render(){
   if(page==='chat') html=`
     <div class="page">
 
-      <h2>محادثة جديدة</h2>
+      ${messages.length===0?`
+        <div class="panel center" style="padding:25px 16px;margin-top:15px">
+
+          <div class="logo" style="width:75px;height:75px;border-radius:24px;font-size:38px;margin:0 auto 18px">
+            ك<span>✦</span>
+          </div>
+
+          <p class="lime" style="font-weight:bold">
+            KELMA AI
+          </p>
+
+          <h1 style="font-size:27px;margin-bottom:10px">
+            أهلاً بك! 👋
+          </h1>
+
+          <h2 style="font-size:21px">
+            ما الذي يدور في ذهنك اليوم؟
+          </h2>
+
+          <p style="line-height:1.9">
+            أنا هنا لأحوّل أفكارك إلى إنجازات.
+            اسأل، اكتشف، ابتكر، ودع الذكاء الاصطناعي يساعدك.
+          </p>
+
+          <div style="text-align:right;margin-top:22px">
+            <h3>كيف يمكنني مساعدتك؟</h3>
+
+            <button class="btn secondary"
+              style="margin:6px 0;text-align:right"
+              onclick="useSuggestion('اكتب لي مقالاً احترافياً عن الذكاء الاصطناعي')">
+              ✍️ ساعدني في الكتابة
+            </button>
+
+            <button class="btn secondary"
+              style="margin:6px 0;text-align:right"
+              onclick="useSuggestion('اشرح لي موضوعاً صعباً بطريقة بسيطة')">
+              💡 اشرح لي شيئاً جديداً
+            </button>
+
+            <button class="btn secondary"
+              style="margin:6px 0;text-align:right"
+              onclick="useSuggestion('أعطني أفكاراً إبداعية لمشروع جديد')">
+              🚀 اقترح أفكاراً إبداعية
+            </button>
+
+            <button class="btn secondary"
+              style="margin:6px 0;text-align:right"
+              onclick="useSuggestion('ساعدني في كتابة كود برمجي')">
+              💻 ساعدني في البرمجة
+            </button>
+
+            <button class="btn secondary"
+              style="margin:6px 0;text-align:right"
+              onclick="useSuggestion('ترجم لي نصاً إلى اللغة الإنجليزية')">
+              🌍 ساعدني في الترجمة
+            </button>
+          </div>
+
+          <p class="muted" style="font-size:12px;margin-top:18px">
+            ابدأ بأي فكرة، فكل إنجاز يبدأ بكلمة.
+          </p>
+
+        </div>
+      `:`
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:15px 0">
+          <h2>محادثتك مع Kelma AI</h2>
+
+          <button class="btn ghost small"
+            onclick="startNewChat()">
+            ＋ محادثة جديدة
+          </button>
+        </div>
+      `}
 
       ${!currentSession?`
         <p class="lime">
@@ -384,15 +476,22 @@ function render(){
 
       <div class="chatbox">
         <input id="prompt"
-          placeholder="اكتب رسالتك هنا..."
-          ${isSending?'disabled':''}>
+          placeholder="اسأل Kelma AI أي شيء..."
+          ${isSending?'disabled':''}
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrompt()}">
+
         <button class="btn small"
           onclick="sendPrompt()"
           ${isSending?'disabled':''}>➤</button>
+
         <button class="btn ghost small"
           onclick="pickFiles()"
           ${isSending?'disabled':''}>＋</button>
       </div>
+
+      <p class="muted center" style="font-size:11px;margin-top:10px">
+        قد يخطئ الذكاء الاصطناعي أحياناً، تحقق من المعلومات المهمة.
+      </p>
 
     </div>`;
 
@@ -650,7 +749,7 @@ hello()</textarea>
       <div id="toolResult"></div>
 
       <p class="muted" style="margin-top:15px;font-size:12px">
-        هذه نسخة واجهات أولية. للحصول على إجابات ذكاء اصطناعي فعلية يجب ربط خادم آمن بمزوّد AI.
+        هذه نسخة واجهات أولية. بعض الأدوات تحتاج ربطاً إضافياً بخدمات الذكاء الاصطناعي.
       </p>
     </div></div>`;
 }
@@ -676,7 +775,6 @@ async function sendPrompt(){
 
   isSending=true;
 
-  /* حفظ رسالة المستخدم في الواجهة */
   messages.push({
     role:'user',
     text:v
@@ -684,7 +782,6 @@ async function sendPrompt(){
 
   history.unshift(v);
 
-  /* إضافة مؤشر التفكير */
   const assistantIndex=messages.length;
 
   messages.push({
@@ -718,10 +815,8 @@ async function sendPrompt(){
 
     const answer=data.answer||'لم يصل رد من المساعد';
 
-    /* عرض رد Gemini */
     messages[assistantIndex].text=answer;
 
-    /* حفظ المحادثة للسؤال التالي */
     conversationHistory.push(
       {
         role:'user',
@@ -733,7 +828,6 @@ async function sendPrompt(){
       }
     );
 
-    /* احتساب رسالة الزائر بعد نجاح الرد */
     if(!currentSession){
 
       guestMessages++;
@@ -833,7 +927,12 @@ picker.addEventListener('change',()=>{
 /* نسخ النص */
 function copyText(t){
 
-  navigator.clipboard?.writeText(t)
+  if(!navigator.clipboard){
+    alert(t);
+    return;
+  }
+
+  navigator.clipboard.writeText(t)
     .then(()=>alert('تم النسخ'))
     .catch(()=>alert(t));
 }
@@ -845,7 +944,7 @@ function shareResult(){
     navigator.share({
       title:'Kelma Ai',
       text:'كل رحلة تبدأ بكلمة — صُنع بـ Kelma Ai'
-    });
+    }).catch(()=>{});
   }else{
     copyText('كل رحلة تبدأ بكلمة — صُنع بـ Kelma Ai');
   }
@@ -929,6 +1028,8 @@ async function initAuth(){
       }
 
       if(event==='SIGNED_OUT'){
+        messages=[];
+        conversationHistory=[];
         go('welcome');
       }
 
