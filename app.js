@@ -34,6 +34,28 @@ let currentProject = '';
 let currentConversationId = null;
 let savedConversations = [];
 
+/* عبارات بطاقة المشاركة */
+let sharePhrase = 'كل رحلة تبدأ بكلمة.';
+let isGeneratingSharePhrase = false;
+
+const fallbackSharePhrases = [
+  'كل رحلة تبدأ بكلمة.',
+  'أفكارك تستحق أن ترى النور.',
+  'حوّل كلماتك إلى إنجازات.',
+  'الإبداع يبدأ بفكرة.',
+  'كلمة واحدة قد تصنع الفرق.',
+  'أطلق العنان لخيالك.',
+  'كل فكرة عظيمة تبدأ بخطوة.',
+  'اجعل كلماتك تترك أثراً.',
+  'ابدأ صغيراً، واحلم كبيراً.',
+  'وراء كل إنجاز فكرة.',
+  'اصنع من أفكارك واقعاً.',
+  'الإبداع لا يعرف الحدود.',
+  'اليوم فكرة، وغداً إنجاز.',
+  'كل كلمة تحمل فرصة جديدة.',
+  'أبدع بطريقتك الخاصة.'
+];
+
 let projects = [
   { name: 'تطبيق الحجز', type: 'كود', desc: 'ملفات وأكواد ومحادثات', ico: '</>' },
   { name: 'متجر الملابس', type: 'كتابة', desc: 'وصف منتجات وإعلانات', ico: '✎' },
@@ -93,6 +115,10 @@ function go(p) {
 
   if (p === 'history' && currentSession) {
     loadSavedConversations();
+  }
+
+  if (p === 'share') {
+    generateSharePhrase();
   }
 }
 
@@ -211,7 +237,6 @@ async function saveConversation(v, answer) {
   try {
     let conversationId = currentConversationId;
 
-    /* إنشاء محادثة جديدة عند أول رسالة */
     if (!conversationId) {
       const title = v.slice(0, 55) || 'محادثة جديدة';
 
@@ -230,25 +255,28 @@ async function saveConversation(v, answer) {
       currentConversationId = conversationId;
     }
 
-    /* حفظ رسالة المستخدم ورد المساعد */
-    const { error: messageError } = await sb
+    /* حفظ رسالة المستخدم */
+    const { error: userMessageError } = await sb
       .from('messages')
-      .insert([
-        {
-          conversation_id: conversationId,
-          role: 'user',
-          content: v
-        },
-        {
-          conversation_id: conversationId,
-          role: 'assistant',
-          content: answer
-        }
-      ]);
+      .insert({
+        conversation_id: conversationId,
+        role: 'user',
+        content: v
+      });
 
-    if (messageError) throw messageError;
+    if (userMessageError) throw userMessageError;
 
-    /* تحديث وقت آخر نشاط */
+    /* حفظ رد المساعد */
+    const { error: assistantMessageError } = await sb
+      .from('messages')
+      .insert({
+        conversation_id: conversationId,
+        role: 'assistant',
+        content: answer
+      });
+
+    if (assistantMessageError) throw assistantMessageError;
+
     const { error: updateError } = await sb
       .from('conversations')
       .update({
@@ -825,14 +853,30 @@ function render() {
 
       <div class="share-card">
         <b>✦ ترجمة بـ Kelma</b>
-        <strong>كل رحلة تبدأ بكلمة<br><small>Every journey begins with a word.</small></strong>
+
+        <strong id="sharePhrase">
+          ${escapeHtml(sharePhrase)}
+        </strong>
+
         <b>صُنع بـ Kelma Ai</b>
       </div>
 
       <div class="btnrow" style="margin-top:15px">
-        <button class="btn" onclick="shareResult()">مشاركة</button>
-        <button class="btn secondary" onclick="copyText('كل رحلة تبدأ بكلمة — صُنع بـ Kelma Ai')">نسخ النص</button>
+        <button class="btn" onclick="shareResult()">
+          مشاركة
+        </button>
+
+        <button class="btn secondary" onclick="copyShareText()">
+          نسخ النص
+        </button>
       </div>
+
+      <button class="btn ghost" style="margin-top:12px;width:100%"
+        onclick="generateSharePhrase()"
+        ${isGeneratingSharePhrase ? 'disabled' : ''}>
+        ${isGeneratingSharePhrase ? 'جارٍ إنشاء عبارة جديدة...' : '✦ عبارة جديدة'}
+      </button>
+
       </div>
     `;
   }
@@ -867,6 +911,98 @@ function render() {
   }
 
   view.innerHTML = html;
+}
+
+/* توليد عبارة مشاركة جديدة بالذكاء الاصطناعي */
+async function generateSharePhrase() {
+  if (isGeneratingSharePhrase) return;
+
+  isGeneratingSharePhrase = true;
+
+  if (page === 'share') {
+    render();
+  }
+
+  const prompt = `
+أنت الكاتب الإبداعي لتطبيق Kelma AI.
+
+اكتب عبارة عربية قصيرة وجديدة تماماً تصلح لتكون شعاراً ملهماً على بطاقة مشاركة.
+
+الشروط:
+- عبارة واحدة فقط.
+- باللغة العربية الفصحى السليمة.
+- قصيرة وجميلة ومؤثرة.
+- متنوعة في كل طلب.
+- يمكن أن تتناول الإبداع أو النجاح أو الطموح أو الأفكار أو التعلم أو الحياة أو المستقبل.
+- لا تذكر اسم أي شخص أو شركة.
+- لا تكتب مقدمة أو شرحاً أو علامات اقتباس.
+- لا تكرر العبارة التقليدية "كل رحلة تبدأ بكلمة".
+- أعد العبارة وحدها فقط.
+`;
+
+  try {
+    const response = await fetch(
+      'https://kelma-ai-test.onrender.com/api/chat',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          message: prompt,
+          history: []
+        })
+      }
+    );
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'تعذر توليد العبارة');
+    }
+
+    let phrase = String(data.answer || '')
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/^["'«»“”\s]+|["'«»“”\s]+$/g, '')
+      .replace(/^(العبارة|الشعار)\s*[:：-]\s*/i, '')
+      .trim();
+
+    phrase = phrase.split('\n')[0].trim();
+
+    if (!phrase || phrase.length > 180) {
+      throw new Error('العبارة التي وصلت غير مناسبة');
+    }
+
+    sharePhrase = phrase;
+
+  } catch (error) {
+    console.error('Share phrase generation error:', error);
+
+    const alternatives = fallbackSharePhrases.filter(
+      phrase => phrase !== sharePhrase
+    );
+
+    sharePhrase = alternatives[
+      Math.floor(Math.random() * alternatives.length)
+    ] || 'كل فكرة عظيمة تبدأ بخطوة.';
+
+  } finally {
+    isGeneratingSharePhrase = false;
+
+    if (page === 'share') {
+      render();
+    }
+  }
+}
+
+/* تجهيز نص بطاقة المشاركة */
+function getShareText() {
+  return `✦ ترجمة بـ Kelma\n${sharePhrase}\nصُنع بـ Kelma Ai`;
+}
+
+/* نسخ بطاقة المشاركة */
+function copyShareText() {
+  copyText(getShareText());
 }
 
 /* فتح الأدوات */
@@ -1132,13 +1268,15 @@ function copyText(t) {
 
 /* مشاركة */
 function shareResult() {
+  const text = getShareText();
+
   if (navigator.share) {
     navigator.share({
       title: 'Kelma Ai',
-      text: 'كل رحلة تبدأ بكلمة — صُنع بـ Kelma Ai'
+      text
     }).catch(() => {});
   } else {
-    copyText('كل رحلة تبدأ بكلمة — صُنع بـ Kelma Ai');
+    copyText(text);
   }
 }
 
