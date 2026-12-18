@@ -273,6 +273,7 @@ function closeSidebar() {
    8. تسجيل الدخول
 ========================================== */
 
+
 async function initAuth() {
   if (!sb) {
     showNotice('تعذر تحميل خدمة تسجيل الدخول.');
@@ -281,56 +282,82 @@ async function initAuth() {
   }
 
   try {
+    // تسجيل مستمع المصادقة أولاً قبل فحص الجلسة
+    if (!authListenerRegistered) {
+      authListenerRegistered = true;
+
+      sb.auth.onAuthStateChange((event, session) => {
+        currentSession = session || null;
+
+        if (currentSession) {
+          guestMessages = 0;
+
+          localStorage.setItem(
+            'kelma_guest_messages',
+            '0'
+          );
+
+          if (
+            page === 'login' ||
+            page === 'register'
+          ) {
+            page = 'home';
+          }
+
+          const userId = currentSession.user.id;
+
+          render();
+
+          // تحميل المحادثات خارج مستمع Supabase
+          setTimeout(async () => {
+            if (
+              currentSession?.user?.id === userId
+            ) {
+              await loadSavedConversations(false);
+
+              if (
+                currentSession?.user?.id === userId
+              ) {
+                render();
+              }
+            }
+          }, 0);
+
+        } else {
+          savedConversations = [];
+          messages = [];
+          conversationHistory = [];
+          currentConversationId = null;
+
+          render();
+        }
+      });
+    }
+
+    // فحص الجلسة بعد تسجيل المستمع
     const { data, error } = await sb.auth.getSession();
 
     if (error) throw error;
 
-    currentSession = data.session || null;
+    currentSession = data.session || currentSession || null;
 
     if (currentSession) {
+      if (
+        page === 'login' ||
+        page === 'register'
+      ) {
+        page = 'home';
+      }
+
       await loadSavedConversations(false);
-    }
-
-    if (!authListenerRegistered) {
-      authListenerRegistered = true;
-
-      sb.auth.onAuthStateChange(
-        async (_event, session) => {
-          currentSession = session || null;
-
-          if (currentSession) {
-            guestMessages = 0;
-
-            localStorage.setItem(
-              'kelma_guest_messages',
-              '0'
-            );
-
-            if (
-              page === 'login' ||
-              page === 'register'
-            ) {
-              page = 'home';
-            }
-
-            await loadSavedConversations(false);
-          } else {
-            savedConversations = [];
-
-            messages = [];
-            conversationHistory = [];
-
-            currentConversationId = null;
-          }
-
-          render();
-        }
-      );
     }
 
   } catch (error) {
     console.error('Auth error:', error);
-    showNotice('تعذر التحقق من الحساب.');
+
+    showNotice(
+      'تعذر التحقق من الحساب: ' + error.message
+    );
   }
 
   render();
