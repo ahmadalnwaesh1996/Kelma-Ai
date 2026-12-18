@@ -255,7 +255,6 @@ async function saveConversation(v, answer) {
       currentConversationId = conversationId;
     }
 
-    /* حفظ رسالة المستخدم */
     const { error: userMessageError } = await sb
       .from('messages')
       .insert({
@@ -266,7 +265,6 @@ async function saveConversation(v, answer) {
 
     if (userMessageError) throw userMessageError;
 
-    /* حفظ رد المساعد */
     const { error: assistantMessageError } = await sb
       .from('messages')
       .insert({
@@ -590,79 +588,98 @@ function render() {
     }
   }
 
-  /* المحادثة */
+  /* المحادثة - التصميم الجديد */
   if (page === 'chat') {
     html = `
-      <div class="page">
+      <div class="chat-page">
 
-        <div style="display:flex;justify-content:space-between;align-items:center;margin:15px 0">
-          <h2>Kelma AI</h2>
+        <header class="chat-header">
+          <div class="chat-brand">
+            <span class="chat-brand-logo">ك<span>✦</span></span>
+            <div>
+              <strong>Kelma <em>AI</em></strong>
+              <small>مساعدك الذكي</small>
+            </div>
+          </div>
 
-          <div>
+          <div class="chat-actions">
             ${currentSession ? `
-              <button class="btn ghost small" onclick="go('history')">
+              <button class="chat-action" onclick="go('history')">
                 المحادثات
               </button>
             ` : ''}
 
-            <button class="btn ghost small" onclick="startNewChat()">
+            <button class="chat-action new-chat-action"
+              onclick="startNewChat()">
               ＋ جديد
             </button>
           </div>
-        </div>
+        </header>
 
         ${messages.length === 0 ? `
-          <div class="panel center" style="padding:25px 16px;margin-top:15px">
-
-            <div class="logo" style="width:75px;height:75px;border-radius:24px;font-size:38px;margin:0 auto 18px">
+          <section class="chat-welcome">
+            <div class="welcome-symbol">
               ك<span>✦</span>
             </div>
 
-            <h1 style="font-size:25px;margin-bottom:10px">
+            <h1 class="welcome-main">
               أهلاً بك! 👋 أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
             </h1>
 
-            <p style="margin-top:18px;font-size:17px">
+            <p class="welcome-sub">
               كيف يمكنني مساعدتك؟
             </p>
-
-          </div>
+          </section>
         ` : ''}
 
         ${!currentSession ? `
-          <p class="lime">
-            الرسائل المجانية المتبقية:
-            ${Math.max(0, GUEST_MESSAGE_LIMIT - guestMessages)}
-            من ${GUEST_MESSAGE_LIMIT}
-          </p>
+          <div class="guest-counter">
+            <span>الرسائل المجانية المتبقية</span>
+            <strong>
+              ${Math.max(0, GUEST_MESSAGE_LIMIT - guestMessages)}
+              / ${GUEST_MESSAGE_LIMIT}
+            </strong>
+          </div>
         ` : ''}
 
-        <div id="chat">
+        <div id="chat" class="chat-messages">
           ${messages.map(m => `
-            <div class="bubble ${m.role}">
-              ${escapeHtml(m.text)}
-            </div>
+            <article class="chat-message ${m.role === 'user' ? 'user-message' : 'assistant-message'}">
+              ${m.role === 'assistant' ? `
+                <span class="assistant-mark">✦</span>
+              ` : ''}
+
+              <div class="message-content">${escapeHtml(m.text)}</div>
+            </article>
           `).join('')}
         </div>
 
-        <div class="chatbox">
+        <div class="chat-composer">
+          <button class="composer-add"
+            onclick="pickFiles()"
+            ${isSending ? 'disabled' : ''}
+            aria-label="إضافة ملف">
+            ＋
+          </button>
+
           <input id="prompt"
             placeholder="اسأل Kelma AI أي شيء..."
+            autocomplete="off"
             ${isSending ? 'disabled' : ''}
             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrompt()}">
 
-          <button class="btn small"
+          <button class="composer-send"
             onclick="sendPrompt()"
-            ${isSending ? 'disabled' : ''}>➤</button>
-
-          <button class="btn ghost small"
-            onclick="pickFiles()"
-            ${isSending ? 'disabled' : ''}>＋</button>
+            ${isSending ? 'disabled' : ''}
+            aria-label="إرسال الرسالة">
+            ➤
+          </button>
         </div>
 
-        <p class="muted center" style="font-size:11px;margin-top:10px">
+        <p class="chat-disclaimer">
           قد يخطئ الذكاء الاصطناعي أحياناً، تحقق من المعلومات المهمة.
         </p>
+
       </div>
     `;
   }
@@ -911,6 +928,15 @@ function render() {
   }
 
   view.innerHTML = html;
+
+  /* إبقاء آخر رسالة ظاهرة بعد تحديث المحادثة */
+  if (page === 'chat') {
+    const chatMessages = document.getElementById('chat');
+
+    if (chatMessages) {
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+  }
 }
 
 /* توليد عبارة مشاركة جديدة بالذكاء الاصطناعي */
