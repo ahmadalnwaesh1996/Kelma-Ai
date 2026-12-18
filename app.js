@@ -64,7 +64,7 @@ async function loginWithGoogle(){
   const {error} = await sb.auth.signInWithOAuth({
     provider:'google',
     options:{
-    redirectTo:'https://kelma-ai.pages.dev/'
+    redirectTo:'https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/'
     }
   });
 
