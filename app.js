@@ -38,7 +38,6 @@ async function loginWithEmail(){
 
   go('home');
 }
-
 async function registerWithEmail(){
   const email = document.getElementById('authEmail')?.value.trim();
   const password = document.getElementById('authPassword')?.value;
