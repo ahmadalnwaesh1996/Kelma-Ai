@@ -216,27 +216,30 @@ function studyAnswer(i){document.getElementById('studyResult').innerHTML=`<p cla
 function recordVoice(){let status=document.getElementById('voiceStatus');if(!('webkitSpeechRecognition'in window||'SpeechRecognition'in window)){status.textContent='التعرف على الكلام غير مدعوم في هذا المتصفح.';return}let R=window.SpeechRecognition||window.webkitSpeechRecognition,r=new R();r.lang='ar';r.onresult=e=>status.textContent=e.results[0][0].transcript;r.onerror=()=>status.textContent='تعذر التسجيل. تحقق من إذن الميكروفون.';r.start();status.textContent='أستمع الآن...'}
 function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 async function initAuth(){
-  const {data,error} = await sb.auth.getSession();
-
-  if(error){
-    console.error(error);
-  }
-
-  if(data?.session && ['welcome','login','register'].includes(page)){
-    page='home';
-  }
-
   render();
 
-  sb.auth.onAuthStateChange((event,session)=>{
-    if(session && ['welcome','login','register'].includes(page)){
-      go('home');
+  try {
+    const {data,error} = await sb.auth.getSession();
+
+    if(error) console.error(error);
+
+    if(data?.session && ['welcome','login','register'].includes(page)){
+      page='home';
+      render();
     }
 
-    if(event==='SIGNED_OUT'){
-      go('welcome');
-    }
-  });
+    sb.auth.onAuthStateChange((event,session)=>{
+      if(session && ['welcome','login','register'].includes(page)){
+        go('home');
+      }
+
+      if(event==='SIGNED_OUT'){
+        go('welcome');
+      }
+    });
+  } catch(error) {
+    console.error('Auth initialization error:',error);
+  }
 }
 
 initAuth();
