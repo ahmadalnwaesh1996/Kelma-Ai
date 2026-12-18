@@ -10,7 +10,16 @@ const app = express();
 
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
-const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.7-flash";
+
+const GEMINI_MODEL =
+  process.env.GEMINI_MODEL || "gemini-3.8-flash";
+
+const GEMINI_FALLBACK_MODEL =
+  process.env.GEMINI_FALLBACK_MODEL || "gemini-3.5-flash-lite";
+
+// ================================
+// إعدادات الأمان والاتصال
+// ================================
 
 app.use(helmet({
   crossOriginResourcePolicy: false
@@ -18,31 +27,50 @@ app.use(helmet({
 
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader(
+    "Access-Control-Allow-Methods",
+    "GET, POST, OPTIONS"
+  );
+  res.setHeader(
+    "Access-Control-Allow-Headers",
+    "Content-Type, Authorization"
+  );
 
-  if (req.method === "OPTIONS") return res.sendStatus(204);
+  if (req.method === "OPTIONS") {
+    return res.sendStatus(204);
+  }
+
   next();
 });
 
-app.use(express.json({ limit: "15mb" }));
+app.use(express.json({
+  limit: "15mb"
+}));
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 40,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً." }
+  message: {
+    error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً."
+  }
 });
 
 app.use("/api", apiLimiter);
 
+// ================================
+// إعداد رفع الملفات
+// ================================
+
 const upload = multer({
   storage: multer.memoryStorage(),
+
   limits: {
     fileSize: 10 * 1024 * 1024,
     files: 1
   },
+
   fileFilter: (req, file, cb) => {
     const allowed = [
       "application/pdf",
@@ -50,16 +78,27 @@ const upload = multer({
       "text/plain"
     ];
 
-    if (allowed.includes(file.mimetype)) return cb(null, true);
-    cb(new Error("نوع الملف غير مدعوم. استخدم PDF أو Word أو TXT."));
+    if (allowed.includes(file.mimetype)) {
+      return cb(null, true);
+    }
+
+    cb(
+      new Error(
+        "نوع الملف غير مدعوم. استخدم PDF أو Word أو TXT."
+      )
+    );
   }
 });
+
+// ================================
+// الصفحة الرئيسية وفحص الخادم
+// ================================
 
 app.get("/", (req, res) => {
   res.json({
     name: "Kelma AI Server",
     status: "running",
-    version: "2.1.0"
+    version: "2.2.0"
   });
 });
 
@@ -67,9 +106,14 @@ app.get("/health", (req, res) => {
   res.json({
     status: "ok",
     aiConfigured: Boolean(GEMINI_API_KEY),
-    model: GEMINI_MODEL
+    model: GEMINI_MODEL,
+    fallbackModel: GEMINI_FALLBACK_MODEL
   });
 });
+
+// ================================
+// تعليمات Kelma AI
+// ================================
 
 const SYSTEM_INSTRUCTION = `
 أنت Kelma AI، مساعد ذكي عربي ودود ومحترف.
@@ -89,7 +133,16 @@ const SYSTEM_INSTRUCTION = `
 12. إذا طلب تعديل صورة، وضّح ما يمكنك فعله ولا تدّع أنك عدّلتها إن لم تُنتج صورة معدلة فعلاً.
 `;
 
-function buildContents(message, history, images, attachmentsText) {
+// ================================
+// تجهيز الرسائل والصور والملفات
+// ================================
+
+function buildContents(
+  message,
+  history,
+  images,
+  attachmentsText
+) {
   const contents = [];
 
   const previousMessages = Array.isArray(history)
@@ -105,47 +158,84 @@ function buildContents(message, history, images, attachmentsText) {
     ) {
       contents.push({
         role: item.role,
-        parts: [{ text: item.text.slice(0, 10000) }]
+        parts: [
+          {
+            text: item.text.slice(0, 10000)
+          }
+        ]
       });
     }
   }
 
   const parts = [];
 
-  if (attachmentsText && typeof attachmentsText === "string") {
+  if (
+    attachmentsText &&
+    typeof attachmentsText === "string"
+  ) {
     parts.push({
-      text: "محتوى الملفات المرفقة:\n" + attachmentsText.slice(0, 50000)
+      text:
+        "محتوى الملفات المرفقة:\n" +
+        attachmentsText.slice(0, 50000)
     });
   }
 
-  if (message && typeof message === "string" && message.trim()) {
-    parts.push({ text: message.slice(0, 10000) });
+  if (
+    message &&
+    typeof message === "string" &&
+    message.trim()
+  ) {
+    parts.push({
+      text: message.slice(0, 10000)
+    });
   }
 
   if (Array.isArray(images)) {
     if (images.length > 4) {
-      throw new Error("يمكن إرسال 4 صور كحد أقصى في الطلب الواحد.");
+      throw new Error(
+        "يمكن إرسال 4 صور كحد أقصى في الطلب الواحد."
+      );
     }
 
     for (const image of images) {
-      if (!image || typeof image.data !== "string") {
-        throw new Error("بيانات إحدى الصور غير صالحة.");
+      if (
+        !image ||
+        typeof image.data !== "string"
+      ) {
+        throw new Error(
+          "بيانات إحدى الصور غير صالحة."
+        );
       }
 
-      const mimeType = String(image.mimeType || "").toLowerCase();
+      const mimeType = String(
+        image.mimeType || ""
+      ).toLowerCase();
 
-      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
-        throw new Error("صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WEBP.");
+      if (
+        ![
+          "image/jpeg",
+          "image/png",
+          "image/webp"
+        ].includes(mimeType)
+      ) {
+        throw new Error(
+          "صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WEBP."
+        );
       }
 
-      const base64 = image.data.replace(/^data:image\/[^;]+;base64,/, "");
+      const base64 = image.data.replace(
+        /^data:image\/[^;]+;base64,/,
+        ""
+      );
 
       if (
         !base64 ||
         base64.length > 4 * 1024 * 1024 ||
         !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)
       ) {
-        throw new Error("بيانات الصورة غير صالحة أو حجمها كبير.");
+        throw new Error(
+          "بيانات الصورة غير صالحة أو حجمها كبير."
+        );
       }
 
       parts.push({
@@ -158,7 +248,9 @@ function buildContents(message, history, images, attachmentsText) {
   }
 
   if (!parts.length) {
-    throw new Error("اكتب رسالة أو أرفق صورة أو ملفاً أولاً.");
+    throw new Error(
+      "اكتب رسالة أو أرفق صورة أو ملفاً أولاً."
+    );
   }
 
   contents.push({
@@ -169,63 +261,216 @@ function buildContents(message, history, images, attachmentsText) {
   return contents;
 }
 
+// ================================
+// أدوات إعادة المحاولة
+// ================================
+
+const sleep = ms =>
+  new Promise(resolve => setTimeout(resolve, ms));
+
+function isTemporaryGeminiError(error) {
+  return [
+    408,
+    429,
+    500,
+    502,
+    503,
+    504
+  ].includes(error.status) ||
+  error.name === "AbortError" ||
+  error.name === "TimeoutError";
+}
+
+// ================================
+// إرسال الطلب إلى Gemini
+// ================================
+
+async function requestGemini(model, contents) {
+  const endpoint =
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  const controller = new AbortController();
+
+  const timeout = setTimeout(() => {
+    controller.abort();
+  }, 60000);
+
+  try {
+    const response = await fetch(endpoint, {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": GEMINI_API_KEY
+      },
+
+      signal: controller.signal,
+
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [
+            {
+              text: SYSTEM_INSTRUCTION
+            }
+          ]
+        },
+
+        contents,
+
+        generationConfig: {
+          temperature: 0.7,
+          maxOutputTokens: 2048
+        }
+      })
+    });
+
+    const data = await response.json().catch(() => ({}));
+
+    if (!response.ok) {
+      const error = new Error(
+        data.error?.message ||
+        `فشل الاتصال بـ Gemini (HTTP ${response.status})`
+      );
+
+      error.status = response.status;
+
+      const retryAfter = response.headers.get("retry-after");
+
+      if (retryAfter) {
+        const seconds = Number(retryAfter);
+
+        if (Number.isFinite(seconds) && seconds > 0) {
+          error.retryAfter = Math.min(seconds * 1000, 30000);
+        }
+      }
+
+      throw error;
+    }
+
+    const answer = data.candidates?.[0]?.content?.parts
+      ?.map(part => part.text || "")
+      .join("")
+      .trim();
+
+    if (!answer) {
+      const reason = data.candidates?.[0]?.finishReason;
+
+      throw new Error(
+        reason
+          ? `لم ينتج النموذج إجابة نصية. السبب: ${reason}`
+          : "لم يصل رد نصي من Gemini."
+      );
+    }
+
+    return answer;
+
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// ================================
+// المحرك الرئيسي مع النموذج الاحتياطي
+// ================================
+
 async function askGemini(contents) {
   if (!GEMINI_API_KEY) {
-    throw new Error("مفتاح Gemini غير مضبوط على الخادم.");
+    const error = new Error(
+      "مفتاح Gemini غير مضبوط على الخادم."
+    );
+
+    error.status = 500;
+    throw error;
   }
 
-  const endpoint =
-    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
+  const models = [
+    GEMINI_MODEL,
+    GEMINI_FALLBACK_MODEL
+  ].filter((model, index, array) =>
+    model && array.indexOf(model) === index
+  );
 
-  const response = await fetch(endpoint, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": GEMINI_API_KEY
-    },
-    body: JSON.stringify({
-      systemInstruction: {
-        parts: [{ text: SYSTEM_INSTRUCTION }]
-      },
-      contents,
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 2048
+  let lastError = null;
+
+  for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
+    const model = models[modelIndex];
+
+    // ثلاث محاولات لكل نموذج
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        console.log(
+          `Gemini request: ${model}, attempt ${attempt + 1}/3`
+        );
+
+        const answer = await requestGemini(
+          model,
+          contents
+        );
+
+        console.log(
+          `Gemini response received from ${model}`
+        );
+
+        return answer;
+
+      } catch (error) {
+        lastError = error;
+
+        console.error(
+          `Gemini error (${model}, attempt ${attempt + 1}):`,
+          error.message
+        );
+
+        if (!isTemporaryGeminiError(error)) {
+          throw error;
+        }
+
+        // لا ننتظر بعد المحاولة الأخيرة
+        if (attempt < 2) {
+          const waitTime =
+            error.retryAfter ||
+            1500 * Math.pow(2, attempt);
+
+          console.log(
+            `Retrying after ${waitTime}ms`
+          );
+
+          await sleep(waitTime);
+        }
       }
-    })
-  });
+    }
 
-  const data = await response.json().catch(() => ({}));
-
-  if (!response.ok) {
-    console.error("Gemini error:", data);
-
-    const message =
-      data.error?.message ||
-      `فشل الاتصال بـ Gemini (HTTP ${response.status})`;
-
-    throw new Error(message);
+    if (modelIndex < models.length - 1) {
+      console.log(
+        `Switching to fallback model: ${models[modelIndex + 1]}`
+      );
+    }
   }
 
-  const answer = data.candidates?.[0]?.content?.parts
-    ?.map(part => part.text || "")
-    .join("")
-    .trim();
+  const finalError = new Error(
+    "الخدمة مزدحمة حالياً. تعذّر الحصول على إجابة بعد عدة محاولات، يرجى المحاولة مرة أخرى."
+  );
 
-  if (!answer) {
-    throw new Error("لم يصل رد نصي من Gemini.");
-  }
+  finalError.status = 503;
+  finalError.originalError = lastError?.message;
 
-  return answer;
+  throw finalError;
 }
+
+// ================================
+// واجهة المحادثة الرئيسية
+// ================================
 
 app.post("/api/chat", async (req, res) => {
   try {
     const message =
-      typeof req.body.message === "string" ? req.body.message : "";
+      typeof req.body.message === "string"
+        ? req.body.message
+        : "";
 
     const history = req.body.history || [];
     const images = req.body.images || [];
+
     const attachmentsText =
       typeof req.body.attachmentsText === "string"
         ? req.body.attachmentsText
@@ -239,31 +484,71 @@ app.post("/api/chat", async (req, res) => {
     );
 
     const answer = await askGemini(contents);
-    return res.json({ answer });
+
+    return res.json({
+      answer
+    });
 
   } catch (error) {
-    console.error("Chat error:", error);
+    console.error(
+      "Chat error:",
+      error.message
+    );
 
-    return res.status(400).json({
-      error: error.message || "تعذر إكمال الطلب."
+    if (error.originalError) {
+      console.error(
+        "Last Gemini error:",
+        error.originalError
+      );
+    }
+
+    let status = error.status || 500;
+
+    // أخطاء إدخال المستخدم
+    if (
+      error.message.includes("اكتب رسالة") ||
+      error.message.includes("يمكن إرسال") ||
+      error.message.includes("بيانات") ||
+      error.message.includes("صيغة الصورة")
+    ) {
+      status = 400;
+    }
+
+    return res.status(status).json({
+      error:
+        error.message ||
+        "تعذر إكمال الطلب."
     });
   }
 });
 
+// ================================
+// استخراج النصوص من الملفات
+// ================================
+
 app.post(
   "/api/files/extract",
   upload.single("file"),
+
   async (req, res) => {
     try {
       if (!req.file) {
-        return res.status(400).json({ error: "لم يتم إرسال ملف." });
+        return res.status(400).json({
+          error: "لم يتم إرسال ملف."
+        });
       }
 
       let extractedText = "";
 
-      if (req.file.mimetype === "application/pdf") {
-        const result = await pdfParse(req.file.buffer);
+      if (
+        req.file.mimetype === "application/pdf"
+      ) {
+        const result = await pdfParse(
+          req.file.buffer
+        );
+
         extractedText = result.text;
+
       } else if (
         req.file.mimetype ===
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
@@ -271,9 +556,14 @@ app.post(
         const result = await mammoth.extractRawText({
           buffer: req.file.buffer
         });
+
         extractedText = result.value;
-      } else if (req.file.mimetype === "text/plain") {
-        extractedText = req.file.buffer.toString("utf8");
+
+      } else if (
+        req.file.mimetype === "text/plain"
+      ) {
+        extractedText =
+          req.file.buffer.toString("utf8");
       }
 
       if (!extractedText.trim()) {
@@ -289,7 +579,10 @@ app.post(
       });
 
     } catch (error) {
-      console.error("File extraction error:", error);
+      console.error(
+        "File extraction error:",
+        error
+      );
 
       return res.status(500).json({
         error: "تعذر قراءة الملف."
@@ -298,8 +591,19 @@ app.post(
   }
 );
 
+// ================================
+// معالجة الأخطاء العامة
+// ================================
+
 app.use((error, req, res, next) => {
-  console.error("Server error:", error.message);
+  console.error(
+    "Server error:",
+    error.message
+  );
+
+  if (res.headersSent) {
+    return next(error);
+  }
 
   if (error instanceof multer.MulterError) {
     return res.status(400).json({
@@ -307,8 +611,13 @@ app.use((error, req, res, next) => {
     });
   }
 
-  if (error.message && error.message.includes("نوع الملف")) {
-    return res.status(400).json({ error: error.message });
+  if (
+    error.message &&
+    error.message.includes("نوع الملف")
+  ) {
+    return res.status(400).json({
+      error: error.message
+    });
   }
 
   return res.status(500).json({
@@ -316,6 +625,20 @@ app.use((error, req, res, next) => {
   });
 });
 
+// ================================
+// تشغيل الخادم
+// ================================
+
 app.listen(PORT, () => {
-  console.log(`Kelma AI running on port ${PORT}`);
+  console.log(
+    `Kelma AI running on port ${PORT}`
+  );
+
+  console.log(
+    `Primary model: ${GEMINI_MODEL}`
+  );
+
+  console.log(
+    `Fallback model: ${GEMINI_FALLBACK_MODEL}`
+  );
 });
