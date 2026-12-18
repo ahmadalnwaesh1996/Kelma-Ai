@@ -50,7 +50,7 @@ function projectCard(p){
 
 /* التنقل: الإعدادات متاحة للزائر */
 function go(p){
-  const publicPages=['welcome','login','register','developer','settings'];
+  const publicPages=['welcome','login','register','developer','settings','home','chat'];
 
   if(!currentSession && !publicPages.includes(p)){
     page='welcome';
