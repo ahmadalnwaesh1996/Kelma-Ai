@@ -10,46 +10,33 @@ const app = express();
 
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.7-flash";
 
-// إعدادات الحماية
 app.use(helmet({
   crossOriginResourcePolicy: false
 }));
 
 app.use((req, res, next) => {
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Authorization"
-  );
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
 
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
-  }
-
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
 app.use(express.json({ limit: "15mb" }));
 
-// تحديد عدد الطلبات
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 40,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً."
-  }
+  message: { error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً." }
 });
 
 app.use("/api", apiLimiter);
 
-// استقبال الملفات في الذاكرة دون حفظها على الخادم
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
@@ -63,32 +50,27 @@ const upload = multer({
       "text/plain"
     ];
 
-    if (allowed.includes(file.mimetype)) {
-      return cb(null, true);
-    }
-
+    if (allowed.includes(file.mimetype)) return cb(null, true);
     cb(new Error("نوع الملف غير مدعوم. استخدم PDF أو Word أو TXT."));
   }
 });
 
-// الصفحة الرئيسية
 app.get("/", (req, res) => {
   res.json({
     name: "Kelma AI Server",
     status: "running",
-    version: "2.0.0"
+    version: "2.1.0"
   });
 });
 
-// فحص حالة الخادم
 app.get("/health", (req, res) => {
   res.json({
     status: "ok",
-    aiConfigured: Boolean(GEMINI_API_KEY)
+    aiConfigured: Boolean(GEMINI_API_KEY),
+    model: GEMINI_MODEL
   });
 });
 
-// تعليمات Kelma AI
 const SYSTEM_INSTRUCTION = `
 أنت Kelma AI، مساعد ذكي عربي ودود ومحترف.
 
@@ -104,9 +86,9 @@ const SYSTEM_INSTRUCTION = `
 9. كن واضحاً ومفيداً ومنظماً.
 10. عند تحليل الصور، صف ما تراه بدقة ولا تخترع تفاصيل.
 11. إذا أرسل المستخدم ملفاً، استخدم محتواه للإجابة.
+12. إذا طلب تعديل صورة، وضّح ما يمكنك فعله ولا تدّع أنك عدّلتها إن لم تُنتج صورة معدلة فعلاً.
 `;
 
-// تجهيز الرسائل والصور
 function buildContents(message, history, images, attachmentsText) {
   const contents = [];
 
@@ -118,47 +100,65 @@ function buildContents(message, history, images, attachmentsText) {
     if (
       item &&
       ["user", "model"].includes(item.role) &&
-      typeof item.text === "string"
+      typeof item.text === "string" &&
+      item.text.trim()
     ) {
       contents.push({
         role: item.role,
-        parts: [{
-          text: item.text.slice(0, 10000)
-        }]
+        parts: [{ text: item.text.slice(0, 10000) }]
       });
     }
   }
 
   const parts = [];
 
-  if (attachmentsText) {
+  if (attachmentsText && typeof attachmentsText === "string") {
     parts.push({
-      text:
-        "محتوى الملفات المرفقة:\n" +
-        String(attachmentsText).slice(0, 50000)
+      text: "محتوى الملفات المرفقة:\n" + attachmentsText.slice(0, 50000)
     });
   }
 
-  parts.push({
-    text: message.slice(0, 10000)
-  });
+  if (message && typeof message === "string" && message.trim()) {
+    parts.push({ text: message.slice(0, 10000) });
+  }
 
   if (Array.isArray(images)) {
-    for (const image of images.slice(0, 4)) {
-      if (
-        image &&
-        typeof image.data === "string" &&
-        /^image\/(jpeg|png|webp|gif)$/.test(image.mimeType || "") &&
-        image.data.length <= 8 * 1024 * 1024
-      ) {
-        parts.push({
-          inlineData: {
-            mimeType: image.mimeType,
-            data: image.data.replace(/^data:image\/[^;]+;base64,/, "")
-          }
-        });
-      }
+    if (images.length > 4) {
+      throw new Error("يمكن إرسال 4 صور كحد أقصى في الطلب الواحد.");
     }
+
+    for (const image of images) {
+      if (!image || typeof image.data !== "string") {
+        throw new Error("بيانات إحدى الصور غير صالحة.");
+      }
+
+      const mimeType = String(image.mimeType || "").toLowerCase();
+
+      if (!["image/jpeg", "image/png", "image/webp"].includes(mimeType)) {
+        throw new Error("صيغة الصورة غير مدعومة. استخدم JPG أو PNG أو WEBP.");
+      }
+
+      const base64 = image.data.replace(/^data:image\/[^;]+;base64,/, "");
+
+      if (
+        !base64 ||
+        base64.length > 4 * 1024 * 1024 ||
+        !/^[A-Za-z0-9+/]+={0,2}$/.test(base64)
+      ) {
+        throw new Error("بيانات الصورة غير صالحة أو حجمها كبير.");
+      }
+
+      parts.push({
+        inlineData: {
+          mimeType,
+          data: base64
+        }
+      });
+    }
+  }
+
+  if (!parts.length) {
+    throw new Error("اكتب رسالة أو أرفق صورة أو ملفاً أولاً.");
   }
 
   contents.push({
@@ -169,43 +169,42 @@ function buildContents(message, history, images, attachmentsText) {
   return contents;
 }
 
-// الاتصال بـ Gemini
 async function askGemini(contents) {
   if (!GEMINI_API_KEY) {
     throw new Error("مفتاح Gemini غير مضبوط على الخادم.");
   }
 
-  const response = await fetch(
-    "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-goog-api-key": GEMINI_API_KEY
-      },
-      body: JSON.stringify({
-        systemInstruction: {
-          parts: [{
-            text: SYSTEM_INSTRUCTION
-          }]
-        },
-        contents,
-        generationConfig: {
-          temperature: 0.7,
-          maxOutputTokens: 2048
-        }
-      })
-    }
-  );
+  const endpoint =
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(GEMINI_MODEL)}:generateContent`;
 
-  const data = await response.json();
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-goog-api-key": GEMINI_API_KEY
+    },
+    body: JSON.stringify({
+      systemInstruction: {
+        parts: [{ text: SYSTEM_INSTRUCTION }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 2048
+      }
+    })
+  });
+
+  const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
     console.error("Gemini error:", data);
 
-    throw new Error(
-      data.error?.message || "حدث خطأ من خدمة Gemini"
-    );
+    const message =
+      data.error?.message ||
+      `فشل الاتصال بـ Gemini (HTTP ${response.status})`;
+
+    throw new Error(message);
   }
 
   const answer = data.candidates?.[0]?.content?.parts
@@ -213,23 +212,24 @@ async function askGemini(contents) {
     .join("")
     .trim();
 
-  return answer || "لم يصل رد من Gemini.";
+  if (!answer) {
+    throw new Error("لم يصل رد نصي من Gemini.");
+  }
+
+  return answer;
 }
 
-// المحادثة النصية وتحليل الصور
 app.post("/api/chat", async (req, res) => {
   try {
-    const message = req.body.message;
-
-    if (!message || typeof message !== "string") {
-      return res.status(400).json({
-        error: "اكتب رسالتك أولاً."
-      });
-    }
+    const message =
+      typeof req.body.message === "string" ? req.body.message : "";
 
     const history = req.body.history || [];
     const images = req.body.images || [];
-    const attachmentsText = req.body.attachmentsText || "";
+    const attachmentsText =
+      typeof req.body.attachmentsText === "string"
+        ? req.body.attachmentsText
+        : "";
 
     const contents = buildContents(
       message,
@@ -239,28 +239,24 @@ app.post("/api/chat", async (req, res) => {
     );
 
     const answer = await askGemini(contents);
-
     return res.json({ answer });
 
   } catch (error) {
     console.error("Chat error:", error);
 
-    return res.status(500).json({
-      error: "تعذر إكمال الطلب. يرجى المحاولة مرة أخرى."
+    return res.status(400).json({
+      error: error.message || "تعذر إكمال الطلب."
     });
   }
 });
 
-// قراءة ملفات PDF وWord وTXT
 app.post(
   "/api/files/extract",
   upload.single("file"),
   async (req, res) => {
     try {
       if (!req.file) {
-        return res.status(400).json({
-          error: "لم يتم إرسال ملف."
-        });
+        return res.status(400).json({ error: "لم يتم إرسال ملف." });
       }
 
       let extractedText = "";
@@ -268,20 +264,15 @@ app.post(
       if (req.file.mimetype === "application/pdf") {
         const result = await pdfParse(req.file.buffer);
         extractedText = result.text;
-      }
-
-      else if (
+      } else if (
         req.file.mimetype ===
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       ) {
         const result = await mammoth.extractRawText({
           buffer: req.file.buffer
         });
-
         extractedText = result.value;
-      }
-
-      else if (req.file.mimetype === "text/plain") {
+      } else if (req.file.mimetype === "text/plain") {
         extractedText = req.file.buffer.toString("utf8");
       }
 
@@ -307,7 +298,6 @@ app.post(
   }
 );
 
-// معالجة أخطاء رفع الملفات
 app.use((error, req, res, next) => {
   console.error("Server error:", error.message);
 
@@ -318,9 +308,7 @@ app.use((error, req, res, next) => {
   }
 
   if (error.message && error.message.includes("نوع الملف")) {
-    return res.status(400).json({
-      error: error.message
-    });
+    return res.status(400).json({ error: error.message });
   }
 
   return res.status(500).json({
@@ -328,7 +316,6 @@ app.use((error, req, res, next) => {
   });
 });
 
-// تشغيل الخادم
 app.listen(PORT, () => {
   console.log(`Kelma AI running on port ${PORT}`);
 });
