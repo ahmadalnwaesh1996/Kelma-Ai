@@ -31,6 +31,8 @@ let conversationHistory = [];
 let isSending = false;
 let currentTool = 'writing';
 let currentProject = '';
+let currentConversationId = null;
+let savedConversations = [];
 
 let projects = [
   { name: 'تطبيق الحجز', type: 'كود', desc: 'ملفات وأكواد ومحادثات', ico: '</>' },
@@ -88,6 +90,10 @@ function go(p) {
 
   page = p;
   render();
+
+  if (p === 'history' && currentSession) {
+    loadSavedConversations();
+  }
 }
 
 /* بدء محادثة جديدة */
@@ -96,6 +102,7 @@ function startNewChat() {
 
   messages = [];
   conversationHistory = [];
+  currentConversationId = null;
   page = 'chat';
   render();
 }
@@ -108,6 +115,160 @@ function useSuggestion(text) {
 
   input.value = text;
   input.focus();
+}
+
+/* تحميل المحادثات المحفوظة */
+async function loadSavedConversations() {
+  if (!currentSession) return;
+
+  const { data, error } = await sb
+    .from('conversations')
+    .select('id,title,created_at,updated_at')
+    .eq('user_id', currentSession.user.id)
+    .order('updated_at', { ascending: false });
+
+  if (error) {
+    console.error('Conversation loading error:', error);
+    alert('تعذر تحميل المحادثات: ' + error.message);
+    return;
+  }
+
+  savedConversations = data || [];
+
+  if (page === 'history') {
+    render();
+  }
+}
+
+/* فتح محادثة قديمة */
+async function openSavedConversation(id) {
+  if (!currentSession || isSending) return;
+
+  const conversation = savedConversations.find(x => x.id === id);
+
+  if (!conversation) {
+    alert('لم يتم العثور على المحادثة.');
+    return;
+  }
+
+  const { data, error } = await sb
+    .from('messages')
+    .select('id,role,content,created_at')
+    .eq('conversation_id', id)
+    .order('created_at', { ascending: true });
+
+  if (error) {
+    alert('تعذر فتح المحادثة: ' + error.message);
+    return;
+  }
+
+  currentConversationId = id;
+
+  messages = (data || []).map(m => ({
+    role: m.role,
+    text: m.content
+  }));
+
+  conversationHistory = (data || []).map(m => ({
+    role: m.role === 'assistant' ? 'model' : 'user',
+    text: m.content
+  }));
+
+  page = 'chat';
+  render();
+}
+
+/* حذف محادثة */
+async function deleteSavedConversation(id) {
+  if (!currentSession) return;
+
+  if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟')) return;
+
+  const { error } = await sb
+    .from('conversations')
+    .delete()
+    .eq('id', id)
+    .eq('user_id', currentSession.user.id);
+
+  if (error) {
+    alert('تعذر حذف المحادثة: ' + error.message);
+    return;
+  }
+
+  if (currentConversationId === id) {
+    currentConversationId = null;
+    messages = [];
+    conversationHistory = [];
+  }
+
+  await loadSavedConversations();
+}
+
+/* حفظ رسائل المحادثة */
+async function saveConversation(v, answer) {
+  if (!currentSession) return;
+
+  try {
+    let conversationId = currentConversationId;
+
+    /* إنشاء محادثة جديدة عند أول رسالة */
+    if (!conversationId) {
+      const title = v.slice(0, 55) || 'محادثة جديدة';
+
+      const { data, error } = await sb
+        .from('conversations')
+        .insert({
+          user_id: currentSession.user.id,
+          title
+        })
+        .select('id')
+        .single();
+
+      if (error) throw error;
+
+      conversationId = data.id;
+      currentConversationId = conversationId;
+    }
+
+    /* حفظ رسالة المستخدم ورد المساعد */
+    const { error: messageError } = await sb
+      .from('messages')
+      .insert([
+        {
+          conversation_id: conversationId,
+          role: 'user',
+          content: v
+        },
+        {
+          conversation_id: conversationId,
+          role: 'assistant',
+          content: answer
+        }
+      ]);
+
+    if (messageError) throw messageError;
+
+    /* تحديث وقت آخر نشاط */
+    const { error: updateError } = await sb
+      .from('conversations')
+      .update({
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', conversationId)
+      .eq('user_id', currentSession.user.id);
+
+    if (updateError) throw updateError;
+
+    await loadSavedConversations();
+
+  } catch (error) {
+    console.error('Conversation saving error:', error);
+
+    alert(
+      'وصل رد Kelma AI، لكن تعذر حفظ المحادثة في قاعدة البيانات. ' +
+      error.message
+    );
+  }
 }
 
 /* تسجيل الدخول بالبريد */
@@ -131,6 +292,7 @@ async function loginWithEmail() {
   }
 
   currentSession = data?.session || null;
+  await loadSavedConversations();
   go('home');
 }
 
@@ -161,6 +323,7 @@ async function registerWithEmail() {
 
   if (data.session) {
     currentSession = data.session;
+    await loadSavedConversations();
     go('home');
   } else {
     alert('تم إنشاء الحساب. تحقق من بريدك الإلكتروني لتأكيده ثم سجّل الدخول.');
@@ -192,6 +355,10 @@ async function logoutUser() {
   }
 
   currentSession = null;
+  currentConversationId = null;
+  savedConversations = [];
+  messages = [];
+  conversationHistory = [];
   go('welcome');
 }
 
@@ -362,6 +529,11 @@ function render() {
             <button class="btn" onclick="startNewChat()">
               ＋ محادثة جديدة
             </button>
+
+            <button class="btn secondary" style="margin-top:10px"
+              onclick="go('history')">
+              المحادثات السابقة
+            </button>
           </div>
 
           <div class="section-head">
@@ -395,6 +567,22 @@ function render() {
     html = `
       <div class="page">
 
+        <div style="display:flex;justify-content:space-between;align-items:center;margin:15px 0">
+          <h2>Kelma AI</h2>
+
+          <div>
+            ${currentSession ? `
+              <button class="btn ghost small" onclick="go('history')">
+                المحادثات
+              </button>
+            ` : ''}
+
+            <button class="btn ghost small" onclick="startNewChat()">
+              ＋ جديد
+            </button>
+          </div>
+        </div>
+
         ${messages.length === 0 ? `
           <div class="panel center" style="padding:25px 16px;margin-top:15px">
 
@@ -406,53 +594,12 @@ function render() {
               أهلاً بك! 👋 أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
             </h1>
 
-            <div style="text-align:right;margin-top:22px">
-              <h3>كيف يمكنني مساعدتك؟</h3>
-
-              <button class="btn secondary"
-                style="margin:6px 0;text-align:right"
-                onclick="useSuggestion('اكتب لي مقالاً احترافياً عن الذكاء الاصطناعي')">
-                ✍️ ساعدني في الكتابة
-              </button>
-
-              <button class="btn secondary"
-                style="margin:6px 0;text-align:right"
-                onclick="useSuggestion('اشرح لي موضوعاً صعباً بطريقة بسيطة')">
-                💡 اشرح لي شيئاً جديداً
-              </button>
-
-              <button class="btn secondary"
-                style="margin:6px 0;text-align:right"
-                onclick="useSuggestion('أعطني أفكاراً إبداعية لمشروع جديد')">
-                🚀 اقترح أفكاراً إبداعية
-              </button>
-
-              <button class="btn secondary"
-                style="margin:6px 0;text-align:right"
-                onclick="useSuggestion('ساعدني في كتابة كود برمجي')">
-                💻 ساعدني في البرمجة
-              </button>
-
-              <button class="btn secondary"
-                style="margin:6px 0;text-align:right"
-                onclick="useSuggestion('ترجم لي نصاً إلى اللغة الإنجليزية')">
-                🌍 ساعدني في الترجمة
-              </button>
-            </div>
-
-            <p class="muted" style="font-size:12px;margin-top:18px">
-              ابدأ بأي فكرة، فكل إنجاز يبدأ بكلمة.
+            <p style="margin-top:18px;font-size:17px">
+              كيف يمكنني مساعدتك؟
             </p>
-          </div>
-        ` : `
-          <div style="display:flex;justify-content:space-between;align-items:center;margin:15px 0">
-            <h2>محادثتك مع Kelma AI</h2>
 
-            <button class="btn ghost small" onclick="startNewChat()">
-              ＋ محادثة جديدة
-            </button>
           </div>
-        `}
+        ` : ''}
 
         ${!currentSession ? `
           <p class="lime">
@@ -488,6 +635,45 @@ function render() {
         <p class="muted center" style="font-size:11px;margin-top:10px">
           قد يخطئ الذكاء الاصطناعي أحياناً، تحقق من المعلومات المهمة.
         </p>
+      </div>
+    `;
+  }
+
+  /* سجل المحادثات */
+  if (page === 'history') {
+    html = `
+      ${shell('محادثاتي', 'محادثاتك المحفوظة في حسابك')}
+
+      <button class="btn small" onclick="startNewChat()">
+        ＋ محادثة جديدة
+      </button>
+
+      ${savedConversations.length
+        ? savedConversations.map(c => `
+          <div class="panel" style="margin-top:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+              <div style="flex:1;cursor:pointer"
+                onclick="openSavedConversation('${c.id}')">
+                <b>${escapeHtml(c.title)}</b>
+                <p class="muted" style="font-size:12px;margin-top:7px">
+                  ${new Date(c.updated_at).toLocaleString('ar')}
+                </p>
+              </div>
+
+              <button class="btn ghost small"
+                onclick="deleteSavedConversation('${c.id}')">
+                حذف
+              </button>
+            </div>
+
+            <button class="btn secondary small" style="margin-top:10px"
+              onclick="openSavedConversation('${c.id}')">
+              فتح المحادثة
+            </button>
+          </div>
+        `).join('')
+        : '<div class="empty">لا توجد محادثات محفوظة بعد. ابدأ محادثة جديدة وستُحفظ تلقائياً.</div>'}
+
       </div>
     `;
   }
@@ -609,17 +795,6 @@ function render() {
         <p>تم التطوير بواسطة أحمد النوايسة</p>
         <p class="muted">© 2026 Kelma Ai. جميع الحقوق محفوظة.</p>
       </div>
-      </div>
-    `;
-  }
-
-  /* السجل */
-  if (page === 'history') {
-    html = `
-      ${shell('السجل', 'محادثاتك وأعمالك الأخيرة')}
-      ${history.length
-        ? history.map(x => `<div class="panel"><b>${escapeHtml(x)}</b></div>`).join('')
-        : '<div class="empty">لا توجد محادثات بعد</div>'}
       </div>
     `;
   }
@@ -784,7 +959,7 @@ hello()</textarea>
   `;
 }
 
-/* إرسال المحادثة مع سجل المحادثة وحد الزائر */
+/* إرسال المحادثة */
 async function sendPrompt() {
   if (isSending) return;
 
@@ -793,7 +968,6 @@ async function sendPrompt() {
 
   if (!v) return;
 
-  /* التحقق من عدد رسائل الزائر */
   if (!currentSession && guestMessages >= GUEST_MESSAGE_LIMIT) {
     alert('انتهت رسائلك المجانية. أنشئ حساباً مجانياً لمتابعة المحادثة.');
     go('register');
@@ -861,6 +1035,8 @@ async function sendPrompt() {
         'kelma_guest_messages',
         String(guestMessages)
       );
+    } else {
+      await saveConversation(v, answer);
     }
 
   } catch (error) {
@@ -1029,6 +1205,10 @@ async function initAuth() {
       page = 'home';
     }
 
+    if (currentSession) {
+      await loadSavedConversations();
+    }
+
     render();
 
     sb.auth.onAuthStateChange((event, session) => {
@@ -1041,7 +1221,13 @@ async function initAuth() {
       if (event === 'SIGNED_OUT') {
         messages = [];
         conversationHistory = [];
+        currentConversationId = null;
+        savedConversations = [];
         go('welcome');
+      }
+
+      if (event === 'SIGNED_IN') {
+        loadSavedConversations();
       }
 
       if (page === 'settings') {
