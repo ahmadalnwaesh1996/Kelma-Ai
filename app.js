@@ -29,12 +29,9 @@ let messages = [];
 let history = [];
 let conversationHistory = [];
 let isSending = false;
-let currentTool = 'writing';
-let currentProject = '';
 let currentConversationId = null;
 let savedConversations = [];
 
-/* عبارات بطاقة المشاركة */
 let sharePhrase = 'كل رحلة تبدأ بكلمة.';
 let isGeneratingSharePhrase = false;
 
@@ -56,42 +53,6 @@ const fallbackSharePhrases = [
   'أبدع بطريقتك الخاصة.'
 ];
 
-let projects = [
-  { name: 'تطبيق الحجز', type: 'كود', desc: 'ملفات وأكواد ومحادثات', ico: '</>' },
-  { name: 'متجر الملابس', type: 'كتابة', desc: 'وصف منتجات وإعلانات', ico: '✎' },
-  { name: 'دورة اللغة', type: 'ترجمة', desc: 'دروس مترجمة وتسجيلات', ico: '文A' },
-  { name: 'فيديوهات القناة', type: 'فيديو', desc: 'ملخصات ونصوص الفيديو', ico: '▣' }
-];
-
-const tools = [
-  ['كتابة', 'مقالات ومنشورات', '✎', 'writing'],
-  ['ترجمة', 'نص وصوت وصورة', '文A', 'translate'],
-  ['صور', 'حلّل أو صف', '▧', 'image'],
-  ['فيديو', 'لخّص وافهم', '▣', 'video'],
-  ['تسجيل صوتي', 'إلى نص وملخص', '♩', 'voice'],
-  ['كود', 'اكتب وشغّل', '</>', 'code']
-];
-
-function shell(title, sub = '') {
-  return `<div class="page">
-    <h1>${escapeHtml(title)}</h1>
-    ${sub ? `<p>${escapeHtml(sub)}</p>` : ''}
-  `;
-}
-
-function projectCard(p) {
-  return `
-    <div class="project" onclick="openProject('${escapeHtml(p.name)}')">
-      <span class="ico">${escapeHtml(p.ico)}</span>
-      <div class="desc">
-        <b>${escapeHtml(p.name)}</b>
-        <small>${escapeHtml(p.desc)}</small>
-      </div>
-      <span class="tag">${escapeHtml(p.type)}</span>
-    </div>
-  `;
-}
-
 /* التنقل بين الصفحات */
 function go(p) {
   const publicPages = [
@@ -101,7 +62,8 @@ function go(p) {
     'developer',
     'settings',
     'home',
-    'chat'
+    'chat',
+    'share'
   ];
 
   if (!currentSession && !publicPages.includes(p)) {
@@ -133,16 +95,6 @@ function startNewChat() {
   render();
 }
 
-/* وضع اقتراح في مربع الكتابة */
-function useSuggestion(text) {
-  const input = document.getElementById('prompt');
-
-  if (!input) return;
-
-  input.value = text;
-  input.focus();
-}
-
 /* تحميل المحادثات المحفوظة */
 async function loadSavedConversations() {
   if (!currentSession) return;
@@ -155,7 +107,6 @@ async function loadSavedConversations() {
 
   if (error) {
     console.error('Conversation loading error:', error);
-    alert('تعذر تحميل المحادثات: ' + error.message);
     return;
   }
 
@@ -385,6 +336,7 @@ async function logoutUser() {
   savedConversations = [];
   messages = [];
   conversationHistory = [];
+
   go('welcome');
 }
 
@@ -406,7 +358,7 @@ function render() {
 
   let html = '';
 
-  /* صفحة الترحيب الرئيسية */
+  /* صفحة الترحيب */
   if (page === 'welcome') {
     html = `
       <section class="hero page">
@@ -416,16 +368,17 @@ function render() {
         <h2>كلمتك تصنع كل شيء</h2>
 
         <p class="tagline">
-          اكتب، ترجم، حلّل الصور والفيديو، وابنِ مشاريعك البرمجية في مكان واحد
+          مساعدك الذكي للكتابة والترجمة والتفكير والإبداع.
+          اطلب ما تريد من خلال محادثة واحدة.
         </p>
 
         <div class="chips">
-          ${['كتابة', 'ترجمة', 'صور', 'فيديو', 'صوت', 'كود', 'ملفات', 'مشاريع']
+          ${['كتابة', 'ترجمة', 'تحليل', 'تلخيص', 'أفكار', 'برمجة']
             .map(x => `<span class="chip">${x}</span>`).join('')}
         </div>
 
         <button class="btn" onclick="startNewChat()">
-          جرّب Kelma Ai مجاناً
+          ابدأ المحادثة مجاناً
         </button>
 
         <button class="btn secondary" style="margin-top:12px"
@@ -444,32 +397,33 @@ function render() {
   /* تسجيل الدخول */
   if (page === 'login') {
     html = `
-      ${shell('مرحباً بعودتك')}
+      <div class="page">
+        <h1>مرحباً بعودتك</h1>
 
-      <div class="panel">
-        <button class="btn secondary" onclick="loginWithGoogle()">
-          المتابعة مع Google
-        </button>
+        <div class="panel">
+          <button class="btn secondary" onclick="loginWithGoogle()">
+            المتابعة مع Google
+          </button>
 
-        <p class="center" style="margin:18px">أو بالبريد</p>
+          <p class="center" style="margin:18px">أو بالبريد الإلكتروني</p>
 
-        <label>البريد الإلكتروني</label>
-        <input class="field" id="authEmail" type="email"
-          placeholder="name@email.com">
+          <label>البريد الإلكتروني</label>
+          <input class="field" id="authEmail" type="email"
+            placeholder="name@email.com">
 
-        <label>كلمة المرور</label>
-        <input class="field" id="authPassword" type="password"
-          placeholder="كلمة المرور">
+          <label>كلمة المرور</label>
+          <input class="field" id="authPassword" type="password"
+            placeholder="كلمة المرور">
 
-        <button class="btn" onclick="loginWithEmail()">
-          تسجيل الدخول
-        </button>
+          <button class="btn" onclick="loginWithEmail()">
+            تسجيل الدخول
+          </button>
 
-        <p class="center" style="margin-top:15px">
-          ليس لديك حساب؟
-          <a class="lime" onclick="go('register')">أنشئ حساباً</a>
-        </p>
-      </div>
+          <p class="center" style="margin-top:15px">
+            ليس لديك حساب؟
+            <a class="lime" onclick="go('register')">أنشئ حساباً</a>
+          </p>
+        </div>
       </div>
     `;
   }
@@ -477,118 +431,87 @@ function render() {
   /* إنشاء حساب */
   if (page === 'register') {
     html = `
-      ${shell('إنشاء حساب جديد')}
+      <div class="page">
+        <h1>إنشاء حساب جديد</h1>
 
-      <div class="panel">
-        <label>البريد الإلكتروني</label>
-        <input class="field" id="authEmail" type="email"
-          placeholder="name@email.com">
+        <div class="panel">
+          <label>البريد الإلكتروني</label>
+          <input class="field" id="authEmail" type="email"
+            placeholder="name@email.com">
 
-        <label>كلمة المرور</label>
-        <input class="field" id="authPassword" type="password"
-          placeholder="6 أحرف على الأقل">
+          <label>كلمة المرور</label>
+          <input class="field" id="authPassword" type="password"
+            placeholder="6 أحرف على الأقل">
 
-        <button class="btn" onclick="registerWithEmail()">
-          إنشاء الحساب
-        </button>
+          <button class="btn" onclick="registerWithEmail()">
+            إنشاء الحساب
+          </button>
 
-        <p class="center" style="margin-top:15px">
-          لديك حساب؟
-          <a class="lime" onclick="go('login')">تسجيل الدخول</a>
-        </p>
-      </div>
+          <p class="center" style="margin-top:15px">
+            لديك حساب؟
+            <a class="lime" onclick="go('login')">تسجيل الدخول</a>
+          </p>
+        </div>
       </div>
     `;
   }
 
-  /* الصفحة الرئيسية */
+  /* الرئيسية */
   if (page === 'home') {
-    if (!currentSession) {
-      html = `
-        <div class="page">
-          <div class="row">
-            <div>
-              <h2>أهلاً بك في Kelma Ai</h2>
-              <p>جرّب المحادثة الذكية مجاناً</p>
-            </div>
-            <span class="logo small">ك</span>
+    html = `
+      <div class="page home-page">
+        <div class="row">
+          <div>
+            <h2>${currentSession ? 'أهلاً بك من جديد 👋' : 'أهلاً بك في Kelma AI 👋'}</h2>
+            <p>ماذا يمكنني مساعدتك اليوم؟</p>
           </div>
+          <span class="logo small">ك<span>✦</span></span>
+        </div>
 
-          <div class="panel center">
-            <h2>ابدأ محادثة جديدة</h2>
-            <p>اسأل Kelma Ai واحصل على المساعدة</p>
+        <div class="panel center" style="margin-top:25px">
+          <div class="logo" style="margin:auto">ك<span>✦</span></div>
+          <h2>ابدأ من فكرة</h2>
+          <p>اكتب سؤالك أو اطلب المساعدة في أي موضوع.</p>
 
-            <button class="btn" onclick="startNewChat()">
-              ＋ ابدأ المحادثة
+          <button class="btn" onclick="startNewChat()">
+            ＋ ابدأ محادثة جديدة
+          </button>
+
+          ${currentSession ? `
+            <button class="btn secondary" style="margin-top:10px"
+              onclick="go('history')">
+              عرض محادثاتي السابقة
             </button>
-
+          ` : `
             <p class="lime" style="margin-top:15px">
               الرسائل المجانية المتبقية:
               ${Math.max(0, GUEST_MESSAGE_LIMIT - guestMessages)}
               من ${GUEST_MESSAGE_LIMIT}
             </p>
-          </div>
-
-          <div class="panel center">
-            <h3>هل تريد استخدام جميع الأدوات؟</h3>
-            <p>أنشئ حساباً مجانياً للوصول إلى بقية الميزات.</p>
-            <button class="btn secondary" onclick="go('register')">
-              إنشاء حساب مجاني
-            </button>
-          </div>
-        </div>
-      `;
-    } else {
-      html = `
-        <div class="page">
-          <div class="row">
-            <div>
-              <h2>أهلاً، ماذا نصنع اليوم؟</h2>
-              <p>Kelma Ai جاهز لمساعدتك</p>
-            </div>
-            <span class="logo small">ك</span>
-          </div>
-
-          <div class="panel center">
-            <h2>ابدأ محادثة جديدة</h2>
-            <p>تحدث مع Kelma Ai واحصل على المساعدة</p>
-            <button class="btn" onclick="startNewChat()">
-              ＋ محادثة جديدة
-            </button>
 
             <button class="btn secondary" style="margin-top:10px"
-              onclick="go('history')">
-              المحادثات السابقة
+              onclick="go('register')">
+              إنشاء حساب مجاني
             </button>
-          </div>
-
-          <div class="section-head">
-            <h2>أدواتك</h2>
-          </div>
-
-          <div class="tool-grid">
-            ${tools.map(t => `
-              <button class="tool" onclick="openTool('${t[3]}')">
-                <span class="ico">${t[2]}</span>
-                <span><b>${t[0]}</b><small>${t[1]}</small></span>
-              </button>
-            `).join('')}
-          </div>
-
-          <div class="section-head">
-            <h2>مشاريعك</h2>
-            <button class="btn ghost small" onclick="go('projects')">
-              عرض الكل
-            </button>
-          </div>
-
-          ${projects.slice(0, 3).map(projectCard).join('')}
+          `}
         </div>
-      `;
-    }
+
+        <div class="section-head" style="margin-top:25px">
+          <h2>يمكنك أن تطلب مني</h2>
+        </div>
+
+        <div class="panel">
+          <p>✦ كتابة وتحرير النصوص</p>
+          <p>✦ الترجمة إلى مختلف اللغات</p>
+          <p>✦ تلخيص الملفات والمحتوى</p>
+          <p>✦ شرح الأكواد ومساعدتك في البرمجة</p>
+          <p>✦ تحليل الصور والأفكار</p>
+        </div>
+      </div>
+    `;
   }
 
-  /* المحادثة - التصميم الجديد */
+  /* المحادثة */
   if (page === 'chat') {
     html = `
       <div class="chat-page">
@@ -618,17 +541,13 @@ function render() {
 
         ${messages.length === 0 ? `
           <section class="chat-welcome">
-            <div class="welcome-symbol">
-              ك<span>✦</span>
-            </div>
+            <div class="welcome-symbol">ك<span>✦</span></div>
 
             <h1 class="welcome-main">
               أهلاً بك! 👋 أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
             </h1>
 
-            <p class="welcome-sub">
-              كيف يمكنني مساعدتك؟
-            </p>
+            <p class="welcome-sub">كيف يمكنني مساعدتك؟</p>
           </section>
         ` : ''}
 
@@ -687,48 +606,39 @@ function render() {
   /* سجل المحادثات */
   if (page === 'history') {
     html = `
-      ${shell('محادثاتي', 'محادثاتك المحفوظة في حسابك')}
+      <div class="page">
+        <h1>محادثاتي</h1>
+        <p>محادثاتك المحفوظة في حسابك</p>
 
-      <button class="btn small" onclick="startNewChat()">
-        ＋ محادثة جديدة
-      </button>
+        <button class="btn small" onclick="startNewChat()">
+          ＋ محادثة جديدة
+        </button>
 
-      ${savedConversations.length
-        ? savedConversations.map(c => `
-          <div class="panel" style="margin-top:12px">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-              <div style="flex:1;cursor:pointer"
-                onclick="openSavedConversation('${c.id}')">
-                <b>${escapeHtml(c.title)}</b>
-                <p class="muted" style="font-size:12px;margin-top:7px">
-                  ${new Date(c.updated_at).toLocaleString('ar')}
-                </p>
+        ${savedConversations.length
+          ? savedConversations.map(c => `
+            <div class="panel" style="margin-top:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+                <div style="flex:1;cursor:pointer"
+                  onclick="openSavedConversation('${c.id}')">
+                  <b>${escapeHtml(c.title)}</b>
+                  <p class="muted" style="font-size:12px;margin-top:7px">
+                    ${new Date(c.updated_at).toLocaleString('ar')}
+                  </p>
+                </div>
+
+                <button class="btn ghost small"
+                  onclick="deleteSavedConversation('${c.id}')">
+                  حذف
+                </button>
               </div>
 
-              <button class="btn ghost small"
-                onclick="deleteSavedConversation('${c.id}')">
-                حذف
+              <button class="btn secondary small" style="margin-top:10px"
+                onclick="openSavedConversation('${c.id}')">
+                فتح المحادثة
               </button>
             </div>
-
-            <button class="btn secondary small" style="margin-top:10px"
-              onclick="openSavedConversation('${c.id}')">
-              فتح المحادثة
-            </button>
-          </div>
-        `).join('')
-        : '<div class="empty">لا توجد محادثات محفوظة بعد. ابدأ محادثة جديدة وستُحفظ تلقائياً.</div>'}
-
-      </div>
-    `;
-  }
-
-  /* المشاريع */
-  if (page === 'projects') {
-    html = `
-      ${shell('مشاريعي', 'كل مشروع يحفظ ملفاته ومحادثاته وأكوادَه في مكان واحد')}
-      <button class="btn small" onclick="newProject()">＋ مشروع جديد</button>
-      ${projects.map(projectCard).join('')}
+          `).join('')
+          : '<div class="empty">لا توجد محادثات محفوظة بعد. ابدأ محادثة جديدة وستُحفظ تلقائياً.</div>'}
       </div>
     `;
   }
@@ -736,86 +646,85 @@ function render() {
   /* الحساب */
   if (page === 'account') {
     html = `
-      ${shell('حسابي')}
+      <div class="page">
+        <h1>حسابي</h1>
 
-      <div class="center panel">
-        <div class="logo" style="width:90px;height:90px;border-radius:50%;font-size:50px;margin:auto">أ</div>
-        <h2>${escapeHtml(currentSession?.user?.email || 'حسابي')}</h2>
-        <span class="chip lime">خطة مجانية تجريبية</span>
-      </div>
-
-      <div class="panel">
-        <div class="row">
-          <b>استخدام هذا الشهر</b>
-          <small>يتجدد [التاريخ]</small>
+        <div class="center panel">
+          <div class="logo" style="width:90px;height:90px;border-radius:50%;font-size:50px;margin:auto">ك</div>
+          <h2>${escapeHtml(currentSession?.user?.email || 'حسابي')}</h2>
+          <span class="chip lime">خطة مجانية تجريبية</span>
         </div>
-        <div class="progress"><span></span></div>
-        <p>مشاريع، ملفات، ورسائل الصور والصوت</p>
-      </div>
 
-      <div class="panel">
-        <h2>ادعُ صديقاً واحصل على أسبوع هدية</h2>
-        <p class="lime">KELMA-XXXX</p>
-        <button class="btn small" onclick="copyText('KELMA-XXXX')">نسخ الرمز</button>
-      </div>
+        <div class="panel">
+          <h3>استخدام Kelma AI</h3>
+          <p>استمتع بالمحادثة الذكية ومساعدتك في إنجاز مهامك.</p>
+        </div>
 
-      <button class="btn" onclick="go('settings')">الإعدادات</button>
-      <button class="btn secondary" style="margin-top:10px" onclick="go('share')">شارك نتيجتك</button>
+        <button class="btn" onclick="go('settings')">
+          الإعدادات
+        </button>
+
+        <button class="btn secondary" style="margin-top:10px"
+          onclick="go('share')">
+          شارك Kelma AI
+        </button>
       </div>
     `;
   }
 
   /* الإعدادات */
   if (page === 'settings') {
-    const accountEmail = currentSession?.user?.email || 'زائر بدون تسجيل دخول';
+    const accountEmail =
+      currentSession?.user?.email || 'زائر بدون تسجيل دخول';
+
     const accountName =
       currentSession?.user?.user_metadata?.full_name ||
       'مرحباً بك في Kelma Ai';
 
     html = `
-      ${shell('الإعدادات')}
+      <div class="page">
+        <h1>الإعدادات</h1>
 
-      <div class="panel">
-        <h2>${escapeHtml(accountName)}</h2>
-        <p>${escapeHtml(accountEmail)}</p>
+        <div class="panel">
+          <h2>${escapeHtml(accountName)}</h2>
+          <p>${escapeHtml(accountEmail)}</p>
 
-        ${[
-          ['الحساب والاشتراك', '›'],
-          ['اللغة واللهجة', 'العربية'],
-          ['المظهر', 'داكن'],
-          ['الإشعارات', '›'],
-          ['الذاكرة', 'مفعّلة']
-        ].map(x => `
-          <div class="setting-row">
-            <b>${x[0]}</b>
-            <span class="muted">${x[1]}</span>
-          </div>
-        `).join('')}
-      </div>
-
-      <div class="panel">
-        ${[
-          ['الخصوصية والأمان', '›'],
-          ['المساعدة والدعم', '›']
-        ].map(x => `
-          <div class="setting-row">
-            <b>${x[0]}</b>
-            <span class="muted">${x[1]}</span>
-          </div>
-        `).join('')}
-
-        <div class="setting-row" onclick="go('developer')" style="cursor:pointer">
-          <b>حول التطبيق</b>
-          <span class="muted">Kelma Ai 1.0 ›</span>
+          ${[
+            ['الحساب والاشتراك', '›'],
+            ['اللغة واللهجة', 'العربية'],
+            ['المظهر', 'داكن'],
+            ['الإشعارات', '›'],
+            ['الذاكرة', 'مفعّلة']
+          ].map(x => `
+            <div class="setting-row">
+              <b>${x[0]}</b>
+              <span class="muted">${x[1]}</span>
+            </div>
+          `).join('')}
         </div>
-      </div>
 
-      ${currentSession ? `
-        <button class="btn secondary" onclick="logoutUser()">
-          تسجيل الخروج
-        </button>
-      ` : ''}
+        <div class="panel">
+          ${[
+            ['الخصوصية والأمان', '›'],
+            ['المساعدة والدعم', '›']
+          ].map(x => `
+            <div class="setting-row">
+              <b>${x[0]}</b>
+              <span class="muted">${x[1]}</span>
+            </div>
+          `).join('')}
 
+          <div class="setting-row" onclick="go('developer')" style="cursor:pointer">
+            <b>حول التطبيق</b>
+            <span class="muted">Kelma Ai 1.0 ›</span>
+          </div>
+        </div>
+
+        ${currentSession ? `
+          <button class="btn secondary" onclick="logoutUser()">
+            تسجيل الخروج
+          </button>
+        ` : ''}
       </div>
     `;
   }
@@ -823,42 +732,25 @@ function render() {
   /* عن المطور */
   if (page === 'developer') {
     html = `
-      ${shell('عن المطور', 'هوية Kelma Ai ومعلومات المطور')}
+      <div class="page">
+        <h1>عن المطور</h1>
+        <p>هوية Kelma Ai ومعلومات المطور</p>
 
-      <div class="panel" style="padding:8px;overflow:hidden">
-        <img
-          src="https://raw.githubusercontent.com/ahmadalnwaesh1996/Kelma-Ai/main/developer.png"
-          alt="المطور"
-          style="width:100%;height:auto;display:block;border-radius:18px">
-      </div>
+        <div class="panel" style="padding:8px;overflow:hidden">
+          <img
+            src="https://raw.githubusercontent.com/ahmadalnwaesh1996/Kelma-Ai/main/developer.png"
+            alt="المطور"
+            style="width:100%;height:auto;display:block;border-radius:18px">
+        </div>
 
-      <div class="panel center">
-        <h2>أحمد النوايسة</h2>
-        <p class="lime">المؤسس والمطور</p>
-        <p>Kelma Ai — كلمتك تصنع كل شيء</p>
-        <p class="muted">الإصدار 1.0</p>
-        <p>تم التطوير بواسطة أحمد النوايسة</p>
-        <p class="muted">© 2026 Kelma Ai. جميع الحقوق محفوظة.</p>
-      </div>
-      </div>
-    `;
-  }
-
-  /* الأدوات */
-  if (page === 'tool') {
-    html = toolPage();
-  }
-
-  /* المشروع */
-  if (page === 'project') {
-    html = `
-      ${shell(currentProject || 'المشروع')}
-
-      <div class="panel">
-        <p>ملفات المشروع ومحادثاته في مكان واحد.</p>
-        <button class="btn" onclick="openTool('code')">فتح محرر الكود</button>
-        <button class="btn secondary" style="margin-top:10px" onclick="pickFiles()">إضافة ملفات</button>
-      </div>
+        <div class="panel center">
+          <h2>أحمد النوايسة</h2>
+          <p class="lime">المؤسس والمطور</p>
+          <p>Kelma Ai — كلمتك تصنع كل شيء</p>
+          <p class="muted">الإصدار 1.0</p>
+          <p>تم التطوير بواسطة أحمد النوايسة</p>
+          <p class="muted">© 2026 Kelma Ai. جميع الحقوق محفوظة.</p>
+        </div>
       </div>
     `;
   }
@@ -866,70 +758,41 @@ function render() {
   /* المشاركة */
   if (page === 'share') {
     html = `
-      ${shell('شارك نتيجتك', 'بطاقة جاهزة للنشر')}
+      <div class="page">
+        <h1>شارك نتيجتك</h1>
+        <p>بطاقة جاهزة للنشر</p>
 
-      <div class="share-card">
-        <b>✦ ترجمة بـ Kelma</b>
+        <div class="share-card">
+          <b>✦ ترجمة بـ Kelma</b>
 
-        <strong id="sharePhrase">
-          ${escapeHtml(sharePhrase)}
-        </strong>
+          <strong id="sharePhrase">
+            ${escapeHtml(sharePhrase)}
+          </strong>
 
-        <b>صُنع بـ Kelma Ai</b>
-      </div>
+          <b>صُنع بـ Kelma Ai</b>
+        </div>
 
-      <div class="btnrow" style="margin-top:15px">
-        <button class="btn" onclick="shareResult()">
-          مشاركة
+        <div class="btnrow" style="margin-top:15px">
+          <button class="btn" onclick="shareResult()">
+            مشاركة
+          </button>
+
+          <button class="btn secondary" onclick="copyShareText()">
+            نسخ النص
+          </button>
+        </div>
+
+        <button class="btn ghost" style="margin-top:12px;width:100%"
+          onclick="generateSharePhrase()"
+          ${isGeneratingSharePhrase ? 'disabled' : ''}>
+          ${isGeneratingSharePhrase ? 'جارٍ إنشاء عبارة جديدة...' : '✦ عبارة جديدة'}
         </button>
-
-        <button class="btn secondary" onclick="copyShareText()">
-          نسخ النص
-        </button>
-      </div>
-
-      <button class="btn ghost" style="margin-top:12px;width:100%"
-        onclick="generateSharePhrase()"
-        ${isGeneratingSharePhrase ? 'disabled' : ''}>
-        ${isGeneratingSharePhrase ? 'جارٍ إنشاء عبارة جديدة...' : '✦ عبارة جديدة'}
-      </button>
-
-      </div>
-    `;
-  }
-
-  /* الدراسة */
-  if (page === 'study') {
-    html = `
-      ${shell('وضع الدراسة', 'اختبارات من ملفاتك الخاصة')}
-
-      <div class="panel">
-        <b>0 أيام متتالية</b>
-        <p>لا تكسر السلسلة</p>
-      </div>
-
-      <div class="panel">
-        <small class="muted">سؤال 1 من 10</small>
-        <h2>ما وظيفة الميتوكوندريا في الخلية؟</h2>
-
-        ${[
-          'تصنيع البروتينات',
-          'إنتاج الطاقة للخلية',
-          'تخزين المعلومات الوراثية'
-        ].map((x, i) => `
-          <button class="btn secondary" style="margin:7px 0"
-            onclick="studyAnswer(${i})">${x}</button>
-        `).join('')}
-
-        <div id="studyResult"></div>
-      </div>
       </div>
     `;
   }
 
   view.innerHTML = html;
 
-  /* إبقاء آخر رسالة ظاهرة بعد تحديث المحادثة */
   if (page === 'chat') {
     const chatMessages = document.getElementById('chat');
 
@@ -939,31 +802,26 @@ function render() {
   }
 }
 
-/* توليد عبارة مشاركة جديدة بالذكاء الاصطناعي */
+/* توليد عبارة مشاركة */
 async function generateSharePhrase() {
   if (isGeneratingSharePhrase) return;
 
   isGeneratingSharePhrase = true;
 
-  if (page === 'share') {
-    render();
-  }
+  if (page === 'share') render();
 
   const prompt = `
 أنت الكاتب الإبداعي لتطبيق Kelma AI.
-
-اكتب عبارة عربية قصيرة وجديدة تماماً تصلح لتكون شعاراً ملهماً على بطاقة مشاركة.
-
+اكتب عبارة عربية قصيرة وجديدة تصلح لبطاقة مشاركة.
 الشروط:
 - عبارة واحدة فقط.
-- باللغة العربية الفصحى السليمة.
+- باللغة العربية الفصحى.
 - قصيرة وجميلة ومؤثرة.
 - متنوعة في كل طلب.
-- يمكن أن تتناول الإبداع أو النجاح أو الطموح أو الأفكار أو التعلم أو الحياة أو المستقبل.
 - لا تذكر اسم أي شخص أو شركة.
-- لا تكتب مقدمة أو شرحاً أو علامات اقتباس.
+- لا تكتب مقدمة أو شرحاً.
 - لا تكرر العبارة التقليدية "كل رحلة تبدأ بكلمة".
-- أعد العبارة وحدها فقط.
+أعد العبارة وحدها فقط.
 `;
 
   try {
@@ -1015,110 +873,17 @@ async function generateSharePhrase() {
   } finally {
     isGeneratingSharePhrase = false;
 
-    if (page === 'share') {
-      render();
-    }
+    if (page === 'share') render();
   }
 }
 
-/* تجهيز نص بطاقة المشاركة */
+/* نص بطاقة المشاركة */
 function getShareText() {
   return `✦ ترجمة بـ Kelma\n${sharePhrase}\nصُنع بـ Kelma Ai`;
 }
 
-/* نسخ بطاقة المشاركة */
 function copyShareText() {
   copyText(getShareText());
-}
-
-/* فتح الأدوات */
-function openTool(t) {
-  currentTool = t;
-  go('tool');
-}
-
-/* صفحة الأداة */
-function toolPage() {
-  const labels = {
-    writing: 'كتابة',
-    translate: 'ترجمة',
-    image: 'تحليل الصور',
-    video: 'تلخيص الفيديو',
-    voice: 'تسجيل صوتي',
-    code: 'وضع الكود'
-  };
-
-  let extra = '';
-
-  if (currentTool === 'code') {
-    extra = `
-      <label>لغة البرمجة</label>
-
-      <select class="field" id="lang">
-        <option>Python</option>
-        <option>JavaScript</option>
-        <option>HTML</option>
-      </select>
-
-      <textarea class="field code" id="toolInput" dir="ltr"
-        placeholder="اكتب الكود هنا...">def hello():
-    print("Hello, Kelma!")
-
-hello()</textarea>
-
-      <div class="btnrow">
-        <button class="btn small" onclick="runCode()">شغّل</button>
-        <button class="btn ghost small" onclick="copyText(document.getElementById('toolInput').value)">نسخ</button>
-      </div>
-
-      <pre class="bubble" id="output">Output يظهر هنا</pre>
-    `;
-  } else if (currentTool === 'voice') {
-    extra = `
-      <p>استخدم الميكروفون لتسجيل ملاحظة صوتية. يتطلب ذلك إذن المتصفح.</p>
-      <button class="btn" onclick="recordVoice()">بدء التسجيل</button>
-      <p id="voiceStatus"></p>
-    `;
-  } else if (currentTool === 'image' || currentTool === 'video') {
-    extra = `
-      <button class="btn secondary" onclick="pickFiles()">
-        اختيار ${currentTool === 'image' ? 'صورة' : 'فيديو'} أو ملف
-      </button>
-
-      <p id="fileStatus" class="muted"></p>
-
-      <textarea class="field" id="toolInput"
-        placeholder="اكتب ما تريد معرفته عن الملف..."></textarea>
-
-      <button class="btn" onclick="localDemo()">متابعة</button>
-    `;
-  } else {
-    extra = `
-      <textarea class="field" id="toolInput"
-        placeholder="${currentTool === 'translate' ? 'اكتب النص وحدد اللغة المطلوبة...' : 'اكتب طلبك هنا...'}"></textarea>
-
-      <label>ملاحظات إضافية (اختياري)</label>
-
-      <input class="field" id="extra"
-        placeholder="${currentTool === 'translate' ? 'إلى أي لغة تريد الترجمة؟' : 'النبرة أو الأسلوب المطلوب'}">
-
-      <button class="btn" onclick="localDemo()">إنشاء</button>
-    `;
-  }
-
-  return `
-    ${shell(labels[currentTool] || 'الأداة')}
-
-    <div class="panel">
-      ${extra}
-      <div id="toolResult"></div>
-
-      <p class="muted" style="margin-top:15px;font-size:12px">
-        هذه نسخة واجهات أولية. بعض الأدوات تحتاج ربطاً إضافياً بخدمات الذكاء الاصطناعي.
-      </p>
-    </div>
-    </div>
-  `;
 }
 
 /* إرسال المحادثة */
@@ -1210,54 +975,6 @@ async function sendPrompt() {
   }
 }
 
-/* معاينة الأدوات */
-function localDemo() {
-  const t = document.getElementById('toolInput')?.value || '';
-  const out = document.getElementById('toolResult');
-
-  if (out) {
-    out.innerHTML = `
-      <div class="bubble">
-        تم استلام طلبك بنجاح. هذه معاينة للواجهة وليست معالجة ذكاء اصطناعي فعلية بعد.
-      </div>
-    `;
-  }
-
-  history.unshift(t.slice(0, 80) || 'استخدام ' + currentTool);
-}
-
-/* تشغيل الكود */
-function runCode() {
-  const code = document.getElementById('toolInput').value;
-
-  document.getElementById('output').textContent =
-    'تم تجهيز الكود للتشغيل. تشغيل Python/لغات أخرى يحتاج بيئة تنفيذ آمنة على الخادم.';
-
-  history.unshift('تشغيل كود');
-}
-
-/* إنشاء مشروع */
-function newProject() {
-  const n = prompt('ما اسم المشروع الجديد؟');
-
-  if (n) {
-    projects.push({
-      name: n,
-      type: 'عام',
-      desc: 'مشروع جديد',
-      ico: '✦'
-    });
-
-    render();
-  }
-}
-
-/* فتح مشروع */
-function openProject(n) {
-  currentProject = n;
-  go('project');
-}
-
 /* اختيار الملفات */
 function pickFiles() {
   picker.click();
@@ -1265,19 +982,12 @@ function pickFiles() {
 
 picker.addEventListener('change', () => {
   const names = [...picker.files].map(f => f.name);
-  const s = document.getElementById('fileStatus');
 
-  if (s) {
-    s.textContent = names.length
-      ? 'تم اختيار: ' + names.join('، ')
-      : 'لم يتم اختيار ملفات';
-  } else {
-    alert(
-      names.length
-        ? 'تم اختيار ' + names.length + ' ملف'
-        : 'لم يتم اختيار ملفات'
-    );
+  if (names.length) {
+    alert('تم اختيار الملفات: ' + names.join('، '));
   }
+
+  picker.value = '';
 });
 
 /* نسخ النص */
@@ -1306,23 +1016,10 @@ function shareResult() {
   }
 }
 
-/* إجابة الدراسة */
-function studyAnswer(i) {
-  document.getElementById('studyResult').innerHTML = `
-    <p class="${i === 1 ? 'lime' : ''}">
-      ${i === 1
-        ? 'إجابة صحيحة!'
-        : 'ليست الإجابة الصحيحة. الإجابة: إنتاج الطاقة للخلية.'}
-    </p>
-  `;
-}
-
 /* التسجيل الصوتي */
 function recordVoice() {
-  const status = document.getElementById('voiceStatus');
-
   if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-    status.textContent = 'التعرف على الكلام غير مدعوم في هذا المتصفح.';
+    alert('التعرف على الكلام غير مدعوم في هذا المتصفح.');
     return;
   }
 
@@ -1332,15 +1029,20 @@ function recordVoice() {
   r.lang = 'ar';
 
   r.onresult = e => {
-    status.textContent = e.results[0][0].transcript;
+    const transcript = e.results[0][0].transcript;
+    const input = document.getElementById('prompt');
+
+    if (input) {
+      input.value = transcript;
+      input.focus();
+    }
   };
 
   r.onerror = () => {
-    status.textContent = 'تعذر التسجيل. تحقق من إذن الميكروفون.';
+    alert('تعذر التسجيل. تحقق من إذن الميكروفون.');
   };
 
   r.start();
-  status.textContent = 'أستمع الآن...';
 }
 
 /* حماية النصوص */
