@@ -8,7 +8,7 @@
 
 /* العناصر الأساسية */
 const view = document.getElementById('view');
-const nav = document.getElementById('bottomNav');
+const nav = null;
 const picker = document.getElementById('filePicker');
 
 /* إعدادات الخدمات */
@@ -1411,15 +1411,6 @@ cameraPicker.addEventListener('change', event => {
   addSelectedFiles(event.target.files);
   cameraPicker.value = '';
 });
-
-if (nav) {
-  nav.addEventListener('click', event => {
-    const button = event.target.closest('[data-page]');
-    if (button?.dataset.page) {
-      go(button.dataset.page);
-    }
-  });
-}
 
 /* ==========================================
    تشغيل التطبيق
