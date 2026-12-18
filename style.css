@@ -1883,28 +1883,3 @@ label {
     transition-duration: .01ms !important;
   }
 }
-/* إصلاح وضوح واجهة Kelma AI */
-html, body, #app, #view {
-  filter: none !important;
-  opacity: 1 !important;
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
-
-.sidebar-backdrop {
-  display: none !important;
-}
-
-.image-preview,
-.image-modal,
-#imagePreview {
-  display: none !important;
-}
-
-.chat-header,
-.chat-composer,
-.bottom-nav,
-#kelma-notice {
-  backdrop-filter: none !important;
-  -webkit-backdrop-filter: none !important;
-}
