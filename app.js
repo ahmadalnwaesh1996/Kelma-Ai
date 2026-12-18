@@ -6,6 +6,8 @@ const picker = document.getElementById('filePicker');
 const SUPABASE_URL = 'https://dpnodnnlxbjjxqmgjwuq.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_xn8oQxMTBv-KaYA61MlNYg_DfivBfrw';
 
+const API_URL = 'https://kelma-ai-test.onrender.com';
+
 const sb = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY,
@@ -35,6 +37,25 @@ let savedConversations = [];
 let sharePhrase = 'كل رحلة تبدأ بكلمة.';
 let isGeneratingSharePhrase = false;
 
+/* الملفات */
+let selectedFiles = [];
+let draftPrompt = '';
+
+const MAX_FILES = 5;
+const MAX_IMAGE_SIZE = 2.5 * 1024 * 1024;
+const MAX_TOTAL_IMAGE_SIZE = 6 * 1024 * 1024;
+
+if (picker) {
+  picker.accept = 'image/jpeg,image/png,image/webp,application/pdf,.docx,.txt';
+  picker.multiple = true;
+}
+
+/* الصوت */
+let speechRecognition = null;
+let voiceMode = false;
+let isVoiceSpeaking = false;
+let recognitionManuallyStopped = false;
+
 const fallbackSharePhrases = [
   'كل رحلة تبدأ بكلمة.',
   'أفكارك تستحق أن ترى النور.',
@@ -52,6 +73,25 @@ const fallbackSharePhrases = [
   'كل كلمة تحمل فرصة جديدة.',
   'أبدع بطريقتك الخاصة.'
 ];
+
+/* إيقاف الصوت */
+function stopVoiceChat() {
+  voiceMode = false;
+  recognitionManuallyStopped = true;
+
+  if (speechRecognition) {
+    try {
+      speechRecognition.stop();
+    } catch (e) {}
+    speechRecognition = null;
+  }
+
+  if ('speechSynthesis' in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  isVoiceSpeaking = false;
+}
 
 /* التنقل بين الصفحات */
 function go(p) {
@@ -72,6 +112,10 @@ function go(p) {
     return;
   }
 
+  if (p !== 'chat') {
+    stopVoiceChat();
+  }
+
   page = p;
   render();
 
@@ -88,9 +132,14 @@ function go(p) {
 function startNewChat() {
   if (isSending) return;
 
+  stopVoiceChat();
+
   messages = [];
   conversationHistory = [];
   currentConversationId = null;
+  selectedFiles = [];
+  draftPrompt = '';
+
   page = 'chat';
   render();
 }
@@ -121,6 +170,8 @@ async function loadSavedConversations() {
 async function openSavedConversation(id) {
   if (!currentSession || isSending) return;
 
+  stopVoiceChat();
+
   const conversation = savedConversations.find(x => x.id === id);
 
   if (!conversation) {
@@ -150,6 +201,9 @@ async function openSavedConversation(id) {
     role: m.role === 'assistant' ? 'model' : 'user',
     text: m.content
   }));
+
+  selectedFiles = [];
+  draftPrompt = '';
 
   page = 'chat';
   render();
@@ -324,6 +378,8 @@ async function loginWithGoogle() {
 
 /* تسجيل الخروج */
 async function logoutUser() {
+  stopVoiceChat();
+
   const { error } = await sb.auth.signOut();
 
   if (error) {
@@ -336,11 +392,37 @@ async function logoutUser() {
   savedConversations = [];
   messages = [];
   conversationHistory = [];
+  selectedFiles = [];
 
   go('welcome');
 }
 
 document.getElementById('backBtn').onclick = () => go('home');
+
+/* عرض الملفات المختارة */
+function renderSelectedFiles() {
+  if (!selectedFiles.length) return '';
+
+  return `
+    <div class="selected-files">
+      ${selectedFiles.map((file, index) => `
+        <div class="attachment-chip">
+          <span>${file.type.startsWith('image/') ? '🖼️' : '📄'}</span>
+          <span class="attachment-name">${escapeHtml(file.name)}</span>
+          <button type="button"
+            onclick="removeAttachment(${index})"
+            aria-label="إزالة الملف">×</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+/* إزالة ملف */
+function removeAttachment(index) {
+  selectedFiles.splice(index, 1);
+  render();
+}
 
 /* عرض الصفحات */
 function render() {
@@ -569,23 +651,43 @@ function render() {
               ` : ''}
 
               <div class="message-content">${escapeHtml(m.text)}</div>
+
+              ${m.role === 'assistant' && m.text !== 'يفكر...' ? `
+                <button class="message-speak"
+                  onclick="speakText(${JSON.stringify(m.text).replace(/</g, '\\u003c')})"
+                  aria-label="قراءة الرد صوتياً">🔊</button>
+              ` : ''}
             </article>
           `).join('')}
         </div>
+
+        ${renderSelectedFiles()}
 
         <div class="chat-composer">
           <button class="composer-add"
             onclick="pickFiles()"
             ${isSending ? 'disabled' : ''}
-            aria-label="إضافة ملف">
+            aria-label="إضافة صورة أو ملف">
             ＋
           </button>
 
           <input id="prompt"
+            value="${escapeHtml(draftPrompt)}"
             placeholder="اسأل Kelma AI أي شيء..."
             autocomplete="off"
             ${isSending ? 'disabled' : ''}
+            oninput="draftPrompt=this.value"
             onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendPrompt()}">
+
+          <button class="composer-mic"
+            onclick="toggleVoiceInput()"
+            ${isSending ? 'disabled' : ''}
+            aria-label="تسجيل صوتي">🎙️</button>
+
+          <button class="composer-voice"
+            onclick="toggleVoiceChat()"
+            ${isSending ? 'disabled' : ''}
+            aria-label="محادثة صوتية">🗣️</button>
 
           <button class="composer-send"
             onclick="sendPrompt()"
@@ -825,19 +927,16 @@ async function generateSharePhrase() {
 `;
 
   try {
-    const response = await fetch(
-      'https://kelma-ai-test.onrender.com/api/chat',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          message: prompt,
-          history: []
-        })
-      }
-    );
+    const response = await fetch(`${API_URL}/api/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: prompt,
+        history: []
+      })
+    });
 
     const data = await response.json();
 
@@ -886,14 +985,161 @@ function copyShareText() {
   copyText(getShareText());
 }
 
+/* اختيار الملفات */
+function pickFiles() {
+  if (isSending) return;
+
+  if (!picker) {
+    alert('تعذر العثور على أداة اختيار الملفات.');
+    return;
+  }
+
+  picker.click();
+}
+
+/* قراءة الملفات المختارة */
+if (picker) {
+  picker.addEventListener('change', () => {
+    const files = Array.from(picker.files || []);
+
+    if (!files.length) return;
+
+    if (selectedFiles.length + files.length > MAX_FILES) {
+      alert(`يمكنك إرفاق ${MAX_FILES} ملفات كحد أقصى في الرسالة الواحدة.`);
+      picker.value = '';
+      return;
+    }
+
+    let totalImageSize = selectedFiles
+      .filter(f => f.type.startsWith('image/'))
+      .reduce((sum, f) => sum + f.size, 0);
+
+    for (const file of files) {
+      const isImage = file.type.startsWith('image/');
+      const isPDF = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+      const isWord = file.name.toLowerCase().endsWith('.docx');
+      const isText = file.type === 'text/plain' || file.name.toLowerCase().endsWith('.txt');
+
+      if (!isImage && !isPDF && !isWord && !isText) {
+        alert(`نوع الملف غير مدعوم: ${file.name}`);
+        continue;
+      }
+
+      if (isImage) {
+        if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+          alert(`صيغة الصورة غير مدعومة: ${file.name}. استخدم JPG أو PNG أو WEBP.`);
+          continue;
+        }
+
+        if (file.size > MAX_IMAGE_SIZE) {
+          alert(`حجم الصورة كبير: ${file.name}. الحد الأقصى 2.5 ميغابايت للصورة.`);
+          continue;
+        }
+
+        totalImageSize += file.size;
+
+        if (totalImageSize > MAX_TOTAL_IMAGE_SIZE) {
+          alert('إجمالي حجم الصور يجب ألا يتجاوز 6 ميغابايت.');
+          continue;
+        }
+      } else if (file.size > 10 * 1024 * 1024) {
+        alert(`حجم الملف كبير: ${file.name}. الحد الأقصى 10 ميغابايت.`);
+        continue;
+      }
+
+      selectedFiles.push(file);
+    }
+
+    picker.value = '';
+    render();
+  });
+}
+
+/* تحويل الصورة إلى Base64 */
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = String(reader.result || '');
+      const base64 = result.split(',')[1];
+
+      if (!base64) {
+        reject(new Error(`تعذرت قراءة الصورة: ${file.name}`));
+        return;
+      }
+
+      resolve({
+        mimeType: file.type,
+        data: base64
+      });
+    };
+
+    reader.onerror = () => reject(
+      new Error(`حدث خطأ أثناء قراءة الصورة: ${file.name}`)
+    );
+
+    reader.readAsDataURL(file);
+  });
+}
+
+/* استخراج النص من ملف */
+async function extractDocumentText(file) {
+  const formData = new FormData();
+  formData.append('file', file);
+
+  const response = await fetch(`${API_URL}/api/files/extract`, {
+    method: 'POST',
+    body: formData
+  });
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch (e) {
+    throw new Error('تعذر قراءة استجابة استخراج الملف.');
+  }
+
+  if (!response.ok) {
+    throw new Error(data.error || `تعذر استخراج الملف: ${file.name}`);
+  }
+
+  if (!data.text) {
+    throw new Error(`لم يتم العثور على نص قابل للاستخراج في ${file.name}`);
+  }
+
+  return `\n\n--- محتوى الملف: ${file.name} ---\n${data.text}`;
+}
+
+/* تجهيز المرفقات للإرسال */
+async function prepareAttachments(files) {
+  const images = [];
+  let attachmentsText = '';
+
+  for (const file of files) {
+    if (file.type.startsWith('image/')) {
+      images.push(await fileToBase64(file));
+    } else {
+      attachmentsText += await extractDocumentText(file);
+    }
+  }
+
+  return {
+    images,
+    attachmentsText
+  };
+}
+
 /* إرسال المحادثة */
 async function sendPrompt() {
   if (isSending) return;
 
   const el = document.getElementById('prompt');
-  const v = el?.value.trim();
+  const typedText = (el?.value || draftPrompt).trim();
+  const files = [...selectedFiles];
 
-  if (!v) return;
+  if (!typedText && !files.length) return;
 
   if (!currentSession && guestMessages >= GUEST_MESSAGE_LIMIT) {
     alert('انتهت رسائلك المجانية. أنشئ حساباً مجانياً لمتابعة المحادثة.');
@@ -901,11 +1147,20 @@ async function sendPrompt() {
     return;
   }
 
+  const attachmentNames = files.map(f => f.name);
+
+  const v = typedText ||
+    (files.length ? 'يرجى تحليل الملفات والصور المرفقة والإجابة عنها.' : '');
+
+  const savedUserText = attachmentNames.length
+    ? `${v}\n\n[المرفقات: ${attachmentNames.join('، ')}]`
+    : v;
+
   isSending = true;
 
   messages.push({
     role: 'user',
-    text: v
+    text: savedUserText
   });
 
   history.unshift(v);
@@ -917,27 +1172,37 @@ async function sendPrompt() {
     text: 'يفكر...'
   });
 
+  selectedFiles = [];
+  draftPrompt = '';
+
   render();
 
   try {
-    const response = await fetch(
-      'https://kelma-ai-test.onrender.com/api/chat',
-      {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({
-          message: v,
-          history: conversationHistory
-        })
-      }
-    );
+    const attachments = await prepareAttachments(files);
 
-    const data = await response.json();
+    const response = await fetch(`${API_URL}/api/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        message: v,
+        history: conversationHistory,
+        images: attachments.images,
+        attachmentsText: attachments.attachmentsText
+      })
+    });
+
+    let data;
+
+    try {
+      data = await response.json();
+    } catch (e) {
+      throw new Error('استجابة الخادم غير صالحة.');
+    }
 
     if (!response.ok) {
-      throw new Error(data.error || 'حدث خطأ');
+      throw new Error(data.error || 'حدث خطأ أثناء إرسال الرسالة');
     }
 
     const answer = data.answer || 'لم يصل رد من المساعد';
@@ -963,32 +1228,196 @@ async function sendPrompt() {
         String(guestMessages)
       );
     } else {
-      await saveConversation(v, answer);
+      await saveConversation(savedUserText, answer);
+    }
+
+    if (voiceMode) {
+      speakText(answer, true);
     }
 
   } catch (error) {
-    messages[assistantIndex].text = 'تعذر الاتصال: ' + error.message;
+    console.error('Send message error:', error);
 
-  } finally {
-    isSending = false;
-    render();
+    messages[assistantIndex].text =
+      'تعذر إكمال الطلب: ' + error.message;
+
+    selectedFiles = files;
+  }
+
+  isSending = false;
+  render();
+
+  if (voiceMode && !isVoiceSpeaking) {
+    startVoiceRecognition();
   }
 }
 
-/* اختيار الملفات */
-function pickFiles() {
-  picker.click();
-}
+/* التسجيل الصوتي لمرة واحدة */
+function toggleVoiceInput() {
+  if (isSending) return;
 
-picker.addEventListener('change', () => {
-  const names = [...picker.files].map(f => f.name);
-
-  if (names.length) {
-    alert('تم اختيار الملفات: ' + names.join('، '));
+  if (speechRecognition) {
+    try {
+      speechRecognition.stop();
+    } catch (e) {}
+    speechRecognition = null;
+    return;
   }
 
-  picker.value = '';
-});
+  startVoiceRecognition(false);
+}
+
+/* بدء التعرف على الكلام */
+function startVoiceRecognition(isContinuous = voiceMode) {
+  const Recognition =
+    window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  if (!Recognition) {
+    alert('التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome.');
+    voiceMode = false;
+    return;
+  }
+
+  if (speechRecognition) {
+    try {
+      speechRecognition.stop();
+    } catch (e) {}
+  }
+
+  recognitionManuallyStopped = false;
+
+  const recognition = new Recognition();
+  speechRecognition = recognition;
+
+  recognition.lang = 'ar';
+  recognition.continuous = Boolean(isContinuous);
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 1;
+
+  recognition.onresult = event => {
+    let transcript = '';
+
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      if (event.results[i].isFinal) {
+        transcript += event.results[i][0].transcript;
+      }
+    }
+
+    transcript = transcript.trim();
+
+    if (!transcript) return;
+
+    const input = document.getElementById('prompt');
+
+    if (input && !voiceMode) {
+      draftPrompt = transcript;
+      input.value = transcript;
+      input.focus();
+      return;
+    }
+
+    if (voiceMode) {
+      draftPrompt = transcript;
+      sendPrompt();
+    }
+  };
+
+  recognition.onerror = event => {
+    console.error('Speech recognition error:', event.error);
+
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      voiceMode = false;
+      alert('يرجى السماح باستخدام الميكروفون من إعدادات المتصفح.');
+    }
+  };
+
+  recognition.onend = () => {
+    if (speechRecognition === recognition) {
+      speechRecognition = null;
+    }
+
+    if (
+      voiceMode &&
+      !isVoiceSpeaking &&
+      !isSending &&
+      !recognitionManuallyStopped &&
+      page === 'chat'
+    ) {
+      setTimeout(() => {
+        if (voiceMode && !speechRecognition && !isVoiceSpeaking) {
+          startVoiceRecognition(true);
+        }
+      }, 500);
+    }
+  };
+
+  try {
+    recognition.start();
+  } catch (error) {
+    console.error(error);
+    speechRecognition = null;
+
+    if (voiceMode) {
+      voiceMode = false;
+      alert('تعذر تشغيل المحادثة الصوتية.');
+    }
+  }
+}
+
+/* تشغيل وإيقاف المحادثة الصوتية */
+function toggleVoiceChat() {
+  if (voiceMode) {
+    stopVoiceChat();
+    alert('تم إيقاف المحادثة الصوتية.');
+    return;
+  }
+
+  if (!('speechSynthesis' in window)) {
+    alert('ميزة قراءة الردود الصوتية غير مدعومة في هذا المتصفح.');
+    return;
+  }
+
+  if (!('SpeechRecognition' in window || 'webkitSpeechRecognition' in window)) {
+    alert('التعرف على الكلام غير مدعوم في هذا المتصفح. جرّب Chrome.');
+    return;
+  }
+
+  voiceMode = true;
+  startVoiceRecognition(true);
+}
+
+/* قراءة رد المساعد صوتياً */
+function speakText(text, continueVoice = false) {
+  if (!('speechSynthesis' in window)) {
+    alert('قراءة النص صوتياً غير مدعومة في هذا المتصفح.');
+    return;
+  }
+
+  if (!text) return;
+
+  window.speechSynthesis.cancel();
+
+  const utterance = new SpeechSynthesisUtterance(String(text));
+  utterance.lang = 'ar';
+  utterance.rate = 1;
+  utterance.pitch = 1;
+
+  isVoiceSpeaking = true;
+
+  utterance.onend = () => {
+    isVoiceSpeaking = false;
+
+    if (continueVoice && voiceMode && page === 'chat') {
+      startVoiceRecognition(true);
+    }
+  };
+
+  utterance.onerror = () => {
+    isVoiceSpeaking = false;
+  };
+
+  window.speechSynthesis.speak(utterance);
+}
 
 /* نسخ النص */
 function copyText(t) {
@@ -1014,35 +1443,6 @@ function shareResult() {
   } else {
     copyText(text);
   }
-}
-
-/* التسجيل الصوتي */
-function recordVoice() {
-  if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-    alert('التعرف على الكلام غير مدعوم في هذا المتصفح.');
-    return;
-  }
-
-  const R = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const r = new R();
-
-  r.lang = 'ar';
-
-  r.onresult = e => {
-    const transcript = e.results[0][0].transcript;
-    const input = document.getElementById('prompt');
-
-    if (input) {
-      input.value = transcript;
-      input.focus();
-    }
-  };
-
-  r.onerror = () => {
-    alert('تعذر التسجيل. تحقق من إذن الميكروفون.');
-  };
-
-  r.start();
 }
 
 /* حماية النصوص */
@@ -1085,10 +1485,14 @@ async function initAuth() {
       }
 
       if (event === 'SIGNED_OUT') {
+        stopVoiceChat();
+
         messages = [];
         conversationHistory = [];
         currentConversationId = null;
         savedConversations = [];
+        selectedFiles = [];
+
         go('welcome');
       }
 
