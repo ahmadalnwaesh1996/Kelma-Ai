@@ -1,70 +1,106 @@
 
 /* ==========================================
    KELMA AI — APP.JS
-   النسخة المصححة والمنظمة
+   النسخة المحسّنة والمنظمة
 ========================================== */
 
 'use strict';
 
-/* العناصر الأساسية */
+/* ==========================================
+   1. العناصر الأساسية والخدمات
+========================================== */
+
 const view = document.getElementById('view');
-const nav = null;
 const picker = document.getElementById('filePicker');
 
-/* إعدادات الخدمات */
-const SUPABASE_URL = 'https://dpnodnnlxbjjxqmgjwuq.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_xn8oQXMTBv-KaYA61MlNYg_DfivBfrw';
+const SUPABASE_URL =
+  'https://dpnodnnlxbjjxqmgjwuq.supabase.co';
+
+const SUPABASE_KEY =
+  'sb_publishable_xn8oQXMTBv-KaYA61MlNYg_DfivBfrw';
+
 const API_URL = 'https://kelma-ai-test.onrender.com';
 
-/* الاتصال بقاعدة البيانات */
+const GUEST_MESSAGE_LIMIT = 5;
+const MAX_FILES = 5;
+const MAX_FILE_SIZE = 15 * 1024 * 1024;
+
+/* ==========================================
+   2. الاتصال بقاعدة البيانات
+========================================== */
+
 const sb = window.supabase
-  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true
+  ? window.supabase.createClient(
+      SUPABASE_URL,
+      SUPABASE_KEY,
+      {
+        auth: {
+          persistSession: true,
+          autoRefreshToken: true,
+          detectSessionInUrl: true
+        }
       }
-    })
+    )
   : null;
 
-/* الحالة العامة */
+/* ==========================================
+   3. الحالة العامة
+========================================== */
+
 let currentSession = null;
+
 let page = 'home';
+
 let messages = [];
 let conversationHistory = [];
 let savedConversations = [];
+
 let currentConversationId = null;
 
 let isSending = false;
 let requestController = null;
+
 let selectedFiles = [];
+
 let sidebarOpen = false;
 let conversationSearch = '';
+
+let authListenerRegistered = false;
 
 let guestMessages = Number(
   localStorage.getItem('kelma_guest_messages') || 0
 );
 
-const GUEST_MESSAGE_LIMIT = 5;
-const MAX_FILES = 5;
+if (!Number.isFinite(guestMessages) || guestMessages < 0) {
+  guestMessages = 0;
+}
 
-/* الكاميرا */
+/* ==========================================
+   4. الكاميرا
+========================================== */
+
 const cameraPicker = document.createElement('input');
+
 cameraPicker.type = 'file';
 cameraPicker.accept = 'image/jpeg,image/png,image/webp';
 cameraPicker.setAttribute('capture', 'environment');
 cameraPicker.hidden = true;
+
 document.body.appendChild(cameraPicker);
 
-/* ضبط الملفات */
+/* ==========================================
+   5. إعداد الملفات
+========================================== */
+
 if (picker) {
   picker.accept =
     'image/jpeg,image/png,image/webp,application/pdf,.docx,.txt';
+
   picker.multiple = true;
 }
 
 /* ==========================================
-   أدوات عامة
+   6. الأدوات العامة
 ========================================== */
 
 function escapeHtml(value) {
@@ -77,12 +113,18 @@ function escapeHtml(value) {
   })[char]);
 }
 
+function safeInlineValue(value) {
+  return encodeURIComponent(String(value ?? ''))
+    .replace(/'/g, '%27');
+}
+
 function showNotice(message) {
   document.getElementById('kelma-notice')?.remove();
 
   const notice = document.createElement('div');
+
   notice.id = 'kelma-notice';
-  notice.textContent = message;
+  notice.textContent = String(message || '');
 
   notice.style.cssText = `
     position:fixed;
@@ -101,7 +143,10 @@ function showNotice(message) {
   `;
 
   document.body.appendChild(notice);
-  setTimeout(() => notice.remove(), 3000);
+
+  setTimeout(() => {
+    notice.remove();
+  }, 3500);
 }
 
 function copyText(text) {
@@ -118,15 +163,19 @@ function copyText(text) {
 
 function fallbackCopy(text) {
   const area = document.createElement('textarea');
+
   area.value = text;
   area.style.position = 'fixed';
   area.style.opacity = '0';
+
   document.body.appendChild(area);
+
   area.select();
 
   try {
-    document.execCommand('copy');
-    showNotice('تم النسخ');
+    const success = document.execCommand('copy');
+
+    showNotice(success ? 'تم النسخ' : 'تعذر النسخ');
   } catch {
     showNotice('تعذر النسخ');
   }
@@ -140,8 +189,12 @@ function stopVoiceChat() {
   }
 }
 
+function getCurrentUserId() {
+  return currentSession?.user?.id || null;
+}
+
 /* ==========================================
-   التنقل
+   7. التنقل بين الصفحات
 ========================================== */
 
 function go(target) {
@@ -153,50 +206,77 @@ function go(target) {
     'settings',
     'developer',
     'chat',
-    'share'
+    'share',
+    'account'
   ];
 
-  if (!currentSession &&
-      !publicPages.includes(target) &&
-      target !== 'account') {
+  if (
+    !currentSession &&
+    !publicPages.includes(target) &&
+    target !== 'history'
+  ) {
     showNotice('سجّل الدخول للوصول إلى هذه الصفحة.');
     target = 'login';
   }
 
+  if (target === 'history' && !currentSession) {
+    showNotice('سجّل الدخول لعرض محادثاتك السابقة.');
+    target = 'login';
+  }
+
   stopVoiceChat();
+
   sidebarOpen = false;
   page = target;
 
   render();
 
-  if (target === 'history' && currentSession) {
+  if (
+    target === 'history' &&
+    currentSession
+  ) {
     loadSavedConversations();
   }
 }
 
 function startNewChat() {
   if (isSending) {
-    showNotice('انتظر انتهاء الرد الحالي أولاً.');
+    showNotice('انتظر انتهاء الطلب الحالي أولاً.');
     return;
   }
 
   messages = [];
   conversationHistory = [];
+
   currentConversationId = null;
   selectedFiles = [];
 
   page = 'chat';
   sidebarOpen = false;
+
+  render();
+}
+
+function toggleSidebar() {
+  sidebarOpen = !sidebarOpen;
+  render();
+}
+
+function closeSidebar() {
+  if (!sidebarOpen) return;
+
+  sidebarOpen = false;
   render();
 }
 
 /* ==========================================
-   تسجيل الدخول والحساب
+   8. تسجيل الدخول
 ========================================== */
 
 async function initAuth() {
   if (!sb) {
     showNotice('تعذر تحميل خدمة تسجيل الدخول.');
+    render();
     return;
   }
 
@@ -208,31 +288,48 @@ async function initAuth() {
     currentSession = data.session || null;
 
     if (currentSession) {
-      page = 'home';
-      await loadSavedConversations();
+      await loadSavedConversations(false);
     }
 
-    sb.auth.onAuthStateChange(async (_event, session) => {
-      currentSession = session || null;
+    if (!authListenerRegistered) {
+      authListenerRegistered = true;
 
-      if (currentSession) {
-        guestMessages = 0;
-        localStorage.setItem('kelma_guest_messages', '0');
+      sb.auth.onAuthStateChange(
+        async (_event, session) => {
+          currentSession = session || null;
 
-        if (page === 'login' || page === 'register') {
-          page = 'home';
+          if (currentSession) {
+            guestMessages = 0;
+
+            localStorage.setItem(
+              'kelma_guest_messages',
+              '0'
+            );
+
+            if (
+              page === 'login' ||
+              page === 'register'
+            ) {
+              page = 'home';
+            }
+
+            await loadSavedConversations(false);
+          } else {
+            savedConversations = [];
+
+            messages = [];
+            conversationHistory = [];
+
+            currentConversationId = null;
+          }
+
+          render();
         }
-
-        await loadSavedConversations();
-      } else {
-        savedConversations = [];
-      }
-
-      render();
-    });
+      );
+    }
 
   } catch (error) {
-    console.error(error);
+    console.error('Auth error:', error);
     showNotice('تعذر التحقق من الحساب.');
   }
 
@@ -240,8 +337,16 @@ async function initAuth() {
 }
 
 async function signInWithEmail() {
-  const email = document.getElementById('loginEmail')?.value.trim();
-  const password = document.getElementById('loginPassword')?.value;
+  if (!sb) {
+    showNotice('خدمة تسجيل الدخول غير متاحة.');
+    return;
+  }
+
+  const email =
+    document.getElementById('loginEmail')?.value.trim();
+
+  const password =
+    document.getElementById('loginPassword')?.value;
 
   if (!email || !password) {
     showNotice('أدخل البريد الإلكتروني وكلمة المرور.');
@@ -249,29 +354,43 @@ async function signInWithEmail() {
   }
 
   try {
-    const { data, error } = await sb.auth.signInWithPassword({
-      email,
-      password
-    });
+    const { data, error } =
+      await sb.auth.signInWithPassword({
+        email,
+        password
+      });
 
     if (error) throw error;
 
     currentSession = data.session;
+
     page = 'home';
 
-    await loadSavedConversations();
+    await loadSavedConversations(false);
+
     render();
 
     showNotice('تم تسجيل الدخول بنجاح.');
 
   } catch (error) {
-    showNotice('تعذر تسجيل الدخول: ' + error.message);
+    showNotice(
+      'تعذر تسجيل الدخول: ' + error.message
+    );
   }
 }
 
 async function signUpWithEmail() {
-  const email = document.getElementById('registerEmail')?.value.trim();
-  const password = document.getElementById('registerPassword')?.value;
+  if (!sb) {
+    showNotice('خدمة التسجيل غير متاحة.');
+    return;
+  }
+
+  const email =
+    document.getElementById('registerEmail')?.value.trim();
+
+  const password =
+    document.getElementById('registerPassword')?.value;
+
   const confirmation =
     document.getElementById('registerConfirmPassword')?.value;
 
@@ -303,21 +422,35 @@ async function signUpWithEmail() {
 
     if (data.session) {
       currentSession = data.session;
+
       page = 'home';
-      await loadSavedConversations();
+
+      await loadSavedConversations(false);
+
       render();
     } else {
       page = 'login';
+
       render();
-      showNotice('تم إنشاء الحساب. تحقق من بريدك الإلكتروني.');
+
+      showNotice(
+        'تم إنشاء الحساب. تحقق من بريدك الإلكتروني.'
+      );
     }
 
   } catch (error) {
-    showNotice('تعذر إنشاء الحساب: ' + error.message);
+    showNotice(
+      'تعذر إنشاء الحساب: ' + error.message
+    );
   }
 }
 
 async function signInWithGoogle() {
+  if (!sb) {
+    showNotice('خدمة تسجيل الدخول غير متاحة.');
+    return;
+  }
+
   try {
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
@@ -327,60 +460,85 @@ async function signInWithGoogle() {
     });
 
     if (error) throw error;
+
   } catch (error) {
-    showNotice('تعذر تسجيل الدخول باستخدام Google: ' + error.message);
+    showNotice(
+      'تعذر تسجيل الدخول باستخدام Google: ' +
+      error.message
+    );
   }
 }
 
 async function signOut() {
   if (!sb) return;
 
-  const { error } = await sb.auth.signOut();
-
-  if (error) {
-    showNotice('تعذر تسجيل الخروج: ' + error.message);
+  if (isSending) {
+    showNotice('أوقف الطلب الحالي أولاً.');
     return;
   }
 
-  currentSession = null;
-  savedConversations = [];
-  messages = [];
-  conversationHistory = [];
-  currentConversationId = null;
-  page = 'home';
+  try {
+    const { error } = await sb.auth.signOut();
 
-  render();
-  showNotice('تم تسجيل الخروج.');
+    if (error) throw error;
+
+    currentSession = null;
+
+    savedConversations = [];
+
+    messages = [];
+    conversationHistory = [];
+
+    currentConversationId = null;
+
+    selectedFiles = [];
+
+    page = 'home';
+
+    render();
+
+    showNotice('تم تسجيل الخروج.');
+
+  } catch (error) {
+    showNotice(
+      'تعذر تسجيل الخروج: ' + error.message
+    );
+  }
 }
 
 /* ==========================================
-   المحادثات المحفوظة
+   9. إدارة المحادثات المحفوظة
 ========================================== */
 
-async function loadSavedConversations() {
-  if (!currentSession) return;
+async function loadSavedConversations(shouldRender = true) {
+  if (!currentSession || !sb) return;
 
-  const { data, error } = await sb
-    .from('conversations')
-    .select('id,title,created_at,updated_at')
-    .eq('user_id', currentSession.user.id)
-    .order('updated_at', { ascending: false });
+  try {
+    const { data, error } = await sb
+      .from('conversations')
+      .select('id,title,created_at,updated_at')
+      .eq('user_id', getCurrentUserId())
+      .order('updated_at', { ascending: false });
 
-  if (error) {
-    console.error(error);
+    if (error) throw error;
+
+    savedConversations = data || [];
+
+    if (
+      shouldRender &&
+      (page === 'history' || page === 'chat')
+    ) {
+      render();
+    }
+
+  } catch (error) {
+    console.error('Load conversations:', error);
     showNotice('تعذر تحميل المحادثات.');
-    return;
-  }
-
-  savedConversations = data || [];
-
-  if (page === 'history' || page === 'chat') {
-    render();
   }
 }
 
 async function saveConversation(userText, answer) {
-  if (!currentSession) return;
+  if (!currentSession || !sb) return;
 
   try {
     let conversationId = currentConversationId;
@@ -393,7 +551,7 @@ async function saveConversation(userText, answer) {
       const { data, error } = await sb
         .from('conversations')
         .insert({
-          user_id: currentSession.user.id,
+          user_id: getCurrentUserId(),
           title: title || 'محادثة جديدة'
         })
         .select('id')
@@ -402,6 +560,7 @@ async function saveConversation(userText, answer) {
       if (error) throw error;
 
       conversationId = data.id;
+
       currentConversationId = data.id;
     }
 
@@ -431,80 +590,120 @@ async function saveConversation(userText, answer) {
         updated_at: new Date().toISOString()
       })
       .eq('id', conversationId)
-      .eq('user_id', currentSession.user.id);
+      .eq('user_id', getCurrentUserId());
 
     if (updateError) throw updateError;
 
-    await loadSavedConversations();
+    await loadSavedConversations(false);
 
   } catch (error) {
     console.error('Save error:', error);
-    showNotice('وصل الرد لكن تعذر حفظ المحادثة: ' + error.message);
+
+    showNotice(
+      'وصل الرد لكن تعذر حفظ المحادثة: ' +
+      error.message
+    );
   }
 }
 
 async function openSavedConversation(id) {
-  if (!currentSession || isSending) return;
+  if (!currentSession || !sb) return;
 
-  const { data, error } = await sb
-    .from('messages')
-    .select('id,role,content,created_at')
-    .eq('conversation_id', id)
-    .order('created_at', { ascending: true });
-
-  if (error) {
-    showNotice('تعذر فتح المحادثة: ' + error.message);
+  if (isSending) {
+    showNotice('انتظر انتهاء الرد الحالي أولاً.');
     return;
   }
 
-  currentConversationId = id;
+  try {
+    const { data, error } = await sb
+      .from('messages')
+      .select('id,role,content,created_at')
+      .eq('conversation_id', id)
+      .order('created_at', { ascending: true });
 
-  messages = (data || []).map(item => ({
-    id: item.id,
-    role: item.role,
-    content: item.content || ''
-  }));
+    if (error) throw error;
 
-  conversationHistory = messages.map(item => ({
-    role: item.role === 'assistant' ? 'model' : 'user',
-    text: item.content
-  }));
+    currentConversationId = id;
 
-  page = 'chat';
-  sidebarOpen = false;
-  render();
+    messages = (data || []).map(item => ({
+      id: item.id,
+      role: item.role,
+      content: item.content || ''
+    }));
+
+    conversationHistory = messages.map(item => ({
+      role: item.role === 'assistant'
+        ? 'model'
+        : 'user',
+      text: item.content
+    }));
+
+    selectedFiles = [];
+
+    page = 'chat';
+    sidebarOpen = false;
+
+    render();
+
+  } catch (error) {
+    console.error(error);
+
+    showNotice(
+      'تعذر فتح المحادثة: ' + error.message
+    );
+  }
 }
 
 async function deleteSavedConversation(id) {
-  if (!currentSession) return;
-  if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟')) return;
+  if (!currentSession || !sb) return;
 
-  const { error } = await sb
-    .from('conversations')
-    .delete()
-    .eq('id', id)
-    .eq('user_id', currentSession.user.id);
-
-  if (error) {
-    showNotice('تعذر حذف المحادثة: ' + error.message);
+  if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟')) {
     return;
   }
 
-  if (currentConversationId === id) {
-    currentConversationId = null;
-    messages = [];
-    conversationHistory = [];
-  }
+  try {
+    const { error } = await sb
+      .from('conversations')
+      .delete()
+      .eq('id', id)
+      .eq('user_id', getCurrentUserId());
 
-  await loadSavedConversations();
-  showNotice('تم حذف المحادثة.');
+    if (error) throw error;
+
+    if (currentConversationId === id) {
+      currentConversationId = null;
+
+      messages = [];
+      conversationHistory = [];
+    }
+
+    await loadSavedConversations(false);
+
+    render();
+
+    showNotice('تم حذف المحادثة.');
+
+  } catch (error) {
+    showNotice(
+      'تعذر حذف المحادثة: ' + error.message
+    );
+  }
 }
 
 async function renameConversation(id) {
-  const conversation = savedConversations.find(item => item.id === id);
+  if (!currentSession || !sb) return;
+
+  const conversation = savedConversations.find(
+    item => item.id === id
+  );
+
   if (!conversation) return;
 
-  const value = prompt('اكتب الاسم الجديد:', conversation.title || '');
+  const value = prompt(
+    'اكتب الاسم الجديد:',
+    conversation.title || ''
+  );
+
   if (value === null) return;
 
   const title = value.trim();
@@ -514,32 +713,180 @@ async function renameConversation(id) {
     return;
   }
 
-  const { error } = await sb
-    .from('conversations')
-    .update({
-      title: title.slice(0, 80),
-      updated_at: new Date().toISOString()
-    })
-    .eq('id', id)
-    .eq('user_id', currentSession.user.id);
+  try {
+    const { error } = await sb
+      .from('conversations')
+      .update({
+        title: title.slice(0, 80),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', id)
+      .eq('user_id', getCurrentUserId());
 
-  if (error) {
-    showNotice('تعذرت إعادة التسمية: ' + error.message);
-    return;
+    if (error) throw error;
+
+    await loadSavedConversations(false);
+
+    render();
+
+    showNotice('تم تغيير اسم المحادثة.');
+
+  } catch (error) {
+    showNotice(
+      'تعذرت إعادة التسمية: ' + error.message
+    );
   }
-
-  await loadSavedConversations();
-  showNotice('تم تغيير اسم المحادثة.');
 }
 
 /* ==========================================
-   الملفات والمرفقات
+   10. البحث في المحادثات
+========================================== */
+
+function getFilteredConversations() {
+  const query = conversationSearch
+    .trim()
+    .toLowerCase();
+
+  return savedConversations.filter(item =>
+    String(item.title || '')
+      .toLowerCase()
+      .includes(query)
+  );
+}
+
+function renderSidebarConversationItems() {
+  const conversations = getFilteredConversations();
+
+  if (!conversations.length) {
+    return `
+      <div class="sidebar-empty">
+        لا توجد محادثات محفوظة.
+      </div>
+    `;
+  }
+
+  return conversations.map(item => `
+    <div class="sidebar-item">
+
+      <button class="sidebar-item-open"
+        onclick="openSavedConversation('${escapeHtml(item.id)}')">
+
+        <span>▤</span>
+
+        <span class="sidebar-item-title">
+          ${escapeHtml(item.title || 'محادثة جديدة')}
+        </span>
+
+      </button>
+
+      <div class="sidebar-item-menu">
+
+        <button
+          onclick="renameConversation('${escapeHtml(item.id)}')">
+          ✎
+        </button>
+
+        <button
+          onclick="deleteSavedConversation('${escapeHtml(item.id)}')">
+          ×
+        </button>
+
+      </div>
+
+    </div>
+  `).join('');
+}
+
+function renderHistoryItems() {
+  const conversations = getFilteredConversations();
+
+  if (!conversations.length) {
+    return `
+      <p class="empty-state">
+        لا توجد محادثات لعرضها.
+      </p>
+    `;
+  }
+
+  return conversations.map(item => `
+    <div class="history-card">
+
+      <button class="history-card-main"
+        onclick="openSavedConversation('${escapeHtml(item.id)}')">
+
+        <span class="history-icon">▤</span>
+
+        <span>
+          <strong>
+            ${escapeHtml(item.title || 'محادثة جديدة')}
+          </strong>
+
+          <small>
+            ${item.updated_at
+              ? new Date(item.updated_at).toLocaleString('ar')
+              : ''}
+          </small>
+        </span>
+
+      </button>
+
+      <div class="history-card-actions">
+
+        <button
+          onclick="renameConversation('${escapeHtml(item.id)}')">
+          إعادة تسمية
+        </button>
+
+        <button
+          onclick="deleteSavedConversation('${escapeHtml(item.id)}')">
+          حذف
+        </button>
+
+      </div>
+
+    </div>
+  `).join('');
+}
+
+function setConversationSearch(value) {
+  conversationSearch = value || '';
+
+  const sidebarList = document.querySelector(
+    '.sidebar-conversations'
+  );
+
+  const historyList = document.querySelector(
+    '.history-list'
+  );
+
+  if (sidebarList) {
+    sidebarList.innerHTML =
+      renderSidebarConversationItems();
+  }
+
+  if (historyList) {
+    historyList.innerHTML =
+      renderHistoryItems();
+  }
+}
+
+/* ==========================================
+   11. الملفات والمرفقات
 ========================================== */
 
 function getAttachmentIcon(file) {
-  if (file.type?.startsWith('image/')) return '🖼️';
-  if (file.name.toLowerCase().endsWith('.pdf')) return '📕';
-  if (file.name.toLowerCase().endsWith('.docx')) return '📘';
+  if (file.type?.startsWith('image/')) {
+    return '🖼️';
+  }
+
+  if (file.name.toLowerCase().endsWith('.pdf')) {
+    return '📕';
+  }
+
+  if (file.name.toLowerCase().endsWith('.docx')) {
+    return '📘';
+  }
+
   return '📄';
 }
 
@@ -550,23 +897,27 @@ function addSelectedFiles(fileList) {
       break;
     }
 
-    const allowed = /\.(jpg|jpeg|png|webp|pdf|docx|txt)$/i;
+    const allowed =
+      /\.(jpg|jpeg|png|webp|pdf|docx|txt)$/i;
 
     if (!allowed.test(file.name)) {
       showNotice('نوع الملف غير مدعوم.');
       continue;
     }
 
-    if (file.size > 15 * 1024 * 1024) {
+    if (file.size > MAX_FILE_SIZE) {
       showNotice('حجم الملف أكبر من 15 MB.');
       continue;
     }
 
     const duplicate = selectedFiles.some(item =>
-      item.name === file.name && item.size === file.size
+      item.name === file.name &&
+      item.size === file.size
     );
 
-    if (!duplicate) selectedFiles.push(file);
+    if (!duplicate) {
+      selectedFiles.push(file);
+    }
   }
 
   render();
@@ -582,27 +933,44 @@ function renderSelectedAttachments() {
 
   return `
     <div class="selected-attachments">
+
       ${selectedFiles.map((file, index) => `
         <div class="selected-attachment">
+
           <span>${getAttachmentIcon(file)}</span>
+
           <div class="attachment-info">
-            <span class="attachment-name">${escapeHtml(file.name)}</span>
-            <small>${(file.size / 1024).toFixed(0)} KB</small>
+
+            <span class="attachment-name">
+              ${escapeHtml(file.name)}
+            </span>
+
+            <small>
+              ${(file.size / 1024).toFixed(0)} KB
+            </small>
+
           </div>
+
           <button type="button"
             class="attachment-remove"
-            onclick="removeSelectedFile(${index})">×</button>
+            onclick="removeSelectedFile(${index})">
+            ×
+          </button>
+
         </div>
       `).join('')}
+
     </div>
   `;
 }
 
 function openFilePicker() {
+  if (isSending) return;
   picker?.click();
 }
 
 function openCamera() {
+  if (isSending) return;
   cameraPicker.click();
 }
 
@@ -612,10 +980,16 @@ function fileToBase64(file) {
 
     reader.onload = () => {
       const result = String(reader.result || '');
-      resolve(result.split(',')[1] || '');
+
+      resolve(
+        result.split(',')[1] || ''
+      );
     };
 
-    reader.onerror = () => reject(new Error('تعذرت قراءة الملف.'));
+    reader.onerror = () => {
+      reject(new Error('تعذرت قراءة الملف.'));
+    };
+
     reader.readAsDataURL(file);
   });
 }
@@ -623,7 +997,11 @@ function fileToBase64(file) {
 async function prepareImageAttachments(files) {
   const result = [];
 
-  for (const file of files.filter(item => item.type.startsWith('image/'))) {
+  const images = files.filter(item =>
+    item.type.startsWith('image/')
+  );
+
+  for (const file of images) {
     result.push({
       name: file.name,
       mimeType: file.type,
@@ -634,8 +1012,10 @@ async function prepareImageAttachments(files) {
   return result;
 }
 
-async function extractDocumentText(files) {
-  const documents = files.filter(file => !file.type.startsWith('image/'));
+async function extractDocumentText(files, signal) {
+  const documents = files.filter(file =>
+    !file.type.startsWith('image/')
+  );
 
   if (!documents.length) return '';
 
@@ -645,18 +1025,26 @@ async function extractDocumentText(files) {
     formData.append('files', file);
   });
 
-  const response = await fetch(`${API_URL}/api/files/extract`, {
-    method: 'POST',
-    body: formData
-  });
+  const response = await fetch(
+    `${API_URL}/api/files/extract`,
+    {
+      method: 'POST',
+      body: formData,
+      signal
+    }
+  );
 
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(result.error || 'تعذر قراءة الملفات.');
+    throw new Error(
+      result.error || 'تعذر قراءة الملفات.'
+    );
   }
 
-  if (typeof result.text === 'string') return result.text;
+  if (typeof result.text === 'string') {
+    return result.text;
+  }
 
   if (Array.isArray(result.files)) {
     return result.files.map(file =>
@@ -668,104 +1056,184 @@ async function extractDocumentText(files) {
 }
 
 /* ==========================================
-   تنسيق الرسائل
+   12. تنسيق Markdown
 ========================================== */
 
 function renderMarkdown(content) {
   let text = escapeHtml(content || '');
 
-  text = text.replace(/```([\w-]*)\n?([\s\S]*?)```/g,
+  text = text.replace(
+    /```([\w-]*)\n?([\s\S]*?)```/g,
     (_, language, code) => `
       <div class="code-block">
+
         <div class="code-header">
-          <span>${escapeHtml(language || 'code')}</span>
-          <button onclick="copyText(decodeURIComponent('${encodeURIComponent(code)}'))">
+
+          <span>
+            ${escapeHtml(language || 'code')}
+          </span>
+
+          <button onclick="copyText(decodeURIComponent('${safeInlineValue(code)}'))">
             نسخ الكود
           </button>
+
         </div>
+
         <pre><code>${code}</code></pre>
+
       </div>
     `
   );
 
-  text = text.replace(/`([^`]+)`/g,
-    '<code class="inline-code">$1</code>');
+  text = text.replace(
+    /`([^`]+)`/g,
+    '<code class="inline-code">$1</code>'
+  );
 
-  text = text.replace(/^### (.+)$/gm, '<h3>$1</h3>');
-  text = text.replace(/^## (.+)$/gm, '<h2>$1</h2>');
-  text = text.replace(/^# (.+)$/gm, '<h1>$1</h1>');
-  text = text.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  text = text.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  text = text.replace(/~~(.+?)~~/g, '<del>$1</del>');
+  text = text.replace(
+    /^### (.+)$/gm,
+    '<h3>$1</h3>'
+  );
 
-  text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+  text = text.replace(
+    /^## (.+)$/gm,
+    '<h2>$1</h2>'
+  );
+
+  text = text.replace(
+    /^# (.+)$/gm,
+    '<h1>$1</h1>'
+  );
+
+  text = text.replace(
+    /\*\*(.+?)\*\*/g,
+    '<strong>$1</strong>'
+  );
+
+  text = text.replace(
+    /\*(.+?)\*/g,
+    '<em>$1</em>'
+  );
+
+  text = text.replace(
+    /~~(.+?)~~/g,
+    '<del>$1</del>'
+  );
+
+  text = text.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    (_, label, url) => {
+      return `
+        <a href="${url}"
+          target="_blank"
+          rel="noopener noreferrer">
+          ${label}
+        </a>
+      `;
+    }
+  );
 
   text = text.replace(/\n/g, '<br>');
 
   return text;
 }
 
+/* ==========================================
+   13. عرض الرسائل
+========================================== */
+
 function renderMessages() {
   if (!messages.length && !isSending) {
     return `
       <div class="chat-empty-state">
+
         <div class="chat-empty-icon">✦</div>
+
         <h2>أهلاً بك! 👋</h2>
-        <p>أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟</p>
+
+        <p>
+          أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
+        </p>
+
       </div>
     `;
   }
 
   return `
     <div class="messages-list" id="messagesList">
+
       ${messages.map((message, index) => `
-        <article class="message-row ${message.role === 'user' ? 'user-row' : 'assistant-row'}">
+        <article class="message-row
+          ${message.role === 'user'
+            ? 'user-row'
+            : 'assistant-row'}">
+
           ${message.role === 'assistant'
             ? '<div class="assistant-mark">✦</div>'
             : ''}
 
           <div class="message-content-wrap">
+
             <div class="message-content">
               ${renderMarkdown(message.content)}
             </div>
 
             <div class="message-actions">
-              <button onclick="copyText(decodeURIComponent('${encodeURIComponent(message.content || '')}'))">
+
+              <button
+                onclick="copyText(decodeURIComponent('${safeInlineValue(message.content || '')}'))">
                 نسخ
               </button>
 
               ${message.role === 'assistant'
-                ? `<button onclick="shareMessage(${index})">مشاركة</button>`
+                ? `
+                  <button onclick="shareMessage(${index})">
+                    مشاركة
+                  </button>
+                `
                 : ''}
+
             </div>
+
           </div>
+
         </article>
       `).join('')}
 
       ${isSending ? `
         <div class="generation-status">
+
           <span>✦</span>
+
           <span>Kelma AI يكتب الآن...</span>
-          <button onclick="stopGeneration()">إيقاف</button>
+
+          <button onclick="stopGeneration()">
+            إيقاف
+          </button>
+
         </div>
       ` : ''}
+
     </div>
   `;
 }
 
 /* ==========================================
-   إرسال الرسائل
+   14. إرسال الرسائل
 ========================================== */
 
 async function sendPrompt(customPrompt) {
-  if (isSending) return;
+  if (isSending) {
+    showNotice('انتظر انتهاء الطلب الحالي.');
+    return;
+  }
 
   const input = document.getElementById('messageInput');
 
-  const promptText = typeof customPrompt === 'string'
-    ? customPrompt.trim()
-    : (input?.value || '').trim();
+  const promptText =
+    typeof customPrompt === 'string'
+      ? customPrompt.trim()
+      : (input?.value || '').trim();
 
   const files = [...selectedFiles];
 
@@ -774,8 +1242,14 @@ async function sendPrompt(customPrompt) {
     return;
   }
 
-  if (!currentSession && guestMessages >= GUEST_MESSAGE_LIMIT) {
-    showNotice('وصلت إلى حد رسائل الزائر. سجّل الدخول للمتابعة.');
+  if (
+    !currentSession &&
+    guestMessages >= GUEST_MESSAGE_LIMIT
+  ) {
+    showNotice(
+      'وصلت إلى حد رسائل الزائر. سجّل الدخول للمتابعة.'
+    );
+
     go('login');
     return;
   }
@@ -783,11 +1257,14 @@ async function sendPrompt(customPrompt) {
   const messageText = promptText ||
     'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
 
-  const previousHistory = [...conversationHistory];
+  const previousHistory = [
+    ...conversationHistory
+  ];
 
   messages.push({
     role: 'user',
     content: messageText,
+
     attachments: files.map(file => ({
       name: file.name,
       icon: getAttachmentIcon(file)
@@ -795,37 +1272,79 @@ async function sendPrompt(customPrompt) {
   });
 
   selectedFiles = [];
+
   isSending = true;
+
+  const controller = new AbortController();
+
+  requestController = controller;
 
   render();
 
   try {
-    requestController = new AbortController();
-
     const images = await prepareImageAttachments(files);
-    const attachmentsText = await extractDocumentText(files);
 
-    const response = await fetch(`${API_URL}/api/chat`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      signal: requestController.signal,
-      body: JSON.stringify({
-        message: messageText,
-        history: previousHistory,
-        images,
-        attachmentsText
-      })
-    });
-
-    const result = await response.json().catch(() => ({}));
-
-    if (!response.ok) {
-      throw new Error(result.error || `خطأ في الخادم (${response.status})`);
+    if (controller.signal.aborted) {
+      throw new DOMException(
+        'تم إيقاف الطلب',
+        'AbortError'
+      );
     }
 
-    const answer = result.answer || result.response || result.message;
+    const attachmentsText =
+      await extractDocumentText(
+        files,
+        controller.signal
+      );
+
+    if (controller.signal.aborted) {
+      throw new DOMException(
+        'تم إيقاف الطلب',
+        'AbortError'
+      );
+    }
+
+    const response = await fetch(
+      `${API_URL}/api/chat`,
+      {
+        method: 'POST',
+
+        headers: {
+          'Content-Type': 'application/json'
+        },
+
+        signal: controller.signal,
+
+        body: JSON.stringify({
+          message: messageText,
+          history: previousHistory,
+          images,
+          attachmentsText
+        })
+      }
+    );
+
+    const result = await response.json()
+      .catch(() => ({}));
+
+    if (!response.ok) {
+      throw new Error(
+        result.error ||
+        `خطأ في الخادم (${response.status})`
+      );
+    }
+
+    if (controller.signal.aborted) {
+      throw new DOMException(
+        'تم إيقاف الطلب',
+        'AbortError'
+      );
+    }
+
+    const answer =
+      result.answer ||
+      result.response ||
+      result.message;
 
     if (!answer) {
       throw new Error('لم يصل رد من المساعد.');
@@ -837,14 +1356,24 @@ async function sendPrompt(customPrompt) {
     });
 
     conversationHistory.push(
-      { role: 'user', text: messageText },
-      { role: 'model', text: answer }
+      {
+        role: 'user',
+        text: messageText
+      },
+      {
+        role: 'model',
+        text: answer
+      }
     );
 
     if (currentSession) {
-      await saveConversation(messageText, answer);
+      await saveConversation(
+        messageText,
+        answer
+      );
     } else {
       guestMessages++;
+
       localStorage.setItem(
         'kelma_guest_messages',
         String(guestMessages)
@@ -855,44 +1384,61 @@ async function sendPrompt(customPrompt) {
     if (error.name === 'AbortError') {
       showNotice('تم إيقاف الطلب.');
     } else {
-      console.error(error);
+      console.error('Chat error:', error);
 
       messages.push({
         role: 'assistant',
-        content: 'عذراً، حدث خطأ أثناء معالجة طلبك.\n\n' +
+
+        content:
+          'عذراً، حدث خطأ أثناء معالجة طلبك.\n\n' +
           error.message
       });
 
-      showNotice(error.message || 'تعذر الاتصال بالمساعد.');
+      showNotice(
+        error.message ||
+        'تعذر الاتصال بالمساعد.'
+      );
     }
+
   } finally {
-    isSending = false;
-    requestController = null;
-    render();
+    if (requestController === controller) {
+      requestController = null;
+      isSending = false;
+
+      render();
+    }
   }
 }
 
 function stopGeneration() {
-  requestController?.abort();
-  requestController = null;
-  isSending = false;
-  render();
-  showNotice('تم إيقاف التوليد.');
+  if (!isSending || !requestController) {
+    return;
+  }
+
+  requestController.abort();
+
+  showNotice('جارٍ إيقاف الطلب...');
 }
 
 function handleComposerKeydown(event) {
-  if (event.key === 'Enter' && !event.shiftKey) {
+  if (
+    event.key === 'Enter' &&
+    !event.shiftKey &&
+    !event.isComposing
+  ) {
     event.preventDefault();
+
     sendPrompt();
   }
 }
 
 /* ==========================================
-   المشاركة والصوت
+   15. المشاركة
 ========================================== */
 
 async function shareMessage(index) {
   const message = messages[index];
+
   if (!message?.content) return;
 
   try {
@@ -904,6 +1450,7 @@ async function shareMessage(index) {
     } else {
       copyText(message.content);
     }
+
   } catch (error) {
     if (error.name !== 'AbortError') {
       copyText(message.content);
@@ -911,27 +1458,40 @@ async function shareMessage(index) {
   }
 }
 
+/* ==========================================
+   16. الإملاء الصوتي
+========================================== */
+
 function startVoiceInput() {
+  if (isSending) return;
+
   const SpeechRecognition =
-    window.SpeechRecognition || window.webkitSpeechRecognition;
+    window.SpeechRecognition ||
+    window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    showNotice('الإملاء الصوتي غير مدعوم في هذا المتصفح.');
+    showNotice(
+      'الإملاء الصوتي غير مدعوم في هذا المتصفح.'
+    );
+
     return;
   }
 
   const recognition = new SpeechRecognition();
+
   recognition.lang = 'ar';
   recognition.interimResults = false;
 
   recognition.onresult = event => {
-    const input = document.getElementById('messageInput');
+    const input =
+      document.getElementById('messageInput');
 
     if (input) {
       input.value = (
         input.value + ' ' +
         event.results[0][0].transcript
       ).trim();
+
       input.focus();
     }
   };
@@ -940,52 +1500,39 @@ function startVoiceInput() {
     showNotice('تعذر استخدام الميكروفون.');
   };
 
-  recognition.start();
+  try {
+    recognition.start();
+  } catch {
+    showNotice('تعذر تشغيل الإملاء الصوتي.');
+  }
 }
 
 /* ==========================================
-   القائمة الجانبية
+   17. القائمة الجانبية
 ========================================== */
 
-function toggleSidebar() {
-  sidebarOpen = !sidebarOpen;
-  render();
-}
-
-function closeSidebar() {
-  sidebarOpen = false;
-  render();
-}
-
-function setConversationSearch(value) {
-  conversationSearch = value || '';
-  render();
-}
-
-function getFilteredConversations() {
-  const query = conversationSearch.trim().toLowerCase();
-
-  return savedConversations.filter(item =>
-    String(item.title || '').toLowerCase().includes(query)
-  );
-}
-
 function renderSidebar() {
-  const conversations = getFilteredConversations();
-
   return `
-    <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}"
-      onclick="closeSidebar()"></div>
+    <div class="sidebar-backdrop
+      ${sidebarOpen ? 'show' : ''}"
+      onclick="closeSidebar()">
+    </div>
 
-    <aside class="sidebar ${sidebarOpen ? 'open' : ''}">
+    <aside class="sidebar
+      ${sidebarOpen ? 'open' : ''}">
+
       <div class="sidebar-header">
+
         <div class="sidebar-brand">
           <span class="brand-symbol">✦</span>
           <span>Kelma AI</span>
         </div>
 
         <button class="sidebar-close"
-          onclick="closeSidebar()">×</button>
+          onclick="closeSidebar()">
+          ×
+        </button>
+
       </div>
 
       <button class="sidebar-new-chat"
@@ -994,87 +1541,115 @@ function renderSidebar() {
       </button>
 
       <div class="sidebar-search">
-        <input id="conversationSearch"
+
+        <input
+          id="conversationSearch"
           type="search"
           placeholder="ابحث في محادثاتك..."
           value="${escapeHtml(conversationSearch)}"
           oninput="setConversationSearch(this.value)">
+
       </div>
 
-      <div class="sidebar-section-title">محادثاتك السابقة</div>
+      <div class="sidebar-section-title">
+        محادثاتك السابقة
+      </div>
 
       <div class="sidebar-conversations">
-        ${conversations.length
-          ? conversations.map(item => `
-            <div class="sidebar-item">
-              <button class="sidebar-item-open"
-                onclick="openSavedConversation('${escapeHtml(item.id)}')">
-                <span>▤</span>
-                <span class="sidebar-item-title">
-                  ${escapeHtml(item.title || 'محادثة جديدة')}
-                </span>
-              </button>
-
-              <div class="sidebar-item-menu">
-                <button onclick="renameConversation('${escapeHtml(item.id)}')">✎</button>
-                <button onclick="deleteSavedConversation('${escapeHtml(item.id)}')">×</button>
-              </div>
-            </div>
-          `).join('')
-          : '<div class="sidebar-empty">لا توجد محادثات محفوظة.</div>'}
+        ${renderSidebarConversationItems()}
       </div>
 
       <div class="sidebar-footer">
-        <button class="sidebar-footer-button"
-          onclick="go('account')">◉ حسابي</button>
 
         <button class="sidebar-footer-button"
-          onclick="go('settings')">⚙ الإعدادات</button>
+          onclick="go('history')">
+          ▤ سجل المحادثات
+        </button>
+
+        <button class="sidebar-footer-button"
+          onclick="go('account')">
+          ◉ حسابي
+        </button>
+
+        <button class="sidebar-footer-button"
+          onclick="go('settings')">
+          ⚙ الإعدادات
+        </button>
+
       </div>
+
     </aside>
   `;
 }
 
 /* ==========================================
-   رأس الصفحات
+   18. الشريط العلوي
 ========================================== */
 
 function renderTopbar() {
   return `
     <header class="topbar">
+
       <div class="topbar-right">
+
         <button class="menu-toggle"
-          onclick="toggleSidebar()">☰</button>
+          onclick="toggleSidebar()">
+          ☰
+        </button>
 
         <button class="topbar-logo"
           onclick="go('home')">
+
           <span>✦</span>
           <span>Kelma AI</span>
+
         </button>
+
       </div>
 
       <div class="topbar-left">
+
         ${currentSession
-          ? `<button class="topbar-account" onclick="go('account')">حسابي</button>`
-          : `<button class="topbar-login" onclick="go('login')">تسجيل الدخول</button>`}
+          ? `
+            <button class="topbar-account"
+              onclick="go('account')">
+              حسابي
+            </button>
+          `
+          : `
+            <button class="topbar-login"
+              onclick="go('login')">
+              تسجيل الدخول
+            </button>
+          `}
+
       </div>
+
     </header>
   `;
 }
 
 /* ==========================================
-   الصفحات
+   19. الصفحة الرئيسية
 ========================================== */
 
 function renderHomePage() {
   return `
     <main class="home-page">
+
       <div class="home-content">
+
         <div class="home-logo">✦</div>
 
-        <h1>مرحباً بك في <span>Kelma AI</span></h1>
+        <h1>
+          مرحباً بك في
+          <span>Kelma AI</span>
+        </h1>
 
-        <p>مساعدك الذكي للإجابة عن أسئلتك ومساعدتك في إنجاز أعمالك.</p>
+        <p>
+          مساعدك الذكي للإجابة عن أسئلتك
+          ومساعدتك في إنجاز أعمالك.
+        </p>
 
         <button class="primary-button"
           onclick="startNewChat()">
@@ -1082,98 +1657,189 @@ function renderHomePage() {
         </button>
 
         <div class="home-secondary-actions">
-          <button onclick="go('history')">محادثاتي السابقة</button>
-          ${!currentSession
-            ? `<button onclick="go('login')">تسجيل الدخول</button>`
-            : ''}
+
+          ${currentSession
+            ? `
+              <button onclick="go('history')">
+                محادثاتي السابقة
+              </button>
+            `
+            : `
+              <button onclick="go('login')">
+                تسجيل الدخول
+              </button>
+            `}
+
         </div>
+
       </div>
+
     </main>
   `;
 }
+
+/* ==========================================
+   20. تسجيل الدخول
+========================================== */
 
 function renderLoginPage() {
   return `
     <main class="auth-page">
+
       <div class="auth-card">
+
         <div class="auth-logo">✦</div>
+
         <h1>مرحباً بعودتك</h1>
-        <p>سجّل الدخول لمتابعة محادثاتك.</p>
+
+        <p>
+          سجّل الدخول لمتابعة محادثاتك.
+        </p>
 
         <button class="google-login-button"
           onclick="signInWithGoogle()">
-          <span>G</span> المتابعة باستخدام Google
+
+          <span>G</span>
+          المتابعة باستخدام Google
+
         </button>
 
         <div class="auth-divider">
           <span>أو باستخدام البريد الإلكتروني</span>
         </div>
 
-        <label for="loginEmail">البريد الإلكتروني</label>
-        <input id="loginEmail" type="email"
+        <label for="loginEmail">
+          البريد الإلكتروني
+        </label>
+
+        <input
+          id="loginEmail"
+          type="email"
+          autocomplete="email"
           placeholder="name@example.com">
 
-        <label for="loginPassword">كلمة المرور</label>
-        <input id="loginPassword" type="password"
+        <label for="loginPassword">
+          كلمة المرور
+        </label>
+
+        <input
+          id="loginPassword"
+          type="password"
+          autocomplete="current-password"
           placeholder="كلمة المرور">
 
-        <button id="loginSubmit"
+        <button
+          id="loginSubmit"
           class="primary-button auth-submit"
           onclick="signInWithEmail()">
+
           تسجيل الدخول
+
         </button>
 
         <p class="auth-switch">
+
           ليس لديك حساب؟
-          <button onclick="go('register')">إنشاء حساب</button>
+
+          <button onclick="go('register')">
+            إنشاء حساب
+          </button>
+
         </p>
+
       </div>
+
     </main>
   `;
 }
+
+/* ==========================================
+   21. إنشاء حساب
+========================================== */
 
 function renderRegisterPage() {
   return `
     <main class="auth-page">
+
       <div class="auth-card">
+
         <div class="auth-logo">✦</div>
+
         <h1>أنشئ حسابك</h1>
-        <p>ابدأ استخدام Kelma AI واحفظ محادثاتك.</p>
+
+        <p>
+          ابدأ استخدام Kelma AI واحفظ محادثاتك.
+        </p>
 
         <button class="google-login-button"
           onclick="signInWithGoogle()">
-          <span>G</span> المتابعة باستخدام Google
+
+          <span>G</span>
+          المتابعة باستخدام Google
+
         </button>
 
         <div class="auth-divider">
           <span>أو باستخدام البريد الإلكتروني</span>
         </div>
 
-        <label for="registerEmail">البريد الإلكتروني</label>
-        <input id="registerEmail" type="email"
+        <label for="registerEmail">
+          البريد الإلكتروني
+        </label>
+
+        <input
+          id="registerEmail"
+          type="email"
+          autocomplete="email"
           placeholder="name@example.com">
 
-        <label for="registerPassword">كلمة المرور</label>
-        <input id="registerPassword" type="password"
+        <label for="registerPassword">
+          كلمة المرور
+        </label>
+
+        <input
+          id="registerPassword"
+          type="password"
+          autocomplete="new-password"
           placeholder="6 أحرف على الأقل">
 
-        <label for="registerConfirmPassword">تأكيد كلمة المرور</label>
-        <input id="registerConfirmPassword" type="password"
+        <label for="registerConfirmPassword">
+          تأكيد كلمة المرور
+        </label>
+
+        <input
+          id="registerConfirmPassword"
+          type="password"
+          autocomplete="new-password"
           placeholder="أعد كتابة كلمة المرور">
 
-        <button class="primary-button auth-submit"
+        <button
+          class="primary-button auth-submit"
           onclick="signUpWithEmail()">
+
           إنشاء الحساب
+
         </button>
 
         <p class="auth-switch">
+
           لديك حساب بالفعل؟
-          <button onclick="go('login')">تسجيل الدخول</button>
+
+          <button onclick="go('login')">
+            تسجيل الدخول
+          </button>
+
         </p>
+
       </div>
+
     </main>
   `;
 }
+
+/* ==========================================
+   22. صفحة المحادثة
+========================================== */
 
 function renderChatPage() {
   const title = savedConversations.find(
@@ -1182,161 +1848,285 @@ function renderChatPage() {
 
   return `
     <main class="chat-page">
+
       <div class="chat-header">
+
         <div>
-          <h2>${escapeHtml(title)}</h2>
+
+          <h2>
+            ${escapeHtml(title)}
+          </h2>
+
           <span>Kelma AI</span>
+
         </div>
 
         <button class="new-chat-button"
-          onclick="startNewChat()">＋ محادثة جديدة</button>
+          onclick="startNewChat()">
+
+          ＋ محادثة جديدة
+
+        </button>
+
       </div>
 
-      <section class="chat-messages" id="chatMessages">
+      <section
+        class="chat-messages"
+        id="chatMessages">
+
         ${renderMessages()}
+
       </section>
 
       <section class="chat-composer">
+
         ${renderSelectedAttachments()}
 
         <div class="composer-box">
-          <textarea id="messageInput"
+
+          <textarea
+            id="messageInput"
             placeholder="اكتب رسالتك هنا..."
             rows="1"
-            onkeydown="handleComposerKeydown(event)"></textarea>
+            onkeydown="handleComposerKeydown(event)">
+          </textarea>
 
           <div class="composer-actions">
+
             <div class="composer-tools">
-              <button onclick="openFilePicker()" title="إرفاق ملف">＋</button>
-              <button onclick="openCamera()" title="التقاط صورة">📷</button>
-              <button onclick="startVoiceInput()" title="الإملاء الصوتي">🎙</button>
-            </div>
 
-            <button class="send-button"
-              onclick="sendPrompt()"
-              ${isSending ? 'disabled' : ''}>
-              إرسال ↑
-            </button>
-          </div>
-        </div>
-      </section>
-    </main>
-  `;
-}
-
-function renderHistoryPage() {
-  const conversations = getFilteredConversations();
-
-  return `
-    <main class="standard-page">
-      <div class="page-heading">
-        <h1>محادثاتي</h1>
-        <p>استعرض محادثاتك السابقة وتابع من حيث توقفت.</p>
-      </div>
-
-      <div class="history-search">
-        <input type="search"
-          placeholder="ابحث عن محادثة..."
-          value="${escapeHtml(conversationSearch)}"
-          oninput="setConversationSearch(this.value)">
-      </div>
-
-      <div class="history-list">
-        ${conversations.length
-          ? conversations.map(item => `
-            <div class="history-card">
-              <button class="history-card-main"
-                onclick="openSavedConversation('${escapeHtml(item.id)}')">
-                <span class="history-icon">▤</span>
-                <span>
-                  <strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong>
-                  <small>${item.updated_at
-                    ? new Date(item.updated_at).toLocaleString('ar')
-                    : ''}</small>
-                </span>
+              <button
+                onclick="openFilePicker()"
+                title="إرفاق ملف">
+                ＋
               </button>
 
-              <div class="history-card-actions">
-                <button onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
-                <button onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
-              </div>
+              <button
+                onclick="openCamera()"
+                title="التقاط صورة">
+                📷
+              </button>
+
+              <button
+                onclick="startVoiceInput()"
+                title="الإملاء الصوتي">
+                🎙
+              </button>
+
             </div>
-          `).join('')
-          : '<p class="empty-state">لا توجد محادثات لعرضها.</p>'}
-      </div>
-    </main>
-  `;
-}
 
-function renderAccountPage() {
-  return `
-    <main class="standard-page">
-      <div class="page-heading">
-        <h1>حسابي</h1>
-        <p>إدارة حسابك في Kelma AI.</p>
-      </div>
+            <button
+              class="send-button"
+              onclick="sendPrompt()"
+              ${isSending ? 'disabled' : ''}>
 
-      <div class="settings-card">
-        <div class="account-avatar">👤</div>
-        <div class="account-info">
-          <strong>${escapeHtml(currentSession?.user?.email || 'زائر')}</strong>
-          <small>${currentSession ? 'حساب مسجل' : 'تستخدم التطبيق كزائر'}</small>
+              إرسال ↑
+
+            </button>
+
+          </div>
+
         </div>
 
-        ${currentSession
-          ? `<button class="danger-button" onclick="signOut()">تسجيل الخروج</button>`
-          : `<button class="primary-button" onclick="go('login')">تسجيل الدخول</button>`}
-      </div>
-    </main>
-  `;
-}
+      </section>
 
-function renderSettingsPage() {
-  return `
-    <main class="standard-page">
-      <div class="page-heading">
-        <h1>الإعدادات</h1>
-        <p>إعدادات التطبيق وتجربة الاستخدام.</p>
-      </div>
-
-      <div class="settings-card">
-        <div>
-          <strong>Kelma AI</strong>
-          <p>مساعدك الذكي العربي.</p>
-        </div>
-        <span class="settings-version">الإصدار الحالي</span>
-      </div>
-
-      <div class="settings-card">
-        <div>
-          <strong>الخصوصية</strong>
-          <p>تُحفظ المحادثات المرتبطة بحسابك في قاعدة البيانات.</p>
-        </div>
-      </div>
-    </main>
-  `;
-}
-
-function renderDeveloperPage() {
-  return `
-    <main class="standard-page">
-      <div class="page-heading">
-        <h1>عن المطور</h1>
-        <p>معلومات عن مشروع Kelma AI.</p>
-      </div>
-
-      <div class="settings-card">
-        <div>
-          <strong>Kelma AI</strong>
-          <p>مشروع مساعد ذكي يهدف إلى تقديم تجربة عربية سهلة وعملية.</p>
-        </div>
-      </div>
     </main>
   `;
 }
 
 /* ==========================================
-   عرض التطبيق
+   23. سجل المحادثات
+========================================== */
+
+function renderHistoryPage() {
+  return `
+    <main class="standard-page">
+
+      <div class="page-heading">
+
+        <h1>محادثاتي</h1>
+
+        <p>
+          استعرض محادثاتك السابقة وتابع من حيث توقفت.
+        </p>
+
+      </div>
+
+      <div class="history-search">
+
+        <input
+          type="search"
+          placeholder="ابحث عن محادثة..."
+          value="${escapeHtml(conversationSearch)}"
+          oninput="setConversationSearch(this.value)">
+
+      </div>
+
+      <div class="history-list">
+
+        ${renderHistoryItems()}
+
+      </div>
+
+    </main>
+  `;
+}
+
+/* ==========================================
+   24. الحساب
+========================================== */
+
+function renderAccountPage() {
+  return `
+    <main class="standard-page">
+
+      <div class="page-heading">
+
+        <h1>حسابي</h1>
+
+        <p>
+          إدارة حسابك في Kelma AI.
+        </p>
+
+      </div>
+
+      <div class="settings-card">
+
+        <div class="account-avatar">
+          👤
+        </div>
+
+        <div class="account-info">
+
+          <strong>
+            ${escapeHtml(
+              currentSession?.user?.email || 'زائر'
+            )}
+          </strong>
+
+          <small>
+            ${currentSession
+              ? 'حساب مسجل'
+              : 'تستخدم التطبيق كزائر'}
+          </small>
+
+        </div>
+
+        ${currentSession
+          ? `
+            <button
+              class="danger-button"
+              onclick="signOut()">
+              تسجيل الخروج
+            </button>
+          `
+          : `
+            <button
+              class="primary-button"
+              onclick="go('login')">
+              تسجيل الدخول
+            </button>
+          `}
+
+      </div>
+
+    </main>
+  `;
+}
+
+/* ==========================================
+   25. الإعدادات
+========================================== */
+
+function renderSettingsPage() {
+  return `
+    <main class="standard-page">
+
+      <div class="page-heading">
+
+        <h1>الإعدادات</h1>
+
+        <p>
+          إعدادات التطبيق وتجربة الاستخدام.
+        </p>
+
+      </div>
+
+      <div class="settings-card">
+
+        <div>
+
+          <strong>Kelma AI</strong>
+
+          <p>
+            مساعدك الذكي العربي.
+          </p>
+
+        </div>
+
+        <span class="settings-version">
+          الإصدار الحالي
+        </span>
+
+      </div>
+
+      <div class="settings-card">
+
+        <div>
+
+          <strong>الخصوصية</strong>
+
+          <p>
+            تُحفظ المحادثات المرتبطة بحسابك في قاعدة البيانات.
+          </p>
+
+        </div>
+
+      </div>
+
+    </main>
+  `;
+}
+
+/* ==========================================
+   26. صفحة المطور
+========================================== */
+
+function renderDeveloperPage() {
+  return `
+    <main class="standard-page">
+
+      <div class="page-heading">
+
+        <h1>عن المطور</h1>
+
+        <p>
+          معلومات عن مشروع Kelma AI.
+        </p>
+
+      </div>
+
+      <div class="settings-card">
+
+        <div>
+
+          <strong>Kelma AI</strong>
+
+          <p>
+            مشروع مساعد ذكي يهدف إلى تقديم
+            تجربة عربية سهلة وعملية.
+          </p>
+
+        </div>
+
+      </div>
+
+    </main>
+  `;
+}
+
+/* ==========================================
+   27. عرض التطبيق
 ========================================== */
 
 function render() {
@@ -1345,6 +2135,7 @@ function render() {
   let content = '';
 
   switch (page) {
+
     case 'login':
       content = renderLoginPage();
       break;
@@ -1383,37 +2174,42 @@ function render() {
     ${renderSidebar()}
   `;
 
-  if (nav) {
-    nav.style.display =
-      ['login', 'register'].includes(page) ? 'none' : '';
-  }
-
   if (page === 'chat') {
     requestAnimationFrame(() => {
-      const area = document.getElementById('chatMessages');
-      if (area) area.scrollTop = area.scrollHeight;
+      const area = document.getElementById(
+        'chatMessages'
+      );
+
+      if (area) {
+        area.scrollTop = area.scrollHeight;
+      }
     });
   }
 }
 
 /* ==========================================
-   ربط الأحداث
+   28. ربط الأحداث
 ========================================== */
 
 if (picker) {
   picker.addEventListener('change', event => {
     addSelectedFiles(event.target.files);
+
     picker.value = '';
   });
 }
 
-cameraPicker.addEventListener('change', event => {
-  addSelectedFiles(event.target.files);
-  cameraPicker.value = '';
-});
+cameraPicker.addEventListener(
+  'change',
+  event => {
+    addSelectedFiles(event.target.files);
+
+    cameraPicker.value = '';
+  }
+);
 
 /* ==========================================
-   تشغيل التطبيق
+   29. تشغيل التطبيق
 ========================================== */
 
 async function initApp() {
@@ -1422,10 +2218,14 @@ async function initApp() {
   if (sb) {
     await initAuth();
   } else {
-    showNotice('تعذر الاتصال بخدمة الحسابات.');
+    showNotice(
+      'تعذر الاتصال بخدمة الحسابات.'
+    );
   }
 }
 
 initApp();
 
-/* نهاية ملف KELMA AI */
+/* ==========================================
+   نهاية ملف KELMA AI
+========================================== */
