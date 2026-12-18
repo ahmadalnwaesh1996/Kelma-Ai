@@ -1,34 +1,73 @@
+
 <!doctype html>
 <html lang="ar" dir="rtl">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#090c18">
-<meta name="description" content="Kelma Ai - مساعدك الذكي العربي">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<title>Kelma Ai</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090c18">
+  <meta name="description" content="Kelma Ai - مساعدك الذكي العربي">
+
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+
+  <title>Kelma Ai</title>
 </head>
+
 <body>
-<div id="app">
-<header class="topbar">
-<button class="icon-btn" id="backBtn" aria-label="رجوع" hidden>‹</button>
-<div class="brand-mini">
-<span class="logo small">ك<span>✦</span></span>
-<b>Kelma <em>Ai</em></b>
-</div>
-<button class="icon-btn" onclick="go('account')" aria-label="الحساب">♙</button>
-</header>
-<main id="view"></main>
-<nav class="bottom-nav" id="bottomNav">
-<button data-page="home" onclick="go('home')"><span>⌂</span>الرئيسية</button>
-<button data-page="projects" onclick="go('projects')"><span>▱</span>المشاريع</button>
-<button data-page="history" onclick="go('history')"><span>◷</span>السجل</button>
-<button data-page="account" onclick="go('account')"><span>♙</span>حسابي</button>
-</nav>
-</div>
-<input type="file" id="filePicker" hidden multiple>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="app.js"></script>
+  <div id="app">
+
+    <header class="topbar">
+      <button
+        class="icon-btn"
+        id="backBtn"
+        aria-label="رجوع"
+        hidden
+      >‹</button>
+
+      <div class="brand-mini">
+        <span class="logo small">ك<span>✦</span></span>
+        <b>Kelma <em>Ai</em></b>
+      </div>
+
+      <button
+        class="icon-btn"
+        onclick="go('account')"
+        aria-label="الحساب"
+      >♙</button>
+    </header>
+
+    <main id="view"></main>
+
+    <nav class="bottom-nav" id="bottomNav">
+
+      <button data-page="home" onclick="go('home')">
+        <span>⌂</span>
+        الرئيسية
+      </button>
+
+      <button data-page="history" onclick="go('history')">
+        <span>◷</span>
+        السجل
+      </button>
+
+      <button data-page="account" onclick="go('account')">
+        <span>♙</span>
+        حسابي
+      </button>
+
+    </nav>
+
+  </div>
+
+  <input
+    type="file"
+    id="filePicker"
+    hidden
+    multiple
+  >
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="app.js"></script>
+
 </body>
 </html>
