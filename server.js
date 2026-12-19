@@ -676,36 +676,60 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .map(term => term.replace(/^(ال|وال|بال|لل)/, "").replace(/(ها|هم|هن|نا|كم|كن|ية|ات|ون|ين|ان|ه)$/g, ""))
       .filter(term => term.length >= 3 && !stopWords.has(term));
     if (normalizeArabic(query).includes("الوان")) queryTerms.push("لون");
-    const usefulResults = webResults.filter(item => {
+    const getResultFields = item => {
       const title = String(item.title || item.metadata?.title || "").trim();
       const url = String(item.url || item.metadata?.sourceURL || "").trim();
-      const description = String(
-        item.markdown || item.content || item.description || item.snippet || ""
-      ).trim();
-      if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
-      try {
-        if (net.isIP(new URL(url).hostname)) return false;
-      } catch {
-        return false;
-      }
-      if (description.length < 60) return false;
-
+      const markdown = String(item.markdown || item.scrapeResult?.markdown ||
+        item.scrape_result?.markdown || item.content || item.metadata?.markdown || "").trim();
       const highlights = Array.isArray(item.highlights)
         ? item.highlights.map(value => typeof value === "string" ? value : JSON.stringify(value)).join(" ")
         : String(item.highlights || "");
-      const searchableText = normalizeArabic([title, highlights, item.description, description.slice(0, 2500)].join(" "));
-      const matchedTerms = queryTerms.filter(term => term && searchableText.includes(term));
+      const description = String(item.description || item.snippet || "").trim();
+      return { title, url, markdown, highlights, description };
+    };
+    const canonicalizeUrl = value => {
+      try {
+        const parsed = new URL(value);
+        parsed.hash = "";
+        parsed.hostname = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+        for (const key of [...parsed.searchParams.keys()]) {
+          if (/^(utm_|fbclid$|gclid$|pagespeed$|ref$|srsltid$)/i.test(key)) parsed.searchParams.delete(key);
+        }
+        parsed.searchParams.sort();
+        const path = parsed.pathname.replace(/\\/+$/, "") || "/";
+        return parsed.protocol.toLowerCase() + "//" + parsed.host + path + parsed.search;
+      } catch { return ""; }
+    };
+    const rankedResults = webResults.map(item => {
+      const fields = getResultFields(item);
+      const titleText = normalizeArabic(fields.title);
+      const highlightText = normalizeArabic(fields.highlights);
+      const bodyText = normalizeArabic(fields.markdown.slice(0, 7000));
+      const searchableText = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 7000)].join(" "));
+      const matchedTerms = queryTerms.filter(term => term    const sourceContext = filteredResults.map((item, index) => {
+      const fields = getResultFields(item);
+      const pageBody = fields.markdown.slice(0, 6500);
+      const snippets = [fields.highlights, fields.description].filter(Boolean).join("\n");
+      const evidence = pageBody.length >= 250
+        ? pageBody + (snippets ? "\nمقتطفات مرتبطة بالسؤال: " + snippets : "")
+        : "لم يتوفر نص كامل كافٍ من الصفحة. المقتطفات المتاحة فقط:\n" + snippets;
+      return "[" + (index + 1) + "] " + fields.title + "\nالرابط: " + fields.url + "\nالمحتوى المستخرج: " + evidence;
+    }).join("\n\n"); description } = result.fields;
+      if (!/^https?:\\/\\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
+      try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }
+      if (markdown.length + highlights.length + description.length < 60) return false;
       const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
-      return queryTerms.length === 0 || matchedTerms.length >= minimumMatches;
-    });
+      return queryTerms.length === 0 || result.matchedTerms >= minimumMatches;
+    }).sort((a, b) => b.score - a.score);
 
+    // Deduplicate equivalent article URLs, including tracking and PageSpeed query variants.
     const seen = new Set();
-    const filteredResults = usefulResults.filter(item => {
-      const url = String(item.url || item.metadata?.sourceURL || "");
-      if (seen.has(url)) return false;
-      seen.add(url);
+    const filteredResults = rankedResults.filter(result => {
+      const key = canonicalizeUrl(result.fields.url);
+      if (!key || seen.has(key)) return false;
+      seen.add(key);
       return true;
-    }).slice(0, 5);
+    }).slice(0, 5).map(result => result.item);
 
     const sources = filteredResults.map(item => ({
       title: String(item.title || item.metadata?.title || "مصدر ويب").slice(0, 240),
@@ -728,7 +752,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }).join("\n\n");
 
     const contents = buildContents(
-      "أجب عن سؤال المستخدم اعتماداً على محتوى صفحات البحث التالية. أعطِ إجابة مباشرة ومفيدة، ولا تستخدم إلا معلومات تدعمها الصفحات. إذا لم يكن المحتوى كافياً فقل ذلك بوضوح. لا تخترع مصادر أو روابط.\n\nسؤال المستخدم: " +
+      "أجب عن سؤال المستخدم اعتماداً على النص المستخرج من الصفحات فقط. ميّز بين النص الكامل والمقتطفات القصيرة: لا تستنتج تفاصيل غير موجودة في النص. إذا لم يتوفر نص الصفحة الكامل، فلا تعامل المقتطف القصير كمصدر يثبت التفاصيل، واذكر أن المحتوى المستخرج غير كافٍ. لا تكرر المعلومة بسبب تكرار مصدر، ولا تخترع معلومات أو مصادر أو روابط.\n\nسؤال المستخدم: " +
       query + "\n\nنتائج البحث:\n" + sourceContext,
       [],
       [],
