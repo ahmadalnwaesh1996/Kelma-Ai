@@ -1497,8 +1497,29 @@ function getAttachmentIcon(file) {
   return '📄';
 }
 
-function addSelectedFiles(fileList) {
-  for (const file of Array.from(fileList || [])) {
+/* نسخ الملف إلى ذاكرة الصفحة فور اختياره.
+   ملفات المعرض/الكاميرا على الهاتف قد تصبح غير قابلة للقراءة
+   بعد الانتظار، فيفشل الرفع لاحقاً بالخطأ Failed to fetch */
+async function toMemoryFile(file) {
+  try {
+    const buffer = await file.arrayBuffer();
+
+    return new File(
+      [buffer],
+      file.name,
+      {
+        type: getFileMime(file),
+        lastModified: file.lastModified || Date.now()
+      }
+    );
+  } catch (error) {
+    console.warn('Memory copy error:', error);
+    return file;
+  }
+}
+
+async function addSelectedFiles(fileList) {
+  for (const original of Array.from(fileList || [])) {
     if (selectedFiles.length >= MAX_FILES) {
       showNotice('يمكنك إرفاق 5 ملفات كحد أقصى.');
       break;
@@ -1507,22 +1528,24 @@ function addSelectedFiles(fileList) {
     const allowed =
       /\.(jpg|jpeg|png|webp|pdf|docx|txt)$/i;
 
-    if (!allowed.test(file.name)) {
+    if (!allowed.test(original.name)) {
       showNotice('نوع الملف غير مدعوم.');
       continue;
     }
 
-    if (file.size > MAX_FILE_SIZE) {
+    if (original.size > MAX_FILE_SIZE) {
       showNotice('حجم الملف أكبر من 15 MB.');
       continue;
     }
 
     const duplicate = selectedFiles.some(item =>
-      item.name === file.name &&
-      item.size === file.size
+      item.name === original.name &&
+      item.size === original.size
     );
 
     if (!duplicate) {
+      const file = await toMemoryFile(original);
+
       if (isImageFile(file)) {
         const previewUrl = createAttachmentPreview(file);
         if (previewUrl) attachmentPreviewUrls.set(file, previewUrl);
