@@ -2,3 +2,5 @@ server.js
 package.json
 README.md
 developer.png
+node_modules/
+.git/
