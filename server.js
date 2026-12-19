@@ -805,19 +805,60 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .flatMap(result => result.value);
     // Apply a second local date guard: a month-specific answer may only use
     // sources with an explicit publication date inside the requested window.
+    const parsePublishedDate = item => {
+      const metadata = item.metadata || {};
+      const value = metadata.publishedTime || metadata.datePublished ||
+        metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
+      const parsed = value ? new Date(value) : null;
+      return parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : "";
+    };
+    const isWithinRequestedDateRange = item => {
+      if (!requestedDateRange) return true;
+      const publishedDate = parsePublishedDate(item);
+      return Boolean(publishedDate &&
+        publishedDate >= requestedDateRange.startDate &&
+        publishedDate <= requestedDateRange.endDate);
+    };
     if (requestedDateRange) {
-      const parsePublishedDate = item => {
-        const metadata = item.metadata || {};
-        const value = metadata.publishedTime || metadata.datePublished ||
-          metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
-        const parsed = value ? new Date(value) : null;
-        return parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : "";
-      };
-      webResults = webResults.filter(item => {
-        const publishedDate = parsePublishedDate(item);
-        return publishedDate &&
-          publishedDate >= requestedDateRange.startDate &&
-          publishedDate <= requestedDateRange.endDate;
+      webResults = webResults.filter(isWithinRequestedDateRange);
+    }
+
+    // Sparse-result recovery: broaden discovery with a second, general-web pass
+    // across primary research, model announcements, deployments and policy.
+    // The exact publication-date gate remains mandatory; this does not admit
+    // undated pages or material outside the user's requested month.
+    if (isAiTopicQuery && requestedDateRange && webResults.length < 3) {
+      const period = monthYearMatch[0];
+      const recoveryQueries = [
+        `site:arxiv.org artificial intelligence new paper research result ${period}`,
+        `site:openai.com OR site:deepmind.google OR site:anthropic.com OR site:ai.meta.com AI model product announcement ${period}`,
+        `artificial intelligence new deployment product rollout industry application official ${period}`,
+        `artificial intelligence government regulation policy safety decision ${period}`
+      ];
+      const recoveryAttempts = await Promise.allSettled(recoveryQueries.map(searchTerm =>
+        searchTavily(searchTerm, 8, controller.signal, {
+          topic: "general",
+          startDate: requestedDateRange.startDate,
+          endDate: requestedDateRange.endDate,
+          strictPublishedDate: true
+        })
+      ));
+      const recoveryResults = recoveryAttempts
+        .filter(result => result.status === "fulfilled")
+        .flatMap(result => result.value)
+        .filter(isWithinRequestedDateRange);
+      const knownUrls = new Set(webResults.map(item => canonicalizeUrl(item.url)));
+      for (const item of recoveryResults) {
+        const key = canonicalizeUrl(item.url);
+        if (key && !knownUrls.has(key)) {
+          knownUrls.add(key);
+          webResults.push(item);
+        }
+      }
+      console.log("AI sparse-result recovery:", {
+        initialDatedResults: webResults.length - recoveryResults.length,
+        recoveryDatedResults: recoveryResults.length,
+        combinedUniqueResults: webResults.length
       });
     }
     if (!webResults.length) {
