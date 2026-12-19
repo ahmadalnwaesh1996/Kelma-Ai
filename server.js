@@ -30,21 +30,28 @@ app.use(helmet({
   crossOriginResourcePolicy: false
 }));
 
-app.use((req, res, next) => {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader(
-    "Access-Control-Allow-Methods",
-    "GET, POST, OPTIONS"
-  );
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "Content-Type, Authorization"
-  );
+// السماح للنطاقات المعتمدة فقط، مع إمكانية إضافة نطاقات من إعدادات Render.
+const allowedOrigins = new Set([
+  "https://kelma-ai.pages.dev",
+  "https://auth-integration-kelma-ai.kelma-ai-app.workers.dev",
+  ...(process.env.ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)
+]);
 
-  if (req.method === "OPTIONS") {
-    return res.sendStatus(204);
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  res.vary("Origin");
+
+  if (origin) {
+    if (!allowedOrigins.has(origin)) {
+      return res.status(403).json({ error: "هذا النطاق غير مسموح له بالاتصال بالخادم." });
+    }
+    res.setHeader("Access-Control-Allow-Origin", origin);
   }
 
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+
+  if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
 
@@ -57,12 +64,67 @@ const apiLimiter = rateLimit({
   limit: 40,
   standardHeaders: true,
   legacyHeaders: false,
-  message: {
-    error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً."
-  }
+  message: { error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً." }
 });
 
-app.use("/api", apiLimiter);
+const chatLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد المحادثات مؤقتاً. حاول لاحقاً." }
+});
+
+const extractLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد معالجة الملفات مؤقتاً. حاول لاحقاً." }
+});
+
+const reportLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 8,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد إنشاء التقارير مؤقتاً. حاول لاحقاً." }
+});
+
+// التحقق من رمز جلسة Supabase عند إرساله. تبقى طلبات الزوار ممكنة
+// حتى لا تتعطل ميزة الاستخدام المحدود دون تسجيل دخول.
+const SUPABASE_URL = process.env.SUPABASE_URL || "https://dpnodnnlxbjjxqmgjwuq.supabase.co";
+const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_xn8oQxMTBv-KaYA61MlNYg_DfivBfrw";
+
+async function verifyOptionalSupabaseSession(req, res, next) {
+  const authorization = req.headers.authorization || "";
+  if (!authorization) return next();
+
+  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  if (!match) return res.status(401).json({ error: "رمز تسجيل الدخول غير صالح." });
+
+  try {
+    const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: "Bearer " + match[1]
+      },
+      signal: AbortSignal.timeout(8000)
+    });
+
+    if (!response.ok) {
+      return res.status(401).json({ error: "انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مجدداً." });
+    }
+
+    req.authenticatedUser = await response.json();
+    return next();
+  } catch (error) {
+    console.error("Supabase session verification failed:", error.message);
+    return res.status(503).json({ error: "تعذر التحقق من جلسة المستخدم حالياً." });
+  }
+}
+
+app.use("/api", apiLimiter, verifyOptionalSupabaseSession);
 
 // ================================
 // إعداد رفع الملفات
@@ -478,7 +540,7 @@ async function askGemini(contents) {
 // واجهة المحادثة الرئيسية
 // ================================
 
-app.post("/api/chat", async (req, res) => {
+app.post("/api/chat", chatLimiter, async (req, res) => {
   try {
     const message =
       typeof req.body.message === "string"
@@ -545,14 +607,29 @@ app.post("/api/chat", async (req, res) => {
 
 app.post(
   "/api/files/extract",
-  upload.array("files", 5),
+  extractLimiter,\n  upload.array("files", 5),
 
   async (req, res) => {
     try {
       if (!Array.isArray(req.files) || !req.files.length) {
-        return res.status(400).json({
-          error: "لم يتم إرسال أي ملفات."
-        });
+        return res.status(400).json({ error: "لم يتم إرسال أي ملفات." });
+      }
+
+      // لا نعتمد على امتداد الملف أو MIME المرسل وحدهما؛ نفحص ترويسة المحتوى.
+      for (const file of req.files) {
+        const ext = require("path").extname(file.originalname || "").toLowerCase();
+        const buffer = file.buffer || Buffer.alloc(0);
+        const isPdf = ext === ".pdf" && buffer.subarray(0, 5).toString("ascii") === "%PDF-";
+        const isZipOffice = [".docx", ".xlsx"].includes(ext) &&
+          buffer[0] === 0x50 && buffer[1] === 0x4b;
+        const isLegacyExcel = ext === ".xls" &&
+          buffer.subarray(0, 8).equals(Buffer.from([0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1]));
+        const isText = ext === ".txt" && !buffer.includes(0);
+        if (!(isPdf || isZipOffice || isLegacyExcel || isText)) {
+          return res.status(400).json({
+            error: "محتوى الملف لا يطابق نوعه المعلن: " + (file.originalname || "ملف")
+          });
+        }
       }
 
       const extractedFiles = [];
@@ -635,10 +712,18 @@ app.post(
 // إنشاء تقرير Excel من نتائج التحليل
 // ================================
 
-app.post("/api/files/report", async (req, res) => {
+app.post("/api/files/report", reportLimiter, async (req, res) => {
   try {
-    const summary = typeof req.body.summary === "string" ? req.body.summary.slice(0, 30000) : "";
-    const attachmentsText = typeof req.body.attachmentsText === "string" ? req.body.attachmentsText.slice(0, 50000) : "";
+    if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
+      return res.status(400).json({ error: "بيانات التقرير غير صالحة." });
+    }
+    if (typeof req.body.summary !== "string" || req.body.summary.length > 30000 ||
+        (req.body.attachmentsText != null &&
+         (typeof req.body.attachmentsText !== "string" || req.body.attachmentsText.length > 50000))) {
+      return res.status(413).json({ error: "حجم بيانات التقرير أكبر من الحد المسموح." });
+    }
+    const summary = req.body.summary;
+    const attachmentsText = req.body.attachmentsText || "";
     if (!summary.trim()) return res.status(400).json({ error: "لا توجد نتائج لإنشاء التقرير." });
 
     const workbook = XLSX.utils.book_new();
