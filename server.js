@@ -1179,8 +1179,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (/\.(edu|ac|gov)(\.[a-z]{2})?$/i.test(domain)) score += 4;
       if (/\.org(\.[a-z]{2})?$/i.test(domain)) score += 2;
       if (/(university|universite|college|botanic|botanical|arboretum|museum|library|encyclopedia|britannica|rhs\.org|kew\.org)/i.test(domain)) score += 3;
-      // Prefer first-party research, product and policy publishers when relevant.
-      if (/(^|\.)(openai\.com|deepmind\.google|ai\.google|blog\.google|anthropic\.com|ai\.meta\.com|about\.fb\.com|blogs\.nvidia\.com|nvidia\.com|microsoft\.com|aws\.amazon\.com|arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|gov|europa\.eu)$/i.test(domain)) score += 3;
+      // Strongly prefer original publishers for AI release and research claims.
+      if (/(^|\.)(openai\.com|deepmind\.google|ai\.google|blog\.google|googleblog\.com|anthropic\.com|ai\.meta\.com|about\.fb\.com|blogs\.nvidia\.com|nvidia\.com|microsoft\.com|azure\.com|aws\.amazon\.com|about\.amazon\.com|developers\.cloudflare\.com|cloudflare\.com|mistral\.ai|moonshot\.ai|kimi\.com|deepseek\.com|arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|huggingface\.co)$/i.test(domain)) score += 7;
+      if (/(^|\.)(af\.net|nabd\.com|newsbreak\.com|flipboard\.com|medium\.com|substack\.com)$/i.test(domain)) score -= 3;
       if (/(shop|store|market|flowers?market|florist|delivery|buy|pion|ورد|زهور)/i.test(domain)) score -= 2;
       if (/(blogspot|wordpress|weebly|wixsite)/i.test(domain)) score -= 1;
       return score;
@@ -1346,11 +1347,22 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (!isAiTopicQuery || !requestedDateRange) return false;
       const fields = getResultFields(item);
       const title = normalizeArabic(fields.title || "");
-      const body = normalizeArabic([fields.description, fields.highlights, fields.markdown.slice(0, 6000)].join(" "));
-      const commentaryFraming = /\b(why make|how i|how we|my experience|lessons learned|opinion|perspective|personal view|i built|i created|i tried|i used|what i learned|a day with)\b|لماذا صنعت|كيف صنعت|تجربتي|رأيي|وجهة نظري|دروس مستفاده|كيف بنيت|كيف استخدمت/.test(title + " " + body);
-      if (!commentaryFraming) return false;
-      const concreteDevelopment = /\b(announced|launch(?:ed)?|released|introduced|unveiled|published (?:a|the) (?:paper|study)|approved|deployed|rolled out|open sourced|available now)\b|اطلق|أطلق|اعلن|أعلن|اصدر|أصدر|نشر بحث|نُشرت ورقه|اعتماد|نشر رسميا|اتاح|أتيح/.test(title + " " + body);
-      return !concreteDevelopment;
+      const lead = normalizeArabic([fields.highlights, fields.description].join(" "));
+      const body = normalizeArabic(fields.markdown.slice(0, 8000));
+      const titleAndLead = title + " " + lead;
+      const fullText = titleAndLead + " " + body;
+      // A roundup's page date is not the release date of every item it lists.
+      const roundupFraming = /\b(live list|rolling list|complete list|master list|roundup|year in review|greatest innovations|top \d+|best \d+|all the new|every ai model|model releases in|models released in|weekly roundup)\b|قائمة شاملة|قائمة محدثة|حصاد العام|أفضل \d+|ابرز ابتكارات العام|أبرز ابتكارات العام/.test(title);
+      if (roundupFraming) return true;
+      const commentaryFraming = /\b(why make|how i|how we|my experience|lessons learned|opinion|perspective|personal view|i built|i created|i tried|i used|what i learned|a day with)\b|لماذا صنعت|كيف صنعت|تجربتي|رأيي|وجهة نظري|دروس مستفاده|كيف بنيت|كيف استخدمت/.test(titleAndLead);
+      const aiFocus = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bgenerative ai\b|\bmachine learning\b|\bdeep learning\b|\bneural network\b|\bfoundation model\b|\blarge language model\b|\bllm\b|\bchatbot\b|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|agent|agents|chip|chips)\b|\b(?:model|decision model|speech model|reasoning model|multimodal model)\b/i.test(titleAndLead);
+      const concreteDevelopment = /\b(announced|launch(?:ed)?|released|introduc(?:e|ed|ing)|unveiled|published|approved|deployed|rolled out|open sourced|available now|research paper|new model|new version|new product|general availability|now available)\b|اطلاق|أطلق|اعلن|أعلن|اصدر|أصدر|نشر بحث|نُشرت ورقه|اعتماد|نشر رسميا|اتاح|أتيح|كشف عن|إطلاق|إصدار|طرح نموذج|إتاحة النموذج/.test(fullText);
+      const eventInTitleOrLead = /\b(announced|launch(?:ed|es)?|released|introduc(?:e|ed|ing)|unveiled|published|approved|deployed|rolled out|open sourced|available now|research paper|new model|new version|new product|general availability|now available)\b|اطلاق|أطلق|اعلن|أعلن|اصدر|أصدر|نشر بحث|اعتماد|نشر رسميا|اتاح|أتيح|كشف عن|إطلاق|إصدار|طرح نموذج|إتاحة النموذج/.test(titleAndLead);
+      // Require an AI/model subject and a concrete event in the headline/lead;
+      // a passing mention deep in an unrelated article is not sufficient.
+      if (!aiFocus || !concreteDevelopment || !eventInTitleOrLead) return true;
+      if (commentaryFraming && !eventInTitleOrLead) return true;
+      return false;
     };
     const validatedResults = filteredResults.filter(item => {
       const fields = getResultFields(item);
@@ -1520,9 +1532,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const metadata = item.metadata || {};
       const publishedDate = metadata.publishedTime || metadata.datePublished ||
         metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
+      let sourceHost = "";
+      try { sourceHost = new URL(fields.url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
       return "[" + (index + 1) + "] " + fields.title +
         (supportedColours ? "\nالألوان التي يظهر النص دليلاً مباشراً عليها: " + supportedColours : "") +
-        "\nتاريخ النشر كما أورده المصدر (إن توفر): " + (publishedDate || "غير متاح؛ لا تستنتج تاريخاً") +
+        "\nالنطاق الناشر: " + (sourceHost || "غير معروف") +
+        "\nتاريخ الصفحة/النشر كما أورده محرك البحث (إن توفر): " + (publishedDate || "غير متاح؛ لا تستنتج تاريخاً") +
         "\nنوع الدليل: " + (hasFullText ? "نص صفحة مستخرج" : "مقتطف قصير فقط") +
         "\nالرابط: " + fields.url + "\nالمحتوى المستخرج: " + evidence;
     }).join("\n\n");
@@ -1530,7 +1545,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "إذا كان السؤال يطلب أحدث الأخبار أو التطورات أو الأسعار أو الإصدارات أو أي معلومة زمنية متغيرة، فتعامل معه كسؤال حساس للحداثة: ابدأ بأحدث الوقائع التي تدعمها المصادر، واذكر تاريخ النشر أو التحديث بجانب كل خبر عندما يكون التاريخ متاحاً صراحةً. لا تعتبر تاريخ اليوم تاريخاً لنشر المقال، ولا تصف خبراً بأنه الأحدث إذا لم تثبت النتائج ذلك. استبعد المواد القديمة أو وضّح تاريخها، وصرّح بوضوح إذا كانت تواريخ النشر غير متاحة أو إذا لم تكفِ المصادر لإثبات الحداثة. لا تستبدل الأخبار الحديثة المطلوبة بشرح عام لاتجاهات المجال.\\n" +
-      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة: لا تعتبر المقالات الرأيّة أو المدونات الشخصية أو الشروحات التعليمية أو تجارب بناء الأدوات تطورات إخبارية بحد ذاتها. استبعدها ما لم توثق بوضوح إطلاقاً جديداً أو ورقة بحثية منشورة أو نتيجة علمية أو قراراً تنظيمياً أو نشراً عملياً حدث داخل الفترة. اجعل كل نقطة مرتبطة بحدث محدد وتاريخ ومصدر يدعم الحدث مباشرة. حاول تقديم 3 إلى 5 تطورات مستقلة فقط إذا كانت الأدلة تسمح بذلك، ووزعها بين إطلاق النماذج والمنتجات والأبحاث والتطبيقات والسياسات. لا تجعل عدة مقالات عن الحدث نفسه تطورات مختلفة. فضّل المصادر الأصلية، وعند استخدام التغطية الصحفية وضّح إن كانت تنقل عن جهة أخرى. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
+      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة، طبّق تحققاً على مستوى كل واقعة وليس على مستوى تاريخ صفحة الويب فقط. يجب أن يكون تاريخ حدوث الإطلاق أو النشر أو التطبيق أو القرار نفسه داخل الفترة المطلوبة؛ تاريخ تحديث صفحة تجميع أو تاريخ مقال يعيد ذكر إطلاق أقدم لا يكفي. استبعد القوائم الحية والتجميعات السنوية ومقالات أفضل الابتكارات التي تخلط أحداثاً من أشهر مختلفة. لا تعتبر المقالات الرأيّة أو المدونات الشخصية أو الشروحات التعليمية أو تجارب بناء الأدوات تطورات إخبارية بحد ذاتها. لكل نقطة، تحقق من اسم الجهة المطورة واسم المنتج أو النموذج أو البحث أو القرار ونوع الحدث وتاريخ الحدث الفعلي ورابط الدليل. ميّز بين تاريخ الإعلان وتاريخ الإتاحة العامة وتاريخ تحديث النموذج، ولا تصف إعادة إتاحة نموذج قديم على منصة جديدة بأنها إطلاق أول. فضّل المصدر الأصلي الرسمي أو الورقة البحثية الأصلية؛ وإذا لم يتوفر، فاطلب تأييداً من مصدرين مستقلين موثوقين ولا تعرض ادعاءً منفرداً من صفحة تجميع على أنه حقيقة مؤكدة. لا تنسب مواصفات مثل عدد المعاملات أو الترخيص أو الأداء إلا إذا ذكرها المصدر مباشرة، وميّز إجمالي المعاملات عن المعاملات النشطة. حاول تقديم 3 إلى 5 تطورات مستقلة ومتنوعة فقط إذا دعمتها الأدلة، ولا تجعل عدة مقالات عن الحدث نفسه تطورات مختلفة. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
       (requestedDateRange ? "نطاق التاريخ المطلوب إلزامي: من " + requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + ". لا تستخدم أي مادة منشورة خارج هذا النطاق. إذا لم تتوفر ثلاثة مصادر مستقلة مؤرخة ومرتبطة مباشرة بالموضوع، اذكر بوضوح أن الأدلة المتاحة لا تكفي ولا تملأ النقص بأخبار من شهر سابق.\\n" : "") +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
