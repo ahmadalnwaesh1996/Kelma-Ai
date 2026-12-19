@@ -1051,8 +1051,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         if (!pageResponse.ok) return null;
         const pageData = await pageResponse.json().catch(() => ({}));
         const markdown = String(pageData.data?.markdown || pageData.markdown || "").trim();
+        const html = String(pageData.data?.html || pageData.html || "");
+        const htmlText = htmlToReadableText(html);
+        const readableBody = markdown.length >= 180 ? markdown : htmlText.length > markdown.length ? htmlText : markdown;
         const metadata = pageData.data?.metadata || pageData.metadata || {};
-        return { markdown, title: String(metadata.title || "").trim(), url: targetUrl };
+        return { markdown: readableBody, title: String(metadata.title || "").trim(), url: targetUrl };
       } catch {
         return null;
       } finally {
