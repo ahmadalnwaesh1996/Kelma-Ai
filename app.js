@@ -2694,10 +2694,11 @@ async function sendPrompt(customPrompt) {
       .catch(() => ({}));
 
     if (!response.ok) {
-      throw new Error(
-        result.error ||
-        `خطأ في الخادم (${response.status})`
-      );
+      const serverMessage = result.error || `خطأ في الخادم (${response.status})`;
+      const diagnostic = webSearchEnabled && result.diagnostic
+        ? `\\nتفاصيل Gemini: ${String(result.diagnostic).slice(0, 500)}`
+        : '';
+      throw new Error(serverMessage + diagnostic);
     }
 
     if (controller.signal.aborted) {
