@@ -843,21 +843,26 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           strictPublishedDate: true
         })
       ));
+      const initialDatedResultCount = webResults.length;
       const recoveryResults = recoveryAttempts
         .filter(result => result.status === "fulfilled")
         .flatMap(result => result.value)
         .filter(isWithinRequestedDateRange);
-      const knownUrls = new Set(webResults.map(item => canonicalizeUrl(item.url)));
+      const normalizeSearchUrl = value => String(value || "").split("#")[0].replace(/\/+$/, "").toLowerCase();
+      const knownUrls = new Set(webResults.map(item => normalizeSearchUrl(item.url)));
+      let addedRecoveryResults = 0;
       for (const item of recoveryResults) {
-        const key = canonicalizeUrl(item.url);
+        const key = normalizeSearchUrl(item.url);
         if (key && !knownUrls.has(key)) {
           knownUrls.add(key);
           webResults.push(item);
+          addedRecoveryResults++;
         }
       }
       console.log("AI sparse-result recovery:", {
-        initialDatedResults: webResults.length - recoveryResults.length,
+        initialDatedResults: initialDatedResultCount,
         recoveryDatedResults: recoveryResults.length,
+        addedUniqueResults: addedRecoveryResults,
         combinedUniqueResults: webResults.length
       });
     }
