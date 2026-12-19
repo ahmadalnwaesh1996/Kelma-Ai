@@ -3,7 +3,7 @@ const express = require("express");
 const helmet = require("helmet");
 const multer = require("multer");
 const rateLimit = require("express-rate-limit");
-const pdfParse = require("pdf-parse");
+const { PDFParse } = require("pdf-parse");
 const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 
@@ -561,8 +561,16 @@ app.post(
         let extractedText = "";
 
         if (extension === ".pdf") {
-          const result = await pdfParse(file.buffer);
-          extractedText = result.text || "";
+          const parser = new PDFParse({
+            data: new Uint8Array(file.buffer)
+          });
+
+          try {
+            const result = await parser.getText();
+            extractedText = result.text || "";
+          } finally {
+            await parser.destroy();
+          }
 
         } else if (extension === ".docx") {
           const result = await mammoth.extractRawText({
