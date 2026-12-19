@@ -768,9 +768,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       uniqueReturned: filteredResults.length
     });
 
-    const sources = filteredResults.map(item => {
+    const allSources = filteredResults.map((item, index) => {
       const fields = getResultFields(item);
-      return { title: fields.title.slice(0, 240), uri: fields.url };
+      return { number: index + 1, title: fields.title.slice(0, 240), uri: fields.url };
     });
 
     if (!filteredResults.length) {
@@ -803,15 +803,55 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       "7) إذا جمع السؤال أكثر من محور، فغطِّ كل محور بالأدلة التي تدعمه. إذا لم تتوفر أدلة كافية لمحور معين، فقل ذلك بوضوح ولا تستبدله بمعلومات عامة أو موضوعات قريبة.\\n" +
       "8) إذا تعارضت المصادر، وضّح الاختلاف كما هو ولا تخترع تسوية. لا تخترع مصادر أو روابط أو اقتباسات أو أرقاماً، ولا تكرر المعلومة.\\n" +
       "9) في الموضوعات الثقافية والرمزية، وضّح اختلاف الدلالات باختلاف الثقافة والسياق فقط عندما تدعم المصادر ذلك، ولا تعرض المعاني على أنها عالمية دون دليل.\\n" +
-      "10) اجعل الإجابة منظمة ومباشرة، وضع الإحالات بجانب الادعاءات لا في نهاية فقرة طويلة تضم ادعاءات متعددة.\\n\\nسؤال المستخدم: " +
+      "10) لا تعتمد على المصدر [1] تلقائياً لمجرد أنه الأول. افحص بقية المصادر واحداً واحداً، واستشهد بكل مصدر يدعم الادعاء فعلاً؛ وقد يكون [1] وحده صحيحاً إذا كان وحده يقدم الدليل، فلا تضف بقية الأرقام لمجرد تنويع الإحالات.\\n" +
+      "11) عند الحديث عن «أنواع الورود»، ميّز بين جنس الورد Rosa وبين الزهور الأخرى مثل الخزامى واللوتس وعباد الشمس والياسمين. لا تصنف الزهور الأخرى على أنها أنواع من الورد؛ يمكنك ذكرها في قسم منفصل بوصفها زهوراً شائعة إذا كان ذلك يجيب عن المقصود.\\n" +
+      "12) يجب أن تحتوي الإجابة على إحالات رقمية صحيحة [1] إلى [عدد المصادر] بجانب الادعاءات المدعومة. لا تضع إحالة لا تقابل مصدراً في الأدلة.\\n" +
+      "13) لا تدرج في قائمة المصادر النهائية إلا المصادر التي استشهدت بها فعلياً في الإجابة.\\n" +
+      "14) إذا لم يقدم أي مصدر دليلاً كافياً، فقل ذلك بوضوح بدلاً من إنشاء إجابة تبدو موثقة.\\n" +
+      "15) اجعل الإجابة منظمة ومباشرة، وضع الإحالات بجانب الادعاءات لا في نهاية فقرة طويلة تضم ادعاءات متعددة.\\n\\nسؤال المستخدم: " +
       query + "\\n\\nنتائج البحث ومحتوى كل مصدر:\\n" + sourceContext,
       [],
       [],
       ""
     );
 
-    const answer = await askGemini(contents);
-    return res.json({ answer, sources, grounded: true, provider: "Firecrawl" });
+    let answer = await askGemini(contents);
+
+    // Keep the visible source list strictly aligned with citations present in the answer.
+    // If the model omitted citations entirely, make one focused repair attempt.
+    const getValidCitationNumbers = value => [...new Set(
+      [...String(value || "").matchAll(/\[(\d{1,2})\]/g)]
+        .map(match => Number(match[1]))
+        .filter(number => Number.isInteger(number) && number >= 1 && number <= allSources.length)
+    )];
+
+    let citedNumbers = getValidCitationNumbers(answer);
+    if (!citedNumbers.length) {
+      const repairContents = buildContents(
+        "أعد صياغة الإجابة التالية اعتماداً حصراً على الأدلة المعروضة. أضف إحالة [رقم المصدر] مباشرة بعد كل ادعاء واقعي لا يدعمه إلا المصدر الذي يظهر فيه الدليل فعلاً. لا تخترع أرقاماً ولا تضف معلومات جديدة. إذا لم يدعم الدليل ادعاءً، احذفه أو صرّح بعدم كفاية الأدلة. لا تذكر قائمة المصادر في النص.\n\nالإجابة المطلوب تدقيقها:\n" +
+        answer + "\n\nالسؤال:\n" + query + "\n\nالأدلة والمصادر المرقمة:\n" + sourceContext,
+        [], [], ""
+      );
+      answer = await askGemini(repairContents);
+      citedNumbers = getValidCitationNumbers(answer);
+    }
+
+    // Invalid citation numbers are never exposed as if they were real sources.
+    answer = answer.replace(/\[(\d{1,2})\]/g, (match, rawNumber) => {
+      const number = Number(rawNumber);
+      return number >= 1 && number <= allSources.length ? match : "";
+    });
+
+    const sources = allSources
+      .filter(source => citedNumbers.includes(source.number))
+      .map(({ title, uri }) => ({ title, uri }));
+
+    const grounded = citedNumbers.length > 0;
+    if (!grounded) {
+      answer += "\n\nتنبيه: لم يتمكن النظام من ربط الإجابة بإحالات صالحة إلى المصادر؛ لذلك لا تُعد هذه الإجابة موثقة بالبحث المباشر.";
+    }
+
+    return res.json({ answer, sources, grounded, provider: "Firecrawl" });
   } catch (error) {
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
     console.error("Search endpoint error:", error.stack || error.message);
