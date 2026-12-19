@@ -751,7 +751,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           "الأصفر": "yellow", "البرتقالي": "orange", "البنفسجي": "purple",
           "الأزرق": "blue", "الأخضر": "green", "الأسود": "black"
         })[label] || label;
-        const focusedQuery = `معنى الورد ${label} رمزية لون الورود ${englishLabel} rose color meaning symbolism cultural traditions university museum botanical garden horticulture -shop -store -florist -flowerdelivery -market -wikipedia -forum -floward -flowwow -interflora -teleflora -ftd -proflowers -bloomandwild -serenataflowers`;
+        const focusedQuery = `("${englishLabel} rose meaning" OR "${englishLabel} roses meaning" OR "${englishLabel} rose symbolism" OR "${englishLabel} roses symbolize") OR (معنى الورد ${label} OR دلالة الوردة ${label} OR ماذا ترمز الوردة ${label}) -shop -store -florist -flowerdelivery -market -wikipedia -forum -floward -flowwow -interflora -teleflora -ftd -proflowers -bloomandwild -serenataflowers`;
         try {
           const response = await fetch("https://api.firecrawl.dev/v2/search", {
             method: "POST",
@@ -772,7 +772,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           });
           if (!response.ok) return [];
           const data = await response.json().catch(() => ({}));
-          return Array.isArray(data.data?.web) ? data.data.web : [];
+          return (Array.isArray(data.data?.web) ? data.data.web : []).map(item => ({
+            ...item,
+            __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), roseColourTargets.find(target => target.label === label)?.key].filter(Boolean))],
+            __roseQueryType: "focused"
+          }));
         } catch (focusedSearchError) {
           console.warn("Focused colour search failed:", focusedSearchError.name || "Error");
           return [];
@@ -832,7 +836,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           const englishLabel = english[0];
           return {
             key,
-            query: `("${englishLabel} rose meaning" OR "${englishLabel} roses symbolism") (university OR museum OR botanical garden OR horticulture OR cultural history OR rose society) ${label} معنى الورد ${label} رمزية ثقافية -wikipedia -wiki -shop -store -market -florist -delivery -forum`
+            label,
+            query: `("${englishLabel} rose symbolism" OR "${englishLabel} roses meaning" OR "${englishLabel} rose represents" OR "${englishLabel} rose cultural meaning") (museum OR university OR botanical OR cultural OR history OR encyclopedia) -wikipedia -wiki -shop -store -market -florist -delivery -forum`
           };
         });
 
@@ -857,7 +862,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           });
           if (!response.ok) return [];
           const data = await response.json().catch(() => ({}));
-          return Array.isArray(data.data?.web) ? data.data.web : [];
+          return (Array.isArray(data.data?.web) ? data.data.web : []).map(item => ({
+            ...item,
+            __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), target.key])],
+            __roseQueryType: "targeted"
+          }));
         } catch (targetedSearchError) {
           console.warn("Targeted source discovery failed:", targetedSearchError.name || "Error");
           return [];
@@ -1241,14 +1250,27 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       : [];
 
     // Diagnostic counts only: never log API keys, raw queries, page contents, or URLs.
-    setSearchProgress(searchId, { stage: "verifying", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length });
+    setSearchProgress(searchId, {
+      stage: "verifying",
+      received: webResults.length,
+      candidates: selectedResults.length,
+      validated: filteredResults.length,
+      ...(isRoseColourQuestion ? {
+        colourCoverage: roseColourCoverage.map(({ label, sourceCount, domainCount }) => ({
+          colour: label, sources: sourceCount, independentDomains: domainCount
+        }))
+      } : {})
+    });
     console.info("Firecrawl search diagnostics:", {
       received: webResults.length,
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
       uniqueReturned: filteredResults.length,
       fallbackScraped: fallbackScrapedCount,
-      originalPublisherVerified: originalPublisherCount
+      originalPublisherVerified: originalPublisherCount,
+      roseColourCoverage: roseColourCoverage.map(({ label, sourceCount, domainCount }) => ({
+        colour: label, sources: sourceCount, independentDomains: domainCount
+      }))
     });
 
     const allSources = filteredResults.map((item, index) => {
