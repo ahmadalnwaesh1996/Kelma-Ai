@@ -842,14 +842,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     // If Search returned only a short snippet, retry extraction directly from the
     // page URL for a small number of the strongest candidates before using them as evidence.
-    const scrapeFallbackCandidates = filteredResults
-      .filter(item => getResultFields(item).markdown.length < 500)
-      .slice(0, 3);
-    let fallbackScrapedCount = 0;
-    await Promise.all(scrapeFallbackCandidates.map(async item => {
-      const fields = getResultFields(item);
+    const isVideoUrl = value => {
+      try {
+        const host = new URL(value).hostname.toLowerCase().replace(/^www\\./, "");
+        return /(^|\\.)(youtube\\.com|youtu\\.be|vimeo\\.com|tiktok\\.com|instagram\\.com|facebook\\.com)$/i.test(host);
+      } catch { return true; }
+    };
+    const scrapeMarkdownUrl = async targetUrl => {
       const pageController = new AbortController();
-      const pageTimeout = setTimeout(() => pageController.abort(), 14000);
+      const pageTimeout = setTimeout(() => pageController.abort(), 12000);
       try {
         const pageResponse = await fetch("https://api.firecrawl.dev/v2/scrape", {
           method: "POST",
@@ -860,31 +861,85 @@ app.post("/api/search", searchLimiter, async (req, res) => {
               : {})
           },
           signal: pageController.signal,
-          body: JSON.stringify({
-            url: fields.url,
-            formats: ["markdown"]
-          })
+          body: JSON.stringify({ url: targetUrl, formats: ["markdown"] })
         });
-        if (!pageResponse.ok) return;
+        if (!pageResponse.ok) return null;
         const pageData = await pageResponse.json().catch(() => ({}));
-        const pageMarkdown = String(
-          pageData.data?.markdown || pageData.markdown || ""
-        ).trim();
-        if (pageMarkdown.length > fields.markdown.length && pageMarkdown.length >= 250) {
-          item.markdown = pageMarkdown;
-          const extractedTitle = String(
-            pageData.data?.metadata?.title || pageData.metadata?.title || ""
-          ).trim();
-          if (!fields.title && extractedTitle) item.title = extractedTitle;
-          fallbackScrapedCount++;
-        }
-      } catch (scrapeError) {
-        // A failed fallback scrape must not break the whole search response.
-        console.warn("Firecrawl fallback scrape failed:", scrapeError.name || "Error");
+        const markdown = String(pageData.data?.markdown || pageData.markdown || "").trim();
+        const metadata = pageData.data?.metadata || pageData.metadata || {};
+        return { markdown, title: String(metadata.title || "").trim(), url: targetUrl };
+      } catch {
+        return null;
       } finally {
         clearTimeout(pageTimeout);
       }
+    };
+
+    // Video pages are not treated as textual evidence. For known aggregators,
+    // inspect extracted article links and try the original publisher URL.
+    const scrapeFallbackCandidates = filteredResults
+      .filter(item => getResultFields(item).markdown.length < 500 ||
+        /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(
+          (() => { try { return new URL(getResultFields(item).url).hostname.toLowerCase(); } catch { return ""; } })()
+        ))
+      .slice(0, 4);
+    let fallbackScrapedCount = 0;
+    let originalPublisherCount = 0;
+    await Promise.all(scrapeFallbackCandidates.map(async item => {
+      const fields = getResultFields(item);
+      if (isVideoUrl(fields.url)) {
+        item.__excludeAsEvidence = true;
+        return;
+      }
+      const page = await scrapeMarkdownUrl(fields.url);
+      if (page && page.markdown.length > fields.markdown.length && page.markdown.length >= 250) {
+        item.markdown = page.markdown;
+        if (!fields.title && page.title) item.title = page.title;
+        fallbackScrapedCount++;
+      }
+
+      let currentHost = "";
+      try { currentHost = new URL(fields.url).hostname.toLowerCase(); } catch {}
+      const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(currentHost);
+      if (!isAggregator) return;
+
+      const extractedMarkdown = String(item.markdown || "");
+      const linkedUrls = [...extractedMarkdown.matchAll(/\\[[^\\]]{2,160}\\]\\((https?:\\/\\/[^\\s)]+)\\)/gi)]
+        .map(match => match[1].replace(/&amp;/g, "&"))
+        .filter((url, index, array) => array.indexOf(url) === index && !isVideoUrl(url));
+      for (const candidateUrl of linkedUrls.slice(0, 3)) {
+        let candidateHost = "";
+        try { candidateHost = new URL(candidateUrl).hostname.toLowerCase(); } catch { continue; }
+        if (!candidateHost || candidateHost === currentHost ||
+            /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(candidateHost)) continue;
+        const originalPage = await scrapeMarkdownUrl(candidateUrl);
+        if (!originalPage || originalPage.markdown.length < 250) continue;
+        const originalText = normalizeArabic([
+          originalPage.title, originalPage.markdown.slice(0, 7000)
+        ].join(" "));
+        const hasRoseEvidence = originalText.includes("ورد") || originalText.includes("زهر");
+        const hasMeaningEvidence = originalText.includes("معن") || originalText.includes("لون") ||
+          originalText.includes("دلال") || originalText.includes("حب");
+        if (!hasRoseEvidence || !hasMeaningEvidence) continue;
+        item.url = candidateUrl;
+        item.title = originalPage.title || item.title;
+        item.markdown = originalPage.markdown;
+        item.__originalPublisherVerified = true;
+        originalPublisherCount++;
+        break;
+      }
     }));
+    // Never cite video pages or aggregator pages whose original article could not be verified.
+    for (let index = filteredResults.length - 1; index >= 0; index--) {
+      const item = filteredResults[index];
+      let host = "";
+      try { host = new URL(getResultFields(item).url).hostname.toLowerCase(); } catch {}
+      const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(host);
+      if (item.__excludeAsEvidence || isVideoUrl(getResultFields(item).url) ||
+          (isAggregator && !item.__originalPublisherVerified)) {
+        filteredResults.splice(index, 1);
+      }
+    }
 
     // Diagnostic counts only: never log API keys, raw queries, page contents, or URLs.
     console.info("Firecrawl search diagnostics:", {
@@ -892,7 +947,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
       uniqueReturned: filteredResults.length,
-      fallbackScraped: fallbackScrapedCount
+      fallbackScraped: fallbackScrapedCount,
+      originalPublisherVerified: originalPublisherCount
     });
 
     const allSources = filteredResults.map((item, index) => {
@@ -924,6 +980,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
       "1-ب) إذا كان الرابط من موقع تجميعي أو يعيد نشر مادة من صحيفة/جهة أخرى، فميّز بين الموقع المستضيف والجهة الناشرة الأصلية. لا تنسب المقال إلى الصحيفة الأصلية ولا تضع رابطاً أصلياً إلا إذا كان ذلك ظاهراً ومثبتاً في محتوى الصفحة أو رابط مباشر ضمن النتائج.\\n" +
+      "1-ب-1) لا تستشهد بمواقع الفيديو أو صفحات الفيديو (مثل YouTube) دليلاً نصياً إذا لم يتوفر تفريغ/نص كامل قابل للفحص. إذا كان المصدر تجميعياً، فلا تستشهد به بعد محاولة الوصول إلى الناشر الأصلي إلا إذا تم استخراج نص أصلي كافٍ والتحقق من صلته بالسؤال؛ وإلا استبعده.\\n" +
       "1-ج) لا تعتبر نسخ الخبر أو المقال نفسه على مواقع متعددة مصادر مستقلة؛ إذا بدا أن النص منقول أو معاد نشره، فاذكر ذلك ولا تضاعف وزن الأدلة.\\n" +
       "1-د) إذا كان نص الصفحة المستخرج أقل من 250 حرفاً أو لا يحتوي تفاصيل تجيب عن السؤال، فتعامل معه كمقتطف محدود فقط، ولا تجعله أساساً لإجابة تفصيلية.\\n" +
       "2) لكل ادعاء واقعي في الإجابة، أرفق مباشرة بعده أرقام جميع المصادر التي يظهر في محتواها دليل فعلي يدعم ذلك الادعاء. يجوز أن يكون مصدر واحد فقط إذا كان وحده يدعمه.\\n" +
