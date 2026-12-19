@@ -626,7 +626,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
         signal: controller.signal,
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION + "\\n\\nاستخدم البحث على الويب عند الحاجة، وميّز بين المعلومات المؤكدة والتقديرات. أجب بالعربية، وأشر إلى المصادر المسترجعة ولا تختلق روابط." }] },
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION + "\n\nاستخدم البحث على الويب عند الحاجة، وميّز بين المعلومات المؤكدة والتقديرات. أجب بالعربية، وأشر إلى المصادر المسترجعة ولا تختلق روابط." }] },
           contents: [{ role: "user", parts: [{ text: query.slice(0, 12000) }] }],
           tools: [{ google_search: {} }],
           generationConfig: { temperature: 0.4, maxOutputTokens: 2500 }
@@ -647,7 +647,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       title: String(web.title || "مصدر ويب").slice(0, 240),
       uri: String(web.uri || "")
     })).filter(source => {
-      if (!/^https?:\\/\\//i.test(source.uri) || seen.has(source.uri)) return false;
+      if (!/^https?:\/\//i.test(source.uri) || seen.has(source.uri)) return false;
       seen.add(source.uri);
       return true;
     }).slice(0, 8);
