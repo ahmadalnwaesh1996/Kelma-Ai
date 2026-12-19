@@ -4499,3 +4499,32 @@ button{touch-action:manipulation}
 .sidebar-search-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:15px 10px;text-align:center}
 .sidebar-search-empty button{border:0;background:transparent;color:var(--lime);font:inherit;font-size:11px;cursor:pointer}
 .sidebar-nav-button:focus-visible,.sidebar-search-toggle:focus-visible,.sidebar-search-empty button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+
+/* KELMA AI 1.8.0 — chat reading and composer refinements */
+.message-content{unicode-bidi:plaintext;overflow-wrap:anywhere}
+.message-content pre,.message-content .code-block{direction:ltr;text-align:left}
+.message-content .code-block{max-width:100%;margin:14px 0;border:1px solid var(--line);border-radius:13px;overflow:hidden;background:rgba(4,12,8,.42)}
+.message-content .code-header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--muted);font-size:11px}
+.message-content .code-header button{min-height:30px;padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2);color:var(--text);font-size:11px;cursor:pointer}
+.message-content .code-block pre{max-width:100%;margin:0;padding:14px;overflow:auto;white-space:pre;tab-size:2}
+.message-content .code-block code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:12px;line-height:1.75;color:var(--text)}
+.message-content .inline-code{direction:ltr;unicode-bidi:isolate;padding:2px 6px;border-radius:5px;background:rgba(127,160,140,.15);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.92em}
+.message-content .answer-table-wrap{max-width:100%;overscroll-behavior-x:contain}
+.message-content .answer-image img{height:auto}
+.message-actions{opacity:1}
+.message-actions button{min-height:34px;cursor:pointer}
+.message-actions button:focus-visible,.code-header button:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+.generation-status{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.generation-status button{min-height:34px;padding:5px 12px;border:1px solid rgba(255,130,130,.25);border-radius:9px;background:rgba(170,55,55,.12);color:#ffb5b5;cursor:pointer}
+[data-app-theme="light"] .message-content .code-block{background:#f3f7f4}
+[data-app-theme="light"] .message-content .code-header{background:#eaf2ec}
+[data-app-theme="light"] .message-content .code-header button{background:#fff;color:#234432}
+[data-app-theme="light"] .message-content .code-block code{color:#20372b}
+[data-app-theme="light"] .generation-status{background:#eff8f1;color:#315b42}
+@media(max-width:600px){
+ .message-content .code-block pre{padding:11px}
+ .message-content .code-block code{font-size:11px}
+ .message-actions{gap:6px}
+ .message-actions button{min-height:36px;padding-inline:10px}
+ .chat-composer{padding-bottom:max(14px,env(safe-area-inset-bottom))}
+}
