@@ -4042,3 +4042,62 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
   .auth-page { min-height:100dvh; padding:22px 16px; }
   .sidebar { height:100dvh; max-height:100dvh; }
 }
+
+
+/* Refined ChatGPT-inspired sidebar settings control */
+.sidebar-footer {
+  direction:ltr;
+  justify-content:flex-start !important;
+  padding:9px 2px max(5px,env(safe-area-inset-bottom)) !important;
+  border-top:1px solid rgba(255,255,255,.07) !important;
+}
+.sidebar-settings-gear {
+  width:42px !important;
+  height:42px !important;
+  border:1px solid rgba(255,255,255,.09) !important;
+  border-radius:50% !important;
+  background:rgba(255,255,255,.045) !important;
+  color:#aeb9c9 !important;
+  box-shadow:none !important;
+  transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease !important;
+}
+.sidebar-settings-gear span { font-size:21px !important; }
+.sidebar-settings-gear:hover {
+  transform:rotate(28deg) !important;
+  background:rgba(255,255,255,.1) !important;
+  border-color:rgba(93,221,164,.28) !important;
+  color:#75e8b5 !important;
+  box-shadow:0 0 15px rgba(44,226,155,.08) !important;
+}
+.topbar-right {
+  display:flex;
+  align-items:center;
+  gap:9px;
+}
+.topbar-back-button {
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  padding:0 13px;
+  border:1px solid rgba(87,222,163,.16);
+  border-radius:12px;
+  background:rgba(31,91,65,.22);
+  color:#d9eee2;
+  font:inherit;
+  font-size:13px;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.topbar-back-button span:first-child { color:#70e9b4; font-size:18px; }
+.topbar-back-button:hover {
+  background:rgba(45,140,94,.22);
+  border-color:rgba(87,222,163,.38);
+}
+.topbar-back-button:active { transform:scale(.97); }
+.topbar-back-button:focus-visible { outline:2px solid var(--lime); outline-offset:3px; }
+@media(max-width:520px) {
+  .topbar-back-button { min-height:38px; padding:0 10px; }
+  .topbar-back-button span:last-child { font-size:12px; }
+}
