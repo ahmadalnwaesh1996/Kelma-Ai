@@ -2937,39 +2937,24 @@ function renderSidebar() {
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
     <aside class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية">
       <div class="sidebar-header">
-        <div class="sidebar-brand">
+        <div class="sidebar-brand" aria-label="شعار كلمة AI">
           <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
-          <span>كلمة AI</span>
         </div>
         <div class="sidebar-head-actions">
-          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث" title="بحث">⌕</button>
-          <button class="sidebar-close" type="button" onclick="closeSidebar()" aria-label="إغلاق القائمة">×</button>
+          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" title="بحث">⌕</button>
         </div>
       </div>
-
       ${sidebarSearchOpen ? `
         <div class="sidebar-search sidebar-search-active">
           <input id="conversationSearch" type="search" aria-label="البحث في المحادثات"
             placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}"
             oninput="setConversationSearch(this.value)">
-          <button type="button" onclick="toggleSidebarSearch()" aria-label="إغلاق البحث">×</button>
         </div>` : ''}
-
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
-        <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()" aria-label="محادثة جديدة" title="محادثة جديدة">
-          <span class="sidebar-nav-icon" aria-hidden="true">＋</span>
-        </button>
-        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('images')">
-          <span class="sidebar-nav-icon" aria-hidden="true">▧</span><span>الصور</span>
-        </button>
-        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('library')">
-          <span class="sidebar-nav-icon" aria-hidden="true">▤</span><span>المكتبة</span>
-        </button>
-        <button class="sidebar-nav-button" type="button" onclick="go('customize')">
-          <span class="sidebar-nav-icon" aria-hidden="true">✧</span><span>تخصيص</span>
-        </button>
+        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon" aria-hidden="true">▧</span><span>الصور</span></button>
+        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon" aria-hidden="true">▤</span><span>المكتبة</span></button>
+        <button class="sidebar-nav-button" type="button" onclick="go('customize')"><span class="sidebar-nav-icon" aria-hidden="true">✧</span><span>تخصيص</span></button>
       </nav>
-
       <div class="sidebar-conversations">
         ${items}
       </div>
