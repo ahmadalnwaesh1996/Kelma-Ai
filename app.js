@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.7.8';
+const APP_VERSION = '1.7.9';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3657,37 +3657,27 @@ function renderSettingsPage() {
 
 function renderDeveloperPage() {
   return `
-    <main class="standard-page">
-
-      <div class="page-heading">
-
-        <h1>عن المطور</h1>
-
-        <p>
-          معلومات عن مشروع كلمة AI.
-        </p>
-
-      </div>
-
-      <div class="settings-card">
-
-        <div>
-
-          <strong>كلمة AI</strong>
-
-          <p>
-            مشروع مساعد ذكي يهدف إلى تقديم
-            تجربة عربية سهلة وعملية.
-          </p>
-
-        </div>
-
-      </div>
-
+    <main class="standard-page developer-page">
+      <div class="page-heading"><h1>عن كلمة AI</h1><p>معلومات المشروع وإصدار التطبيق.</p></div>
+      <section class="settings-card developer-identity">
+        <div class="developer-mark" aria-hidden="true">گ</div>
+        <div><strong>كلمة AI</strong><p>مساعد ذكي يهدف إلى تقديم تجربة عربية واضحة وعملية للكتابة والتفكير والتعامل مع المعلومات.</p></div>
+        <span class="settings-version">v${escapeHtml(APP_VERSION)}</span>
+      </section>
+      <section class="settings-card developer-info-card">
+        <strong>ما الذي يمكنك استخدامه؟</strong>
+        <ul><li>المحادثة وطرح الأسئلة ومتابعة المحادثات.</li><li>إرفاق الملفات والصور ضمن الإمكانات المتاحة في التطبيق.</li><li>إدارة سجل المحادثات والمكتبة عند تسجيل الدخول.</li><li>تخصيص المظهر وكثافة عرض المحادثة.</li></ul>
+        <p class="settings-note">قد تختلف إتاحة بعض الوظائف حسب اتصال الخدمات وإعدادات الحساب.</p>
+      </section>
+      <section class="settings-card developer-links">
+        <strong>إدارة تجربتك</strong>
+        <button type="button" class="settings-link-card settings-hub-row" onclick="go('customize')"><span>✧</span><span><strong>تخصيص المظهر</strong><small>الوضع الفاتح والداكن وكثافة المحادثة</small></span><span>‹</span></button>
+        <button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection('main')"><span>⚙</span><span><strong>الإعدادات</strong><small>اللغة والخصوصية والذاكرة والمساعدة</small></span><span>‹</span></button>
+        <button type="button" class="settings-link-card settings-hub-row" onclick="go('account')"><span>◇</span><span><strong>الحساب</strong><small>عرض حالة تسجيل الدخول وإدارة الحساب</small></span><span>‹</span></button>
+      </section>
     </main>
   `;
 }
-
 /* ==========================================
    27. عرض التطبيق
 ========================================== */
