@@ -66,7 +66,7 @@ const apiLimiter = rateLimit({
   legacyHeaders: false,
   // تقدم البحث له حد مستقل حتى لا تستهلك استعلامات المتابعة حصة بقية API.
   skip: req => req.method === "GET" &&
-    /^\\/search\\/progress\\/[a-zA-Z0-9_-]{8,100}$/.test(req.path),
+    /^\/search\/progress\/[a-zA-Z0-9_-]{8,100}$/.test(req.path),
   message: { error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً." }
 });
 
