@@ -794,9 +794,7 @@ async function signInWithEmail() {
     showNotice('تم تسجيل الدخول بنجاح.');
 
   } catch (error) {
-    showNotice(
-      'تعذر تسجيل الدخول: ' + error.message
-    );
+    showNotice(getAuthErrorMessage(error, 'login'));
   }
 }
 
@@ -860,9 +858,7 @@ async function signUpWithEmail() {
     }
 
   } catch (error) {
-    showNotice(
-      'تعذر إنشاء الحساب: ' + error.message
-    );
+    showNotice(getAuthErrorMessage(error, 'register'));
   }
 }
 
@@ -883,10 +879,7 @@ async function signInWithGoogle() {
     if (error) throw error;
 
   } catch (error) {
-    showNotice(
-      'تعذر تسجيل الدخول باستخدام Google: ' +
-      error.message
-    );
+    showNotice(getAuthErrorMessage(error, 'google'));
   }
 }
 
@@ -3233,70 +3226,22 @@ function renderHomePage() {
 function renderLoginPage() {
   return `
     <main class="auth-page">
-
       <div class="auth-card">
-
         <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
-
         <h1>مرحباً بعودتك</h1>
-
-        <p>
-          سجّل الدخول لمتابعة محادثاتك.
-        </p>
-
-        <button class="google-login-button"
-          onclick="signInWithGoogle()">
-
-          <span>G</span>
-          المتابعة باستخدام Google
-
-        </button>
-
-        <div class="auth-divider">
-          <span>أو باستخدام البريد الإلكتروني</span>
+        <p>سجّل الدخول لمتابعة محادثاتك.</p>
+        <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
+        <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
+        <label for="loginEmail">البريد الإلكتروني</label>
+        <input id="loginEmail" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="name@example.com">
+        <label for="loginPassword">كلمة المرور</label>
+        <div class="auth-password-wrap">
+          <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
+          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('loginPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
         </div>
-
-        <label for="loginEmail">
-          البريد الإلكتروني
-        </label>
-
-        <input
-          id="loginEmail"
-          type="email"
-          autocomplete="email"
-          placeholder="name@example.com">
-
-        <label for="loginPassword">
-          كلمة المرور
-        </label>
-
-        <input
-          id="loginPassword"
-          type="password"
-          autocomplete="current-password"
-          placeholder="كلمة المرور">
-
-        <button
-          id="loginSubmit"
-          class="primary-button auth-submit"
-          onclick="signInWithEmail()">
-
-          تسجيل الدخول
-
-        </button>
-
-        <p class="auth-switch">
-
-          ليس لديك حساب؟
-
-          <button onclick="go('register')">
-            إنشاء حساب
-          </button>
-
-        </p>
-
+        <button id="loginSubmit" class="primary-button auth-submit" type="button" onclick="signInWithEmail()">تسجيل الدخول</button>
+        <p class="auth-switch">ليس لديك حساب؟ <button type="button" onclick="go('register')">إنشاء حساب</button></p>
       </div>
-
     </main>
   `;
 }
@@ -3308,81 +3253,51 @@ function renderLoginPage() {
 function renderRegisterPage() {
   return `
     <main class="auth-page">
-
       <div class="auth-card">
-
         <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
-
         <h1>أنشئ حسابك</h1>
-
-        <p>
-          ابدأ استخدام كلمة AI واحفظ محادثاتك.
-        </p>
-
-        <button class="google-login-button"
-          onclick="signInWithGoogle()">
-
-          <span>G</span>
-          المتابعة باستخدام Google
-
-        </button>
-
-        <div class="auth-divider">
-          <span>أو باستخدام البريد الإلكتروني</span>
+        <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
+        <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
+        <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
+        <label for="registerEmail">البريد الإلكتروني</label>
+        <input id="registerEmail" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="name@example.com">
+        <label for="registerPassword">كلمة المرور</label>
+        <div class="auth-password-wrap">
+          <input id="registerPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="6 أحرف على الأقل">
+          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('registerPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
         </div>
-
-        <label for="registerEmail">
-          البريد الإلكتروني
-        </label>
-
-        <input
-          id="registerEmail"
-          type="email"
-          autocomplete="email"
-          placeholder="name@example.com">
-
-        <label for="registerPassword">
-          كلمة المرور
-        </label>
-
-        <input
-          id="registerPassword"
-          type="password"
-          autocomplete="new-password"
-          placeholder="6 أحرف على الأقل">
-
-        <label for="registerConfirmPassword">
-          تأكيد كلمة المرور
-        </label>
-
-        <input
-          id="registerConfirmPassword"
-          type="password"
-          autocomplete="new-password"
-          placeholder="أعد كتابة كلمة المرور">
-
-        <button
-          class="primary-button auth-submit"
-          onclick="signUpWithEmail()">
-
-          إنشاء الحساب
-
-        </button>
-
-        <p class="auth-switch">
-
-          لديك حساب بالفعل؟
-
-          <button onclick="go('login')">
-            تسجيل الدخول
-          </button>
-
-        </p>
-
+        <label for="registerConfirmPassword">تأكيد كلمة المرور</label>
+        <div class="auth-password-wrap">
+          <input id="registerConfirmPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="أعد كتابة كلمة المرور">
+          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('registerConfirmPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+        </div>
+        <button class="primary-button auth-submit" type="button" onclick="signUpWithEmail()">إنشاء الحساب</button>
+        <p class="auth-switch">لديك حساب بالفعل؟ <button type="button" onclick="go('login')">تسجيل الدخول</button></p>
       </div>
-
     </main>
   `;
+}
+
+function toggleAuthPassword(inputId, button) {
+  const input = document.getElementById(inputId);
+  if (!input || !button) return;
+  const reveal = input.type === 'password';
+  input.type = reveal ? 'text' : 'password';
+  button.textContent = reveal ? 'إخفاء' : 'إظهار';
+  button.setAttribute('aria-label', reveal ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+  button.setAttribute('aria-pressed', String(reveal));
+}
+
+function getAuthErrorMessage(error, action) {
+  const message = String(error?.message || '').toLowerCase();
+  if (/invalid login credentials|invalid credentials/.test(message)) return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+  if (/email not confirmed/.test(message)) return 'يرجى تأكيد بريدك الإلكتروني أولاً، ثم حاول تسجيل الدخول.';
+  if (/user already registered|already been registered/.test(message)) return 'هذا البريد مسجّل بالفعل. جرّب تسجيل الدخول بدلاً من إنشاء حساب جديد.';
+  if (/password.*(weak|short)|weak password/.test(message)) return 'كلمة المرور ضعيفة. استخدم كلمة مرور أطول وأكثر أماناً.';
+  if (/rate limit|too many requests/.test(message)) return 'تم إجراء محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.';
+  if (/network|fetch failed|failed to fetch/.test(message)) return 'تعذر الاتصال بالخدمة. تحقق من اتصال الإنترنت وحاول مجدداً.';
+  if (/redirect|provider is not enabled|unsupported provider/.test(message)) return 'تسجيل الدخول عبر Google غير مهيأ حالياً. جرّب البريد الإلكتروني أو تواصل مع الدعم.';
+  return action === 'login' ? 'تعذر تسجيل الدخول حالياً. تحقق من البيانات وحاول مجدداً.' : action === 'register' ? 'تعذر إنشاء الحساب حالياً. تحقق من البيانات وحاول مجدداً.' : 'تعذر إكمال تسجيل الدخول باستخدام Google حالياً.';
 }
 
 /* ==========================================
