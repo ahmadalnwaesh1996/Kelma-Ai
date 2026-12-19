@@ -4399,3 +4399,40 @@ button{touch-action:manipulation}
 .library-thumb{width:100%;height:105px;object-fit:cover}
 @media(min-width:700px){.library-toolbar{flex-direction:row;align-items:center;justify-content:space-between}.library-search-wrap{max-width:390px;flex:1}.library-filters{justify-content:flex-end}}
 @media(max-width:420px){.library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.library-item{padding:8px}.library-item strong{font-size:11px}}
+
+
+/* KELMA AI 1.7.6 — account and settings refinement */
+.account-card{display:flex;flex-direction:column;align-items:center;gap:15px;text-align:center}
+.account-avatar{width:76px;height:76px;display:grid;place-items:center;border-radius:24px;border:1px solid rgba(95,222,158,.3);background:linear-gradient(145deg,rgba(40,148,91,.24),rgba(34,92,112,.2));color:var(--lime);font-size:28px;font-weight:800}
+.account-info{display:flex;flex-direction:column;gap:5px;min-width:0}
+.account-email{max-width:100%;overflow-wrap:anywhere;color:var(--text);font-size:15px}
+.account-info small,.account-meta span{color:var(--muted);font-size:11px}
+.account-meta{width:100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:9px;margin:4px 0 8px}
+.account-meta>div{display:flex;flex-direction:column;gap:6px;padding:13px;border:1px solid var(--line);border-radius:13px;background:var(--panel2)}
+.account-meta strong{color:var(--text);font-size:12px;overflow-wrap:anywhere}
+.settings-page{gap:15px}
+.settings-hub{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.settings-hub-row{min-height:76px;display:flex;align-items:center;gap:12px;padding:13px;text-align:right;transition:border-color .18s ease,transform .18s ease}
+.settings-hub-row:hover{border-color:rgba(95,222,158,.36);transform:translateY(-1px)}
+.settings-link-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border-radius:12px;background:rgba(40,148,91,.13);color:var(--lime);font-size:18px}
+.settings-hub-row>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.settings-hub-row strong{color:var(--text);font-size:12px}
+.settings-hub-row small{color:var(--muted);font-size:10px;line-height:1.6}
+.settings-link-arrow{color:var(--muted);font-size:20px}
+.settings-preference-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.settings-preference-row>div{min-width:0}
+.settings-preference-row strong{color:var(--text);font-size:13px}
+.settings-preference-row p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
+.kelma-memory-input{width:100%;min-height:130px;resize:vertical;margin-top:10px}
+.settings-choice-row{width:100%;display:flex;align-items:center;justify-content:space-between;gap:14px;text-align:right;cursor:pointer}
+.settings-choice-row>div{min-width:0}
+.settings-choice-row strong{color:var(--text);font-size:13px}
+.settings-choice-row p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.7}
+.settings-version{white-space:nowrap;color:var(--lime);font-size:10px}
+.settings-back-button{align-self:flex-start;min-height:36px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--text2);font:inherit;font-size:11px;cursor:pointer}
+.settings-card{border-radius:16px}
+.settings-page button:focus-visible,.account-card button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+[data-app-theme="light"] .account-avatar{background:linear-gradient(145deg,#e9f8ef,#e9f4f8);color:#24764b;border-color:#cdebd8}
+[data-app-theme="light"] .settings-link-icon{background:#edf8f1;color:#24764b}
+@media(max-width:560px){.settings-hub{grid-template-columns:1fr}.settings-hub-row{min-height:68px}.account-meta{grid-template-columns:1fr 1fr}.account-card{padding:20px 14px}}
+@media(max-width:350px){.account-meta{grid-template-columns:1fr}}
