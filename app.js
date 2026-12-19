@@ -2793,7 +2793,8 @@ async function sendPrompt(customPrompt) {
           } catch { return false; }
         }).map(source => ({
           title: String(source.title || source.name || 'مصدر').slice(0, 180),
-          uri: String(source.uri || source.url)
+          uri: String(source.uri || source.url),
+          publishedDate: String(source.publishedDate || '').slice(0, 10)
         }))
       : [];
 
