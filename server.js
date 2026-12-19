@@ -640,6 +640,12 @@ async function searchTavily(query, limit, signal, options = {}) {
       search_depth: "advanced",
       topic: options.topic || "general",
       ...(options.timeRange ? { time_range: options.timeRange } : {}),
+      ...(options.startDate ? { start_date: options.startDate } : {}),
+      ...(options.endDate ? { end_date: options.endDate } : {}),
+      ...(options.strictPublishedDate ? {
+        filter_by_published_date: true,
+        include_published_date: true
+      } : {}),
       max_results: limit,
       include_answer: false,
       include_raw_content: true
@@ -730,6 +736,34 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const isAiTopicQuery =
       (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
       /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic);
+    // Convert an explicitly requested month/year into a strict publication window.
+    // For the current month, stop at today's date rather than including future dates.
+    const monthNumberByName = {
+      "يناير": 1, "كانون الثاني": 1, "فبراير": 2, "شباط": 2,
+      "مارس": 3, "آذار": 3, "ابريل": 4, "أبريل": 4, "نيسان": 4,
+      "مايو": 5, "أيار": 5, "يونيو": 6, "حزيران": 6,
+      "يوليو": 7, "تموز": 7, "اغسطس": 8, "أغسطس": 8, "آب": 8,
+      "سبتمبر": 9, "أيلول": 9, "اكتوبر": 10, "أكتوبر": 10, "تشرين الأول": 10,
+      "نوفمبر": 11, "تشرين الثاني": 11, "ديسمبر": 12, "كانون الأول": 12
+    };
+    let requestedDateRange = null;
+    if (monthYearMatch) {
+      const requestedMonthName = monthYearMatch[1];
+      const requestedYear = Number(monthYearMatch[2]);
+      const requestedMonth = monthNumberByName[requestedMonthName] ||
+        monthNumberByName[requestedMonthName.toLowerCase()];
+      if (requestedMonth && requestedYear >= 2000) {
+        const now = new Date();
+        const todayIso = now.toISOString().slice(0, 10);
+        const startDate = requestedYear + "-" + String(requestedMonth).padStart(2, "0") + "-01";
+        const lastDay = new Date(Date.UTC(requestedYear, requestedMonth, 0)).getUTCDate();
+        const monthEnd = requestedYear + "-" + String(requestedMonth).padStart(2, "0") + "-" + String(lastDay).padStart(2, "0");
+        const endDate = requestedYear === now.getUTCFullYear() && requestedMonth === now.getUTCMonth() + 1
+          ? (todayIso < monthEnd ? todayIso : monthEnd)
+          : monthEnd;
+        if (startDate <= todayIso) requestedDateRange = { startDate, endDate };
+      }
+    }
     if (monthYearMatch) {
       const period = monthYearMatch[0];
       if (isAiTopicQuery) {
@@ -753,13 +787,35 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }
     const uniqueSearchQueries = [...new Set(searchQueries.map(value => value.trim()).filter(Boolean))].slice(0, 3);
     const searchAttempts = await Promise.allSettled(uniqueSearchQueries.map(searchTerm =>
-      searchTavily(searchTerm, isTimeSensitive ? 8 : 10, controller.signal, {
-        topic: isTimeSensitive ? "news" : "general"
+      searchTavily(searchTerm, 10, controller.signal, {
+        topic: isTimeSensitive ? "news" : "general",
+        ...(requestedDateRange ? {
+          startDate: requestedDateRange.startDate,
+          endDate: requestedDateRange.endDate,
+          strictPublishedDate: true
+        } : {})
       })
     ));
     let webResults = searchAttempts
       .filter(result => result.status === "fulfilled")
       .flatMap(result => result.value);
+    // Apply a second local date guard: a month-specific answer may only use
+    // sources with an explicit publication date inside the requested window.
+    if (requestedDateRange) {
+      const parsePublishedDate = item => {
+        const metadata = item.metadata || {};
+        const value = metadata.publishedTime || metadata.datePublished ||
+          metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
+        const parsed = value ? new Date(value) : null;
+        return parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : "";
+      };
+      webResults = webResults.filter(item => {
+        const publishedDate = parsePublishedDate(item);
+        return publishedDate &&
+          publishedDate >= requestedDateRange.startDate &&
+          publishedDate <= requestedDateRange.endDate;
+      });
+    }
     if (!webResults.length) {
       const failedSearch = searchAttempts.find(result => result.status === "rejected");
       throw failedSearch?.reason || new Error("لم تُرجع خدمة البحث أي نتائج.");
@@ -1279,12 +1335,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           finalResults.push(item);
           seenDomains.add(domain);
         }
-        if (finalResults.length >= 18) break;
+        if (finalResults.length >= (requestedDateRange ? 5 : 18)) break;
       }
       if (finalResults.length < 18) {
         for (const item of validatedResults) {
           if (!finalResults.includes(item)) finalResults.push(item);
-          if (finalResults.length >= 18) break;
+          if (finalResults.length >= (requestedDateRange ? 5 : 18)) break;
         }
       }
     }
@@ -1361,6 +1417,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "إذا كان السؤال يطلب أحدث الأخبار أو التطورات أو الأسعار أو الإصدارات أو أي معلومة زمنية متغيرة، فتعامل معه كسؤال حساس للحداثة: ابدأ بأحدث الوقائع التي تدعمها المصادر، واذكر تاريخ النشر أو التحديث بجانب كل خبر عندما يكون التاريخ متاحاً صراحةً. لا تعتبر تاريخ اليوم تاريخاً لنشر المقال، ولا تصف خبراً بأنه الأحدث إذا لم تثبت النتائج ذلك. استبعد المواد القديمة أو وضّح تاريخها، وصرّح بوضوح إذا كانت تواريخ النشر غير متاحة أو إذا لم تكفِ المصادر لإثبات الحداثة. لا تستبدل الأخبار الحديثة المطلوبة بشرح عام لاتجاهات المجال.\\n" +
+      (requestedDateRange ? "نطاق التاريخ المطلوب إلزامي: من " + requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + ". لا تستخدم أي مادة منشورة خارج هذا النطاق. إذا لم تتوفر ثلاثة مصادر مستقلة مؤرخة ومرتبطة مباشرة بالموضوع، اذكر بوضوح أن الأدلة المتاحة لا تكفي ولا تملأ النقص بأخبار من شهر سابق.\\n" : "") +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
       "1-ب) إذا كان الرابط من موقع تجميعي أو يعيد نشر مادة من صحيفة/جهة أخرى، فميّز بين الموقع المستضيف والجهة الناشرة الأصلية. لا تنسب المقال إلى الصحيفة الأصلية ولا تضع رابطاً أصلياً إلا إذا كان ذلك ظاهراً ومثبتاً في محتوى الصفحة أو رابط مباشر ضمن النتائج.\\n" +
