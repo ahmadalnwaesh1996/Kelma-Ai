@@ -4193,3 +4193,19 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
 @keyframes search-progress-pulse{50%{box-shadow:0 0 0 6px rgba(85,230,168,.035),0 0 20px rgba(85,230,168,.24)}}
 [data-app-theme="light"] .search-progress-panel{background:linear-gradient(145deg,#f4fff8,#e8f7ee)}
 @media(prefers-reduced-motion:reduce){.search-progress-list li.is-current .search-progress-dot{animation:none}}
+
+/* Improved answer typography for structured Arabic responses */
+.message-content { direction:rtl; text-align:right; overflow-wrap:anywhere; line-height:2; }
+.message-content h1 { font-size:clamp(22px,5vw,29px); margin:22px 0 14px; font-weight:800; }
+.message-content h2 { font-size:clamp(19px,4.4vw,24px); margin:25px 0 12px; font-weight:800; }
+.message-content h3 { font-size:18px; margin:20px 0 9px; font-weight:800; }
+.message-content ul,.message-content ol { padding-right:25px; margin:12px 0 20px; }
+.message-content li { padding:5px 0; line-height:2; }
+.message-content .answer-table-wrap { width:100%; overflow-x:auto; margin:18px 0 22px; border:1px solid var(--line); border-radius:12px; }
+.message-content .answer-table { width:100%; min-width:320px; border-collapse:collapse; margin:0; font-size:14px; }
+.message-content .answer-table th,.message-content .answer-table td { padding:12px 14px; border-bottom:1px solid var(--line); text-align:right; vertical-align:top; line-height:1.9; }
+.message-content .answer-table th { background:rgba(196,245,43,.09); font-weight:800; }
+.message-content .answer-table tr:last-child td { border-bottom:0; }
+.message-content .answer-image { margin:16px 0 22px; }
+.message-content .answer-image img { display:block; width:min(100%,420px); max-height:340px; object-fit:cover; border-radius:16px; border:1px solid var(--line); }
+.composer-box textarea { min-height:48px; max-height:180px; font-size:16px; line-height:1.7; }
