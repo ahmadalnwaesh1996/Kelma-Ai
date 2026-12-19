@@ -3515,3 +3515,5 @@ body {
 @media (max-width: 900px) {
   .sidebar-close { display: inline-grid; }
 }
+
+.sidebar-header{position:relative;min-height:48px}.sidebar-close{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-grid;place-items:center;line-height:1;padding:0;text-align:center}.sidebar-search input::placeholder{color:#8492a9}@media(min-width:901px){.sidebar-close,.topbar .menu-toggle{display:none!important}}@media(max-width:900px){.sidebar-close{display:inline-grid}}
