@@ -1044,36 +1044,34 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     };
 
-    // Require a substantive statement connecting a requested colour to a meaning.
-    // A page title such as "rose colours and their meanings" is not evidence by itself.
-    const hasRoseColourDetails = value => {
-      const text = normalizeArabic(value);
+    // Strip navigation, link lists and short UI fragments before treating a page as evidence.
+    // A colour name in a menu/title is not proof that the article explains its symbolism.
+    const getRoseMeaningEvidenceKeys = value => {
+      const raw = String(value || "");
       const meaningPatterns = [
         /(?:يرمز|ترمز|يرمزان|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل|رمز|دلاله|دلالات|يرتبط|ترتبط)/,
         /\b(?:symboliz\w*|symbolis\w*|represent\w*|signif\w*|convey\w*|stand\s+for|symbol\s+of|associated\s+with|meaning\s+of|means?)\b/i
       ];
-      // Pages often put a colour in a heading and its symbolism in the next
-      // sentence. Check a bounded neighbourhood instead of requiring both
-      // terms to occur in the exact same sentence.
-      return roseColourTargets.some(({ key, english }) => {
+      const navigationPattern = /(?:القائمة الرئيسية|تسجيل الدخول|اشترك الان|تابعونا|اقرأ ايضا|اقرأ المزيد|المزيد من|أخبار ذات صلة|آخر الأخبار|الرئيسية|اتصل بنا|سياسة الخصوصية|حقوق النشر|menu|sign in|subscribe|related articles|latest news|read more|home|contact us|privacy policy)/i;
+      const segments = raw.split(/\n+/)
+        .map(line => normalizeArabic(line
+          .replace(/!?\[[^\]]*\]\([^)]*\)/g, " ")
+          .replace(/https?:\/\/\S+/g, " ")
+          .replace(/^\s{0,3}#{1,6}\s*/, "")
+          .replace(/[*_>|]/g, " ")
+          .replace(/\s+/g, " ").trim()))
+        .filter(line => line.length >= 42 && !navigationPattern.test(line));
+      return roseColourTargets.filter(({ key, english }) => {
         if (!activeRoseColourKeys.includes(key)) return false;
-        const positions = [];
-        let cursor = 0;
-        while ((cursor = text.indexOf(key, cursor)) !== -1) {
-          positions.push(cursor);
-          cursor += key.length;
-        }
-        for (const term of english) {
-          const pattern = new RegExp("\\b" + term + "\\b", "ig");
-          let match;
-          while ((match = pattern.exec(text)) !== null) positions.push(match.index);
-        }
-        return positions.some(position => {
-          const nearby = text.slice(Math.max(0, position - 180), Math.min(text.length, position + 260));
-          return meaningPatterns.some(pattern => pattern.test(nearby));
-        });
-      });
+        const colourPatterns = [new RegExp(key), ...english.map(term => new RegExp("\\b" + term + "\\b", "i"))];
+        return segments.some(segment =>
+          segment.length >= 42 &&
+          colourPatterns.some(pattern => pattern.test(segment)) &&
+          meaningPatterns.some(pattern => pattern.test(segment))
+        );
+      }).map(({ key }) => key);
     };
+    const hasRoseColourDetails = value => getRoseMeaningEvidenceKeys(value).length > 0;
 
     // Retry short pages and rose-colour pages whose body lacks actual meanings.
     const scrapeFallbackCandidates = filteredResults
@@ -1151,32 +1149,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
 
-    // Balance rose-colour evidence so one colour cannot dominate the final context.
-    const getRoseColourEvidenceKeys = value => {
-      const text = normalizeArabic(value);
-      const meaningPatterns = [
-        /(?:يرمز|ترمز|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل|رمز|دلاله|دلالات|يرتبط|ترتبط)/,
-        /\b(?:symboliz\w*|symbolis\w*|represent\w*|signif\w*|convey\w*|stand\s+for|symbol\s+of|associated\s+with|meaning\s+of|means?)\b/i
-      ];
-      return roseColourTargets.filter(({ key, english }) => {
-        if (!activeRoseColourKeys.includes(key)) return false;
-        const positions = [];
-        let cursor = 0;
-        while ((cursor = text.indexOf(key, cursor)) !== -1) {
-          positions.push(cursor);
-          cursor += key.length;
-        }
-        for (const term of english) {
-          const pattern = new RegExp("\\b" + term + "\\b", "ig");
-          let match;
-          while ((match = pattern.exec(text)) !== null) positions.push(match.index);
-        }
-        return positions.some(position => {
-          const nearby = text.slice(Math.max(0, position - 180), Math.min(text.length, position + 260));
-          return meaningPatterns.some(pattern => pattern.test(nearby));
-        });
-      }).map(({ key }) => key);
-    };
+    // Use the same strict paragraph-level test for selection and final evidence labels.
+    const getRoseColourEvidenceKeys = getRoseMeaningEvidenceKeys;
 
     const finalSeenUrls = new Set();
     const validatedResults = filteredResults.filter(item => {
