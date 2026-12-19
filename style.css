@@ -4494,3 +4494,8 @@ button{touch-action:manipulation}
 .developer-info-card li+li{margin-top:3px}
 .developer-links{display:flex;flex-direction:column;gap:9px}
 .developer-links .settings-hub-row{width:100%}
+/* KELMA AI 1.7.9 — sidebar navigation feedback */
+.sidebar-nav-button.active{background:rgba(67,183,123,.13);color:var(--lime);border-color:rgba(83,211,151,.24)}
+.sidebar-search-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:15px 10px;text-align:center}
+.sidebar-search-empty button{border:0;background:transparent;color:var(--lime);font:inherit;font-size:11px;cursor:pointer}
+.sidebar-nav-button:focus-visible,.sidebar-search-toggle:focus-visible,.sidebar-search-empty button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
