@@ -2468,9 +2468,9 @@ async function sendPrompt(customPrompt) {
         role: 'assistant',
         isError: true,
         content:
-          'عذراً، حدث خطأ أثناء معالجة طلبك.\\n\\n' +
+          'عذراً، حدث خطأ أثناء معالجة طلبك.\n\n' +
           (error.message || '') +
-          '\\n\\nيمكنك الضغط على «إعادة المحاولة».'
+          '\n\nيمكنك الضغط على «إعادة المحاولة».'
       });
 
       showNotice(
