@@ -945,7 +945,12 @@ async function openSavedConversation(id) {
       role: item.role === 'assistant'
         ? 'model'
         : 'user',
-      text: item.content
+      // أعد تمرير تعليمات المرفقات داخلياً عند استكمال محادثة محفوظة،
+      // دون إظهارها كنص أسفل الصورة للمستخدم.
+      text: item.content ||
+        (item.role === 'user' && item.attachments?.length
+          ? DEFAULT_ATTACHMENT_PROMPT
+          : '')
     }));
 
     clearSelectedFiles();
@@ -2238,7 +2243,8 @@ async function sendPrompt(customPrompt) {
 
   const userMessage = {
     role: 'user',
-    content: messageText,
+    // لا تعرض النص الافتراضي أسفل الصورة إذا أرسل المستخدم مرفقاً فقط.
+    content: promptText,
 
     attachments: files.map(file => ({
       name: file.name,
@@ -2354,8 +2360,9 @@ async function sendPrompt(customPrompt) {
     );
 
     if (currentSession) {
+      // احفظ النص الذي كتبه المستخدم فقط؛ تبقى تعليمات المرفقات داخلية للخادم.
       await saveConversation(
-        messageText,
+        promptText,
         answer,
         files,
         userMessage
