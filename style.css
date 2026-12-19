@@ -4779,3 +4779,44 @@ button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
   .sidebar,.sidebar-backdrop,.suggestion-chip,.settings-hub-row{transition:none!important}
 }
+
+
+/* Sidebar refinement — 1.9.1 */
+.sidebar-primary-nav{display:flex;flex-direction:column;gap:4px;padding:8px 0 14px}
+.sidebar-new-chat{
+  min-height:48px!important;border:1px solid var(--line)!important;
+  background:var(--panel2)!important;color:var(--text)!important;
+  font-weight:700!important;margin-bottom:5px;
+}
+.sidebar-new-chat .sidebar-nav-icon{font-size:23px;color:var(--lime)}
+.sidebar-item{position:relative;display:flex;align-items:center;gap:5px;min-height:44px;padding:2px 4px 2px 7px}
+.sidebar-item-open{flex:1;min-width:0;min-height:40px;text-align:start}
+.sidebar-item-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sidebar-item-menu{position:relative;flex:0 0 34px}
+.sidebar-item-menu>summary{
+  width:32px;height:32px;display:grid;place-items:center;
+  list-style:none;cursor:pointer;border-radius:50%;
+  color:var(--muted);font-size:21px;line-height:1;
+}
+.sidebar-item-menu>summary::-webkit-details-marker{display:none}
+.sidebar-item-menu>summary:hover,.sidebar-item-menu[open]>summary{background:var(--panel2);color:var(--text)}
+.sidebar-item-menu-popover{
+  position:absolute;z-index:30;top:34px;inset-inline-end:0;
+  min-width:145px;padding:5px;border:1px solid var(--line);
+  border-radius:13px;background:var(--panel);box-shadow:0 12px 32px rgba(0,0,0,.16);
+}
+.sidebar-item-menu-popover button{
+  display:block;width:100%;min-height:39px;padding:8px 11px;
+  border:0;border-radius:9px;background:transparent;
+  color:var(--text);text-align:start;font:inherit;font-size:13px;
+}
+.sidebar-item-menu-popover button:hover{background:var(--panel2)}
+.sidebar-item-menu-popover button.item-delete{color:#d65c5c}
+@media(hover:hover){
+  .sidebar-item-menu:not([open])>summary{opacity:0}
+  .sidebar-item:hover .sidebar-item-menu:not([open])>summary,
+  .sidebar-item-menu:focus-within>summary{opacity:1}
+}
+@media(hover:none){
+  .sidebar-item-menu>summary{opacity:1}
+}
