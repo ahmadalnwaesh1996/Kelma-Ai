@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -104,6 +104,7 @@ let searchProgress = null;
 let searchProgressTimer = null;
 
 let selectedFiles = [];
+let isPreparingAttachments = false;
 const attachmentPreviewUrls = new WeakMap();
 
 let sidebarOpen = false;
@@ -1972,43 +1973,72 @@ async function toMemoryFile(file) {
 }
 
 async function addSelectedFiles(fileList) {
-  if (!requireSignedInForAttachments()) return;
-  for (const original of Array.from(fileList || [])) {
-    if (selectedFiles.length >= MAX_FILES) {
-      showNotice('يمكنك إرفاق 5 ملفات كحد أقصى.');
-      break;
-    }
+  if (!requireSignedInForAttachments() || isSending || isPreparingAttachments) return;
+  const incoming = Array.from(fileList || []);
+  if (!incoming.length) return;
 
-    const allowed =
-      /\.(jpg|jpeg|png|webp|pdf|docx|txt|xlsx|xls)$/i;
+  isPreparingAttachments = true;
+  closeAttachmentMenu();
+  render();
 
-    if (!allowed.test(original.name)) {
-      showNotice('نوع الملف غير مدعوم.');
-      continue;
-    }
-
-    if (original.size > MAX_FILE_SIZE) {
-      showNotice('حجم الملف أكبر من 15 MB.');
-      continue;
-    }
-
-    const duplicate = selectedFiles.some(item =>
-      item.name === original.name &&
-      item.size === original.size
-    );
-
-    if (!duplicate) {
-      const file = await toMemoryFile(original);
-
-      if (isImageFile(file)) {
-        const previewUrl = createAttachmentPreview(file);
-        if (previewUrl) attachmentPreviewUrls.set(file, previewUrl);
+  let added = 0;
+  let skipped = 0;
+  try {
+    for (const original of incoming) {
+      if (selectedFiles.length >= MAX_FILES) {
+        showNotice('يمكنك إرفاق 5 ملفات كحد أقصى. أزل ملفاً لإضافة المزيد.');
+        break;
       }
-      selectedFiles.push(file);
+
+      const allowed = /\.(jpg|jpeg|png|webp|pdf|docx|txt|xlsx|xls)$/i;
+      if (!allowed.test(original.name || '')) {
+        skipped++;
+        showNotice('تم تخطي ملف غير مدعوم: ' + (original.name || 'ملف بدون اسم'));
+        continue;
+      }
+
+      if (!original.size) {
+        skipped++;
+        showNotice('تم تخطي ملف فارغ: ' + original.name);
+        continue;
+      }
+
+      if (original.size > MAX_FILE_SIZE) {
+        skipped++;
+        showNotice('حجم الملف يتجاوز 15 MB: ' + original.name);
+        continue;
+      }
+
+      const duplicate = selectedFiles.some(item =>
+        item.name === original.name && item.size === original.size
+      );
+      if (duplicate) {
+        skipped++;
+        continue;
+      }
+
+      try {
+        const file = await toMemoryFile(original);
+        if (isImageFile(file)) {
+          const previewUrl = createAttachmentPreview(file);
+          if (previewUrl) attachmentPreviewUrls.set(file, previewUrl);
+        }
+        selectedFiles.push(file);
+        added++;
+        render();
+      } catch (error) {
+        skipped++;
+        console.error('Attachment preparation failed:', error);
+        showNotice('تعذّر تجهيز الملف: ' + original.name);
+      }
     }
+  } finally {
+    isPreparingAttachments = false;
+    render();
   }
 
-  render();
+  if (added) showNotice('تم تجهيز ' + added + ' مرفق' + (added > 1 ? 'ات' : '') + ' بنجاح.');
+  else if (skipped && !selectedFiles.length) showNotice('لم تتم إضافة أي مرفق. تحقق من نوع الملفات وحجمها.');
 }
 
 function revokeAttachmentPreview(file) {
@@ -2033,6 +2063,7 @@ function clearSelectedFiles() {
   // السماح باختيار الملف نفسه مرة أخرى على الهاتف.
   if (picker) picker.value = '';
   if (cameraPicker) cameraPicker.value = '';
+  if (galleryPicker) galleryPicker.value = '';
 }
 
 function removeSelectedFile(index) {
@@ -2050,49 +2081,38 @@ function removeSelectedFile(index) {
 
 
 function renderSelectedAttachments() {
-  if (!selectedFiles.length) return '';
+  if (!selectedFiles.length && !isPreparingAttachments) return '';
+  const totalBytes = selectedFiles.reduce((sum, file) => sum + (file.size || 0), 0);
+  const totalLabel = totalBytes >= 1024 * 1024
+    ? (totalBytes / (1024 * 1024)).toFixed(1) + ' MB'
+    : Math.max(1, Math.round(totalBytes / 1024)) + ' KB';
 
   return `
-    <div class="selected-attachments">
-
+    <div class="selected-attachments" aria-live="polite">
+      <div class="attachment-summary">
+        <strong>المرفقات</strong>
+        <span>${selectedFiles.length}/${MAX_FILES} ملفات · ${totalLabel}</span>
+      </div>
       ${selectedFiles.map((file, index) => `
         <div class="selected-attachment">
-
           ${isImageFile(file)
             ? `<img class="selected-attachment-preview" src="${escapeHtml(attachmentPreviewUrls.get(file) || '')}" alt="${escapeHtml(file.name)}">`
-            : `<span class="attachment-icon">${getAttachmentIcon(file)}</span>`} 
-
+            : `<span class="attachment-icon">${getAttachmentIcon(file)}</span>`}
           <div class="attachment-info">
-
-            <span class="attachment-name">
-              ${escapeHtml(file.name)}
-            </span>
-
-            <small>
-              ${(file.size / 1024).toFixed(0)} KB
-            </small>
-
+            <span class="attachment-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
+            <small>${file.size >= 1024 * 1024 ? (file.size / (1024 * 1024)).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB'}</small>
           </div>
-
-          <button
-            type="button"
-            class="attachment-remove"
-            data-remove-attachment="${index}"
-            aria-label="إزالة ${escapeHtml(file.name)}"
-            title="إزالة المرفق">
-            ×
-          </button>
-
+          <button type="button" class="attachment-remove" data-remove-attachment="${index}" aria-label="إزالة ${escapeHtml(file.name)}" title="إزالة المرفق">×</button>
         </div>
       `).join('')}
-
+      ${isPreparingAttachments ? '<div class="attachment-preparing"><span class="attachment-spinner" aria-hidden="true"></span> جارٍ تجهيز المرفقات...</div>' : ''}
     </div>
   `;
 }
 
 
 function toggleAttachmentMenu() {
-  if (isSending) return;
+  if (isSending || isPreparingAttachments) return;
   if (!requireSignedInForAttachments()) return;
   const menu = document.getElementById('attachmentMenu');
   if (menu) {
@@ -2545,6 +2565,10 @@ function stopSearchProgressPolling() {
   searchProgressTimer = null;
 }
 async function sendPrompt(customPrompt) {
+  if (isPreparingAttachments) {
+    showNotice('انتظر حتى يكتمل تجهيز المرفقات.');
+    return;
+  }
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي.');
     return;
@@ -3021,10 +3045,21 @@ function startVoiceInput() {
 
   recognition.onerror = event => {
     if (voiceWasCancelled || event.error === 'aborted') return;
-    status.textContent = 'تعذر استمرار التسجيل';
+    const messages = {
+      'not-allowed': 'يرجى السماح باستخدام الميكروفون من إعدادات المتصفح.',
+      'service-not-allowed': 'خدمة الإملاء الصوتي غير متاحة لهذا الموقع.',
+      'no-speech': 'لم نلتقط صوتاً. تحدث بالقرب من الميكروفون ثم حاول مجدداً.',
+      'audio-capture': 'تعذر الوصول إلى الميكروفون. تحقق من توصيله وأذوناته.',
+      'network': 'تعذر الاتصال بخدمة الإملاء الصوتي. تحقق من الإنترنت.',
+      'language-not-supported': 'التعرف على اللغة العربية غير مدعوم في هذا المتصفح.'
+    };
+    status.textContent = messages[event.error] || 'توقف الإملاء الصوتي بسبب خطأ.';
+    overlay.classList.add('voice-recording-paused');
     if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-      showNotice('يرجى السماح باستخدام الميكروفون من إعدادات المتصفح.');
+      showNotice(messages[event.error]);
       closeOverlay();
+    } else {
+      showNotice(messages[event.error] || 'تعذر استمرار الإملاء الصوتي.');
     }
   };
 
