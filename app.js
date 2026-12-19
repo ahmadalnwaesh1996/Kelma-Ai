@@ -27,6 +27,19 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
+const APP_VERSION = '1.1.0';
+
+const DEFAULT_ATTACHMENT_PROMPT =
+  'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
+
+/* اقتراحات الشاشة الفارغة: تملأ الحقل ويكمل المستخدم الكتابة */
+const SUGGESTION_PROMPTS = [
+  { label: 'اشرح لي ببساطة', prompt: 'اشرح لي ببساطة: ' },
+  { label: 'لخّص نصاً', prompt: 'لخّص لي النص التالي:\n' },
+  { label: 'اكتب رسالة رسمية', prompt: 'ساعدني في كتابة رسالة رسمية عن: ' },
+  { label: 'أفكار ومقترحات', prompt: 'اقترح عليّ أفكاراً حول: ' }
+];
+
 /* ==========================================
    2. الاتصال بقاعدة البيانات
 ========================================== */
@@ -254,7 +267,43 @@ function clearComposer() {
 
   const input = document.getElementById('messageInput');
 
-  if (input) input.value = '';
+  if (input) {
+    input.value = '';
+    autoGrowComposer(input);
+  }
+}
+
+/* حقل الكتابة يكبر مع النص حتى حد أقصى ثم يظهر له تمرير */
+function autoGrowComposer(element) {
+  if (!element) return;
+
+  element.style.height = 'auto';
+
+  element.style.height =
+    Math.min(element.scrollHeight, 160) + 'px';
+}
+
+function useSuggestion(index) {
+  const item = SUGGESTION_PROMPTS[index];
+  const input = document.getElementById('messageInput');
+
+  if (!item || !input) return;
+
+  input.value = item.prompt;
+
+  setComposerDraft(input.value);
+  autoGrowComposer(input);
+
+  input.focus();
+
+  try {
+    input.setSelectionRange(
+      input.value.length,
+      input.value.length
+    );
+  } catch {
+    /* تجاهل */
+  }
 }
 
 /* ==========================================
@@ -693,6 +742,46 @@ async function removeStoragePaths(paths) {
   }
 }
 
+/* عنوان المحادثة: نظيف وقصير، وللمرفقات فقط يُسمّى بنوع المرفق */
+function makeConversationTitle(userText, files = []) {
+  const text = String(userText || '')
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/[`*#>~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  const list = Array.isArray(files) ? files : [];
+  const hasFiles = list.length > 0;
+  const hasImage = list.some(file => isImageFile(file));
+  const fileLabel = hasImage ? 'صورة مرفقة' : 'ملف مرفق';
+
+  if (!text || text === DEFAULT_ATTACHMENT_PROMPT) {
+    if (!hasFiles) return 'محادثة جديدة';
+
+    if (list.length > 1) return `${list.length} مرفقات`;
+
+    if (hasImage) return 'صورة مرفقة';
+
+    const name = String(list[0].name || '')
+      .replace(/\.[^.]+$/, '')
+      .trim();
+
+    return (name || fileLabel).slice(0, 45);
+  }
+
+  // سؤال قصير جداً مع مرفق (مثل «ما هذه؟»): نضيف نوع المرفق
+  if (hasFiles && text.length <= 14) {
+    return `${text} — ${fileLabel}`;
+  }
+
+  if (text.length <= 45) return text;
+
+  const cut = text.slice(0, 45);
+  const lastSpace = cut.lastIndexOf(' ');
+
+  return (lastSpace > 20 ? cut.slice(0, lastSpace) : cut) + '…';
+}
+
 async function saveConversation(
   userText,
   answer,
@@ -707,9 +796,7 @@ async function saveConversation(
     let conversationId = currentConversationId;
 
     if (!conversationId) {
-      const title = String(userText || 'محادثة جديدة')
-        .replace(/\s+/g, ' ')
-        .slice(0, 55);
+      const title = makeConversationTitle(userText, files);
 
       const { data, error } = await sb
         .from('conversations')
@@ -990,6 +1077,58 @@ async function renameConversation(id) {
   }
 }
 
+async function deleteAllConversations() {
+  if (!currentSession || !sb) return;
+
+  if (isSending) {
+    showNotice('انتظر انتهاء الطلب الحالي أولاً.');
+    return;
+  }
+
+  if (!savedConversations.length) {
+    showNotice('لا توجد محادثات لحذفها.');
+    return;
+  }
+
+  if (!confirm(
+    'سيتم حذف جميع محادثاتك ومرفقاتها نهائياً. هل أنت متأكد؟'
+  )) {
+    return;
+  }
+
+  try {
+    const ids = savedConversations.map(item => item.id);
+
+    const { error } = await sb
+      .from('conversations')
+      .delete()
+      .eq('user_id', getCurrentUserId());
+
+    if (error) throw error;
+
+    // تنظيف ملفات كل محادثة دون تعطيل الواجهة إذا فشل بعضها
+    for (const id of ids) {
+      await removeConversationFiles(id);
+    }
+
+    currentConversationId = null;
+
+    messages = [];
+    conversationHistory = [];
+
+    await loadSavedConversations(false);
+
+    render();
+
+    showNotice('تم حذف جميع المحادثات.');
+
+  } catch (error) {
+    showNotice(
+      'تعذر حذف المحادثات: ' + error.message
+    );
+  }
+}
+
 /* ==========================================
    10. البحث في المحادثات
 ========================================== */
@@ -1034,12 +1173,18 @@ function renderSidebarConversationItems() {
       <div class="sidebar-item-menu">
 
         <button
-          onclick="renameConversation('${escapeHtml(item.id)}')">
+          onclick="renameConversation('${escapeHtml(item.id)}')"
+          class="item-action"
+          title="إعادة تسمية"
+          aria-label="إعادة تسمية">
           ✎
         </button>
 
         <button
-          onclick="deleteSavedConversation('${escapeHtml(item.id)}')">
+          onclick="deleteSavedConversation('${escapeHtml(item.id)}')"
+          class="item-action item-delete"
+          title="حذف"
+          aria-label="حذف المحادثة">
           ×
         </button>
 
@@ -1199,16 +1344,66 @@ function createAttachmentPreview(file) {
   }
 }
 
+/* رفع مباشر عبر REST بطلب بسيط (بديل إذا فشل رفع المكتبة) */
+async function uploadViaRest(file, path, mime) {
+  try {
+    const { data } = await sb.auth.getSession();
+
+    const token =
+      data?.session?.access_token ||
+      currentSession?.access_token ||
+      SUPABASE_KEY;
+
+    const response = await fetch(
+      `${SUPABASE_URL}/storage/v1/object/${ATTACHMENTS_BUCKET}/${encodeURI(path)}`,
+      {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: `Bearer ${token}`,
+          'Content-Type': mime,
+          'x-upsert': 'false'
+        },
+        body: file
+      }
+    );
+
+    if (response.ok) return null;
+
+    const detail = await response.json().catch(() => ({}));
+
+    return new Error(
+      (detail.message || detail.error || 'فشل الرفع') +
+      ` (${response.status})`
+    );
+
+  } catch (error) {
+    return new Error(
+      (error.message || 'Failed to fetch') +
+      ' [REST]' +
+      (navigator.onLine === false ? ' — لا يوجد اتصال بالإنترنت' : '')
+    );
+  }
+}
+
 async function uploadSingleAttachment(file, path, mime) {
   let lastError = null;
 
   for (let attempt = 0; attempt < 2; attempt++) {
-    const { error } = await sb.storage
-      .from(ATTACHMENTS_BUCKET)
-      .upload(path, file, {
-        contentType: mime,
-        upsert: false
-      });
+    let error = null;
+
+    try {
+      const result = await sb.storage
+        .from(ATTACHMENTS_BUCKET)
+        .upload(path, file, {
+          contentType: mime,
+          upsert: false
+        });
+
+      error = result.error;
+    } catch (thrown) {
+      error = thrown;
+    }
 
     if (!error) return null;
 
@@ -1217,9 +1412,22 @@ async function uploadSingleAttachment(file, path, mime) {
       return null;
     }
 
+    // فشل شبكة من المكتبة: نجرّب الرفع المباشر
+    if (/fetch|network|load failed/i.test(error.message || '')) {
+      const restError = await uploadViaRest(file, path, mime);
+
+      if (!restError) return null;
+
+      if (/already exists|duplicate/i.test(restError.message || '')) {
+        return null;
+      }
+
+      error = restError;
+    }
+
     lastError = error;
 
-    if (attempt === 0) await sleep(500);
+    if (attempt === 0) await sleep(700);
   }
 
   return lastError;
@@ -1835,6 +2043,44 @@ function renderMarkdown(content) {
   document.head.appendChild(style);
 })();
 
+/* تنسيقات تكميلية للأزرار والبطاقات (يمكن نقلها إلى style.css) */
+(function ensureUiStyles() {
+  if (document.getElementById('kelma-ui-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'kelma-ui-styles';
+  style.textContent = `
+    #view .sidebar-item-menu{display:flex;align-items:center;gap:8px}
+    #view .item-action{min-width:40px;min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px;border-radius:12px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#b8c2d6;font-size:16px;cursor:pointer}
+    #view .item-action:hover{background:rgba(255,255,255,.1);color:#fff}
+    #view .item-action.item-delete{color:#ff9a9a;border-color:rgba(255,100,100,.25);background:rgba(255,80,80,.07)}
+    #view .item-action.item-delete:hover{background:rgba(255,80,80,.16)}
+    #view .history-card-actions{display:flex;gap:8px}
+    #view .history-card-actions button{min-height:40px;padding:0 14px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);color:#d5dcec;font:inherit;font-size:13px;cursor:pointer}
+    #view .history-card-actions button:last-child{color:#ff9a9a;border-color:rgba(255,100,100,.3);background:rgba(255,80,80,.08)}
+    #view .sidebar-footer-button{min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.04);color:#e6ebf5;font:inherit;font-size:13px;cursor:pointer}
+    #view .sidebar-footer-button:hover{background:rgba(255,255,255,.09)}
+    #view .danger-button{min-height:46px;padding:0 18px;border-radius:14px;border:1px solid rgba(255,100,100,.35);background:rgba(255,80,80,.1);color:#ff9a9a;font:inherit;font-weight:700;cursor:pointer}
+    #view .danger-button:hover{background:rgba(255,80,80,.18)}
+    #view .settings-card{display:flex;flex-direction:column;gap:14px;margin-bottom:14px;padding:16px 18px;border-radius:18px;border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.035)}
+    #view .settings-card p{margin:6px 0 0;opacity:.75;line-height:1.7}
+    #view .settings-card .primary-button,#view .settings-card .danger-button{width:100%}
+    #view .settings-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    #view .settings-version{padding:6px 12px;border-radius:999px;border:1px solid rgba(196,245,49,.3);background:rgba(196,245,49,.08);color:#d7f56a;font-size:12px;white-space:nowrap}
+    #view .account-card{align-items:stretch}
+    #view .account-avatar{width:60px;height:60px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#d6ff5a,#b6e91f);color:#0b1020;font-size:24px;font-weight:800}
+    #view .account-info{display:flex;flex-direction:column;gap:4px}
+    #view .account-email{display:block;font-size:16px;word-break:break-all}
+    #view .account-meta{display:flex;flex-direction:column;gap:10px;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06)}
+    #view .account-meta div{display:flex;justify-content:space-between;gap:10px;font-size:14px}
+    #view .account-meta span{opacity:.65}
+    #view .chat-suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:20px}
+    #view .suggestion-chip{padding:10px 16px;border-radius:999px;border:1px solid rgba(196,245,49,.3);background:rgba(196,245,49,.07);color:#d7f56a;font:inherit;font-size:13px;cursor:pointer}
+    #view .suggestion-chip:hover{background:rgba(196,245,49,.15)}
+    #view #messageInput{max-height:160px;overflow-y:auto}
+  `;
+  document.head.appendChild(style);
+})();
+
 /* ==========================================
    13. عرض الرسائل
 ========================================== */
@@ -1851,6 +2097,16 @@ function renderMessages() {
         <p>
           أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
         </p>
+
+        <div class="chat-suggestions">
+          ${SUGGESTION_PROMPTS.map((item, index) => `
+            <button type="button"
+              class="suggestion-chip"
+              onclick="useSuggestion(${index})">
+              ${escapeHtml(item.label)}
+            </button>
+          `).join('')}
+        </div>
 
       </div>
     `;
@@ -1956,7 +2212,7 @@ async function sendPrompt(customPrompt) {
   }
 
   const messageText = promptText ||
-    'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
+    DEFAULT_ATTACHMENT_PROMPT;
 
   const previousHistory = [
     ...conversationHistory
@@ -2208,6 +2464,7 @@ function startVoiceInput() {
       ).trim();
 
       setComposerDraft(input.value);
+      autoGrowComposer(input);
 
       input.focus();
     }
@@ -2600,7 +2857,7 @@ function renderChatPage() {
             id="messageInput"
             placeholder="اكتب رسالتك هنا..."
             rows="1"
-            oninput="setComposerDraft(this.value)"
+            oninput="setComposerDraft(this.value); autoGrowComposer(this)"
             onkeydown="handleComposerKeydown(event)">${escapeHtml(composerDraft)}</textarea>
 
           <div class="composer-actions">
@@ -2687,6 +2944,19 @@ function renderHistoryPage() {
 ========================================== */
 
 function renderAccountPage() {
+  const user = currentSession?.user;
+  const email = user?.email || '';
+  const initial = (email.trim()[0] || '؟').toUpperCase();
+
+  const provider =
+    user?.app_metadata?.provider === 'google'
+      ? 'Google'
+      : 'البريد الإلكتروني';
+
+  const joined = user?.created_at
+    ? new Date(user.created_at).toLocaleDateString('ar')
+    : '';
+
   return `
     <main class="standard-page">
 
@@ -2700,18 +2970,16 @@ function renderAccountPage() {
 
       </div>
 
-      <div class="settings-card">
+      <div class="settings-card account-card">
 
         <div class="account-avatar">
-          👤
+          ${currentSession ? escapeHtml(initial) : '👤'}
         </div>
 
         <div class="account-info">
 
-          <strong>
-            ${escapeHtml(
-              currentSession?.user?.email || 'زائر'
-            )}
+          <strong class="account-email">
+            ${escapeHtml(email || 'زائر')}
           </strong>
 
           <small>
@@ -2724,6 +2992,29 @@ function renderAccountPage() {
 
         ${currentSession
           ? `
+            <div class="account-meta">
+
+              <div>
+                <span>طريقة الدخول</span>
+                <strong>${provider}</strong>
+              </div>
+
+              <div>
+                <span>عدد المحادثات</span>
+                <strong>${savedConversations.length}</strong>
+              </div>
+
+              ${joined
+                ? `
+                  <div>
+                    <span>تاريخ الانضمام</span>
+                    <strong>${escapeHtml(joined)}</strong>
+                  </div>
+                `
+                : ''}
+
+            </div>
+
             <button
               class="danger-button"
               onclick="signOut()">
@@ -2764,19 +3055,23 @@ function renderSettingsPage() {
 
       <div class="settings-card">
 
-        <div>
+        <div class="settings-row">
 
-          <strong>Kelma AI</strong>
+          <div>
 
-          <p>
-            مساعدك الذكي العربي.
-          </p>
+            <strong>Kelma AI</strong>
+
+            <p>
+              مساعدك الذكي العربي.
+            </p>
+
+          </div>
+
+          <span class="settings-version">
+            الإصدار ${escapeHtml(APP_VERSION)}
+          </span>
 
         </div>
-
-        <span class="settings-version">
-          الإصدار الحالي
-        </span>
 
       </div>
 
@@ -2787,12 +3082,59 @@ function renderSettingsPage() {
           <strong>الخصوصية</strong>
 
           <p>
-            تُحفظ المحادثات المرتبطة بحسابك في قاعدة البيانات.
+            تُحفظ المحادثات ومرفقاتها المرتبطة بحسابك
+            في تخزين خاص.
           </p>
 
         </div>
 
       </div>
+
+      ${currentSession
+        ? `
+          <div class="settings-card">
+
+            <div>
+
+              <strong>إدارة البيانات</strong>
+
+              <p>
+                حذف جميع محادثاتك ومرفقاتها نهائياً.
+                لا يمكن التراجع عن هذا الإجراء.
+              </p>
+
+            </div>
+
+            <button
+              class="danger-button"
+              onclick="deleteAllConversations()">
+              حذف كل المحادثات
+            </button>
+
+          </div>
+        `
+        : `
+          <div class="settings-card">
+
+            <div>
+
+              <strong>حسابك</strong>
+
+              <p>
+                سجّل الدخول لحفظ محادثاتك ومتابعتها
+                من أي جهاز.
+              </p>
+
+            </div>
+
+            <button
+              class="primary-button"
+              onclick="go('login')">
+              تسجيل الدخول
+            </button>
+
+          </div>
+        `}
 
     </main>
   `;
@@ -2893,6 +3235,10 @@ function renderApp() {
   `;
 
   if (page === 'chat') {
+    autoGrowComposer(
+      document.getElementById('messageInput')
+    );
+
     requestAnimationFrame(() => {
       const area = document.getElementById(
         'chatMessages'
