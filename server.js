@@ -844,8 +844,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // page URL for a small number of the strongest candidates before using them as evidence.
     const isVideoUrl = value => {
       try {
-        const host = new URL(value).hostname.toLowerCase().replace(/^www\\./, "");
-        return /(^|\\.)(youtube\\.com|youtu\\.be|vimeo\\.com|tiktok\\.com|instagram\\.com|facebook\\.com)$/i.test(host);
+        const host = new URL(value).hostname.toLowerCase().replace(/^www\./, "");
+        return /(^|\.)(youtube\.com|youtu\.be|vimeo\.com|tiktok\.com|instagram\.com|facebook\.com)$/i.test(host);
       } catch { return true; }
     };
     const scrapeMarkdownUrl = async targetUrl => {
@@ -879,7 +879,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // inspect extracted article links and try the original publisher URL.
     const scrapeFallbackCandidates = filteredResults
       .filter(item => getResultFields(item).markdown.length < 500 ||
-        /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(
+        /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(
           (() => { try { return new URL(getResultFields(item).url).hostname.toLowerCase(); } catch { return ""; } })()
         ))
       .slice(0, 4);
@@ -900,18 +900,18 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
       let currentHost = "";
       try { currentHost = new URL(fields.url).hostname.toLowerCase(); } catch {}
-      const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(currentHost);
+      const isAggregator = /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(currentHost);
       if (!isAggregator) return;
 
       const extractedMarkdown = String(item.markdown || "");
-      const linkedUrls = [...extractedMarkdown.matchAll(/\\[[^\\]]{2,160}\\]\\((https?:\\/\\/[^\\s)]+)\\)/gi)]
+      const linkedUrls = [...extractedMarkdown.matchAll(/\[[^\]]{2,160}\]\((https?:\/\/[^\s)]+)\)/gi)]
         .map(match => match[1].replace(/&amp;/g, "&"))
         .filter((url, index, array) => array.indexOf(url) === index && !isVideoUrl(url));
       for (const candidateUrl of linkedUrls.slice(0, 3)) {
         let candidateHost = "";
         try { candidateHost = new URL(candidateUrl).hostname.toLowerCase(); } catch { continue; }
         if (!candidateHost || candidateHost === currentHost ||
-            /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(candidateHost)) continue;
+            /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(candidateHost)) continue;
         const originalPage = await scrapeMarkdownUrl(candidateUrl);
         if (!originalPage || originalPage.markdown.length < 250) continue;
         const originalText = normalizeArabic([
@@ -934,7 +934,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const item = filteredResults[index];
       let host = "";
       try { host = new URL(getResultFields(item).url).hostname.toLowerCase(); } catch {}
-      const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(host);
+      const isAggregator = /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(host);
       if (item.__excludeAsEvidence || isVideoUrl(getResultFields(item).url) ||
           (isAggregator && !item.__originalPublisherVerified)) {
         filteredResults.splice(index, 1);
