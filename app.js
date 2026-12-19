@@ -61,6 +61,7 @@ let isSending = false;
 let requestController = null;
 
 let selectedFiles = [];
+const attachmentPreviewUrls = new WeakMap();
 
 let sidebarOpen = false;
 let conversationSearch = '';
@@ -564,7 +565,7 @@ async function loadSavedConversations(shouldRender = true) {
   }
 }
 
-async function saveConversation(userText, answer) {
+async function saveConversation(userText, answer, files = []) {
   if (!currentSession || !sb) return;
 
   try {
@@ -585,18 +586,47 @@ async function saveConversation(userText, answer) {
         .single();
 
       if (error) throw error;
-
       conversationId = data.id;
-
       currentConversationId = data.id;
     }
+
+    const attachmentMetadata = [];
+    const imageFiles = files.filter(file => file.type?.startsWith('image/'));
+    const documentFiles = files.filter(file => !file.type?.startsWith('image/'));
+
+    if (imageFiles.length) {
+      const uploadedImages = await uploadImageAttachments(imageFiles, conversationId);
+      attachmentMetadata.push(...uploadedImages);
+      if (uploadedImages.some(item => item.uploadError)) {
+        showNotice('تم حفظ المحادثة، لكن تعذر رفع صورة أو أكثر إلى التخزين.');
+      }
+    }
+
+    for (const file of documentFiles) {
+      attachmentMetadata.push({
+        name: file.name,
+        type: file.type || 'application/octet-stream',
+        size: file.size,
+        icon: getAttachmentIcon(file)
+      });
+    }
+
+    // لا نحفظ روابط المعاينة المؤقتة أو روابط التوقيع داخل قاعدة البيانات.
+    const dbAttachments = attachmentMetadata.map(item => ({
+      name: item.name,
+      type: item.type,
+      size: item.size,
+      icon: item.icon,
+      ...(item.path ? { path: item.path } : {})
+    }));
 
     const { error: userError } = await sb
       .from('messages')
       .insert({
         conversation_id: conversationId,
         role: 'user',
-        content: userText
+        content: userText,
+        attachments: dbAttachments
       });
 
     if (userError) throw userError;
@@ -606,30 +636,33 @@ async function saveConversation(userText, answer) {
       .insert({
         conversation_id: conversationId,
         role: 'assistant',
-        content: answer
+        content: answer,
+        attachments: []
       });
 
     if (assistantError) throw assistantError;
 
+    // تحديث عناصر الرسالة الحالية بروابط معاينة مؤقتة/دائمة.
+    const userMessage = [...messages].reverse().find(item => item.role === 'user' && item.content === userText);
+    if (userMessage) {
+      userMessage.attachments = await Promise.all(attachmentMetadata.map(async item => ({
+        ...item,
+        url: item.path ? await createSignedAttachmentUrl(item.path) : item.previewUrl || null
+      })));
+    }
+
     const { error: updateError } = await sb
       .from('conversations')
-      .update({
-        updated_at: new Date().toISOString()
-      })
+      .update({ updated_at: new Date().toISOString() })
       .eq('id', conversationId)
       .eq('user_id', getCurrentUserId());
 
     if (updateError) throw updateError;
-
     await loadSavedConversations(false);
 
   } catch (error) {
     console.error('Save error:', error);
-
-    showNotice(
-      'وصل الرد لكن تعذر حفظ المحادثة: ' +
-      error.message
-    );
+    showNotice('وصل الرد لكن تعذر حفظ المحادثة: ' + error.message);
   }
 }
 
@@ -644,7 +677,7 @@ async function openSavedConversation(id) {
   try {
     const { data, error } = await sb
       .from('messages')
-      .select('id,role,content,created_at')
+      .select('id,role,content,attachments,created_at')
       .eq('conversation_id', id)
       .order('created_at', { ascending: true });
 
@@ -652,10 +685,22 @@ async function openSavedConversation(id) {
 
     currentConversationId = id;
 
-    messages = (data || []).map(item => ({
-      id: item.id,
-      role: item.role,
-      content: item.content || ''
+    messages = await Promise.all((data || []).map(async item => {
+      const attachments = Array.isArray(item.attachments)
+        ? await Promise.all(item.attachments.map(async attachment => ({
+            ...attachment,
+            url: attachment.path
+              ? await createSignedAttachmentUrl(attachment.path)
+              : null
+          })))
+        : [];
+
+      return {
+        id: item.id,
+        role: item.role,
+        content: item.content || '',
+        attachments
+      };
     }));
 
     conversationHistory = messages.map(item => ({
@@ -901,6 +946,97 @@ function setConversationSearch(value) {
    11. الملفات والمرفقات
 ========================================== */
 
+function createAttachmentPreview(file) {
+  if (!file.type?.startsWith('image/')) return null;
+  try {
+    return URL.createObjectURL(file);
+  } catch (error) {
+    console.warn('Preview URL error:', error);
+    return null;
+  }
+}
+
+async function uploadImageAttachments(files, conversationId) {
+  const uploaded = [];
+  const userId = getCurrentUserId();
+
+  for (const file of files.filter(item => item.type?.startsWith('image/'))) {
+    const extension = (file.name.split('.').pop() || 'jpg')
+      .toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
+    const uniqueId = (window.crypto?.randomUUID)
+      ? window.crypto.randomUUID()
+      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    const path = `${userId}/${conversationId}/${uniqueId}.${extension}`;
+
+    const { error } = await sb.storage
+      .from('kelma-attachments')
+      .upload(path, file, {
+        contentType: file.type || 'application/octet-stream',
+        upsert: false
+      });
+
+    if (error) {
+      console.error('Attachment upload error:', error);
+      uploaded.push({
+        name: file.name,
+        type: file.type,
+        size: file.size,
+        icon: getAttachmentIcon(file),
+        previewUrl: createAttachmentPreview(file),
+        uploadError: true
+      });
+      continue;
+    }
+
+    uploaded.push({
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      icon: getAttachmentIcon(file),
+      path
+    });
+  }
+
+  return uploaded;
+}
+
+async function createSignedAttachmentUrl(path) {
+  if (!path || !sb) return null;
+  const { data, error } = await sb.storage
+    .from('kelma-attachments')
+    .createSignedUrl(path, 60 * 60);
+  if (error) {
+    console.error('Signed URL error:', error);
+    return null;
+  }
+  return data?.signedUrl || null;
+}
+
+function renderMessageAttachments(attachments) {
+  if (!Array.isArray(attachments) || !attachments.length) return '';
+
+  return `
+    <div class="message-attachments">
+      ${attachments.map(item => {
+        const imageUrl = item.url || item.previewUrl || '';
+        if (item.type?.startsWith('image/') && imageUrl) {
+          return `
+            <a class="message-attachment-image" href="${escapeHtml(imageUrl)}" target="_blank" rel="noopener noreferrer">
+              <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name || 'صورة مرفقة')}" loading="lazy">
+            </a>
+          `;
+        }
+        return `
+          <div class="message-attachment-file">
+            <span>${escapeHtml(item.icon || '📄')}</span>
+            <span>${escapeHtml(item.name || 'ملف مرفق')}</span>
+          </div>
+        `;
+      }).join('')}
+    </div>
+  `;
+}
+
 function getAttachmentIcon(file) {
   if (file.type?.startsWith('image/')) {
     return '🖼️';
@@ -943,6 +1079,10 @@ function addSelectedFiles(fileList) {
     );
 
     if (!duplicate) {
+      if (file.type?.startsWith('image/')) {
+        const previewUrl = createAttachmentPreview(file);
+        if (previewUrl) attachmentPreviewUrls.set(file, previewUrl);
+      }
       selectedFiles.push(file);
     }
   }
@@ -965,9 +1105,9 @@ function renderSelectedAttachments() {
       ${selectedFiles.map((file, index) => `
         <div class="selected-attachment">
 
-          <span class="attachment-icon">
-            ${getAttachmentIcon(file)}
-          </span>
+          ${file.type?.startsWith('image/')
+            ? `<img class="selected-attachment-preview" src="${escapeHtml(attachmentPreviewUrls.get(file) || '')}" alt="${escapeHtml(file.name)}">`
+            : `<span class="attachment-icon">${getAttachmentIcon(file)}</span>`} 
 
           <div class="attachment-info">
 
@@ -1170,6 +1310,21 @@ function renderMarkdown(content) {
   return text;
 }
 
+/* تنسيقات أساسية لمعاينات المرفقات */
+(function ensureAttachmentStyles() {
+  if (document.getElementById('kelma-attachment-styles')) return;
+  const style = document.createElement('style');
+  style.id = 'kelma-attachment-styles';
+  style.textContent = `
+    .selected-attachment-preview{width:48px;height:48px;object-fit:cover;border-radius:10px;flex:0 0 48px}
+    .message-attachments{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
+    .message-attachment-image{display:block;max-width:min(240px,65vw);border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
+    .message-attachment-image img{display:block;width:100%;max-height:260px;object-fit:cover}
+    .message-attachment-file{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;font-size:12px}
+  `;
+  document.head.appendChild(style);
+})();
+
 /* ==========================================
    13. عرض الرسائل
 ========================================== */
@@ -1205,6 +1360,10 @@ function renderMessages() {
             : ''}
 
           <div class="message-content-wrap">
+
+            ${message.role === 'user'
+              ? renderMessageAttachments(message.attachments)
+              : ''}
 
             <div class="message-content">
               ${renderMarkdown(message.content)}
@@ -1299,7 +1458,12 @@ async function sendPrompt(customPrompt) {
 
     attachments: files.map(file => ({
       name: file.name,
-      icon: getAttachmentIcon(file)
+      type: file.type,
+      size: file.size,
+      icon: getAttachmentIcon(file),
+      previewUrl: file.type?.startsWith('image/')
+        ? (attachmentPreviewUrls.get(file) || createAttachmentPreview(file))
+        : null
     }))
   });
 
@@ -1401,7 +1565,8 @@ async function sendPrompt(customPrompt) {
     if (currentSession) {
       await saveConversation(
         messageText,
-        answer
+        answer,
+        files
       );
     } else {
       guestMessages++;
