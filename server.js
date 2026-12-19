@@ -607,7 +607,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
 });
 
 // ================================
-// البحث المباشر عبر Firecrawl Search باستخدام مفتاح محفوظ في متغيرات البيئة
+// البحث المباشر عبر Tavily باستخدام مفتاح محفوظ في متغيرات البيئة
 const searchLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 8,
@@ -624,6 +624,70 @@ function setSearchProgress(searchId, progress) {
     if (Date.now() - value.updatedAt > 3 * 60 * 1000) activeSearchProgress.delete(id);
   }
 }
+async function searchTavily(query, limit, signal) {
+  if (!process.env.TAVILY_API_KEY) {
+    const error = new Error("مفتاح Tavily غير مضبوط على الخادم.");
+    error.status = 503;
+    throw error;
+  }
+  const response = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    signal,
+    body: JSON.stringify({
+      api_key: process.env.TAVILY_API_KEY,
+      query,
+      search_depth: "advanced",
+      topic: "general",
+      max_results: limit,
+      include_answer: false,
+      include_raw_content: true
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const error = new Error(String(data.detail || data.error || "Tavily search request failed").slice(0, 400));
+    error.status = response.status === 429 ? 429 : response.status === 401 || response.status === 403 ? 503 : 502;
+    throw error;
+  }
+  return (Array.isArray(data.results) ? data.results : []).map(item => ({
+    title: item.title || "",
+    url: item.url || "",
+    description: item.content || "",
+    snippet: item.content || "",
+    markdown: item.raw_content || item.content || "",
+    metadata: {
+      title: item.title || "",
+      sourceURL: item.url || "",
+      ...(item.published_date ? { publishedTime: item.published_date } : {})
+    },
+    score: item.score
+  }));
+}
+
+async function extractTavilyPage(targetUrl, signal) {
+  if (!process.env.TAVILY_API_KEY) return null;
+  try {
+    const response = await fetch("https://api.tavily.com/extract", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal,
+      body: JSON.stringify({
+        api_key: process.env.TAVILY_API_KEY,
+        urls: [targetUrl],
+        extract_depth: "advanced",
+        format: "markdown"
+      })
+    });
+    if (!response.ok) return null;
+    const data = await response.json().catch(() => ({}));
+    const item = (Array.isArray(data.results) ? data.results : []).find(result => result.url === targetUrl) || data.results?.[0];
+    return item ? String(item.raw_content || item.content || "").trim() : null;
+  } catch {
+    return null;
+  }
+}
+
 app.get("/api/search/progress/:searchId", (req, res) => {
   const id = String(req.params.searchId || "");
   if (!/^[a-zA-Z0-9_-]{8,100}$/.test(id)) return res.status(400).json({ error: "معرّف البحث غير صالح." });
@@ -653,41 +717,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // Keep the user's actual query: unrelated expansions can dilute search relevance.
     const searchQuery = query;
 
-    const searchResponse = await fetch("https://api.firecrawl.dev/v2/search", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(process.env.FIRECRAWL_API_KEY
-          ? { Authorization: "Bearer " + process.env.FIRECRAWL_API_KEY }
-          : {})
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        query: searchQuery,
-        limit: 10,
-        sources: ["web"],
-        highlights: true,
-        scrapeOptions: { formats: [{ type: "markdown" }] }
-      })
-    });
-
-    const searchData = await searchResponse.json().catch(() => ({}));
-    if (!searchResponse.ok || searchData.success === false) {
-      console.error("Firecrawl search error:", {
-        status: searchResponse.status,
-        message: String(searchData.error || searchData.message || "Search provider rejected the request").slice(0, 400)
-      });
-      const status = searchResponse.status === 429 ? 429 : searchResponse.status === 402 ? 402 : 502;
-      return res.status(status).json({
-        error: searchResponse.status === 429
-          ? "وصل البحث المباشر إلى حد الطلبات المؤقت. حاول لاحقاً."
-          : searchResponse.status === 402
-            ? "رصيد البحث المباشر غير متاح حالياً. لم نتمكن من التحقق من معلومات حديثة؛ يمكنك المحاولة لاحقاً."
-            : "تعذر الحصول على نتائج البحث من مزود البحث."
-      });
-    }
-
-    let webResults = Array.isArray(searchData.data?.web) ? [...searchData.data.web] : [];
+    let webResults = await searchTavily(searchQuery, 10, controller.signal);
     setSearchProgress(searchId, { stage: "discovering", received: webResults.length, validated: 0 });
     const net = require("node:net");
     // Normalize Arabic text and require topical overlap before trusting a result.
@@ -763,26 +793,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         })[label] || label;
         const focusedQuery = `("${englishLabel} rose meaning" OR "${englishLabel} roses meaning" OR "${englishLabel} rose symbolism" OR "${englishLabel} roses symbolize") OR (معنى الورد ${label} OR دلالة الوردة ${label} OR ماذا ترمز الوردة ${label}) -shop -store -florist -flowerdelivery -market -wikipedia -forum -floward -flowwow -interflora -teleflora -ftd -proflowers -bloomandwild -serenataflowers`;
         try {
-          const response = await fetch("https://api.firecrawl.dev/v2/search", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(process.env.FIRECRAWL_API_KEY
-                ? { Authorization: "Bearer " + process.env.FIRECRAWL_API_KEY }
-                : {})
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              query: focusedQuery,
-              limit: 4,
-              sources: ["web"],
-              highlights: true,
-              scrapeOptions: { formats: [{ type: "markdown" }] }
-            })
-          });
-          if (!response.ok) return [];
-          const data = await response.json().catch(() => ({}));
-          return (Array.isArray(data.data?.web) ? data.data.web : []).map(item => ({
+          const results = await searchTavily(focusedQuery, 4, controller.signal);
+          return results.map(item => ({
             ...item,
             __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), roseColourTargets.find(target => target.label === label)?.key].filter(Boolean))],
             __roseQueryType: "focused"
@@ -869,26 +881,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
       const targetedResults = await Promise.all(targetedSearches.map(async target => {
         try {
-          const response = await fetch("https://api.firecrawl.dev/v2/search", {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              ...(process.env.FIRECRAWL_API_KEY
-                ? { Authorization: "Bearer " + process.env.FIRECRAWL_API_KEY }
-                : {})
-            },
-            signal: controller.signal,
-            body: JSON.stringify({
-              query: target.query,
-              limit: 6,
-              sources: ["web"],
-              highlights: true,
-              scrapeOptions: { formats: [{ type: "markdown" }] }
-            })
-          });
-          if (!response.ok) return [];
-          const data = await response.json().catch(() => ({}));
-          return (Array.isArray(data.data?.web) ? data.data.web : []).map(item => ({
+          const results = await searchTavily(target.query, 6, controller.signal);
+          return results.map(item => ({
             ...item,
             __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), target.key])],
             __roseQueryType: "targeted"
@@ -1047,25 +1041,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const pageController = new AbortController();
       const pageTimeout = setTimeout(() => pageController.abort(), 12000);
       try {
-        const pageResponse = await fetch("https://api.firecrawl.dev/v2/scrape", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            ...(process.env.FIRECRAWL_API_KEY
-              ? { Authorization: "Bearer " + process.env.FIRECRAWL_API_KEY }
-              : {})
-          },
-          signal: pageController.signal,
-          body: JSON.stringify({ url: targetUrl, formats: ["markdown", "html"] })
-        });
-        if (!pageResponse.ok) return null;
-        const pageData = await pageResponse.json().catch(() => ({}));
-        const markdown = String(pageData.data?.markdown || pageData.markdown || "").trim();
-        const html = String(pageData.data?.html || pageData.html || "");
-        const htmlText = htmlToReadableText(html);
-        const readableBody = markdown.length >= 180 ? markdown : htmlText.length > markdown.length ? htmlText : markdown;
-        const metadata = pageData.data?.metadata || pageData.metadata || {};
-        return { markdown: readableBody, title: String(metadata.title || "").trim(), url: targetUrl };
+        const extracted = await extractTavilyPage(targetUrl, pageController.signal);
+        if (!extracted) return null;
+        return { markdown: extracted, title: "", url: targetUrl };
       } catch {
         return null;
       } finally {
@@ -1264,7 +1242,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }))
       } : {})
     });
-    console.info("Firecrawl search diagnostics:", {
+    console.info("Tavily search diagnostics:", {
       received: webResults.length,
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
@@ -1387,7 +1365,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }
 
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
-    return res.json({ answer, sources, grounded, provider: "Firecrawl" });
+    return res.json({ answer, sources, grounded, provider: "Tavily" });
   } catch (error) {
     setSearchProgress(searchId, { stage: "failed", error: error.name === "AbortError" ? "timeout" : "search_error" });
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
