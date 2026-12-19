@@ -3340,6 +3340,10 @@ function renderAccountPage() {
 
       </div>
 
+      <div class="account-extra-links">
+        <button class="settings-card account-shortcut" onclick="go('history')"><span class="account-shortcut-icon">▤</span><span><strong>محادثاتي</strong><small>عرض وإدارة سجل المحادثات</small></span><span class="account-shortcut-arrow">←</span></button>
+        <button class="settings-card account-shortcut" onclick="go('settings')"><span class="account-shortcut-icon">⚙</span><span><strong>تفضيلات التطبيق</strong><small>الخصوصية وتجربة الاستخدام</small></span><span class="account-shortcut-arrow">←</span></button>
+      </div>
     </main>
   `;
 }
@@ -3347,6 +3351,13 @@ function renderAccountPage() {
 /* ==========================================
    25. الإعدادات
 ========================================== */
+
+function setRestoreLastPage(enabled) {
+  safeSetItem('kelma_restore_last_page', enabled ? 'true' : 'false');
+  if (!enabled) { safeSetItem(LAST_PAGE_KEY, 'home'); safeSetItem(LAST_CONVERSATION_KEY, ''); }
+  else persistNavigationState();
+  showNotice(enabled ? 'سيتم تذكّر آخر صفحة استخدمتها.' : 'سيتم فتح الصفحة الرئيسية عند كل زيارة.');
+}
 
 function renderSettingsPage() {
   return `
@@ -3361,6 +3372,13 @@ function renderSettingsPage() {
         </p>
 
       </div>
+
+      <h2 class="settings-group-title">تجربة الاستخدام</h2>
+      <div class="settings-card settings-preference-row">
+        <div><strong>متابعة آخر مكان وصلت إليه</strong><p>استعد آخر صفحة أو محادثة عند فتح التطبيق مرة أخرى.</p></div>
+        <label class="kelma-switch"><input type="checkbox" aria-label="متابعة آخر مكان وصلت إليه" ${safeGetItem('kelma_restore_last_page') !== 'false' ? 'checked' : ''} onchange="setRestoreLastPage(this.checked)"><span></span></label>
+      </div>
+      <button class="settings-card settings-link-card" onclick="go('history')"><span class="settings-link-icon">▤</span><span><strong>إدارة المحادثات</strong><p>استعرض محادثاتك السابقة.</p></span><span class="settings-link-arrow">←</span></button>
 
       <div class="settings-card">
 
@@ -3384,6 +3402,7 @@ function renderSettingsPage() {
 
       </div>
 
+      <h2 class="settings-group-title">الخصوصية والبيانات</h2>
       <div class="settings-card">
 
         <div>
@@ -3399,6 +3418,7 @@ function renderSettingsPage() {
 
       </div>
 
+      <h2 class="settings-group-title">الحساب وإدارة البيانات</h2>
       ${currentSession
         ? `
           <div class="settings-card">
@@ -3445,6 +3465,8 @@ function renderSettingsPage() {
           </div>
         `}
 
+      <h2 class="settings-group-title">حول KELMA AI</h2>
+      <div class="settings-card settings-about-card"><div><strong>مساحة ذكية لأفكارك</strong><p>مساعدك العربي للكتابة والتفكير وإنجاز الأعمال.</p></div><span class="settings-version">v${escapeHtml(APP_VERSION)}</span></div>
     </main>
   `;
 }
