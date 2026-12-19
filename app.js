@@ -2594,10 +2594,9 @@ function renderMessages() {
       ${isSending ? `
         <div class="generation-status">
           <img class="brain-thinking" src="brain.svg" alt="" aria-hidden="true">
-          <span>${webSearchEnabled ? 'كلمة AI تبحث وتتحقق من المصادر...' : 'كلمة AI تفكر وتكتب الآن...'}</span>
+          <span>كلمة AI تفكر وتكتب الآن...</span>
           <button onclick="stopGeneration()">إيقاف</button>
         </div>
-        ${webSearchEnabled ? renderSearchProgressMarkup() : ''}
       ` : ''}
 
     </div>
@@ -2769,7 +2768,6 @@ async function sendPrompt(customPrompt) {
       );
     }
 
-    if (webSearchEnabled && searchId) startSearchProgressPolling(searchId, controller.signal);
 
     let response = await fetch(
       API_URL + (webSearchEnabled ? '/api/search' : '/api/chat'),
