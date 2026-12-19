@@ -397,8 +397,7 @@ async function requestGemini(model, contents) {
 
         contents,
 
-        generationConfig: {
-          temperature: 0.7,
+        generationConfig: {          temperature: 0.7,
           maxOutputTokens: 2048
         }
       })
@@ -797,8 +796,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const uniqueRankedResults = rankedResults.filter(result => {
       const key = canonicalizeUrl(result.fields.url);
       if (!key || seen.has(key)) return false;
-      seen.add(key);
-      return true;
+      seen.add(key);      return true;
     });
     const getSourceDomain = result => {
       try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\./, ""); }
@@ -875,14 +873,31 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     };
 
-    // Video pages are not treated as textual evidence. For known aggregators,
-    // inspect extracted article links and try the original publisher URL.
+    // Detect whether a rose-colour page contains actual colour meanings,
+    // rather than only a matching headline or introductory paragraph.
+    const hasRoseColourDetails = value => {
+      const text = normalizeArabic(value);
+      const colourTerms = [
+        "احمر", "ابيض", "وردي", "اصفر", "برتقالي",
+        "بنفسجي", "ازرق", "اخضر", "اسود"
+      ];
+      const colourMatches = colourTerms.filter(term => text.includes(term));
+      const meaningTerms = ["معن", "دلال", "يرمز", "يشير", "يعبر", "رمز", "يرتبط"];
+      return colourMatches.length >= 2 && meaningTerms.some(term => text.includes(term));
+    };
+
+    // Retry short pages and rose-colour pages whose body lacks actual meanings.
     const scrapeFallbackCandidates = filteredResults
-      .filter(item => getResultFields(item).markdown.length < 500 ||
-        /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(
-          (() => { try { return new URL(getResultFields(item).url).hostname.toLowerCase(); } catch { return ""; } })()
-        ))
-      .slice(0, 4);
+      .filter(item => {
+        const fields = getResultFields(item);
+        let host = "";
+        try { host = new URL(fields.url).hostname.toLowerCase(); } catch {}
+        const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(host);
+        return fields.markdown.length < 1200 ||
+          (isRoseColourQuestion && !hasRoseColourDetails(fields.markdown)) ||
+          isAggregator;
+      })
+      .slice(0, 6);
     let fallbackScrapedCount = 0;
     let originalPublisherCount = 0;
     await Promise.all(scrapeFallbackCandidates.map(async item => {
@@ -935,8 +950,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       let host = "";
       try { host = new URL(getResultFields(item).url).hostname.toLowerCase(); } catch {}
       const isAggregator = /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(host);
+      const extractedText = getResultFields(item).markdown;
+      const missingRoseDetails = isRoseColourQuestion &&
+        !hasRoseColourDetails(extractedText);
       if (item.__excludeAsEvidence || isVideoUrl(getResultFields(item).url) ||
-          (isAggregator && !item.__originalPublisherVerified)) {
+          (isAggregator && !item.__originalPublisherVerified) || missingRoseDetails) {
         filteredResults.splice(index, 1);
       }
     }
@@ -1197,8 +1215,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     while ((match = marker.exec(attachmentsText)) !== null) {
       if (attachmentsText.slice(lastIndex, match.index).trim()) {
         blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
-      }
-      currentName = match[1].trim() || "ملف";
+      }      currentName = match[1].trim() || "ملف";
       lastIndex = marker.lastIndex;
     }
     if (attachmentsText.slice(lastIndex).trim()) {
