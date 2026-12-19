@@ -663,7 +663,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       });
     }
 
-    const webResults = Array.isArray(searchData.data?.web) ? searchData.data.web : [];
+    let webResults = Array.isArray(searchData.data?.web) ? [...searchData.data.web] : [];
     const net = require("node:net");
     // Normalize Arabic text and require topical overlap before trusting a result.
     const arabicTopicAliases = new Map([
@@ -697,6 +697,49 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .map(term => term.replace(/^(ال|وال|بال|لل)/, "").replace(/(ها|هم|هن|نا|كم|كن|ية|ات|ون|ين|ان|ه)$/g, ""))
       .filter(term => term.length >= 3 && !stopWords.has(term));
     if (normalizeArabic(query).includes("الوان")) queryTerms.push("لون");
+
+    // For broad rose-colour questions, search colour groups separately so one
+    // general result does not determine the entire answer.
+    const normalizedQuery = normalizeArabic(query);
+    const isRoseColourQuestion =
+      normalizedQuery.includes("ورد") &&
+      (normalizedQuery.includes("لون") || normalizedQuery.includes("الوان") ||
+       normalizedQuery.includes("دلال"));
+    if (isRoseColourQuestion) {
+      const focusedQueries = [
+        "معاني ألوان الورد الأحمر والوردي والأبيض",
+        "دلالات ألوان الورد الأصفر والبرتقالي والبنفسجي",
+        "معاني ألوان الورد الأزرق والأخضر والأسود"
+      ];
+      const focusedSearches = await Promise.all(focusedQueries.map(async focusedQuery => {
+        try {
+          const response = await fetch("https://api.firecrawl.dev/v2/search", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(process.env.FIRECRAWL_API_KEY
+                ? { Authorization: "Bearer " + process.env.FIRECRAWL_API_KEY }
+                : {})
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              query: focusedQuery,
+              limit: 5,
+              sources: ["web"],
+              highlights: true,
+              scrapeOptions: { formats: ["markdown"] }
+            })
+          });
+          if (!response.ok) return [];
+          const data = await response.json().catch(() => ({}));
+          return Array.isArray(data.data?.web) ? data.data.web : [];
+        } catch (focusedSearchError) {
+          console.warn("Focused colour search failed:", focusedSearchError.name || "Error");
+          return [];
+        }
+      }));
+      webResults.push(...focusedSearches.flat());
+    }
     const getResultFields = item => {
       const title = String(item.title || item.metadata?.title || "").trim();
       const url = String(item.url || item.metadata?.sourceURL || "").trim();
