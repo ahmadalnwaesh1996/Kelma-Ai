@@ -2170,6 +2170,9 @@ function renderMessages() {
                   <button onclick="shareMessage(${index})">
                     مشاركة
                   </button>
+                  ${message.reportData
+                    ? `<button onclick="downloadAnalysisReport(${index})">تنزيل تقرير Excel</button>`
+                    : ''}
                 `
                 : ''}
 
@@ -2345,7 +2348,8 @@ async function sendPrompt(customPrompt) {
 
     messages.push({
       role: 'assistant',
-      content: answer
+      content: answer,
+      reportData: files.length ? { attachmentsText } : null
     });
 
     conversationHistory.push(
@@ -2431,6 +2435,42 @@ function handleComposerKeydown(event) {
 /* ==========================================
    15. المشاركة
 ========================================== */
+
+async function downloadAnalysisReport(index) {
+  const message = messages[index];
+  if (!message || message.role !== 'assistant' || !message.reportData) {
+    showNotice('لا تتوفر بيانات لإنشاء التقرير.');
+    return;
+  }
+  try {
+    showNotice('جارٍ إنشاء تقرير Excel...');
+    const response = await fetch(API_URL + '/api/files/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        summary: message.content || '',
+        attachmentsText: message.reportData.attachmentsText || ''
+      })
+    });
+    if (!response.ok) {
+      const error = await response.json().catch(() => ({}));
+      throw new Error(error.error || 'تعذر إنشاء التقرير.');
+    }
+    const blob = await response.blob();
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kelma-ai-report.xlsx';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showNotice('تم تجهيز تقرير Excel للتنزيل.');
+  } catch (error) {
+    console.error('Report download error:', error);
+    showNotice(error.message || 'تعذر تنزيل التقرير.');
+  }
+}
 
 async function shareMessage(index) {
   const message = messages[index];
