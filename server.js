@@ -621,11 +621,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return res.status(400).json({ error: "اكتب سؤالاً للبحث لا يتجاوز 12000 حرف." });
     }
 
-    // Add context to very short Arabic searches without losing the original wording.
-    const isShortArabicQuery = query.split(/\s+/).length <= 2 && /[\u0600-\u06FF]/.test(query);
-    const searchQuery = isShortArabicQuery
-      ? query + " (وردة أو زهرة أو نبات flower rose)"
-      : query;
+    // Keep the user's actual query: unrelated expansions can dilute search relevance.
+    const searchQuery = query;
 
     const searchResponse = await fetch("https://api.firecrawl.dev/v2/search", {
       method: "POST",
@@ -640,6 +637,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         query: searchQuery,
         limit: 10,
         sources: ["web"],
+        highlights: true,
         scrapeOptions: { formats: ["markdown"] }
       })
     });
@@ -660,6 +658,23 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     const webResults = Array.isArray(searchData.data?.web) ? searchData.data.web : [];
     const net = require("node:net");
+    // Normalize Arabic text and require topical overlap before trusting a result.
+    const normalizeArabic = value => String(value || "")
+      .toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه");
+    const stopWords = new Set([
+      "ما", "ماذا", "كيف", "هل", "هي", "هو", "عن", "في", "من", "الى",
+      "على", "مع", "جميع", "كل", "بعض", "انواع", "نوع", "مختلفه",
+      "مختلف", "معاني", "معني", "شرح", "اذكر", "اعطني", "اريد",
+      "تفاصيل", "معلومات"
+    ]);
+    const queryTerms = normalizeArabic(query)
+      .split(/[^\u0621-\u064A0-9]+/)
+      .map(term => term.replace(/^(ال|وال|بال|لل)/, "").replace(/(ها|هم|هن|نا|كم|كن|ية|ات|ون|ين|ان|ه)$/g, ""))
+      .filter(term => term.length >= 3 && !stopWords.has(term));
     const usefulResults = webResults.filter(item => {
       const title = String(item.title || item.metadata?.title || "").trim();
       const url = String(item.url || item.metadata?.sourceURL || "").trim();
@@ -672,7 +687,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       } catch {
         return false;
       }
-      return description.length >= 60;
+      if (description.length < 60) return false;
+
+      const highlights = Array.isArray(item.highlights)
+        ? item.highlights.map(value => typeof value === "string" ? value : JSON.stringify(value)).join(" ")
+        : String(item.highlights || "");
+      const searchableText = normalizeArabic([title, highlights, item.description, description.slice(0, 2500)].join(" "));
+      const matchedTerms = queryTerms.filter(term => term && searchableText.includes(term));
+      const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
+      return queryTerms.length === 0 || matchedTerms.length >= minimumMatches;
     });
 
     const seen = new Set();
