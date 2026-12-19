@@ -1939,6 +1939,7 @@ async function toMemoryFile(file) {
 }
 
 async function addSelectedFiles(fileList) {
+  if (!requireSignedInForAttachments()) return;
   for (const original of Array.from(fileList || [])) {
     if (selectedFiles.length >= MAX_FILES) {
       showNotice('يمكنك إرفاق 5 ملفات كحد أقصى.');
