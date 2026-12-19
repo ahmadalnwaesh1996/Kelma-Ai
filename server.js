@@ -769,9 +769,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const getSourceQuality = result => {
       const domain = getSourceDomain(result);
       let score = 0;
-      if (/\\.(edu|ac|gov)(\\.[a-z]{2})?$/i.test(domain)) score += 4;
-      if (/\\.org(\\.[a-z]{2})?$/i.test(domain)) score += 2;
-      if (/(university|universite|college|botanic|botanical|arboretum|museum|library|encyclopedia|britannica|rhs\\.org|kew\\.org)/i.test(domain)) score += 3;
+      if (/\.(edu|ac|gov)(\.[a-z]{2})?$/i.test(domain)) score += 4;
+      if (/\.org(\.[a-z]{2})?$/i.test(domain)) score += 2;
+      if (/(university|universite|college|botanic|botanical|arboretum|museum|library|encyclopedia|britannica|rhs\.org|kew\.org)/i.test(domain)) score += 3;
       if (/(shop|store|market|flowers?market|florist|delivery|buy|pion|ورد|زهور)/i.test(domain)) score -= 2;
       if (/(blogspot|wordpress|weebly|wixsite)/i.test(domain)) score -= 1;
       return score;
