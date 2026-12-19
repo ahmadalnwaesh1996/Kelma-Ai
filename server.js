@@ -796,12 +796,59 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }
     const filteredResults = selectedResults.map(result => result.item);
 
+    // If Search returned only a short snippet, retry extraction directly from the
+    // page URL for a small number of the strongest candidates before using them as evidence.
+    const scrapeFallbackCandidates = filteredResults
+      .filter(item => getResultFields(item).markdown.length < 500)
+      .slice(0, 3);
+    let fallbackScrapedCount = 0;
+    await Promise.all(scrapeFallbackCandidates.map(async item => {
+      const fields = getResultFields(item);
+      const pageController = new AbortController();
+      const pageTimeout = setTimeout(() => pageController.abort(), 14000);
+      try {
+        const pageResponse = await fetch("https://api.firecrawl.dev/v2/scrape", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...(process.env.FIRECRAWL_API_KEY
+              ? { Authorization: "Bearer " + process.env.FIRECRAWL_API_KEY }
+              : {})
+          },
+          signal: pageController.signal,
+          body: JSON.stringify({
+            url: fields.url,
+            formats: ["markdown"]
+          })
+        });
+        if (!pageResponse.ok) return;
+        const pageData = await pageResponse.json().catch(() => ({}));
+        const pageMarkdown = String(
+          pageData.data?.markdown || pageData.markdown || ""
+        ).trim();
+        if (pageMarkdown.length > fields.markdown.length && pageMarkdown.length >= 250) {
+          item.markdown = pageMarkdown;
+          const extractedTitle = String(
+            pageData.data?.metadata?.title || pageData.metadata?.title || ""
+          ).trim();
+          if (!fields.title && extractedTitle) item.title = extractedTitle;
+          fallbackScrapedCount++;
+        }
+      } catch (scrapeError) {
+        // A failed fallback scrape must not break the whole search response.
+        console.warn("Firecrawl fallback scrape failed:", scrapeError.name || "Error");
+      } finally {
+        clearTimeout(pageTimeout);
+      }
+    }));
+
     // Diagnostic counts only: never log API keys, raw queries, page contents, or URLs.
     console.info("Firecrawl search diagnostics:", {
       received: webResults.length,
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
-      uniqueReturned: filteredResults.length
+      uniqueReturned: filteredResults.length,
+      fallbackScraped: fallbackScrapedCount
     });
 
     const allSources = filteredResults.map((item, index) => {
@@ -832,11 +879,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
+      "1-ب) إذا كان الرابط من موقع تجميعي أو يعيد نشر مادة من صحيفة/جهة أخرى، فميّز بين الموقع المستضيف والجهة الناشرة الأصلية. لا تنسب المقال إلى الصحيفة الأصلية ولا تضع رابطاً أصلياً إلا إذا كان ذلك ظاهراً ومثبتاً في محتوى الصفحة أو رابط مباشر ضمن النتائج.\\n" +
+      "1-ج) لا تعتبر نسخ الخبر أو المقال نفسه على مواقع متعددة مصادر مستقلة؛ إذا بدا أن النص منقول أو معاد نشره، فاذكر ذلك ولا تضاعف وزن الأدلة.\\n" +
+      "1-د) إذا كان نص الصفحة المستخرج أقل من 250 حرفاً أو لا يحتوي تفاصيل تجيب عن السؤال، فتعامل معه كمقتطف محدود فقط، ولا تجعله أساساً لإجابة تفصيلية.\\n" +
       "2) لكل ادعاء واقعي في الإجابة، أرفق مباشرة بعده أرقام جميع المصادر التي يظهر في محتواها دليل فعلي يدعم ذلك الادعاء. يجوز أن يكون مصدر واحد فقط إذا كان وحده يدعمه.\\n" +
       "3) لا تضع [1] أو أي رقم بصورة تلقائية في كل فقرة، ولا توزع أرقام المصادر بالتساوي. لا تذكر مصدراً إلا إذا كان محتواه المعروض يدعم العبارة المحددة.\\n" +
       "4) حاول الاستناد إلى ثلاثة مصادر مستقلة على الأقل من نطاقات/مواقع مختلفة عندما تتوفر نتائج مناسبة. لا تعتبر صفحتين من الموقع نفسه مصدرين مستقلين. إذا لم تتوفر ثلاثة مواقع مناسبة، استخدم المتاح وصرّح بأن عدد المصادر المستقلة محدود؛ لا تضف مصادر ضعيفة لمجرد إكمال العدد.\\n" +
       "5) قارن بين المصادر المستقلة التي تتناول الادعاء نفسه؛ وضّح نقاط الاتفاق والاختلاف فقط إذا كان نص كل مصدر يدعم ذلك. لا تفترض أن بقية المصادر تؤيد المعلومة لمجرد أنها تتناول الموضوع عموماً.\\n" +
       "6) المقتطف القصير لا يثبت تفاصيل غير ظاهرة فيه. لا تستنتج منه معلومات موسعة، وصرّح عندما يكون الدليل محدوداً أو عندما لا يتوفر نص كامل.\\n" +
+      "6-أ) إذا تعذر استخراج محتوى الصفحة حتى بعد محاولة القراءة المباشرة، فلا تعرضها كمرجع داعم للتفاصيل؛ يمكنك ذكر تعذر الوصول إليها أو استبعادها.\\n" +
       "7) لا تستخدم عناوين أو روابط أو بطاقات «مقالات ذات صلة» أو عناصر مقترحة داخل الصفحة كأنها محتوى مباشر يجيب عن السؤال. اذكر فقط ما يتصل بالسؤال فعلياً؛ لا تخلط موضوعات جانبية أو غير متجانسة (مثل اعتبار البامبو نوعاً من الورود).\\n" +
       "8) إذا جمع السؤال أكثر من محور، فغطِّ كل محور بالأدلة التي تدعمه. إذا لم تتوفر أدلة كافية لمحور معين، فقل ذلك بوضوح ولا تستبدله بمعلومات عامة أو موضوعات قريبة.\\n" +
       "9) إذا تعارضت المصادر، وضّح الاختلاف كما هو ولا تخترع تسوية. لا تخترع مصادر أو روابط أو اقتباسات أو أرقاماً، ولا تكرر المعلومة.\\n" +
