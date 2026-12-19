@@ -2777,38 +2777,34 @@ async function sendPrompt(customPrompt) {
 
     if (webSearchEnabled && searchId) startSearchProgressPolling(searchId, controller.signal);
 
-    const response = await fetch(
-      `${API_URL}${webSearchEnabled ? '/api/search' : '/api/chat'}`,
+    let response = await fetch(
+      API_URL + (webSearchEnabled ? '/api/search' : '/api/chat'),
       {
         method: 'POST',
-
-        headers: await getApiAuthHeaders({
-          'Content-Type': 'application/json'
-        }),
-
+        headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
         signal: controller.signal,
-
-        body: JSON.stringify({
-          message: enhancedMessageText,
-          history: previousHistory,
-          images,
-          attachmentsText,
-          ...(searchId ? { searchId } : {})
-        })
+        body: JSON.stringify({ message: enhancedMessageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
       }
     );
-
-    const result = await response.json()
-      .catch(() => ({}));
-
-    if (!response.ok) {
-      const serverMessage = result.error || `خطأ في الخادم (${response.status})`;
-      const diagnostic = webSearchEnabled && result.diagnostic
-        ? `\\nتفاصيل Gemini: ${String(result.diagnostic).slice(0, 500)}`
-        : '';
+    let result = await response.json().catch(() => ({}));
+    if (!response.ok && webSearchEnabled && !controller.signal.aborted) {
+      showNotice('تعذر البحث في الإنترنت؛ سيجيب المساعد دون مصادر مباشرة.');
+      response = await fetch(API_URL + '/api/chat', {
+        method: 'POST',
+        headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
+        signal: controller.signal,
+        body: JSON.stringify({ message: enhancedMessageText, history: previousHistory, images, attachmentsText })
+      });
+      result = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(result.error || ('خطأ في الخادم (' + response.status + ')'));
+      result.answer = (result.answer || result.response || result.message || '') +
+        '\n\nتنبيه: تعذّر الوصول إلى مزود البحث، لذا هذه الإجابة من المساعد دون تحقق مباشر من مصادر الإنترنت.';
+    } else if (!response.ok) {
+      const serverMessage = result.error || ('خطأ في الخادم (' + response.status + ')');
+      const diagnostic = webSearchEnabled && result.diagnostic ?
+        '\nتفاصيل Gemini: ' + String(result.diagnostic).slice(0, 500) : '';
       throw new Error(serverMessage + diagnostic);
     }
-
     if (controller.signal.aborted) {
       throw new DOMException(
         'تم إيقاف الطلب',
