@@ -2937,8 +2937,9 @@ function renderSidebar() {
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
     <aside class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية">
       <div class="sidebar-header">
-        <div class="sidebar-brand" aria-label="شعار كلمة AI">
-          <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
+        <div class="sidebar-brand" aria-label="كلمة AI">
+          <span class="kelma-emblem kelma-emblem-top sidebar-brand-mark" aria-hidden="true"><span>گ</span></span>
+          <span class="sidebar-brand-name">كلمة <b>AI</b></span>
         </div>
         <div class="sidebar-head-actions">
           <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" title="بحث">⌕</button>
@@ -2989,13 +2990,7 @@ function renderTopbar() {
           ☰
         </button>
 
-        <button class="topbar-logo"
-          onclick="go('home')">
 
-          <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
-          <span>كلمة AI</span>
-
-        </button>
 
       </div>
 
