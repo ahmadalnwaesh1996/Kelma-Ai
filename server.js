@@ -784,6 +784,67 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         return parsed.protocol.toLowerCase() + "//" + parsed.host + path + parsed.search;
       } catch { return ""; }
     };
+    // A second discovery pass targets independent educational, botanical and cultural
+    // references only when the first pass has not found enough distinct domains per colour.
+    // This is conditional to conserve the Firecrawl free-credit allowance.
+    if (isRoseColourQuestion) {
+      const getHost = value => {
+        try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
+        catch { return ""; }
+      };
+      const targetedSearches = roseColourTargets
+        .filter(({ key }) => activeRoseColourKeys.includes(key))
+        .filter(({ key, english }) => {
+          const hosts = new Set(webResults
+            .map(item => getResultFields(item))
+            .filter(fields => {
+              const text = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown].join(" "));
+              const hasRose = text.includes("ورد") || text.includes("زهر") || /\\broses?\\b|\\bflowers?\\b/i.test(text);
+              const hasColour = text.includes(key) || english.some(term => new RegExp("\\\\b" + term + "\\\\b", "i").test(text));
+              return hasRose && hasColour;
+            })
+            .map(fields => getHost(fields.url))
+            .filter(Boolean));
+          return hosts.size < 3;
+        })
+        .map(({ key, label, english }) => {
+          const englishLabel = english[0];
+          return {
+            key,
+            query: `\\u0022${englishLabel} rose meaning\\u0022 symbolism cultural history university botanical garden museum ${label} معنى الورد ${label} رمزية ثقافية -shop -store -forum`
+          };
+        });
+
+      const targetedResults = await Promise.all(targetedSearches.map(async target => {
+        try {
+          const response = await fetch("https://api.firecrawl.dev/v2/search", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...(process.env.FIRECRAWL_API_KEY
+                ? { Authorization: "Bearer " + process.env.FIRECRAWL_API_KEY }
+                : {})
+            },
+            signal: controller.signal,
+            body: JSON.stringify({
+              query: target.query,
+              limit: 6,
+              sources: ["web"],
+              highlights: true,
+              scrapeOptions: { formats: ["markdown"] }
+            })
+          });
+          if (!response.ok) return [];
+          const data = await response.json().catch(() => ({}));
+          return Array.isArray(data.data?.web) ? data.data.web : [];
+        } catch (targetedSearchError) {
+          console.warn("Targeted source discovery failed:", targetedSearchError.name || "Error");
+          return [];
+        }
+      }));
+      webResults.push(...targetedResults.flat());
+    }
+
     const rankedResults = webResults.map(item => {
       const fields = getResultFields(item);
       const titleText = normalizeArabic(fields.title);
