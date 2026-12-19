@@ -347,7 +347,6 @@ function buildContents(
 
 const sleep = ms =>
   new Promise(resolve => setTimeout(resolve, ms));
-
 function isTemporaryGeminiError(error) {
   return [
     408,
@@ -698,7 +697,6 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .map(term => term === "لون" ? term : term.replace(/^(ال|وال|بال|لل)/, "").replace(/(ها|هم|هن|نا|كم|كن|ية|ات|ون|ين|ان|ه)$/g, ""))
       .filter(term => term.length >= 3 && !stopWords.has(term));
     if (normalizeArabic(query).includes("الوان")) queryTerms.push("لون");
-
     // Search each requested rose colour independently. If the question asks
     // about rose colours generally, cover the common colour set instead of relying
     // on a single broad query.
@@ -792,7 +790,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         queryTerms.filter(term => term && titleText.includes(term)).length * 2 +
         queryTerms.filter(term => term && highlightText.includes(term)).length * 2 +
         queryTerms.filter(term => term && bodyText.includes(term)).length;
-      return { item, fields, matchedTerms: matchedTerms.length, score };
+      return {
+        item,
+        fields,
+        matchedTerms: matchedTerms.length,
+        roseColourMatch,
+        roseSubjectMatch,
+        score
+      };
     }).filter(result => {
       const { title, url, markdown, highlights, description } = result.fields;
       if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
@@ -1047,8 +1052,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     let answer = await askGemini(contents);
 
-    // Keep the visible source list strictly aligned with citations present in the answer.
-    // If the model omitted citations entirely, make one focused repair attempt.
+    // Keep the visible source list strictly aligned with citations present in the answer.    // If the model omitted citations entirely, make one focused repair attempt.
     const getValidCitationNumbers = value => [...new Set(
       [...String(value || "").matchAll(/\[(\d{1,2})\]/g)]
         .map(match => Number(match[1]))
