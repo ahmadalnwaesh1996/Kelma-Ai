@@ -632,6 +632,97 @@ app.post(
 );
 
 // ================================
+// إنشاء تقرير Excel من نتائج التحليل
+// ================================
+
+app.post("/api/files/report", async (req, res) => {
+  try {
+    const summary = typeof req.body.summary === "string" ? req.body.summary.slice(0, 30000) : "";
+    const attachmentsText = typeof req.body.attachmentsText === "string" ? req.body.attachmentsText.slice(0, 50000) : "";
+    if (!summary.trim()) return res.status(400).json({ error: "لا توجد نتائج لإنشاء التقرير." });
+
+    const workbook = XLSX.utils.book_new();
+    const summaryRows = [
+      ["تقرير تحليل الملفات - KELMA AI"],
+      ["تاريخ الإنشاء", new Date().toLocaleString("ar-JO")],
+      [],
+      ["ملخص التحليل"],
+      ...summary.split(/\r?\n/).map(line => [line])
+    ];
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(summaryRows), "ملخص التحليل");
+
+    const sourceRows = [["اسم الملف", "النص المستخرج"]];
+    const blocks = [];
+    const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
+    let match, lastIndex = 0, currentName = "المحتوى المستخرج";
+    while ((match = marker.exec(attachmentsText)) !== null) {
+      if (attachmentsText.slice(lastIndex, match.index).trim()) {
+        blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
+      }
+      currentName = match[1].trim() || "ملف";
+      lastIndex = marker.lastIndex;
+    }
+    if (attachmentsText.slice(lastIndex).trim()) {
+      blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
+    }
+
+    let dataSheetCount = 0;
+    for (const block of blocks) {
+      sourceRows.push([block.name, block.text.slice(0, 30000)]);
+      if (!/\.(xlsx|xls)$/i.test(block.name)) continue;
+
+      const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
+      let sheetMatch;
+      while ((sheetMatch = sheetPattern.exec(block.text)) !== null) {
+        const csvText = sheetMatch[2].trim();
+        if (!csvText) continue;
+        try {
+          const parsed = XLSX.read(csvText, { type: "string" });
+          const firstSheet = parsed.Sheets[parsed.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
+          if (!rows.length) continue;
+          const headers = rows[0].map(value => String(value || "").trim());
+          const normalized = headers.map(value => value.toLowerCase().replace(/[\s_ـ-]/g, ""));
+          const quantityIndex = normalized.findIndex(value => /^(الكمية|quantity|qty)$/.test(value));
+          const priceIndex = normalized.findIndex(value => /^(سعرالوحدة|unitprice|price)$/.test(value));
+          let totalIndex = normalized.findIndex(value => /^(الإجمالي|الاجمالي|المجموع|total|amount)$/.test(value));
+
+          if (quantityIndex >= 0 && priceIndex >= 0) {
+            if (totalIndex < 0) {
+              totalIndex = headers.length;
+              headers.push("الإجمالي");
+              rows[0] = headers;
+            }
+            for (let rowIndex = 1; rowIndex < rows.length; rowIndex++) {
+              const row = rows[rowIndex];
+              if (!row.some(value => String(value).trim())) continue;
+              const quantity = Number(row[quantityIndex]);
+              const price = Number(row[priceIndex]);
+              if (Number.isFinite(quantity) && Number.isFinite(price) && (row[totalIndex] === "" || row[totalIndex] == null)) {
+                row[totalIndex] = quantity * price;
+              }
+            }
+          }
+          dataSheetCount++;
+          XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), ("بيانات " + dataSheetCount).slice(0, 31));
+        } catch (parseError) {
+          console.warn("Excel report parsing skipped:", parseError.message);
+        }
+      }
+    }
+
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sourceRows), "النصوص المستخرجة");
+    const output = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+    res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+    res.setHeader("Content-Disposition", 'attachment; filename="kelma-ai-report.xlsx"');
+    return res.send(output);
+  } catch (error) {
+    console.error("Excel report error:", error);
+    return res.status(500).json({ error: "تعذر إنشاء تقرير Excel. حاول مرة أخرى." });
+  }
+});
+
+// ================================
 // معالجة الأخطاء العامة
 // ================================
 
