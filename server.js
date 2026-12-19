@@ -677,7 +677,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .replace(/[\u0621-\u064A]+/g, token => {
         const withoutArticle = token.replace(/^(ال|وال|بال|كال|فال)/, "");
         return arabicTopicAliases.get(token) ||
-          arabicTopicAliases.get(withoutArticle) || token;
+          arabicTopicAliases.get(withoutArticle) || withoutArticle;
       });
     const stopWords = new Set([
       "ما", "ماذا", "كيف", "هل", "هي", "هو", "عن", "في", "من", "الى",
