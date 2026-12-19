@@ -659,7 +659,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         limit: 10,
         sources: ["web"],
         highlights: true,
-        scrapeOptions: { formats: ["markdown"] }
+        scrapeOptions: { formats: ["markdown", "html"] }
       })
     });
 
@@ -785,16 +785,29 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       webResults.push(...focusedSearches.flat());
       setSearchProgress(searchId, { stage: "discovering", received: webResults.length, validated: 0 });
     }
+    const htmlToReadableText = value => String(value || "")
+      .replace(/<(script|style|noscript|svg|nav|footer|header|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
+      .replace(/<(article|main|section|p|h[1-6]|li|div|br|tr)[^>]*>/gi, "\n")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/&nbsp;|&#160;/gi, " ")
+      .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+      .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code) || 32))
+      .replace(/&[a-z][a-z0-9]+;/gi, " ")
+      .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").trim();
     const getResultFields = item => {
       const title = String(item.title || item.metadata?.title || "").trim();
       const url = String(item.url || item.metadata?.sourceURL || "").trim();
       const markdown = String(item.markdown || item.scrapeResult?.markdown ||
         item.scrape_result?.markdown || item.content || item.metadata?.markdown || "").trim();
+      const htmlText = htmlToReadableText(item.html || item.scrapeResult?.html ||
+        item.scrape_result?.html || item.metadata?.html || "");
+      const readableBody = markdown.length >= 180 ? markdown : htmlText.length > markdown.length ? htmlText : markdown;
       const highlights = Array.isArray(item.highlights)
         ? item.highlights.map(value => typeof value === "string" ? value : JSON.stringify(value)).join(" ")
         : String(item.highlights || "");
       const description = String(item.description || item.snippet || "").trim();
-      return { title, url, markdown, highlights, description };
+      return { title, url, markdown: readableBody, highlights, description };
     };
     const canonicalizeUrl = value => {
       try {
@@ -809,8 +822,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         return parsed.protocol.toLowerCase() + "//" + parsed.host + path + parsed.search;
       } catch { return ""; }
     };
-    // A second discovery pass targets independent educational, botanical and cultural
-    // references only when the first pass has not found enough distinct domains per colour.
+    // A second discovery pass actively avoids domains already returned, so weak
+    // navigation-only pages cannot monopolize the result set.
     // This is conditional to conserve the Firecrawl free-credit allowance.
     if (isRoseColourQuestion) {
       const getHost = value => {
@@ -837,7 +850,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           return {
             key,
             label,
-            query: `("${englishLabel} rose symbolism" OR "${englishLabel} roses meaning" OR "${englishLabel} rose represents" OR "${englishLabel} rose cultural meaning") (museum OR university OR botanical OR cultural OR history OR encyclopedia) -wikipedia -wiki -shop -store -market -florist -delivery -forum`
+            query: `(${englishLabel} rose meaning symbolism cultural tradition OR ${englishLabel} roses represent significance) (museum OR university OR botanical garden OR cultural heritage OR encyclopedia OR history) -wikipedia -wiki -shop -store -market -florist -delivery -forum -site:garaanews.com ${[...hosts].map(host => "-site:" + host).join(" ")}`
           };
         });
 
@@ -1030,7 +1043,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
               : {})
           },
           signal: pageController.signal,
-          body: JSON.stringify({ url: targetUrl, formats: ["markdown"] })
+          body: JSON.stringify({ url: targetUrl, formats: ["markdown", "html"] })
         });
         if (!pageResponse.ok) return null;
         const pageData = await pageResponse.json().catch(() => ({}));
