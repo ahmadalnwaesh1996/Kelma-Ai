@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3641,93 +3641,47 @@ function renderAccountPage() {
   const user = currentSession?.user;
   const email = user?.email || '';
   const initial = (email.trim()[0] || '؟').toUpperCase();
-
-  const provider =
-    user?.app_metadata?.provider === 'google'
-      ? 'Google'
-      : 'البريد الإلكتروني';
-
-  const joined = user?.created_at
-    ? new Date(user.created_at).toLocaleDateString('ar')
-    : '';
-
+  const provider = user?.app_metadata?.provider === 'google' ? 'Google' : 'البريد الإلكتروني';
+  const joined = user?.created_at ? new Date(user.created_at).toLocaleDateString('ar') : '';
+  const action = (icon, title, description, target) => `
+    <button type="button" class="account-action-row" onclick="go('${target}')">
+      <span class="account-action-icon" aria-hidden="true">${icon}</span>
+      <span class="account-action-copy"><strong>${title}</strong><small>${description}</small></span>
+      <span class="account-action-arrow" aria-hidden="true">‹</span>
+    </button>`;
   return `
-    <main class="standard-page">
-
-      <div class="page-heading">
-
-        <h1>حسابي</h1>
-
-        <p>
-          إدارة حسابك في كلمة AI.
-        </p>
-
-      </div>
-
-      <div class="settings-card account-card">
-
-        <div class="account-avatar">
-          ${currentSession ? escapeHtml(initial) : '👤'}
+    <main class="standard-page account-page">
+      <div class="page-heading"><h1>حسابي</h1><p>إدارة معلومات حسابك وتجربتك في كلمة AI.</p></div>
+      <section class="account-profile-panel">
+        <div class="account-profile-top">
+          <div class="account-avatar">${currentSession ? escapeHtml(initial) : '👤'}</div>
+          <div class="account-info">
+            <strong class="account-email">${escapeHtml(email || 'حساب زائر')}</strong>
+            <small>${currentSession ? 'حساب مسجل' : 'تستخدم كلمة AI دون تسجيل الدخول'}</small>
+          </div>
+          <span class="account-status-dot" aria-label="${currentSession ? 'متصل' : 'زائر'}"></span>
         </div>
-
-        <div class="account-info">
-
-          <strong class="account-email">
-            ${escapeHtml(email || 'زائر')}
-          </strong>
-
-          <small>
-            ${currentSession
-              ? 'حساب مسجل'
-              : 'تستخدم التطبيق كزائر'}
-          </small>
-
-        </div>
-
-        ${currentSession
-          ? `
-            <div class="account-meta">
-
-              <div>
-                <span>طريقة الدخول</span>
-                <strong>${provider}</strong>
-              </div>
-
-              <div>
-                <span>عدد المحادثات</span>
-                <strong>${savedConversations.length}</strong>
-              </div>
-
-              ${joined
-                ? `
-                  <div>
-                    <span>تاريخ الانضمام</span>
-                    <strong>${escapeHtml(joined)}</strong>
-                  </div>
-                `
-                : ''}
-
-            </div>
-
-            <button
-              class="danger-button"
-              onclick="signOut()">
-              تسجيل الخروج
-            </button>
-          `
-          : `
-            <button
-              class="primary-button"
-              onclick="go('login')">
-              تسجيل الدخول
-            </button>
-          `}
-
-      </div>
-
-   </main>
+        ${currentSession ? `
+          <div class="account-meta">
+            <div><span>طريقة تسجيل الدخول</span><strong>${provider}</strong></div>
+            <div><span>المحادثات المحفوظة</span><strong>${savedConversations.length}</strong></div>
+            ${joined ? `<div><span>تاريخ الانضمام</span><strong>${escapeHtml(joined)}</strong></div>` : ''}
+          </div>
+        ` : `<button type="button" class="primary-button account-login-cta" onclick="go('login')">تسجيل الدخول</button>`}
+      </section>
+      <section class="account-actions-panel" aria-label="إعدادات الحساب">
+        ${action('⚙','الإعدادات','اللغة والخصوصية والذاكرة','settings')}
+        ${action('✧','تخصيص التجربة','المظهر وكثافة المحادثة','customize')}
+        ${action('◷','سجل المحادثات','العودة إلى محادثاتك السابقة','history')}
+      </section>
+      ${currentSession ? '<button type="button" class="account-signout-button" onclick="signOut()">تسجيل الخروج</button>' : ''}
+    </main>
   `;
 }
+
+/* ==========================================
+   25. الإعدادات
+========================================== */
 
 /* ==========================================
    25. الإعدادات
@@ -3737,9 +3691,9 @@ function renderSettingsPage() {
   const section = settingsSection || 'main';
   const theme = safeGetItem('kelma_app_theme') || 'dark';
   const back = '<button class="settings-back-button" onclick="openSettingsSection(&quot;main&quot;)">← العودة إلى الإعدادات</button>';
-  const row = (icon, title, desc, target) => '<button class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon">' + icon + '</span><span><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow">‹</span></button>';
+  const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + icon + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
   if (section === 'main') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
-    row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('✧','الذاكرة الذكية','ملاحظات اختيارية على هذا الجهاز','memory') + row('◇','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('؟','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','معلومات التطبيق','الإصدار وتفاصيل كلمة AI','about') + '</div>' +
+    row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('✧','الذاكرة الذكية','ملاحظات اختيارية على هذا الجهاز','memory') + row('♧','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('?','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','حول كلمة AI','الإصدار وتفاصيل التطبيق','about') + '</div>' +
     (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
   if (section === 'memory') {
     const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
