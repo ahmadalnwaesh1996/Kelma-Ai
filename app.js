@@ -34,7 +34,8 @@ async function getApiAuthHeaders(extraHeaders = {}) {
   return headers;
 }
 
-const GUEST_MESSAGE_LIMIT = 5;
+const GUEST_MESSAGE_LIMIT = 10;
+const GUEST_USAGE_KEY = 'kelma_guest_daily_usage';
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -153,12 +154,41 @@ async function restoreNavigationState() {
   render();
 }
 
-let guestMessages = Number(
-  safeGetItem('kelma_guest_messages') || 0
-);
+function getLocalDateKey() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
-if (!Number.isFinite(guestMessages) || guestMessages < 0) {
-  guestMessages = 0;
+function readGuestDailyUsage() {
+  try {
+    const saved = JSON.parse(safeGetItem(GUEST_USAGE_KEY) || 'null');
+    if (saved?.date === getLocalDateKey() && Number.isFinite(saved.count)) {
+      return Math.max(0, saved.count);
+    }
+  } catch { /* إعادة تعيين الاستخدام غير الصالح */ }
+  return 0;
+}
+
+let guestMessages = readGuestDailyUsage();
+
+function saveGuestDailyUsage() {
+  guestMessages = Math.max(0, Number(guestMessages) || 0);
+  safeSetItem(GUEST_USAGE_KEY, JSON.stringify({
+    date: getLocalDateKey(),
+    count: guestMessages
+  }));
+  // إبقاء المفتاح القديم متوافقاً مع أي واجهة سابقة.
+  safeSetItem('kelma_guest_messages', String(guestMessages));
+}
+
+function requireSignedInForAttachments() {
+  if (currentSession) return true;
+  showNotice('رفع الصور والملفات واستخدام الكاميرا متاح بعد تسجيل الدخول.');
+  go('login');
+  return false;
 }
 
 /* ==========================================
@@ -569,11 +599,7 @@ async function initAuth() {
 
         if (currentSession) {
           guestMessages = 0;
-
-          safeSetItem(
-            'kelma_guest_messages',
-            '0'
-          );
+          saveGuestDailyUsage();
 
           if (
             page === 'login' ||
@@ -2033,6 +2059,7 @@ function renderSelectedAttachments() {
 
 function toggleAttachmentMenu() {
   if (isSending) return;
+  if (!requireSignedInForAttachments()) return;
   const menu = document.getElementById('attachmentMenu');
   if (menu) {
     menu.remove();
@@ -2065,19 +2092,19 @@ function closeAttachmentMenu() {
 }
 
 function openFilePicker() {
-  if (isSending) return;
+  if (isSending || !requireSignedInForAttachments()) return;
   closeAttachmentMenu();
   picker?.click();
 }
 
 function openGalleryPicker() {
-  if (isSending) return;
+  if (isSending || !requireSignedInForAttachments()) return;
   closeAttachmentMenu();
   galleryPicker.click();
 }
 
 function openCamera() {
-  if (isSending) return;
+  if (isSending || !requireSignedInForAttachments()) return;
   closeAttachmentMenu();
   cameraPicker.click();
 }
@@ -2447,6 +2474,14 @@ async function sendPrompt(customPrompt) {
 
   const files = [...selectedFiles];
 
+  if (files.length && !requireSignedInForAttachments()) {
+    clearSelectedFiles();
+    return;
+  }
+
+  // إعادة قراءة الحصة عند كل إرسال حتى يتجدد الحد تلقائياً في اليوم التالي.
+  if (!currentSession) guestMessages = readGuestDailyUsage();
+
   if (!promptText && !files.length) {
     showNotice('اكتب رسالة أو أرفق ملفاً أولاً.');
     return;
@@ -2602,11 +2637,7 @@ async function sendPrompt(customPrompt) {
       );
     } else {
       guestMessages++;
-
-      safeSetItem(
-        'kelma_guest_messages',
-        String(guestMessages)
-      );
+      saveGuestDailyUsage();
     }
 
   } catch (error) {
