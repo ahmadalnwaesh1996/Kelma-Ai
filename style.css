@@ -5216,3 +5216,27 @@ button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){
   .home-capability,.composer-add,.composer-mic,.send-button{transition:none!important}
 }
+
+
+/* Sidebar and popover interaction polish — 1.9.6 */
+.sidebar{overscroll-behavior:contain;scrollbar-gutter:stable}
+.sidebar-backdrop{ -webkit-tap-highlight-color:transparent;touch-action:manipulation }
+.sidebar-nav-button,.sidebar-account-card,.sidebar-settings-gear,
+.sidebar-search-toggle,.menu-toggle,.sidebar-item-menu>summary{
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation
+}
+.sidebar-nav-button:focus-visible,.sidebar-account-card:focus-visible,
+.sidebar-settings-gear:focus-visible,.sidebar-search-toggle:focus-visible,
+.menu-toggle:focus-visible,.sidebar-item-menu>summary:focus-visible,
+.sidebar-item-menu-popover button:focus-visible{
+  outline:2px solid var(--lime);outline-offset:2px
+}
+.sidebar-item-menu-popover{max-width:min(220px,calc(100vw - 36px))}
+.sidebar-item-menu-popover button{min-height:43px}
+@media(max-width:600px){
+  .sidebar-item-menu>summary{width:40px;height:40px}
+  .sidebar-item-menu{flex-basis:40px}
+  .sidebar-item-menu-popover{min-width:160px}
+  .sidebar-nav-button{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){.sidebar-item-menu-popover{transition:none!important}}
