@@ -87,6 +87,7 @@ try {
 let currentSession = null;
 
 let page = 'home';
+let pageHistory = [];
 let settingsSection = 'main';
 const LAST_PAGE_KEY = 'kelma_last_page';
 const LAST_CONVERSATION_KEY = 'kelma_last_conversation';
@@ -423,6 +424,7 @@ function go(target) {
 
   stopVoiceChat();
 
+  if (target !== page) pageHistory.push(page);
   sidebarOpen = false;
   chatMenuOpen = false;
   page = target;
@@ -453,6 +455,7 @@ function startNewChat() {
 
   clearComposer();
 
+  if (page !== 'chat') pageHistory.push(page);
   page = 'chat';
   sidebarOpen = false;
   persistNavigationState();
@@ -554,7 +557,25 @@ function shareCurrentConversation() {
   else copyText(text);
 }
 
-function openSettingsSection(section) { settingsSection = section || 'main'; page = 'settings'; sidebarOpen = false; persistNavigationState(); render(); }
+function openSettingsSection(section) {
+  settingsSection = section || 'main';
+  if (page !== 'settings') pageHistory.push(page);
+  page = 'settings';
+  sidebarOpen = false;
+  persistNavigationState();
+  render();
+}
+
+function goBack() {
+  stopVoiceChat();
+  const previous = pageHistory.pop();
+  page = previous && previous !== page ? previous : 'home';
+  if (page !== 'settings') settingsSection = 'main';
+  sidebarOpen = false;
+  chatMenuOpen = false;
+  persistNavigationState();
+  render();
+}
 function selectAppLanguage(language) { if (language !== 'ar') { showNotice('الواجهة الإنجليزية ستتوفر في تحديث لاحق.'); return; } safeSetItem('kelma_language','ar'); document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; showNotice('تم اعتماد اللغة العربية.'); }
 function applyAppTheme(theme) { if (!['dark','light'].includes(theme)) return; safeSetItem('kelma_app_theme', theme); document.documentElement.dataset.appTheme = theme; render(); showNotice(theme === 'light' ? 'تم تفعيل المظهر الفاتح.' : 'تم تفعيل المظهر الداكن.'); }
 async function enableAppNotifications(enabled) { if (!enabled) { safeSetItem('kelma_notifications','false'); render(); showNotice('تم إيقاف الإشعارات.'); return; } if (!('Notification' in window)) { showNotice('هذا المتصفح لا يدعم الإشعارات.'); return; } const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); const allowed = permission === 'granted'; safeSetItem('kelma_notifications', allowed ? 'true' : 'false'); render(); showNotice(allowed ? 'تم السماح بالإشعارات.' : 'لم يتم منح إذن الإشعارات.'); }
@@ -1137,6 +1158,7 @@ async function openSavedConversation(id) {
 
     clearSelectedFiles();
 
+    if (page !== 'chat') pageHistory.push(page);
     page = 'chat';
     sidebarOpen = false;
     persistNavigationState();
@@ -3016,9 +3038,10 @@ function renderTopbar() {
       <div class="topbar-right">
 
         <button class="menu-toggle"
-          onclick="toggleSidebar()">
+          onclick="toggleSidebar()" aria-label="فتح القائمة" title="القائمة">
           ☰
         </button>
+        ${page !== 'home' ? '<button class="topbar-back-button" type="button" onclick="goBack()" aria-label="رجوع" title="رجوع"><span aria-hidden="true">↩</span><span>رجوع</span></button>' : ''}
 
 
 
