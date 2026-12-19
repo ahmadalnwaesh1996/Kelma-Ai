@@ -603,79 +603,95 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
 });
 
 // ================================
-// البحث المباشر عبر Google Search grounding في Gemini
+// البحث المباشر عبر Firecrawl Search (يعمل دون مفتاح API للاختبار المجاني)
 const searchLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 12,
+  limit: 8,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "وصلت إلى حد البحث المؤقت. حاول بعد قليل." }
 });
+
 app.post("/api/search", searchLimiter, async (req, res) => {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 35000);
   try {
     const query = typeof req.body?.message === "string" ? req.body.message.trim() : "";
-    if (!query || query.length > 12000) return res.status(400).json({ error: "اكتب سؤالاً للبحث لا يتجاوز 12000 حرف." });
-    if (!GEMINI_API_KEY) return res.status(503).json({ error: "البحث المباشر غير مهيأ بعد: تحقق من إعداد GEMINI_API_KEY على الخادم." });
-    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent";
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
-    let response;
-    try {
-      response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
-        signal: controller.signal,
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION + "\n\nاستخدم البحث على الويب عند الحاجة، وميّز بين المعلومات المؤكدة والتقديرات. أجب بالعربية، وأشر إلى المصادر المسترجعة ولا تختلق روابط." }] },
-          contents: [{ role: "user", parts: [{ text: query.slice(0, 12000) }] }],
-          tools: [{ google_search: {} }],
-          generationConfig: { temperature: 0.4, maxOutputTokens: 2500 }
-        })
+    if (!query || query.length > 12000) {
+      return res.status(400).json({ error: "اكتب سؤالاً للبحث لا يتجاوز 12000 حرف." });
+    }
+
+    // Firecrawl يوفر طبقة بحث مجانية محدودة دون بطاقة أو مفتاح API.
+    const searchResponse = await fetch("https://api.firecrawl.dev/v2/search", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
+      body: JSON.stringify({ query: query.slice(0, 12000), limit: 5, sources: ["web"] })
+    });
+
+    const searchData = await searchResponse.json().catch(() => ({}));
+    if (!searchResponse.ok || searchData.success === false) {
+      console.error("Firecrawl search error:", {
+        status: searchResponse.status,
+        message: String(searchData.error || searchData.message || "Search provider rejected the request").slice(0, 400)
       });
-    } finally { clearTimeout(timeout); }
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      const providerMessage = String(data.error?.message || "لم يرسل Gemini تفاصيل إضافية.");
-      console.error("Grounded search error:", {
-        status: response.status,
-        statusText: response.statusText,
-        message: providerMessage,
-        model: GEMINI_MODEL
-      });
-      const safeMessage = providerMessage
-        .replaceAll(GEMINI_API_KEY, "[مخفي]")
-        .slice(0, 700);
-      const status = response.status === 429 ? 429 :
-        response.status === 401 || response.status === 403 ? 502 :
-        response.status === 400 ? 502 : 502;
+      const status = searchResponse.status === 429 ? 429 : 502;
       return res.status(status).json({
-        error: "رفضت خدمة Gemini طلب البحث المباشر.",
-        diagnostic: safeMessage,
-        providerStatus: response.status,
-        model: GEMINI_MODEL
+        error: searchResponse.status === 429
+          ? "وصل البحث المجاني إلى حد الاستخدام المؤقت. حاول لاحقاً."
+          : "تعذر الحصول على نتائج البحث من مزود البحث المجاني."
       });
     }
-    const candidate = data.candidates?.[0];
-    const answer = candidate?.content?.parts?.map(part => part.text || "").join("").trim();
-    if (!answer) return res.status(502).json({ error: "لم يصل رد صالح من خدمة البحث." });
-    const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+
+    const webResults = Array.isArray(searchData.data?.web)
+      ? searchData.data.web
+      : Array.isArray(searchData.data)
+        ? searchData.data
+        : [];
+
     const seen = new Set();
-    const sources = chunks.map(chunk => chunk.web).filter(Boolean).map(web => ({
-      title: String(web.title || "مصدر ويب").slice(0, 240),
-      uri: String(web.uri || "")
-    })).filter(source => {
-      if (!/^https?:\/\//i.test(source.uri) || seen.has(source.uri)) return false;
-      seen.add(source.uri);
+    const sources = webResults.map(item => ({
+      title: String(item.title || "مصدر ويب").slice(0, 240),
+      uri: String(item.url || "")
+    })).filter(item => {
+      if (!/^https?:\/\//i.test(item.uri) || seen.has(item.uri)) return false;
+      seen.add(item.uri);
       return true;
-    }).slice(0, 8);
-    return res.json({ answer, sources, grounded: sources.length > 0 });
+    }).slice(0, 5);
+
+    if (!sources.length) {
+      return res.status(404).json({
+        error: "لم يعثر البحث على مصادر مناسبة لهذا السؤال. جرّب صياغة مختلفة."
+      });
+    }
+
+    const sourceContext = webResults.slice(0, 5).map((item, index) => {
+      const url = String(item.url || "");
+      const title = String(item.title || "مصدر");
+      const description = String(item.description || item.snippet || "").slice(0, 1800);
+      return "[" + (index + 1) + "] " + title + "\nالرابط: " + url + "\nالمقتطف: " + description;
+    }).join("\n\n");
+
+    const contents = buildContents(
+      "أجب عن سؤال المستخدم اعتماداً على نتائج البحث التالية فقط قدر الإمكان. لا تنسب معلومة إلى مصدر لا يدعمها، واذكر إذا كانت النتائج غير كافية. لا تخترع مصادر أو روابط.\n\nسؤال المستخدم: " +
+      query + "\n\nنتائج البحث:\n" + sourceContext,
+      [],
+      [],
+      ""
+    );
+
+    const answer = await askGemini(contents);
+    return res.json({ answer, sources, grounded: true, provider: "Firecrawl" });
   } catch (error) {
-    console.error("Search endpoint error:", error.stack || error.message);
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
-    return res.status(timedOut ? 504 : 500).json({
-      error: timedOut ? "انتهت مهلة البحث المباشر؛ حاول مرة أخرى." : "حدث خطأ أثناء تنفيذ البحث المباشر.",
-      diagnostic: String(error.message || "Unknown error").replaceAll(GEMINI_API_KEY || "\u0000", "[مخفي]").slice(0, 500)
+    console.error("Search endpoint error:", error.stack || error.message);
+    return res.status(timedOut ? 504 : (error.status || 500)).json({
+      error: timedOut
+        ? "انتهت مهلة البحث المباشر؛ حاول مرة أخرى."
+        : "تعذر إكمال البحث أو صياغة الإجابة حالياً."
     });
+  } finally {
+    clearTimeout(timeout);
   }
 });
 
