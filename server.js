@@ -9,6 +9,10 @@ const XLSX = require("xlsx");
 
 const app = express();
 
+// Render runs the app behind a reverse proxy.
+// Trust only the nearest proxy so rate limiting can use the forwarded client IP.
+app.set("trust proxy", 1);
+
 const PORT = process.env.PORT || 3000;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
@@ -632,16 +636,29 @@ app.post(
 // ================================
 
 app.use((error, req, res, next) => {
-  console.error(
-    "Server error:",
-    error.message
-  );
+  if (error instanceof multer.MulterError) {
+    console.error("File upload error:", {
+      code: error.code,
+      field: error.field || null,
+      message: error.message,
+      method: req.method,
+      path: req.path
+    });
+  } else {
+    console.error("Server error:", error.message);
+  }
 
   if (res.headersSent) {
     return next(error);
   }
 
   if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_UNEXPECTED_FILE") {
+      return res.status(400).json({
+        error: "تعذر استقبال الملف: تحقق من اسم حقل الإرفاق، ولا ترسل أكثر من 5 ملفات في الطلب الواحد."
+      });
+    }
+
     return res.status(400).json({
       error: "حجم الملف كبير أو عدد الملفات غير مسموح."
     });
