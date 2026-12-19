@@ -4330,3 +4330,44 @@ button{touch-action:manipulation}
 [data-app-theme="light"] .home-capability{background:linear-gradient(145deg,#f5fff8,#eaf7ef);border-color:#d9eee0}
 [data-app-theme="light"] .home-capability strong{color:#234432}
 [data-app-theme="light"] .home-capability small{color:#668674}
+
+
+/* KELMA AI 1.7.4 — conversation history and sidebar refinements */
+.sidebar-more-button{
+  width:100%;min-height:36px;margin-top:5px;padding:7px 12px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  border:1px solid rgba(91,218,157,.18);border-radius:11px;
+  background:rgba(22,55,39,.42);color:#a9d9bf;
+  font:inherit;font-size:11px;font-weight:750;cursor:pointer;
+  transition:background .18s ease,border-color .18s ease;
+}
+.sidebar-more-button:hover{background:rgba(35,105,68,.35);border-color:rgba(91,218,157,.38)}
+.sidebar-more-button:focus-visible,.history-empty-action:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.history-empty-state{
+  display:flex;flex-direction:column;align-items:center;gap:9px;
+  padding:clamp(28px,6vw,48px) 18px;border:1px dashed var(--line);
+  border-radius:18px;background:var(--panel);text-align:center;
+}
+.history-empty-icon{
+  width:48px;height:48px;display:grid;place-items:center;
+  border:1px solid rgba(91,218,157,.2);border-radius:15px;
+  background:rgba(37,125,78,.12);color:#73e5ad;font-size:28px;
+}
+.history-empty-state strong{color:var(--text);font-size:15px}
+.history-empty-state p{max-width:390px;margin:0;color:var(--muted);font-size:12px;line-height:1.9}
+.history-empty-action{
+  min-height:39px;margin-top:7px;padding:0 15px;border:1px solid rgba(91,218,157,.28);
+  border-radius:11px;background:rgba(37,125,78,.15);color:var(--text);
+  font:inherit;font-size:12px;font-weight:750;cursor:pointer;
+}
+.history-empty-action:hover{background:rgba(37,125,78,.25);border-color:rgba(91,218,157,.45)}
+[data-app-theme="light"] .sidebar-more-button{background:#f0faf3;color:#286244;border-color:#d5ecdd}
+[data-app-theme="light"] .history-empty-state{background:#fff;border-color:#d7eade}
+[data-app-theme="light"] .history-empty-icon{background:#edf9f1;color:#24764b;border-color:#d3ecdc}
+[data-app-theme="light"] .history-empty-action{background:#edf9f1;color:#205c3b;border-color:#cfe8d8}
+@media(max-width:600px){
+  .history-card{align-items:stretch;flex-direction:column;gap:8px}
+  .history-card-main{width:100%}
+  .history-card-actions{width:100%;padding-right:36px;justify-content:flex-start}
+  .history-card-actions button{min-height:35px;padding-inline:12px}
+}
