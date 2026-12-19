@@ -2892,7 +2892,7 @@ function renderLoginPage() {
 
       <div class="auth-card">
 
-        <div class="auth-logo kelma-emblem kelma-emblem-auth" aria-label="Kelma AI"><span>گ</span></div>
+        <div class="home-logo" aria-label="Kelma AI"><span class="kelma-emblem kelma-emblem-hero" aria-hidden="true"><span>گ</span></span></div>
 
         <h1>مرحباً بعودتك</h1>
 
@@ -2967,7 +2967,7 @@ function renderRegisterPage() {
 
       <div class="auth-card">
 
-        <div class="auth-logo kelma-emblem kelma-emblem-auth" aria-label="Kelma AI"><span>گ</span></div>
+        <div class="home-logo" aria-label="Kelma AI"><span class="kelma-emblem kelma-emblem-hero" aria-hidden="true"><span>گ</span></span></div>
 
         <h1>أنشئ حسابك</h1>
 
