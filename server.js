@@ -761,7 +761,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return true;
     });
     const getSourceDomain = result => {
-      try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\\./, ""); }
+      try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\./, ""); }
       catch { return ""; }
     };
     const selectedResults = [];
