@@ -659,12 +659,26 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const webResults = Array.isArray(searchData.data?.web) ? searchData.data.web : [];
     const net = require("node:net");
     // Normalize Arabic text and require topical overlap before trusting a result.
+    const arabicTopicAliases = new Map([
+      ["ورود", "ورد"], ["ورده", "ورد"], ["الورود", "ورد"], ["الورده", "ورد"],
+      ["ازهار", "زهر"], ["زهور", "زهر"], ["زهره", "زهر"], ["الازهار", "زهر"],
+      ["الحمراء", "احمر"], ["حمراء", "احمر"],
+      ["البيضاء", "ابيض"], ["بيضاء", "ابيض"],
+      ["الصفراء", "اصفر"], ["صفراء", "اصفر"],
+      ["الوردية", "وردي"], ["ورديه", "وردي"],
+      ["البنفسجية", "بنفسجي"], ["بنفسجيه", "بنفسجي"]
+    ]);
     const normalizeArabic = value => String(value || "")
       .toLowerCase()
       .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
       .replace(/[أإآٱ]/g, "ا")
       .replace(/ى/g, "ي")
-      .replace(/ة/g, "ه");
+      .replace(/ة/g, "ه")
+      .replace(/[\u0621-\u064A]+/g, token => {
+        const withoutArticle = token.replace(/^(ال|وال|بال|كال|فال)/, "");
+        return arabicTopicAliases.get(token) ||
+          arabicTopicAliases.get(withoutArticle) || token;
+      });
     const stopWords = new Set([
       "ما", "ماذا", "كيف", "هل", "هي", "هو", "عن", "في", "من", "الى",
       "على", "مع", "جميع", "كل", "بعض", "انواع", "نوع", "مختلفه",
@@ -731,6 +745,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       seen.add(key);
       return true;
     }).slice(0, 5).map(result => result.item);
+
+    // Diagnostic counts only: never log API keys, raw queries, page contents, or URLs.
+    console.info("Firecrawl search diagnostics:", {
+      received: webResults.length,
+      queryTermCount: queryTerms.length,
+      matchedAndRanked: rankedResults.length,
+      uniqueReturned: filteredResults.length
+    });
 
     const sources = filteredResults.map(item => {
       const fields = getResultFields(item);
