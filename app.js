@@ -86,6 +86,7 @@ try {
 let currentSession = null;
 
 let page = 'home';
+let settingsSection = 'main';
 const LAST_PAGE_KEY = 'kelma_last_page';
 const LAST_CONVERSATION_KEY = 'kelma_last_conversation';
 
@@ -523,6 +524,9 @@ function shareCurrentConversation() {
   else copyText(text);
 }
 
+function openSettingsSection(section) { settingsSection = section || 'main'; page = 'settings'; sidebarOpen = false; persistNavigationState(); render(); }
+function applyAppTheme(theme) { if (!['dark','light'].includes(theme)) return; safeSetItem('kelma_app_theme', theme); document.documentElement.dataset.appTheme = theme; render(); showNotice(theme === 'light' ? 'تم تفعيل المظهر الفاتح.' : 'تم تفعيل المظهر الداكن.'); }
+async function enableAppNotifications(enabled) { if (!enabled) { safeSetItem('kelma_notifications','false'); render(); showNotice('تم إيقاف الإشعارات.'); return; } if (!('Notification' in window)) { showNotice('هذا المتصفح لا يدعم الإشعارات.'); return; } const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission(); const allowed = permission === 'granted'; safeSetItem('kelma_notifications', allowed ? 'true' : 'false'); render(); showNotice(allowed ? 'تم السماح بالإشعارات.' : 'لم يتم منح إذن الإشعارات.'); }
 function applyChatAppearance(mode) {
   safeSetItem('kelma_chat_appearance', mode);
   document.documentElement.dataset.chatAppearance = mode;
@@ -2970,14 +2974,17 @@ function renderSidebar() {
       </div>
       ${all.length > 8 ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
       <div class="sidebar-footer">
-        <button class="sidebar-footer-button" type="button" onclick="go('settings')"><span aria-hidden="true">⚙</span><span>الإعدادات</span></button>
-        ${currentSession ? `
-          <button class="sidebar-footer-button sidebar-signout" type="button" onclick="signOut()"><span aria-hidden="true">⇥</span><span>تسجيل الخروج</span></button>
-        ` : `
-          <button class="sidebar-footer-button" type="button" onclick="go('login')"><span aria-hidden="true">↪</span><span>تسجيل الدخول</span></button>
-        `}
+        <div class="sidebar-footer-title">الإعدادات والدعم</div>
+        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;main&quot;)"><span>⚙</span><span>الإعدادات</span></button>
+        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;help&quot;)"><span>؟</span><span>المساعدة والدعم</span></button>
+        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;language&quot;)"><span>文</span><span>اللغة</span></button>
+        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;appearance&quot;)"><span>◐</span><span>المظهر</span></button>
+        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;notifications&quot;)"><span>♢</span><span>الإشعارات</span></button>
+        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;privacy&quot;)"><span>◇</span><span>الخصوصية والأمان</span></button>
+        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;about&quot;)"><span>ⓘ</span><span>معلومات التطبيق</span></button>
+        <button class="sidebar-footer-button sidebar-signout" onclick="currentSession ? signOut() : go(&quot;login&quot;)"><span>⇥</span><span>${currentSession ? "تسجيل الخروج" : "تسجيل الدخول"}</span></button>
       </div>
-    </aside>
+   </aside>
   `;
 }
 
