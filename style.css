@@ -3517,3 +3517,28 @@ body {
 }
 
 .sidebar-header{position:relative;min-height:48px}.sidebar-close{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:inline-grid;place-items:center;line-height:1;padding:0;text-align:center}.sidebar-search input::placeholder{color:#8492a9}@media(min-width:901px){.sidebar-close,.topbar .menu-toggle{display:none!important}}@media(max-width:900px){.sidebar-close{display:inline-grid}}
+
+
+/* Account and settings cards */
+.account-extra-links{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
+.account-shortcut{width:100%;display:flex;flex-direction:row;align-items:center;gap:11px;text-align:right;color:var(--text);cursor:pointer;transition:transform .18s ease,border-color .18s ease}
+.account-shortcut:hover{transform:translateY(-2px);border-color:rgba(196,245,43,.3)}
+.account-shortcut>span:nth-child(2){display:flex;flex-direction:column;gap:5px;flex:1;min-width:0}
+.account-shortcut small{color:var(--muted);line-height:1.6}
+.account-shortcut-icon,.settings-link-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:13px;background:rgba(196,245,43,.09);color:var(--lime);font-size:19px}
+.account-shortcut-arrow,.settings-link-arrow{color:var(--lime);font-size:18px}
+.settings-group-title{margin:23px 3px 10px;color:#dce5f2;font-size:14px}
+.settings-preference-row{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:18px}
+.settings-preference-row>div{flex:1}
+.kelma-switch{position:relative;width:48px;height:27px;flex:0 0 48px}
+.kelma-switch input{position:absolute;opacity:0;width:1px;height:1px}
+.kelma-switch span{position:absolute;inset:0;border-radius:999px;cursor:pointer;background:#344155;transition:.2s ease}
+.kelma-switch span:before{content:'';position:absolute;width:19px;height:19px;top:4px;right:4px;border-radius:50%;background:#e8edf5;transition:.2s ease}
+.kelma-switch input:checked+span{background:rgba(196,245,43,.55)}
+.kelma-switch input:checked+span:before{transform:translateX(-21px);background:#18210a}
+.kelma-switch input:focus-visible+span{outline:2px solid var(--lime);outline-offset:3px}
+.settings-link-card{width:100%;display:flex;flex-direction:row;align-items:center;gap:13px;text-align:right;color:var(--text);cursor:pointer}
+.settings-link-card>span:nth-child(2){flex:1}
+.settings-link-card:hover{border-color:rgba(196,245,43,.28)}
+.settings-about-card{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px}
+@media(max-width:600px){.account-extra-links{grid-template-columns:1fr}.settings-preference-row{align-items:flex-start}}
