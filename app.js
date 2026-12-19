@@ -2209,7 +2209,7 @@ function renderMessages() {
             : 'assistant-row'}">
 
           ${message.role === 'assistant'
-            ? '<div class="assistant-mark">✦</div>'
+            ? '<div class="assistant-mark"><span class="kelma-emblem kelma-emblem-message" aria-hidden="true"><span>گ</span></span></div>'
             : ''}
 
           <div class="message-content-wrap">
@@ -2250,9 +2250,9 @@ function renderMessages() {
       ${isSending ? `
         <div class="generation-status">
 
-          <span>✦</span>
+          <span class="kelma-emblem kelma-emblem-thinking" aria-hidden="true"><span>گ</span></span>
 
-          <span>Kelma AI يكتب الآن...</span>
+          <span>KELMA AI يفكر ويكتب الآن...</span>
 
           <button onclick="stopGeneration()">
             إيقاف
@@ -2797,8 +2797,8 @@ function renderTopbar() {
         <button class="topbar-logo"
           onclick="go('home')">
 
-          <span>✦</span>
-          <span>Kelma AI</span>
+          <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
+          <span>KELMA AI</span>
 
         </button>
 
@@ -2837,8 +2837,7 @@ function renderHomePage() {
       <div class="home-content">
 
         <div class="home-logo" aria-label="Kelma AI">
-          <span class="home-logo-spark">✦</span>
-          <span class="home-logo-orbit"></span>
+          <span class="kelma-emblem kelma-emblem-hero" aria-hidden="true"><span>گ</span></span>
         </div>
 
         <div class="home-eyebrow">
