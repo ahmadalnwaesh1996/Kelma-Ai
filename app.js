@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.0';
+const APP_VERSION = '1.9.1';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1497,10 +1497,13 @@ async function setConversationSearch(value) {
           <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
           <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
         </button>
-        <div class="sidebar-item-menu">
-          <button class="item-action" onclick="renameConversation('${escapeHtml(item.id)}')" title="إعادة تسمية">✎</button>
-          <button class="item-action item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')" title="حذف">×</button>
-        </div>
+        <details class="sidebar-item-menu">
+          <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
+          <div class="sidebar-item-menu-popover">
+            <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+            <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+          </div>
+        </details>
       </div>`).join('') : '<div class="sidebar-empty">لا توجد نتائج مطابقة.</div>';
     const more = document.querySelector('.sidebar-more-button');
     if (more) {
@@ -3176,10 +3179,13 @@ function renderSidebar() {
         <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
         <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
       </button>
-      <div class="sidebar-item-menu">
-        <button class="item-action" onclick="renameConversation('${escapeHtml(item.id)}')" title="إعادة تسمية" aria-label="إعادة تسمية">✎</button>
-        <button class="item-action item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')" title="حذف" aria-label="حذف">×</button>
-      </div>
+      <details class="sidebar-item-menu">
+        <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
+        <div class="sidebar-item-menu-popover">
+          <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+          <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+        </div>
+      </details>
     </div>`).join('') : (conversationSearch.trim() ? '<div class="sidebar-empty sidebar-search-empty">لا توجد نتائج مطابقة.<button type="button" onclick="setConversationSearch(&quot;&quot;)">مسح البحث</button></div>' : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>');
 
   return `
@@ -3201,6 +3207,8 @@ function renderSidebar() {
             oninput="setConversationSearch(this.value)">
         </div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
+        <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()"><span class="sidebar-nav-icon" aria-hidden="true">＋</span><span>محادثة جديدة</span></button>
+        <button class="sidebar-nav-button ${page === 'history' ? 'active' : '' }" type="button" aria-current="${page === 'history' ? 'page' : 'false'}" onclick="go('history')"><span class="sidebar-nav-icon" aria-hidden="true">◷</span><span>السجل</span></button>
         <button class="sidebar-nav-button ${page === 'images' ? 'active' : '' }" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon" aria-hidden="true">▧</span><span>الصور</span></button>
         <button class="sidebar-nav-button ${page === 'library' ? 'active' : '' }" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon" aria-hidden="true">▤</span><span>المكتبة</span></button>
         <button class="sidebar-nav-button ${page === 'customize' ? 'active' : '' }" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')"><span class="sidebar-nav-icon" aria-hidden="true">✧</span><span>تخصيص</span></button>
