@@ -4166,3 +4166,13 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
 }
 [data-app-theme="light"] .sidebar-account-card { color:#173326; background:rgba(255,255,255,.72); }
 [data-app-theme="light"] .sidebar-account-copy small { color:#668674; }
+
+/* KELMA AI TOOL SELECTOR + SMART MEMORY */
+.kelma-ai-tools-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:2px 2px 7px}
+.assistant-mode-select,.web-search-toggle{min-height:34px;border:1px solid var(--line);border-radius:11px;padding:6px 11px;background:var(--panel2);color:var(--text2);font:inherit;font-size:12px}
+.assistant-mode-select{max-width:170px}
+.web-search-toggle{cursor:pointer;transition:var(--transition)}
+.web-search-toggle.is-active{color:var(--lime);border-color:rgba(196,245,43,.42);background:rgba(196,245,43,.09)}
+.kelma-memory-input{display:block;width:100%;min-height:125px;margin:12px 0;padding:12px;resize:vertical;color:var(--text);background:var(--bg2);border:1px solid var(--line);border-radius:13px;font:inherit;line-height:1.8}
+.kelma-memory-input:focus,.assistant-mode-select:focus-visible,.web-search-toggle:focus-visible{outline:2px solid rgba(196,245,43,.55);outline-offset:2px}
+@media(max-width:480px){.kelma-ai-tools-row{gap:6px}.assistant-mode-select{max-width:145px;flex:1}.web-search-toggle{flex:1}}
