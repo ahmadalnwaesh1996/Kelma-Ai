@@ -764,9 +764,24 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\./, ""); }
       catch { return ""; }
     };
+    // Prioritize independent, editorial/educational and specialist references.
+    // This is a ranking heuristic only; the page content must still support each claim.
+    const getSourceQuality = result => {
+      const domain = getSourceDomain(result);
+      let score = 0;
+      if (/\\.(edu|ac|gov)(\\.[a-z]{2})?$/i.test(domain)) score += 4;
+      if (/\\.org(\\.[a-z]{2})?$/i.test(domain)) score += 2;
+      if (/(university|universite|college|botanic|botanical|arboretum|museum|library|encyclopedia|britannica|rhs\\.org|kew\\.org)/i.test(domain)) score += 3;
+      if (/(shop|store|market|flowers?market|florist|delivery|buy|pion|ورد|زهور)/i.test(domain)) score -= 2;
+      if (/(blogspot|wordpress|weebly|wixsite)/i.test(domain)) score -= 1;
+      return score;
+    };
+    const qualityRankedResults = [...uniqueRankedResults].sort((a, b) =>
+      getSourceQuality(b) - getSourceQuality(a) || b.score - a.score
+    );
     const selectedResults = [];
     const selectedDomains = new Set();
-    for (const result of uniqueRankedResults) {
+    for (const result of qualityRankedResults) {
       const domain = getSourceDomain(result);
       if (domain && !selectedDomains.has(domain)) {
         selectedResults.push(result);
@@ -775,9 +790,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (selectedResults.length >= 5) break;
     }
     // If fewer than five independent domains exist, fill remaining slots with
-    // other relevant pages, while retaining the strongest-ranked results.
+    // other relevant pages. Never add a weak result merely to reach a target.
     if (selectedResults.length < 5) {
-      for (const result of uniqueRankedResults) {
+      for (const result of qualityRankedResults) {
         if (!selectedResults.includes(result)) selectedResults.push(result);
         if (selectedResults.length >= 5) break;
       }
@@ -819,6 +834,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
+      "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
       "2) لكل ادعاء واقعي في الإجابة، أرفق مباشرة بعده أرقام جميع المصادر التي يظهر في محتواها دليل فعلي يدعم ذلك الادعاء. يجوز أن يكون مصدر واحد فقط إذا كان وحده يدعمه.\\n" +
       "3) لا تضع [1] أو أي رقم بصورة تلقائية في كل فقرة، ولا توزع أرقام المصادر بالتساوي. لا تذكر مصدراً إلا إذا كان محتواه المعروض يدعم العبارة المحددة.\\n" +
       "4) حاول الاستناد إلى ثلاثة مصادر مستقلة على الأقل من نطاقات/مواقع مختلفة عندما تتوفر نتائج مناسبة. لا تعتبر صفحتين من الموقع نفسه مصدرين مستقلين. إذا لم تتوفر ثلاثة مواقع مناسبة، استخدم المتاح وصرّح بأن عدد المصادر المستقلة محدود؛ لا تضف مصادر ضعيفة لمجرد إكمال العدد.\\n" +
