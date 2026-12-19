@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.5';
+const APP_VERSION = '1.9.6';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3184,14 +3184,14 @@ function renderSidebar() {
 
   return `
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
-    <aside class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية">
+    <aside id="kelmaSidebar" class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية" aria-hidden="${!sidebarOpen}">
       <div class="sidebar-header">
         <div class="sidebar-brand" role="button" tabindex="0" aria-label="العودة إلى الصفحة الرئيسية" title="الصفحة الرئيسية" onclick="go('home')" onkeydown="handleSidebarBrandKeydown(event)">
           <span class="kelma-emblem kelma-emblem-top sidebar-brand-mark" aria-hidden="true"><span>گ</span></span>
           <span class="sidebar-brand-name">كلمة <b>AI</b></span>
         </div>
         <div class="sidebar-head-actions">
-          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" aria-expanded="${sidebarSearchOpen}" title="بحث">⌕</button>
+          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" aria-expanded="${sidebarSearchOpen}" aria-controls="conversationSearch" title="بحث">⌕</button>
         </div>
       </div>
       ${sidebarSearchOpen ? `
@@ -3239,7 +3239,7 @@ function renderTopbar() {
       <div class="topbar-right">
 
         <button class="menu-toggle"
-          onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" title="القائمة">
+          onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
           ☰
         </button>
         <div class="topbar-brand" aria-label="كلمة AI"><span class="kelma-emblem kelma-emblem-top"><span>گ</span></span><strong>كلمة <b>AI</b></strong></div>
@@ -3857,6 +3857,26 @@ function render() {
 /* ==========================================
    28. ربط الأحداث
 ========================================== */
+
+// إغلاق القوائم المنبثقة والنوافذ الجانبية بلوحة المفاتيح أو بالنقر خارجها.
+document.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  const openItemMenu = document.querySelector('.sidebar-item-menu[open]');
+  if (openItemMenu) openItemMenu.open = false;
+  if (sidebarOpen || chatMenuOpen) {
+    event.preventDefault();
+    sidebarOpen = false;
+    sidebarSearchOpen = false;
+    chatMenuOpen = false;
+    render();
+  }
+});
+
+document.addEventListener('click', event => {
+  document.querySelectorAll('.sidebar-item-menu[open]').forEach(menu => {
+    if (!menu.contains(event.target)) menu.open = false;
+  });
+});
 
 // حذف المرفقات عبر تفويض الحدث: يعمل حتى بعد إعادة رسم واجهة المحادثة.
 document.addEventListener('click', event => {
