@@ -531,8 +531,9 @@ async function initAuth() {
       }
 
       await loadSavedConversations(false);
-      await restoreNavigationState();
     }
+
+    await restoreNavigationState();
 
   } catch (error) {
     console.error('Auth error:', error);
