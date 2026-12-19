@@ -767,11 +767,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     if (monthYearMatch) {
       const period = monthYearMatch[0];
       if (isAiTopicQuery) {
-        // Put topic-specific searches first so the query cap retains them.
+        // Search separate AI-news lanes so one dominant story does not crowd out
+        // model launches, research, deployments, and policy developments.
         searchQueries.push(
-          `AI artificial intelligence technology news model launches research breakthroughs policy ${period}`,
-          `site:openai.com OR site:deepmind.google OR site:ai.meta.com OR site:anthropic.com artificial intelligence announcements ${period}`,
-          `أخبار الذكاء الاصطناعي وإصدارات النماذج والأبحاث خلال ${period}`
+          `AI model launches releases new products announcements ${period}`,
+          `artificial intelligence research papers scientific breakthroughs benchmarks ${period}`,
+          `AI companies research labs product deployments industry applications ${period}`,
+          `artificial intelligence regulation policy safety government decisions ${period}`
         );
       } else {
         searchQueries.push(
@@ -785,7 +787,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         `أخبار ${query} بيانات رسمية أبحاث وإصدارات بالتواريخ`
       );
     }
-    const uniqueSearchQueries = [...new Set(searchQueries.map(value => value.trim()).filter(Boolean))].slice(0, 3);
+    // Five focused queries are enough to diversify coverage without making
+    // every search request unnecessarily expensive.
+    const uniqueSearchQueries = [...new Set(searchQueries.map(value => value.trim()).filter(Boolean))].slice(0, isAiTopicQuery && monthYearMatch ? 5 : 3);
     const searchAttempts = await Promise.allSettled(uniqueSearchQueries.map(searchTerm =>
       searchTavily(searchTerm, 10, controller.signal, {
         topic: isTimeSensitive ? "news" : "general",
