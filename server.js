@@ -715,13 +715,23 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       { key: "اخضر", label: "الأخضر" },
       { key: "اسود", label: "الأسود" }
     ];
+    const requestedRoseColourKeys = roseColourTargets
+      .filter(({ key }) => normalizedQuery.includes(key))
+      .map(({ key }) => key);
+    const activeRoseColourKeys = requestedRoseColourKeys.length
+      ? requestedRoseColourKeys
+      : roseColourTargets.map(({ key }) => key);
     if (isRoseColourQuestion) {
-      const requestedColours = roseColourTargets.filter(({ key }) =>
-        normalizedQuery.includes(key)
+      const targets = roseColourTargets.filter(({ key }) =>
+        activeRoseColourKeys.includes(key)
       );
-      const targets = requestedColours.length ? requestedColours : roseColourTargets;
       const focusedSearches = await Promise.all(targets.map(async ({ label }) => {
-        const focusedQuery = `معنى الورد ${label} ماذا يرمز إليه وما دلالته`;
+        const englishLabel = ({
+          "الأحمر": "red", "الأبيض": "white", "الوردي": "pink",
+          "الأصفر": "yellow", "البرتقالي": "orange", "البنفسجي": "purple",
+          "الأزرق": "blue", "الأخضر": "green", "الأسود": "black"
+        })[label] || label;
+        const focusedQuery = `معنى الورد ${label} رمزية لون الورود ${englishLabel} rose color meaning symbolism cultural traditions`;
         try {
           const response = await fetch("https://api.firecrawl.dev/v2/search", {
             method: "POST",
@@ -784,7 +794,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       ].join(" "));
       const matchedTerms = queryTerms.filter(term => term && searchableText.includes(term));
       const roseColourMatch = isRoseColourQuestion &&
-        roseColourTargets.some(({ key }) => searchableText.includes(key));
+        activeRoseColourKeys.some(key => searchableText.includes(key));
       const roseSubjectMatch = searchableText.includes("ورد") || searchableText.includes("زهر");
       const score = matchedTerms.length +
         queryTerms.filter(term => term && titleText.includes(term)).length * 2 +
@@ -848,14 +858,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         selectedResults.push(result);
         selectedDomains.add(domain);
       }
-      if (selectedResults.length >= 5) break;
+      if (selectedResults.length >= 9) break;
     }
     // If fewer than five independent domains exist, fill remaining slots with
     // other relevant pages. Never add a weak result merely to reach a target.
-    if (selectedResults.length < 5) {
+    if (selectedResults.length < 9) {
       for (const result of qualityRankedResults) {
         if (!selectedResults.includes(result)) selectedResults.push(result);
-        if (selectedResults.length >= 5) break;
+        if (selectedResults.length >= 9) break;
       }
     }
     const filteredResults = selectedResults.map(result => result.item);
@@ -899,18 +909,18 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // rather than only a matching headline or introductory paragraph.
     const hasRoseColourDetails = value => {
       const text = normalizeArabic(value);
-      const colourTerms = [
-        "احمر", "ابيض", "وردي", "اصفر", "برتقالي",
-        "بنفسجي", "ازرق", "اخضر", "اسود"
-      ];
-      const colourMatches = colourTerms.filter(term => text.includes(term));
       const meaningTerms = [
         "معن", "دلال", "يرمز", "يشير", "يعبر", "رمز",
         "يرتبط", "يدل", "تدل", "يعني", "تعني"
       ];
-      // A dedicated page may explain just one colour; require at least one
-      // actual colour term plus wording that expresses a meaning or symbol.
-      return colourMatches.length >= 1 && meaningTerms.some(term => text.includes(term));
+      const segments = text.split(/[.!؟?؛;\\n•]+/).map(part => part.trim()).filter(Boolean);
+      // A colour and its meaning must appear together in the same or adjacent sentences.
+      for (let index = 0; index < segments.length; index++) {
+        const evidenceWindow = [segments[index], segments[index + 1] || ""].join(" ");
+        if (activeRoseColourKeys.some(key => evidenceWindow.includes(key)) &&
+            meaningTerms.some(term => evidenceWindow.includes(term))) return true;
+      }
+      return false;
     };
 
     // Retry short pages and rose-colour pages whose body lacks actual meanings.
@@ -1031,6 +1041,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       "2) لكل ادعاء واقعي في الإجابة، أرفق مباشرة بعده أرقام جميع المصادر التي يظهر في محتواها دليل فعلي يدعم ذلك الادعاء. يجوز أن يكون مصدر واحد فقط إذا كان وحده يدعمه.\\n" +
       "3) لا تضع [1] أو أي رقم بصورة تلقائية في كل فقرة، ولا توزع أرقام المصادر بالتساوي. لا تذكر مصدراً إلا إذا كان محتواه المعروض يدعم العبارة المحددة.\\n" +
       "4) حاول الاستناد إلى ثلاثة مصادر مستقلة على الأقل من نطاقات/مواقع مختلفة عندما تتوفر نتائج مناسبة. لا تعتبر صفحتين من الموقع نفسه مصدرين مستقلين. إذا لم تتوفر ثلاثة مواقع مناسبة، استخدم المتاح وصرّح بأن عدد المصادر المستقلة محدود؛ لا تضف مصادر ضعيفة لمجرد إكمال العدد.\\n" +
+      "4-أ) في أسئلة معاني ألوان الورود، اربط كل لون بالمصادر التي تذكر ذلك اللون ومعناه صراحةً في النص المستخرج. لا تستخدم مصدراً يذكر لوناً آخر لإثبات معنى هذا اللون. إذا لم تتوفر ثلاثة مصادر مستقلة للون بعينه، اذكر أن الأدلة المتاحة لذلك اللون محدودة بدلاً من تعميم معنى غير موثق.\\n" +
+      "4-ب) تعامل مع دلالات الألوان بوصفها رموزاً ثقافية أو شائعة قد تختلف باختلاف الثقافة والمناسبة، لا حقائق علمية ثابتة ولا معاني عالمية. لا تملأ الفراغات بمعانٍ تخمينية أو بتوصيات تسويقية لا يثبتها النص.\\n" +
       "5) قارن بين المصادر المستقلة التي تتناول الادعاء نفسه؛ وضّح نقاط الاتفاق والاختلاف فقط إذا كان نص كل مصدر يدعم ذلك. لا تفترض أن بقية المصادر تؤيد المعلومة لمجرد أنها تتناول الموضوع عموماً.\\n" +
       "6) المقتطف القصير لا يثبت تفاصيل غير ظاهرة فيه. لا تستنتج منه معلومات موسعة، وصرّح عندما يكون الدليل محدوداً أو عندما لا يتوفر نص كامل.\\n" +
       "6-أ) إذا تعذر استخراج محتوى الصفحة حتى بعد محاولة القراءة المباشرة، فلا تعرضها كمرجع داعم للتفاصيل؛ يمكنك ذكر تعذر الوصول إليها أو استبعادها.\\n" +
