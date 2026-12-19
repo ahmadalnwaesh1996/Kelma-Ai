@@ -635,8 +635,25 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     } finally { clearTimeout(timeout); }
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
-      console.error("Grounded search error:", response.status, data.error?.message);
-      return res.status(response.status === 429 ? 429 : 502).json({ error: "تعذر إكمال البحث المباشر. تحقق من دعم نموذج Gemini للبحث وإعدادات المشروع." });
+      const providerMessage = String(data.error?.message || "لم يرسل Gemini تفاصيل إضافية.");
+      console.error("Grounded search error:", {
+        status: response.status,
+        statusText: response.statusText,
+        message: providerMessage,
+        model: GEMINI_MODEL
+      });
+      const safeMessage = providerMessage
+        .replaceAll(GEMINI_API_KEY, "[مخفي]")
+        .slice(0, 700);
+      const status = response.status === 429 ? 429 :
+        response.status === 401 || response.status === 403 ? 502 :
+        response.status === 400 ? 502 : 502;
+      return res.status(status).json({
+        error: "رفضت خدمة Gemini طلب البحث المباشر.",
+        diagnostic: safeMessage,
+        providerStatus: response.status,
+        model: GEMINI_MODEL
+      });
     }
     const candidate = data.candidates?.[0];
     const answer = candidate?.content?.parts?.map(part => part.text || "").join("").trim();
@@ -653,8 +670,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }).slice(0, 8);
     return res.json({ answer, sources, grounded: sources.length > 0 });
   } catch (error) {
-    console.error("Search endpoint error:", error.message);
-    return res.status(500).json({ error: "حدث خطأ أثناء تنفيذ البحث المباشر." });
+    console.error("Search endpoint error:", error.stack || error.message);
+    const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
+    return res.status(timedOut ? 504 : 500).json({
+      error: timedOut ? "انتهت مهلة البحث المباشر؛ حاول مرة أخرى." : "حدث خطأ أثناء تنفيذ البحث المباشر.",
+      diagnostic: String(error.message || "Unknown error").replaceAll(GEMINI_API_KEY || "\u0000", "[مخفي]").slice(0, 500)
+    });
   }
 });
 
