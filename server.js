@@ -5,6 +5,7 @@ const multer = require("multer");
 const rateLimit = require("express-rate-limit");
 const pdfParse = require("pdf-parse");
 const mammoth = require("mammoth");
+const XLSX = require("xlsx");
 
 const app = express();
 
@@ -67,26 +68,38 @@ const upload = multer({
   storage: multer.memoryStorage(),
 
   limits: {
-    fileSize: 10 * 1024 * 1024,
-    files: 1
+    fileSize: 15 * 1024 * 1024,
+    files: 5
   },
 
   fileFilter: (req, file, cb) => {
-    const allowed = [
-      "application/pdf",
-      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "text/plain"
-    ];
+    const extension = require("path")
+      .extname(file.originalname || "")
+      .toLowerCase();
 
-    if (allowed.includes(file.mimetype)) {
+    const allowedTypes = {
+      ".pdf": ["application/pdf", "application/octet-stream"],
+      ".docx": [
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "application/octet-stream"
+      ],
+      ".txt": ["text/plain", "application/octet-stream"],
+      ".xlsx": [
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "application/octet-stream"
+      ],
+      ".xls": ["application/vnd.ms-excel", "application/octet-stream"]
+    };
+
+    const acceptedMimeTypes = allowedTypes[extension];
+
+    if (acceptedMimeTypes && acceptedMimeTypes.includes(file.mimetype)) {
       return cb(null, true);
     }
 
-    cb(
-      new Error(
-        "نوع الملف غير مدعوم. استخدم PDF أو Word أو TXT."
-      )
-    );
+    cb(new Error(
+      "نوع الملف غير مدعوم. استخدم PDF أو DOCX أو TXT أو XLS أو XLSX."
+    ));
   }
 });
 
@@ -528,64 +541,79 @@ app.post("/api/chat", async (req, res) => {
 
 app.post(
   "/api/files/extract",
-  upload.single("file"),
+  upload.array("files", 5),
 
   async (req, res) => {
     try {
-      if (!req.file) {
+      if (!Array.isArray(req.files) || !req.files.length) {
         return res.status(400).json({
-          error: "لم يتم إرسال ملف."
+          error: "لم يتم إرسال أي ملفات."
         });
       }
 
-      let extractedText = "";
+      const extractedFiles = [];
 
-      if (
-        req.file.mimetype === "application/pdf"
-      ) {
-        const result = await pdfParse(
-          req.file.buffer
-        );
+      for (const file of req.files) {
+        const extension = require("path")
+          .extname(file.originalname || "")
+          .toLowerCase();
 
-        extractedText = result.text;
+        let extractedText = "";
 
-      } else if (
-        req.file.mimetype ===
-        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-      ) {
-        const result = await mammoth.extractRawText({
-          buffer: req.file.buffer
+        if (extension === ".pdf") {
+          const result = await pdfParse(file.buffer);
+          extractedText = result.text || "";
+
+        } else if (extension === ".docx") {
+          const result = await mammoth.extractRawText({
+            buffer: file.buffer
+          });
+          extractedText = result.value || "";
+
+        } else if (extension === ".txt") {
+          extractedText = file.buffer.toString("utf8");
+
+        } else if (extension === ".xlsx" || extension === ".xls") {
+          const workbook = XLSX.read(file.buffer, {
+            type: "buffer",
+            cellDates: true
+          });
+
+          extractedText = workbook.SheetNames.map(sheetName => {
+            const worksheet = workbook.Sheets[sheetName];
+            const csv = XLSX.utils.sheet_to_csv(worksheet, {
+              blankrows: false
+            });
+            return "ورقة العمل: " + sheetName + "\n" + csv;
+          }).join("\n\n");
+        }
+
+        if (!extractedText.trim()) {
+          return res.status(400).json({
+            error: "لم يتم العثور على نص داخل الملف: " + file.originalname
+          });
+        }
+
+        extractedFiles.push({
+          name: file.originalname,
+          text: extractedText.slice(0, 50000)
         });
-
-        extractedText = result.value;
-
-      } else if (
-        req.file.mimetype === "text/plain"
-      ) {
-        extractedText =
-          req.file.buffer.toString("utf8");
       }
 
-      if (!extractedText.trim()) {
-        return res.status(400).json({
-          error: "لم يتم العثور على نص داخل الملف."
-        });
-      }
+      const combinedText = extractedFiles.map(file =>
+        "\n\n--- " + file.name + " ---\n" + file.text
+      ).join("");
 
       return res.json({
         success: true,
-        fileName: req.file.originalname,
-        text: extractedText.slice(0, 50000)
+        files: extractedFiles,
+        text: combinedText.slice(0, 50000)
       });
 
     } catch (error) {
-      console.error(
-        "File extraction error:",
-        error
-      );
-
+      console.error("File extraction error:", error);
       return res.status(500).json({
-        error: "تعذر قراءة الملف."
+        error: "تعذر قراءة أحد الملفات. تأكد من سلامة الملف وحاول مرة أخرى."
       });
     }
   }
