@@ -3389,3 +3389,13 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .auth-logo.kelma-emblem-auth { animation: none !important; }
 }
+
+
+/* Center the login and registration welcome header */
+.auth-card > .auth-logo.kelma-emblem-auth {
+  margin-inline: auto;
+}
+.auth-card > h1,
+.auth-card > p {
+  text-align: center;
+}
