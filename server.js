@@ -397,8 +397,7 @@ async function requestGemini(model, contents) {
 
         contents,
 
-        generationConfig: {          temperature: 0.7,          maxOutputTokens: 2048
-        }
+        generationConfig: {          temperature: 0.7,          maxOutputTokens: 2048        }
       })
     });
 
@@ -672,7 +671,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       ["البيضاء", "ابيض"], ["بيضاء", "ابيض"],
       ["الصفراء", "اصفر"], ["صفراء", "اصفر"],
       ["الوردية", "وردي"], ["ورديه", "وردي"],
-      ["البنفسجية", "بنفسجي"], ["بنفسجيه", "بنفسجي"]
+      ["البنفسجية", "بنفسجي"], ["بنفسجيه", "بنفسجي"],
+      ["الازرق", "ازرق"], ["زرقاء", "ازرق"], ["الزرقاء", "ازرق"],
+      ["الخضراء", "اخضر"], ["خضراء", "اخضر"],
+      ["السوداء", "اسود"], ["سوداء", "اسود"],
+      ["البرتقاليه", "برتقالي"], ["برتقالية", "برتقالي"]
     ]);
     const normalizeArabic = value => String(value || "")
       .toLowerCase()
@@ -697,20 +700,31 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .filter(term => term.length >= 3 && !stopWords.has(term));
     if (normalizeArabic(query).includes("الوان")) queryTerms.push("لون");
 
-    // For broad rose-colour questions, search colour groups separately so one
-    // general result does not determine the entire answer.
+    // Search each requested rose colour independently. If the question asks
+    // about rose colours generally, cover the common colour set instead of relying
+    // on a single broad query.
     const normalizedQuery = normalizeArabic(query);
     const isRoseColourQuestion =
       normalizedQuery.includes("ورد") &&
-      (normalizedQuery.includes("لون") || normalizedQuery.includes("الوان") ||
-       normalizedQuery.includes("دلال"));
+      (normalizedQuery.includes("لون") || normalizedQuery.includes("دلال"));
+    const roseColourTargets = [
+      { key: "احمر", label: "الأحمر" },
+      { key: "ابيض", label: "الأبيض" },
+      { key: "وردي", label: "الوردي" },
+      { key: "اصفر", label: "الأصفر" },
+      { key: "برتقالي", label: "البرتقالي" },
+      { key: "بنفسجي", label: "البنفسجي" },
+      { key: "ازرق", label: "الأزرق" },
+      { key: "اخضر", label: "الأخضر" },
+      { key: "اسود", label: "الأسود" }
+    ];
     if (isRoseColourQuestion) {
-      const focusedQueries = [
-        "معاني ألوان الورد الأحمر والوردي والأبيض",
-        "دلالات ألوان الورد الأصفر والبرتقالي والبنفسجي",
-        "معاني ألوان الورد الأزرق والأخضر والأسود"
-      ];
-      const focusedSearches = await Promise.all(focusedQueries.map(async focusedQuery => {
+      const requestedColours = roseColourTargets.filter(({ key }) =>
+        normalizedQuery.includes(key)
+      );
+      const targets = requestedColours.length ? requestedColours : roseColourTargets;
+      const focusedSearches = await Promise.all(targets.map(async ({ label }) => {
+        const focusedQuery = `معنى الورد ${label} ماذا يرمز إليه وما دلالته`;
         try {
           const response = await fetch("https://api.firecrawl.dev/v2/search", {
             method: "POST",
@@ -723,7 +737,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
             signal: controller.signal,
             body: JSON.stringify({
               query: focusedQuery,
-              limit: 5,
+              limit: 4,
               sources: ["web"],
               highlights: true,
               scrapeOptions: { formats: ["markdown"] }
@@ -772,6 +786,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 7000)
       ].join(" "));
       const matchedTerms = queryTerms.filter(term => term && searchableText.includes(term));
+      const roseColourMatch = isRoseColourQuestion &&
+        roseColourTargets.some(({ key }) => searchableText.includes(key));
+      const roseSubjectMatch = searchableText.includes("ورد") || searchableText.includes("زهر");
       const score = matchedTerms.length +
         queryTerms.filter(term => term && titleText.includes(term)).length * 2 +
         queryTerms.filter(term => term && highlightText.includes(term)).length * 2 +
@@ -785,6 +802,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       // Never bypass topical matching, even for recognized Arabic subjects.
       // A page must contain at least one normalized query term in its title,
       // highlights, description, or extracted body before it can be selected.
+      if (isRoseColourQuestion) {
+        // A colour-specific result need only match the rose topic and one colour;
+        // broad multi-colour pages can still rank higher through the normal score.
+        return result.roseColourMatch && result.roseSubjectMatch;
+      }
       const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
       return queryTerms.length > 0 && result.matchedTerms >= minimumMatches;
     }).sort((a, b) => b.score - a.score);
@@ -797,8 +819,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (!key || seen.has(key)) return false;
       seen.add(key);      return true;
     });    const getSourceDomain = result => {
-      try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\./, ""); }
-      catch { return ""; }
+      try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\./, ""); }      catch { return ""; }
     };
     // Prioritize independent, editorial/educational and specialist references.
     // This is a ranking heuristic only; the page content must still support each claim.
@@ -1197,8 +1218,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     if (!summary.trim()) return res.status(400).json({ error: "لا توجد نتائج لإنشاء التقرير." });
     const workbook = XLSX.utils.book_new();
     const summaryRows = [
-      ["تقرير تحليل الملفات - KELMA AI"],
-      ["تاريخ الإنشاء", new Date().toLocaleString("ar-JO")],
+      ["تقرير تحليل الملفات - KELMA AI"],      ["تاريخ الإنشاء", new Date().toLocaleString("ar-JO")],
       [],
       ["ملخص التحليل"],
       ...summary.split(/\r?\n/).map(line => [line])
