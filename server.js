@@ -923,7 +923,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const hasRoseColourDetails = value => {
       const text = normalizeArabic(value);
       const meaningPatterns = [
-        /\b(?:يرمز|ترمز|يرمزان|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل)\b/,
+        /(?:يرمز|ترمز|يرمزان|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل)/,
         /(?:رمز|دلاله|دلالات)\s+(?:ل|الى|على)/,
         /(?:يرتبط|ترتبط)\s+(?:ب|مع)/,
         /\b(?:symboliz\w*|symbolis\w*|represent\w*|signif\w*|convey\w*|stand for|associated with)\b/i
