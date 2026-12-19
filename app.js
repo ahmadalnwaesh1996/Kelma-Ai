@@ -2538,6 +2538,8 @@ function renderMessages() {
         </article>
       `).join('')}
 
+      ${isSending && searchProgress ? renderSearchProgressMarkup() : ''}
+
       ${isSending ? `
         <div class="generation-status">
           <img class="brain-thinking" src="brain.svg" alt="" aria-hidden="true">
