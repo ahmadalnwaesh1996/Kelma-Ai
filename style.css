@@ -4599,3 +4599,13 @@ button{touch-action:manipulation}
 [data-app-theme="light"] .images-library-add{color:#263b24}
 @media(max-width:620px){.images-library-intro{align-items:flex-start;flex-wrap:wrap;gap:10px}.images-library-intro-copy{flex-basis:calc(100% - 60px)}.images-library-add{margin-inline-start:56px}.library-image-item .library-thumb{height:clamp(120px,36vw,190px)}}
 @media(prefers-reduced-motion:reduce){.library-image-item .library-thumb,.library-image-open-hint{transition:none}}
+
+
+/* Publication dates on web-search source cards */
+.answer-source-date {
+  display: block;
+  margin-top: 3px;
+  color: var(--text-muted, #8b949e);
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
