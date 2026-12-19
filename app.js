@@ -2950,6 +2950,12 @@ function startVoiceInput() {
    17. القائمة الجانبية
 ========================================== */
 
+function handleSidebarBrandKeydown(event) {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  event.preventDefault();
+  go('home');
+}
+
 function renderSidebar() {
   const all = getFilteredConversations();
   const visible = sidebarShowAll ? all : all.slice(0, 8);
@@ -2969,7 +2975,7 @@ function renderSidebar() {
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
     <aside class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية">
       <div class="sidebar-header">
-        <div class="sidebar-brand" aria-label="كلمة AI">
+        <div class="sidebar-brand" role="button" tabindex="0" aria-label="العودة إلى الصفحة الرئيسية" title="الصفحة الرئيسية" onclick="go('home')" onkeydown="handleSidebarBrandKeydown(event)">
           <span class="kelma-emblem kelma-emblem-top sidebar-brand-mark" aria-hidden="true"><span>گ</span></span>
           <span class="sidebar-brand-name">كلمة <b>AI</b></span>
         </div>
