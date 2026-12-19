@@ -603,7 +603,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
 });
 
 // ================================
-// البحث المباشر عبر Firecrawl Search (يعمل دون مفتاح API للاختبار المجاني)
+// البحث المباشر عبر Firecrawl Search باستخدام مفتاح محفوظ في متغيرات البيئة
 const searchLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 8,
@@ -624,7 +624,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // Firecrawl يوفر طبقة بحث مجانية محدودة دون بطاقة أو مفتاح API.
     const searchResponse = await fetch("https://api.firecrawl.dev/v2/search", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(process.env.FIRECRAWL_API_KEY
+          ? { Authorization: `Bearer ${process.env.FIRECRAWL_API_KEY}` }
+          : {})
+      },
       signal: controller.signal,
       body: JSON.stringify({ query: query.slice(0, 12000), limit: 5, sources: ["web"] })
     });
