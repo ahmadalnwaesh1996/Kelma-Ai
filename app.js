@@ -362,7 +362,7 @@ function startNewChat() {
   conversationHistory = [];
 
   currentConversationId = null;
-  selectedFiles = [];
+  clearSelectedFiles();
 
   clearComposer();
 
@@ -653,7 +653,7 @@ async function signOut() {
 
     currentConversationId = null;
 
-    selectedFiles = [];
+    clearSelectedFiles();
 
     clearComposer();
 
@@ -948,7 +948,7 @@ async function openSavedConversation(id) {
       text: item.content
     }));
 
-    selectedFiles = [];
+    clearSelectedFiles();
 
     page = 'chat';
     sidebarOpen = false;
@@ -1765,24 +1765,40 @@ async function addSelectedFiles(fileList) {
   render();
 }
 
-function removeSelectedFile(index) {
-  const file = selectedFiles[index];
+function revokeAttachmentPreview(file) {
+  if (!file) return;
 
-  if (file) {
-    const previewUrl = attachmentPreviewUrls.get(file);
+  const previewUrl = attachmentPreviewUrls.get(file);
+  if (!previewUrl) return;
 
-    if (previewUrl) {
-      try {
-        URL.revokeObjectURL(previewUrl);
-      } catch {
-        /* تجاهل */
-      }
-
-      attachmentPreviewUrls.delete(file);
-    }
+  try {
+    URL.revokeObjectURL(previewUrl);
+  } catch (error) {
+    console.warn('Preview cleanup error:', error);
   }
 
-  selectedFiles.splice(index, 1);
+  attachmentPreviewUrls.delete(file);
+}
+
+function clearSelectedFiles() {
+  selectedFiles.forEach(revokeAttachmentPreview);
+  selectedFiles = [];
+
+  // السماح باختيار الملف نفسه مرة أخرى على الهاتف.
+  if (picker) picker.value = '';
+  if (cameraPicker) cameraPicker.value = '';
+}
+
+function removeSelectedFile(index) {
+  const numericIndex = Number(index);
+  if (!Number.isInteger(numericIndex) || numericIndex < 0 || numericIndex >= selectedFiles.length) {
+    return;
+  }
+
+  const [file] = selectedFiles.splice(numericIndex, 1);
+  revokeAttachmentPreview(file);
+
+  // إعادة رسم المعاينة فقط بعد تحديث القائمة؛ لا حاجة لتحديث الصفحة.
   render();
 }
 
@@ -1815,7 +1831,9 @@ function renderSelectedAttachments() {
           <button
             type="button"
             class="attachment-remove"
-            onclick="removeSelectedFile(${index})">
+            data-remove-attachment="${index}"
+            aria-label="إزالة ${escapeHtml(file.name)}"
+            title="إزالة المرفق">
             ×
           </button>
 
@@ -3285,6 +3303,16 @@ function render() {
 /* ==========================================
    28. ربط الأحداث
 ========================================== */
+
+// حذف المرفقات عبر تفويض الحدث: يعمل حتى بعد إعادة رسم واجهة المحادثة.
+document.addEventListener('click', event => {
+  const removeButton = event.target.closest('[data-remove-attachment]');
+  if (!removeButton) return;
+
+  event.preventDefault();
+  event.stopPropagation();
+  removeSelectedFile(removeButton.dataset.removeAttachment);
+});
 
 if (picker) {
   picker.addEventListener('change', event => {
