@@ -777,7 +777,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return score;
     };
     const qualityRankedResults = [...uniqueRankedResults].sort((a, b) =>
-      getSourceQuality(b) - getSourceQuality(a) || b.score - a.score
+      (b.score + getSourceQuality(b) * 1.25) -
+      (a.score + getSourceQuality(a) * 1.25)
     );
     const selectedResults = [];
     const selectedDomains = new Set();
