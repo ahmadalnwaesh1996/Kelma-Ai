@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.8.2';
+const APP_VERSION = '1.8.3';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3534,13 +3534,23 @@ function renderLibraryPage(imagesOnly = false) {
   return `
     <main class="standard-page library-page">
       <div class="page-heading">
-        <h1>${imagesOnly ? 'الصور' : 'المكتبة'}</h1>
-        <p>${imagesOnly ? 'صورك المرفقة في محادثاتك السابقة.' : 'كل الملفات والصور التي أرفقتها في محادثاتك.'}</p>
+        <h1>${imagesOnly ? 'معرض الصور' : 'المكتبة'}</h1>
+        <p>${imagesOnly ? 'استعرض الصور التي أرفقتها في محادثاتك وافتح المحادثة الأصلية.' : 'كل الملفات والصور التي أرفقتها في محادثاتك.'}</p>
       </div>
+      ${imagesOnly ? `
+        <section class="images-library-intro">
+          <div class="images-library-intro-icon" aria-hidden="true">▧</div>
+          <div class="images-library-intro-copy">
+            <strong>صورك في مكان واحد</strong>
+            <p>هذه الصفحة تعرض الصور المرفقة في محادثاتك المحفوظة. يمكنك فتح المحادثة المرتبطة بكل صورة للرجوع إلى سياقها.</p>
+          </div>
+          <button type="button" class="images-library-add" onclick="startNewChat()">إرفاق صورة</button>
+        </section>
+      ` : ''}
       <div class="library-toolbar">
         <label class="library-search-wrap">
           <span aria-hidden="true">⌕</span>
-          <input type="search" aria-label="البحث في المكتبة" placeholder="ابحث باسم الملف..." value="${escapeHtml(librarySearch)}" oninput="setLibrarySearch(this.value)">
+          <input type="search" aria-label="البحث في المكتبة" placeholder="${imagesOnly ? 'ابحث باسم الصورة...' : 'ابحث باسم الملف...'}" value="${escapeHtml(librarySearch)}" oninput="setLibrarySearch(this.value)">
         </label>
         ${!imagesOnly ? `<div class="library-filters" role="group" aria-label="تصفية عناصر المكتبة">
           <button type="button" class="library-filter ${libraryFilter === 'all' ? 'active' : ''}" aria-pressed="${libraryFilter === 'all'}" onclick="setLibraryFilter('all')">الكل <span>${allFiles.length}</span></button>
@@ -3550,13 +3560,14 @@ function renderLibraryPage(imagesOnly = false) {
       </div>
       <div class="library-grid">
         ${files.length ? files.map(file => `
-          <button class="library-item" type="button" onclick="openLibraryConversation('${escapeHtml(file.conversationId)}')" aria-label="فتح المحادثة التي تحتوي على ${escapeHtml(file.name || 'مرفق')}">
+          <button class="library-item ${imagesOnly ? 'library-image-item' : ''}" type="button" onclick="openLibraryConversation('${escapeHtml(file.conversationId)}')" aria-label="فتح المحادثة التي تحتوي على ${escapeHtml(file.name || 'مرفق')}">
             <span class="library-item-preview">
               ${isImageAttachment(file) && file.url ? `<img class="library-thumb" src="${escapeHtml(file.url)}" alt="" loading="lazy">` : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : '▤'}</span>`}
+              ${imagesOnly ? '<span class="library-image-open-hint">فتح المحادثة ↗</span>' : ''}
             </span>
             <strong>${escapeHtml(file.name || 'مرفق')}</strong>
             <small>${file.createdAt ? new Date(file.createdAt).toLocaleDateString('ar') : 'ملف محفوظ'}</small>
-          </button>`).join('') : `<div class="library-empty"><span aria-hidden="true">${query ? '⌕' : '▤'}</span><strong>${query ? 'لا توجد نتائج مطابقة' : (allFiles.length ? 'لا توجد عناصر في هذا التصنيف' : 'مكتبتك فارغة حالياً')}</strong><p>${query ? 'جرّب اسماً آخر أو امسح البحث.' : 'أرفق صورة أو مستنداً في محادثة، وسيظهر هنا تلقائياً.'}</p>${query ? '<button type="button" onclick="setLibrarySearch(\'\')">مسح البحث</button>' : ''}</div>`}
+          </button>`).join('') : `<div class="library-empty ${imagesOnly ? 'images-library-empty' : ''}"><span aria-hidden="true">${query ? '⌕' : '▤'}</span><strong>${query ? 'لا توجد نتائج مطابقة' : (allFiles.length ? 'لا توجد عناصر في هذا التصنيف' : (imagesOnly ? 'لا توجد صور محفوظة بعد' : 'مكتبتك فارغة حالياً'))}</strong><p>${query ? 'جرّب اسماً آخر أو امسح البحث.' : (imagesOnly ? 'أرفق صورة في محادثة جديدة، وستظهر هنا بعد حفظ المحادثة.' : 'أرفق صورة أو مستنداً في محادثة، وسيظهر هنا تلقائياً.')}</p>${query ? '<button type="button" onclick="setLibrarySearch(\'\')">مسح البحث</button>' : (imagesOnly ? '<button type="button" class="primary-button" onclick="startNewChat()">ابدأ محادثة وأرفق صورة</button>' : '')}</div>`}
         <div class="library-search-empty" hidden><strong>لا توجد نتائج مطابقة</strong><p>جرّب اسماً آخر أو امسح البحث.</p><button type="button" onclick="setLibrarySearch('')">مسح البحث</button></div>
       </div>
     </main>`;
