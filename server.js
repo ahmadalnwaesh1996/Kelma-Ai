@@ -767,13 +767,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     if (monthYearMatch) {
       const period = monthYearMatch[0];
       if (isAiTopicQuery) {
-        // Search separate AI-news lanes so one dominant story does not crowd out
-        // model launches, research, deployments, and policy developments.
+        // Target primary announcements and independent coverage across distinct
+        // AI-development lanes while preserving the exact requested month.
         searchQueries.push(
-          `AI model launches releases new products announcements ${period}`,
-          `artificial intelligence research papers scientific breakthroughs benchmarks ${period}`,
-          `AI companies research labs product deployments industry applications ${period}`,
-          `artificial intelligence regulation policy safety government decisions ${period}`
+          `AI model launches product announcements official blog OpenAI Google DeepMind Anthropic Meta ${period}`,
+          `artificial intelligence research papers lab announcements arXiv university research institute ${period}`,
+          `AI deployment real world applications company announcements NVIDIA Microsoft AWS healthcare industry ${period}`,
+          `artificial intelligence regulation policy safety government regulator official announcement ${period}`
         );
       } else {
         searchQueries.push(
@@ -1129,6 +1129,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (/\.(edu|ac|gov)(\.[a-z]{2})?$/i.test(domain)) score += 4;
       if (/\.org(\.[a-z]{2})?$/i.test(domain)) score += 2;
       if (/(university|universite|college|botanic|botanical|arboretum|museum|library|encyclopedia|britannica|rhs\.org|kew\.org)/i.test(domain)) score += 3;
+      // Prefer first-party research, product and policy publishers when relevant.
+      if (/(^|\.)(openai\.com|deepmind\.google|ai\.google|blog\.google|anthropic\.com|ai\.meta\.com|about\.fb\.com|blogs\.nvidia\.com|nvidia\.com|microsoft\.com|aws\.amazon\.com|arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|gov|europa\.eu)$/i.test(domain)) score += 3;
       if (/(shop|store|market|flowers?market|florist|delivery|buy|pion|ورد|زهور)/i.test(domain)) score -= 2;
       if (/(blogspot|wordpress|weebly|wixsite)/i.test(domain)) score -= 1;
       return score;
@@ -1330,18 +1332,64 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           finalResults.push(item);
         }
       }
+    } else if (isAiTopicQuery && requestedDateRange) {
+      // Round-robin across distinct development types; never manufacture a
+      // missing category, and never select two URLs from the same publisher.
+      const getAiDevelopmentCategory = item => {
+        const fields = getResultFields(item);
+        const text = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 5000)].join(" "));
+        if (/regulat|legislation|law|policy|governance|safety|risk|قانون|تشريع|تنظيم|حوكم|سياس|سلامه|مخاطر|حكوم/.test(text)) return "policy";
+        if (/research|paper|study|arxiv|benchmark|scientific|university|معهد|بحث|دراسه|ابحاث|علمي|جامع|ورقه علميه/.test(text)) return "research";
+        if (/deploy|deployment|customer|enterprise|healthcare|hospital|industry|application|عميل|تطبيق|نشر|مؤسسه|قطاع|مستشفى/.test(text)) return "applications";
+        if (/launch|release|model|version|available|introduc|unveil|اطلاق|اصدار|نموذج|نسخه|طرح|تدشين/.test(text)) return "models";
+        return "other";
+      };
+      const categoryOrder = ["models", "research", "applications", "policy", "other"];
+      const seenDomains = new Set();
+      const selectedItems = new Set();
+      for (let round = 0; round < 2; round++) {
+        for (const category of categoryOrder) {
+          const candidate = validatedResults.find(item => {
+            if (selectedItems.has(item) || getAiDevelopmentCategory(item) !== category) return false;
+            let domain = "";
+            try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+            return domain && !seenDomains.has(domain);
+          });
+          if (!candidate) continue;
+          const domain = new URL(getResultFields(candidate).url).hostname.toLowerCase().replace(/^www\\./, "");
+          selectedItems.add(candidate);
+          seenDomains.add(domain);
+          finalResults.push(candidate);
+          if (finalResults.length >= 5) break;
+        }
+        if (finalResults.length >= 5) break;
+      }
+      // Fill only with additional independent, validated sources when fewer
+      // than five categories have evidence in the requested date window.
+      if (finalResults.length < 5) {
+        for (const item of validatedResults) {
+          if (selectedItems.has(item)) continue;
+          let domain = "";
+          try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+          if (!domain || seenDomains.has(domain)) continue;
+          selectedItems.add(item);
+          seenDomains.add(domain);
+          finalResults.push(item);
+          if (finalResults.length >= 5) break;
+        }
+      }
     } else {
       const seenDomains = new Set();
       for (const item of validatedResults) {
         let domain = "";
-        try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
+        try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
         if (domain && !seenDomains.has(domain)) {
           finalResults.push(item);
           seenDomains.add(domain);
         }
         if (finalResults.length >= (requestedDateRange ? 5 : 18)) break;
       }
-      if (finalResults.length < 18) {
+      if (finalResults.length < (requestedDateRange ? 5 : 18)) {
         for (const item of validatedResults) {
           if (!finalResults.includes(item)) finalResults.push(item);
           if (finalResults.length >= (requestedDateRange ? 5 : 18)) break;
@@ -1421,6 +1469,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "إذا كان السؤال يطلب أحدث الأخبار أو التطورات أو الأسعار أو الإصدارات أو أي معلومة زمنية متغيرة، فتعامل معه كسؤال حساس للحداثة: ابدأ بأحدث الوقائع التي تدعمها المصادر، واذكر تاريخ النشر أو التحديث بجانب كل خبر عندما يكون التاريخ متاحاً صراحةً. لا تعتبر تاريخ اليوم تاريخاً لنشر المقال، ولا تصف خبراً بأنه الأحدث إذا لم تثبت النتائج ذلك. استبعد المواد القديمة أو وضّح تاريخها، وصرّح بوضوح إذا كانت تواريخ النشر غير متاحة أو إذا لم تكفِ المصادر لإثبات الحداثة. لا تستبدل الأخبار الحديثة المطلوبة بشرح عام لاتجاهات المجال.\\n" +
+      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة: حاول تقديم 3 إلى 5 تطورات مستقلة فقط إذا كانت الأدلة المتاحة تسمح بذلك. نوّع بين إطلاق النماذج والمنتجات، والأبحاث العلمية، والتطبيقات والنشر العملي، والسياسات والحوكمة. لا تجعل عدة مقالات عن الحدث نفسه تبدو تطورات مختلفة. فضّل الإعلانات الأصلية للشركات والمختبرات والجامعات والجهات التنظيمية، واستخدم التغطية الصحفية الموثوقة عند غياب المصدر الأصلي أو لإضافة سياق. لا تنسب رقماً أو توقعاً إلى المصدر الأصلي إذا كان المقال ينقله عن جهة أخرى؛ اذكر الجهة المنسوب إليها الرقم. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج المتاحة محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
       (requestedDateRange ? "نطاق التاريخ المطلوب إلزامي: من " + requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + ". لا تستخدم أي مادة منشورة خارج هذا النطاق. إذا لم تتوفر ثلاثة مصادر مستقلة مؤرخة ومرتبطة مباشرة بالموضوع، اذكر بوضوح أن الأدلة المتاحة لا تكفي ولا تملأ النقص بأخبار من شهر سابق.\\n" : "") +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
