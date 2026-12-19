@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.3';
+const APP_VERSION = '1.9.4';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3315,6 +3315,7 @@ function renderLoginPage() {
   return `
     <main class="auth-page">
       <div class="auth-card">
+        <div class="auth-brand-kicker"><span class="auth-brand-dot"></span> كلمة AI · مساحة ذكية لأفكارك</div>
         <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
         <h1>مرحباً بعودتك</h1>
         <p>سجّل الدخول لمتابعة محادثاتك.</p>
@@ -3329,6 +3330,7 @@ function renderLoginPage() {
         </div>
         <button id="loginSubmit" class="primary-button auth-submit" type="button" onclick="signInWithEmail()">تسجيل الدخول</button>
         <p class="auth-switch">ليس لديك حساب؟ <button type="button" onclick="go('register')">إنشاء حساب</button></p>
+        <div class="auth-security-note"><span aria-hidden="true">◇</span><span>بيانات الدخول تُستخدم للوصول إلى حسابك ومحادثاتك المحفوظة.</span></div>
       </div>
     </main>
   `;
@@ -3342,6 +3344,7 @@ function renderRegisterPage() {
   return `
     <main class="auth-page">
       <div class="auth-card">
+        <div class="auth-brand-kicker"><span class="auth-brand-dot"></span> كلمة AI · مساحة ذكية لأفكارك</div>
         <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
@@ -3361,6 +3364,7 @@ function renderRegisterPage() {
         </div>
         <button class="primary-button auth-submit" type="button" onclick="signUpWithEmail()">إنشاء الحساب</button>
         <p class="auth-switch">لديك حساب بالفعل؟ <button type="button" onclick="go('login')">تسجيل الدخول</button></p>
+        <div class="auth-security-note"><span aria-hidden="true">◇</span><span>أنشئ حساباً لحفظ محادثاتك والعودة إليها لاحقاً.</span></div>
       </div>
     </main>
   `;
