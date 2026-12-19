@@ -3020,8 +3020,18 @@ function renderSidebar() {
         ${items}
       </div>
       ${all.length > 8 ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
-      <div class="sidebar-footer">
-        <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span aria-hidden="true">⚙</span></button>
+      <div class="sidebar-account-area">
+        <button class="sidebar-account-card" type="button" onclick="go('account')" aria-label="فتح الحساب">
+          <span class="sidebar-account-avatar" aria-hidden="true">${currentSession ? escapeHtml((currentSession.user?.email || 'ك').trim().charAt(0).toUpperCase()) : '👤'}</span>
+          <span class="sidebar-account-copy">
+            <strong>${currentSession ? escapeHtml(currentSession.user?.user_metadata?.full_name || currentSession.user?.user_metadata?.name || 'حسابي') : 'حساب زائر'}</strong>
+            <small>${currentSession ? escapeHtml(currentSession.user?.email || 'إدارة الحساب') : 'سجّل الدخول لحفظ محادثاتك'}</small>
+          </span>
+          <span class="sidebar-account-chevron" aria-hidden="true">‹</span>
+        </button>
+        <div class="sidebar-footer">
+          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span aria-hidden="true">⚙</span><span class="sidebar-settings-label">الإعدادات</span></button>
+        </div>
       </div>
    </aside>
   `;
