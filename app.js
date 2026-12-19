@@ -2764,71 +2764,77 @@ function startVoiceInput() {
 
 function renderSidebar() {
   return `
-    <div class="sidebar-backdrop
-      ${sidebarOpen ? 'show' : ''}"
-      onclick="closeSidebar()">
-    </div>
+    <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}"
+      onclick="closeSidebar()" aria-hidden="true"></div>
 
-    <aside class="sidebar
-      ${sidebarOpen ? 'open' : ''}">
-
+    <aside class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية">
       <div class="sidebar-header">
-
         <div class="sidebar-brand">
-          <span class="brand-symbol">✦</span>
-          <span>Kelma AI</span>
+          <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
+          <span>KELMA AI</span>
         </div>
-
-        <button class="sidebar-close"
-          onclick="closeSidebar()">
-          ×
-        </button>
-
+        <button class="sidebar-close" type="button"
+          onclick="closeSidebar()" aria-label="إغلاق القائمة">×</button>
       </div>
 
-      <button class="sidebar-new-chat"
-        onclick="startNewChat()">
-        ＋ محادثة جديدة
-      </button>
+      <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
+        <button class="sidebar-nav-button sidebar-new-chat" type="button"
+          onclick="startNewChat()">
+          <span class="sidebar-nav-icon" aria-hidden="true">＋</span>
+          <span>محادثة جديدة</span>
+        </button>
+        <button class="sidebar-nav-button" type="button"
+          onclick="document.getElementById('conversationSearch')?.focus();">
+          <span class="sidebar-nav-icon" aria-hidden="true">⌕</span>
+          <span>البحث في المحادثات</span>
+        </button>
+        <button class="sidebar-nav-button" type="button"
+          onclick="go('history')">
+          <span class="sidebar-nav-icon" aria-hidden="true">▤</span>
+          <span>عرض كل المحادثات</span>
+        </button>
+        <button class="sidebar-nav-button" type="button"
+          onclick="go('home')">
+          <span class="sidebar-nav-icon" aria-hidden="true">⌂</span>
+          <span>الرئيسية</span>
+        </button>
+      </nav>
 
       <div class="sidebar-search">
-
-        <input
-          id="conversationSearch"
-          type="search"
+        <span class="sidebar-search-icon" aria-hidden="true">⌕</span>
+        <input id="conversationSearch" type="search"
+          aria-label="البحث في المحادثات"
           placeholder="ابحث في محادثاتك..."
           value="${escapeHtml(conversationSearch)}"
           oninput="setConversationSearch(this.value)">
-
       </div>
 
-      <div class="sidebar-section-title">
-        محادثاتك السابقة
-      </div>
-
+      <div class="sidebar-section-title">الأخيرة</div>
       <div class="sidebar-conversations">
         ${renderSidebarConversationItems()}
       </div>
 
       <div class="sidebar-footer">
-
-        <button class="sidebar-footer-button"
-          onclick="go('history')">
-          ▤ سجل المحادثات
-        </button>
-
-        <button class="sidebar-footer-button"
+        <button class="sidebar-footer-button" type="button"
           onclick="go('account')">
-          ◉ حسابي
+          <span aria-hidden="true">◉</span><span>حسابي</span>
         </button>
-
-        <button class="sidebar-footer-button"
+        <button class="sidebar-footer-button" type="button"
           onclick="go('settings')">
-          ⚙ الإعدادات
+          <span aria-hidden="true">⚙</span><span>الإعدادات</span>
         </button>
-
+        ${currentSession ? `
+          <button class="sidebar-footer-button sidebar-signout" type="button"
+            onclick="signOut()">
+            <span aria-hidden="true">⇥</span><span>تسجيل الخروج</span>
+          </button>
+        ` : `
+          <button class="sidebar-footer-button" type="button"
+            onclick="go('login')">
+            <span aria-hidden="true">↪</span><span>تسجيل الدخول</span>
+          </button>
+        `}
       </div>
-
     </aside>
   `;
 }
