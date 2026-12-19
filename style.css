@@ -3118,11 +3118,12 @@ body {
   flex: 1;
   min-width: 0;
   max-width: 100%;
-  padding: 15px 17px;
+  padding: 0;
   color: #e8edf7;
-  background: #111a29;
-  border: 1px solid rgba(166,185,215,.12);
-  border-radius: 17px;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
   line-height: 1.9;
   overflow-wrap: anywhere;
 }
@@ -3218,6 +3219,6 @@ body {
   margin: 15px 0;
 }
 @media (max-width: 600px) {
-  .message-row.assistant-row .message-content-wrap { padding: 12px 13px; border-radius: 14px; }
+  .message-row.assistant-row .message-content-wrap { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .message-row.assistant-row .message-content { font-size: 14px; }
 }
