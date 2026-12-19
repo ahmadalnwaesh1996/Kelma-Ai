@@ -2388,6 +2388,31 @@ function renderMarkdown(content) {
     }
   );
 
+  text = text.replace(
+    /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,
+    (_, alt, url) => '<figure class="answer-image"><img src="' + url + '" alt="' + alt + '" loading="lazy"><figcaption>' + alt + '</figcaption></figure>'
+  );
+  text = text.replace(
+    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    (_, label, url) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
+  );
+  text = text.replace(/(^|\n)(\|[^\n]+\|\n\|[\s:|\-]+\|\n(?:\|[^\n]+\|(?:\n|$))*)/g, (_, prefix, block) => {
+    const rows = block.trim().split('\n').filter(Boolean);
+    const cells = row => row.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
+    const headers = cells(rows[0]);
+    const bodyRows = rows.slice(2).map(cells);
+    return prefix + '<div class="answer-table-wrap"><table class="answer-table"><thead><tr>' +
+      headers.map(cell => '<th>' + cell + '</th>').join('') +
+      '</tr></thead><tbody>' + bodyRows.map(row => '<tr>' +
+        headers.map((_, index) => '<td>' + (row[index] || '') + '</td>').join('') +
+      '</tr>').join('') + '</tbody></table></div>';
+  });
+  text = text.replace(/(^|\n)((?:[-*•]\s+.+(?:\n|$))+)/g, (_, prefix, block) =>
+    prefix + '<ul>' + block.trim().split('\n').map(line => '<li>' + line.replace(/^[-*•]\s+/, '') + '</li>').join('') + '</ul>'
+  );
+  text = text.replace(/(^|\n)((?:\d+[.)]\s+.+(?:\n|$))+)/g, (_, prefix, block) =>
+    prefix + '<ol>' + block.trim().split('\n').map(line => '<li>' + line.replace(/^\d+[.)]\s+/, '') + '</li>').join('') + '</ol>'
+  );
   text = text.replace(/\n/g, '<br>');
 
   // إعادة الكود المحمي
