@@ -677,11 +677,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         status: searchResponse.status,
         message: String(searchData.error || searchData.message || "Search provider rejected the request").slice(0, 400)
       });
-      const status = searchResponse.status === 429 ? 429 : 502;
+      const status = searchResponse.status === 429 ? 429 : searchResponse.status === 402 ? 402 : 502;
       return res.status(status).json({
         error: searchResponse.status === 429
-          ? "وصل البحث المجاني إلى حد الاستخدام المؤقت. حاول لاحقاً."
-          : "تعذر الحصول على نتائج البحث من مزود البحث."
+          ? "وصل البحث المباشر إلى حد الطلبات المؤقت. حاول لاحقاً."
+          : searchResponse.status === 402
+            ? "رصيد البحث المباشر غير متاح حالياً. لم نتمكن من التحقق من معلومات حديثة؛ يمكنك المحاولة لاحقاً."
+            : "تعذر الحصول على نتائج البحث من مزود البحث."
       });
     }
 
@@ -1296,14 +1298,19 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const supportedColours = isRoseColourQuestion
         ? roseColourTargets.filter(({ key }) => item.__roseEvidenceKeys?.includes(key)).map(({ label }) => label).join("، ")
         : "";
+      const metadata = item.metadata || {};
+      const publishedDate = metadata.publishedTime || metadata.datePublished ||
+        metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
       return "[" + (index + 1) + "] " + fields.title +
         (supportedColours ? "\nالألوان التي يظهر النص دليلاً مباشراً عليها: " + supportedColours : "") +
+        "\nتاريخ النشر كما أورده المصدر (إن توفر): " + (publishedDate || "غير متاح؛ لا تستنتج تاريخاً") +
         "\nنوع الدليل: " + (hasFullText ? "نص صفحة مستخرج" : "مقتطف قصير فقط") +
         "\nالرابط: " + fields.url + "\nالمحتوى المستخرج: " + evidence;
     }).join("\n\n");
 
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
+      "إذا كان السؤال يطلب أحدث الأخبار أو التطورات أو الأسعار أو الإصدارات أو أي معلومة زمنية متغيرة، فتعامل معه كسؤال حساس للحداثة: ابدأ بأحدث الوقائع التي تدعمها المصادر، واذكر تاريخ النشر أو التحديث بجانب كل خبر عندما يكون التاريخ متاحاً صراحةً. لا تعتبر تاريخ اليوم تاريخاً لنشر المقال، ولا تصف خبراً بأنه الأحدث إذا لم تثبت النتائج ذلك. استبعد المواد القديمة أو وضّح تاريخها، وصرّح بوضوح إذا كانت تواريخ النشر غير متاحة أو إذا لم تكفِ المصادر لإثبات الحداثة. لا تستبدل الأخبار الحديثة المطلوبة بشرح عام لاتجاهات المجال.\\n" +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
       "1-ب) إذا كان الرابط من موقع تجميعي أو يعيد نشر مادة من صحيفة/جهة أخرى، فميّز بين الموقع المستضيف والجهة الناشرة الأصلية. لا تنسب المقال إلى الصحيفة الأصلية ولا تضع رابطاً أصلياً إلا إذا كان ذلك ظاهراً ومثبتاً في محتوى الصفحة أو رابط مباشر ضمن النتائج.\\n" +
@@ -1363,7 +1370,16 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     const sources = allSources
       .filter(source => citedNumbers.includes(source.number))
-      .map(({ title, uri }) => ({ title, uri }));
+      .map(({ title, uri }) => {
+        const item = filteredResults.find(candidate => {
+          const fields = getResultFields(candidate);
+          return fields.title.slice(0, 240) === title && fields.url === uri;
+        });
+        const metadata = item?.metadata || {};
+        const publishedDate = metadata.publishedTime || metadata.datePublished ||
+          metadata.publishedAt || metadata.date || item?.publishedTime || item?.datePublished || null;
+        return { title, uri, ...(publishedDate ? { publishedDate: String(publishedDate) } : {}) };
+      });
 
     const grounded = citedNumbers.length > 0;
     if (!grounded) {
