@@ -955,6 +955,7 @@ function removeSelectedFile(index) {
   render();
 }
 
+
 function renderSelectedAttachments() {
   if (!selectedFiles.length) return '';
 
@@ -964,7 +965,9 @@ function renderSelectedAttachments() {
       ${selectedFiles.map((file, index) => `
         <div class="selected-attachment">
 
-          <span>${getAttachmentIcon(file)}</span>
+          <span class="attachment-icon">
+            ${getAttachmentIcon(file)}
+          </span>
 
           <div class="attachment-info">
 
@@ -978,7 +981,8 @@ function renderSelectedAttachments() {
 
           </div>
 
-          <button type="button"
+          <button
+            type="button"
             class="attachment-remove"
             onclick="removeSelectedFile(${index})">
             ×
@@ -990,6 +994,7 @@ function renderSelectedAttachments() {
     </div>
   `;
 }
+
 
 function openFilePicker() {
   if (isSending) return;
@@ -1868,6 +1873,7 @@ function renderRegisterPage() {
    22. صفحة المحادثة
 ========================================== */
 
+
 function renderChatPage() {
   const title = savedConversations.find(
     item => item.id === currentConversationId
@@ -1878,21 +1884,15 @@ function renderChatPage() {
 
       <div class="chat-header">
 
-        <div>
-
-          <h2>
-            ${escapeHtml(title)}
-          </h2>
-
+        <div class="chat-header-info">
+          <h2>${escapeHtml(title)}</h2>
           <span>Kelma AI</span>
-
         </div>
 
-        <button class="new-chat-button"
+        <button
+          class="new-chat-button"
           onclick="startNewChat()">
-
           ＋ محادثة جديدة
-
         </button>
 
       </div>
@@ -1946,9 +1946,7 @@ function renderChatPage() {
               class="send-button"
               onclick="sendPrompt()"
               ${isSending ? 'disabled' : ''}>
-
               إرسال ↑
-
             </button>
 
           </div>
