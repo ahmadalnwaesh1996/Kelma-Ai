@@ -840,6 +840,18 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           query: "new AI tools agents infrastructure open source platform launch announcement " + period,
           topic: "general",
           includeDomains: ["github.com", "huggingface.co", "cloudflare.com", "mistral.ai", "nvidia.com", "microsoft.com", "techcrunch.com", "reuters.com"]
+        },
+        {
+          lane: "official_primary",
+          query: "official company newsroom blog announcement AI model product release launch " + period,
+          topic: "general",
+          includeDomains: ["openai.com", "deepmind.google", "blog.google", "anthropic.com", "ai.meta.com", "mistral.ai", "deepseek.com", "nvidia.com", "microsoft.com", "aws.amazon.com"]
+        },
+        {
+          lane: "independent_reporting",
+          query: "independent reporting latest artificial intelligence news announcement launch research " + period,
+          topic: "news",
+          includeDomains: ["reuters.com", "apnews.com", "bloomberg.com", "theverge.com", "techcrunch.com", "technologyreview.com", "wired.com", "arstechnica.com", "bbc.com"]
         }
       );
       if (asksHealthcareAi) {
@@ -878,7 +890,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (!key || seenPlanQueries.has(key)) return false;
       seenPlanQueries.add(key);
       return true;
-    }).slice(0, isAiTopicQuery && monthYearMatch ? 6 + (asksHealthcareAi ? 4 : 0) + (asksIndustrialAi ? 4 : 0) : 3);
+    }).slice(0, isAiTopicQuery && (monthYearMatch || isTimeSensitive)
+      ? 8 + (asksHealthcareAi ? 4 : 0) + (asksIndustrialAi ? 4 : 0)
+      : 3);
     const uniqueSearchQueries = uniqueSearchPlan.map(item => item.query);
     const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(item =>
       searchTavily(item.query, 8, controller.signal, {
