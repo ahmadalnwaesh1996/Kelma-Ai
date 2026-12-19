@@ -984,23 +984,29 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const hasRoseColourDetails = value => {
       const text = normalizeArabic(value);
       const meaningPatterns = [
-        /(?:يرمز|ترمز|يرمزان|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل)/,
-        /(?:رمز|دلاله|دلالات)\s+(?:ل|الى|على)/,
-        /(?:يرتبط|ترتبط)\s+(?:ب|مع)/,
-        /\b(?:symboliz\w*|symbolis\w*|represent\w*|signif\w*|convey\w*|stand for|associated with)\b/i
+        /(?:يرمز|ترمز|يرمزان|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل|رمز|دلاله|دلالات|يرتبط|ترتبط)/,
+        /\b(?:symboliz\w*|symbolis\w*|represent\w*|signif\w*|convey\w*|stand\s+for|symbol\s+of|associated\s+with|meaning\s+of|means?)\b/i
       ];
-      const segments = text
-        .split(/[.!؟?؛;\n•]+/)
-        .map(part => part.replace(/[#*_>|]/g, " ").trim())
-        .filter(part => part.length >= 24);
-      return segments.some(segment => {
-        const hasColour = roseColourTargets.some(({ key, english }) =>
-          activeRoseColourKeys.includes(key) &&
-          (segment.includes(key) || english.some(term =>
-            new RegExp("\\b" + term + "\\b", "i").test(segment)
-          ))
-        );
-        return hasColour && meaningPatterns.some(pattern => pattern.test(segment));
+      // Pages often put a colour in a heading and its symbolism in the next
+      // sentence. Check a bounded neighbourhood instead of requiring both
+      // terms to occur in the exact same sentence.
+      return roseColourTargets.some(({ key, english }) => {
+        if (!activeRoseColourKeys.includes(key)) return false;
+        const positions = [];
+        let cursor = 0;
+        while ((cursor = text.indexOf(key, cursor)) !== -1) {
+          positions.push(cursor);
+          cursor += key.length;
+        }
+        for (const term of english) {
+          const pattern = new RegExp("\\b" + term + "\\b", "ig");
+          let match;
+          while ((match = pattern.exec(text)) !== null) positions.push(match.index);
+        }
+        return positions.some(position => {
+          const nearby = text.slice(Math.max(0, position - 180), Math.min(text.length, position + 260));
+          return meaningPatterns.some(pattern => pattern.test(nearby));
+        });
       });
     };
 
