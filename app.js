@@ -368,7 +368,10 @@ function go(target) {
     'developer',
     'chat',
     'share',
-    'account'
+    'account',
+    'library',
+    'images',
+    'customize'
   ];
 
   if (
@@ -409,6 +412,7 @@ function startNewChat() {
 
   messages = [];
   conversationHistory = [];
+  chatMenuOpen = false;
 
   currentConversationId = null;
   clearSelectedFiles();
@@ -463,13 +467,20 @@ async function loadLibraryItems() {
       .eq('role', 'user')
       .order('created_at', { ascending: false });
     if (error) throw error;
-    libraryItems = (data || []).flatMap(row =>
+    const items = (data || []).flatMap(row =>
       normalizeAttachments(row.attachments).map(file => ({
         ...file,
         conversationId: row.conversation_id,
         createdAt: row.created_at
       }))
     );
+    const urlMap = await createSignedAttachmentUrls(
+      items.map(item => item.path).filter(Boolean)
+    );
+    libraryItems = items.map(item => ({
+      ...item,
+      url: item.path ? (urlMap[item.path] || null) : null
+    }));
   } catch (error) {
     console.error('Library load error:', error);
     showNotice('تعذر تحميل عناصر المكتبة.');
@@ -3326,7 +3337,7 @@ function renderLibraryPage(imagesOnly = false) {
       <div class="library-grid">
         ${files.length ? files.map(file => `
           <button class="library-item" onclick="openLibraryConversation('${escapeHtml(file.conversationId)}')">
-            ${isImageAttachment(file) && file.path ? `<span class="library-image-placeholder">▧</span>` : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : '▤'}</span>`}
+${isImageAttachment(file) && file.url ? `<img class="library-thumb" src="${escapeHtml(file.url)}" alt="${escapeHtml(file.name || 'صورة')}" loading="lazy">` : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : '▤'}</span>`}
             <strong>${escapeHtml(file.name || 'مرفق')}</strong>
             <small>${file.createdAt ? new Date(file.createdAt).toLocaleDateString('ar') : 'ملف محفوظ'}</small>
           </button>`).join('') : '<div class="library-empty">لا توجد عناصر محفوظة هنا بعد. أرفق صوراً أو ملفات داخل محادثاتك لتظهر في مكتبتك.</div>'}
