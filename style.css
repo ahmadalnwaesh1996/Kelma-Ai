@@ -4101,3 +4101,68 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
   .topbar-back-button { min-height:38px; padding:0 10px; }
   .topbar-back-button span:last-child { font-size:12px; }
 }
+
+
+/* KELMA AI — glass account dock and smooth page transitions */
+.sidebar {
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  backdrop-filter: blur(24px) saturate(135%);
+  background:linear-gradient(160deg,rgba(13,38,27,.94),rgba(5,17,12,.97)) !important;
+  border-inline-start:1px solid rgba(91,231,171,.19);
+}
+.sidebar-account-area {
+  flex:0 0 auto;
+  margin-top:auto;
+  padding-top:10px;
+  border-top:1px solid rgba(87,222,163,.13);
+}
+.sidebar-account-card {
+  width:100%; min-width:0; display:flex; align-items:center; gap:10px;
+  padding:10px 9px; border:1px solid rgba(103,224,170,.13);
+  border-radius:15px; background:linear-gradient(120deg,rgba(48,119,82,.18),rgba(255,255,255,.025));
+  color:#eafff2; text-align:right; cursor:pointer;
+  transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+.sidebar-account-card:hover {
+  background:rgba(45,151,98,.17); border-color:rgba(99,234,174,.34);
+  transform:translateY(-1px);
+}
+.sidebar-account-avatar {
+  width:38px; height:38px; flex:0 0 38px; display:grid; place-items:center;
+  border-radius:50%; border:1px solid rgba(111,239,184,.35);
+  background:linear-gradient(145deg,rgba(86,230,164,.25),rgba(17,75,52,.8));
+  color:#8affc9; font-size:16px; font-weight:900;
+}
+.sidebar-account-copy { min-width:0; flex:1; display:flex; flex-direction:column; gap:3px; }
+.sidebar-account-copy strong,.sidebar-account-copy small {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.sidebar-account-copy strong { font-size:12px; font-weight:800; }
+.sidebar-account-copy small { color:#91b6a1; font-size:10px; direction:ltr; text-align:right; }
+.sidebar-account-chevron { color:#7fe9b7; font-size:23px; line-height:1; }
+.sidebar-account-area .sidebar-footer {
+  margin-top:5px; padding:7px 2px max(5px,env(safe-area-inset-bottom)) !important;
+  border-top:0 !important;
+}
+.sidebar-settings-gear {
+  width:auto !important; min-width:42px; height:40px !important;
+  display:flex !important; align-items:center; justify-content:center; gap:9px;
+  padding:0 12px !important; border-radius:12px !important;
+}
+.sidebar-settings-label { font-size:12px; font-weight:700; }
+#view > main, #view > .home-page, #view > .auth-page {
+  animation:kelma-page-enter .28s cubic-bezier(.2,.75,.25,1) both;
+}
+@keyframes kelma-page-enter {
+  from { opacity:0; transform:translateY(8px); }
+  to { opacity:1; transform:translateY(0); }
+}
+@media(prefers-reduced-motion:reduce) {
+  #view > main, #view > .home-page, #view > .auth-page { animation:none !important; }
+  .sidebar-account-card { transition:none !important; }
+}
+[data-app-theme="light"] .sidebar {
+  background:linear-gradient(160deg,rgba(248,255,250,.96),rgba(229,245,235,.97)) !important;
+}
+[data-app-theme="light"] .sidebar-account-card { color:#173326; background:rgba(255,255,255,.72); }
+[data-app-theme="light"] .sidebar-account-copy small { color:#668674; }
