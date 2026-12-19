@@ -3508,3 +3508,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .sidebar-nav-button { transition: none !important; }
 }
+
+@media (min-width: 901px) {
+  .sidebar-close, .topbar .menu-toggle { display: none !important; }
+}
+@media (max-width: 900px) {
+  .sidebar-close { display: inline-grid; }
+}
