@@ -737,7 +737,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       // Supporting color words are optional details and should not hide a relevant article.
       const topicalAnchors = new Set(["ورد", "زهر", "زهور", "نبات", "شجر"]);
       const hasTopicalAnchor = queryTerms.some(term => topicalAnchors.has(term));
-      const minimumMatches = hasTopicalAnchor ? 1 : (queryTerms.length >= 2 ? 2 : 1);
+      // Firecrawl already ranks its own search results. For a recognized flower query,
+      // do not reject a page just because its Arabic wording uses a synonym or inflection.
+      if (hasTopicalAnchor) return true;
+      const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
       return queryTerms.length === 0 || result.matchedTerms >= minimumMatches;
     }).sort((a, b) => b.score - a.score);
 
