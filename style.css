@@ -3369,3 +3369,23 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .kelma-emblem, .kelma-emblem::before, .kelma-emblem::after { animation: none !important; }
 }
+
+
+/* KELMA NEXUS — authentication screen emblem */
+.auth-logo.kelma-emblem-auth {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 22px;
+  border-radius: 26px;
+  background: radial-gradient(circle at 35% 28%, #25432b 0%, #0a1711 58%, #07100d 100%);
+  color: #dfff83;
+  font-size: inherit;
+  font-weight: 900;
+  animation: nexus-float 4s ease-in-out infinite;
+}
+.auth-logo.kelma-emblem-auth > span {
+  font-size: 59px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-logo.kelma-emblem-auth { animation: none !important; }
+}
