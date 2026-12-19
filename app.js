@@ -118,6 +118,82 @@ let composerDraft = '';
 
 let authListenerRegistered = false;
 
+/* مساعدون متخصصون وذاكرة محلية اختيارية */
+const KELMA_ASSISTANTS = {
+  general: { label: 'المساعد العام', instruction: 'أجب كمساعد عام متوازن.' },
+  writer: { label: 'مساعد الكتابة', instruction: 'تصرّف كمحرر وكاتب محترف، وحسّن الصياغة والبنية والنبرة.' },
+  researcher: { label: 'الباحث والمحلل', instruction: 'حلّل المعلومات بدقة، وافصل الحقائق عن الاستنتاجات، واذكر حدود اليقين.' },
+  coder: { label: 'مساعد البرمجة', instruction: 'تصرّف كمهندس برمجيات خبير، وقدّم حلولاً قابلة للاختبار.' },
+  tutor: { label: 'المعلم الشخصي', instruction: 'اشرح تدريجياً وبأسلوب تعليمي واضح مع أمثلة.' },
+  business: { label: 'مستشار الأعمال', instruction: 'حلّل الخيارات التجارية والعمليات والتكاليف وقدّم خطوات عملية.' }
+};
+let selectedAssistantId = safeGetItem('kelma_assistant') || 'general';
+let webSearchEnabled = safeGetItem('kelma_web_search') === 'true';
+let voiceRepliesEnabled = safeGetItem('kelma_voice_replies') === 'true';
+const KELMA_MEMORY_KEY = 'kelma_smart_memory';
+const KELMA_MEMORY_CONSENT_KEY = 'kelma_smart_memory_consent';
+function renderAssistantSelector() {
+  return '<div class="kelma-ai-tools-row"><select class="assistant-mode-select" aria-label="المساعد المتخصص" onchange="setAssistantMode(this.value)">' +
+    Object.entries(KELMA_ASSISTANTS).map(([id, item]) => '<option value="' + id + '" ' + (selectedAssistantId === id ? 'selected' : '') + '>' + item.label + '</option>').join('') +
+    '</select><button type="button" class="web-search-toggle ' + (webSearchEnabled ? 'is-active' : '') + '" onclick="toggleWebSearch()" aria-pressed="' + webSearchEnabled + '">' +
+    (webSearchEnabled ? '✓ البحث المباشر مفعّل' : '⌕ البحث في الإنترنت') + '</button></div>';
+}
+function setAssistantMode(value) {
+  selectedAssistantId = Object.prototype.hasOwnProperty.call(KELMA_ASSISTANTS, value) ? value : 'general';
+  safeSetItem('kelma_assistant', selectedAssistantId);
+}
+function toggleWebSearch() {
+  webSearchEnabled = !webSearchEnabled;
+  safeSetItem('kelma_web_search', String(webSearchEnabled));
+  render();
+}
+function buildAssistantPrompt(message) {
+  const assistant = KELMA_ASSISTANTS[selectedAssistantId] || KELMA_ASSISTANTS.general;
+  const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
+  const memory = consent ? (safeGetItem(KELMA_MEMORY_KEY) || '').trim().slice(0, 3000) : '';
+  return [
+    'وضع المساعد الحالي: ' + assistant.label + '. ' + assistant.instruction,
+    memory ? 'ملاحظات اختار المستخدم حفظها طوعاً:\\n' + memory : '',
+    'طلب المستخدم:\\n' + message
+  ].filter(Boolean).join('\\n\\n');
+}
+function saveSmartMemory() {
+  const consent = document.getElementById('kelmaMemoryConsent')?.checked === true;
+  const note = (document.getElementById('kelmaMemoryText')?.value || '').trim();
+  if (!consent) {
+    safeSetItem(KELMA_MEMORY_CONSENT_KEY, 'false');
+    safeSetItem(KELMA_MEMORY_KEY, '');
+    showNotice('تم إيقاف الذاكرة ومسح الملاحظات المحلية.');
+  } else {
+    safeSetItem(KELMA_MEMORY_CONSENT_KEY, 'true');
+    safeSetItem(KELMA_MEMORY_KEY, note.slice(0, 3000));
+    showNotice('تم حفظ الملاحظات محلياً على هذا الجهاز.');
+  }
+  render();
+}
+function clearSmartMemory() {
+  safeSetItem(KELMA_MEMORY_KEY, '');
+  safeSetItem(KELMA_MEMORY_CONSENT_KEY, 'false');
+  showNotice('تم مسح الذاكرة وإيقافها.');
+  render();
+}
+function toggleVoiceReplies() {
+  voiceRepliesEnabled = !voiceRepliesEnabled;
+  safeSetItem('kelma_voice_replies', String(voiceRepliesEnabled));
+  if (!voiceRepliesEnabled) stopVoiceChat();
+  render();
+  showNotice(voiceRepliesEnabled ? 'تم تفعيل قراءة الردود صوتياً.' : 'تم إيقاف قراءة الردود صوتياً.');
+}
+function speakAssistantReply(text) {
+  if (!voiceRepliesEnabled || !('speechSynthesis' in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 5000));
+  utterance.lang = 'ar-JO';
+  utterance.rate = 1;
+  window.speechSynthesis.speak(utterance);
+}
+
+
 /* تخزين آمن: بعض المتصفحات تمنع localStorage (وضع الخصوصية) */
 function safeGetItem(key) {
   try {
@@ -2524,6 +2600,11 @@ async function sendPrompt(customPrompt) {
 
   const messageText = promptText ||
     DEFAULT_ATTACHMENT_PROMPT;
+  const enhancedMessageText = buildAssistantPrompt(messageText);
+  if (webSearchEnabled && files.length) {
+    showNotice('أزل المرفقات أو أوقف البحث المباشر قبل إرسال الطلب.');
+    return;
+  }
 
   const previousHistory = [
     ...conversationHistory
@@ -2588,7 +2669,7 @@ async function sendPrompt(customPrompt) {
     }
 
     const response = await fetch(
-      `${API_URL}/api/chat`,
+      `${API_URL}${webSearchEnabled ? '/api/search' : '/api/chat'}`,
       {
         method: 'POST',
 
@@ -2599,7 +2680,7 @@ async function sendPrompt(customPrompt) {
         signal: controller.signal,
 
         body: JSON.stringify({
-          message: messageText,
+          message: enhancedMessageText,
           history: previousHistory,
           images,
           attachmentsText
@@ -2624,10 +2705,17 @@ async function sendPrompt(customPrompt) {
       );
     }
 
-    const answer =
+    let answer =
       result.answer ||
       result.response ||
       result.message;
+
+    if (Array.isArray(result.sources) && result.sources.length) {
+      const sourceLines = result.sources.slice(0, 8).map((source, index) =>
+        (index + 1) + '. ' + String(source.title || 'مصدر') + ': ' + String(source.uri || '')
+      );
+      answer += '\\n\\nالمصادر التي استند إليها البحث:\\n' + sourceLines.join('\\n');
+    }
 
     if (!answer) {
       throw new Error('لم يصل رد من المساعد.');
@@ -2638,6 +2726,7 @@ async function sendPrompt(customPrompt) {
       content: answer,
       reportData: files.length ? { attachmentsText } : null
     });
+    speakAssistantReply(answer);
 
     conversationHistory.push(
       {
@@ -3312,6 +3401,8 @@ function renderChatPage() {
 
         <div class="composer-box">
 
+          ${renderAssistantSelector()}
+
           <textarea
             id="messageInput"
             placeholder="ما الذي ترغب في إنجازه اليوم؟"
@@ -3546,8 +3637,17 @@ function renderSettingsPage() {
   const back = '<button class="settings-back-button" onclick="openSettingsSection(&quot;main&quot;)">← العودة إلى الإعدادات</button>';
   const row = (icon, title, desc, target) => '<button class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon">' + icon + '</span><span><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow">‹</span></button>';
   if (section === 'main') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
-    row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('♢','الإشعارات','إدارة إشعارات هذا الجهاز','notifications') + row('◇','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('؟','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','معلومات التطبيق','الإصدار وتفاصيل كلمة AI','about') + '</div>' +
+    row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('♢','الإشعارات','إدارة إشعارات هذا الجهاز','notifications') + row('✧','الذاكرة الذكية','ملاحظات اختيارية على هذا الجهاز','memory') + row('◇','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('؟','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','معلومات التطبيق','الإصدار وتفاصيل كلمة AI','about') + '</div>' +
     (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
+  if (section === 'memory') {
+    const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
+    const memory = escapeHtml(safeGetItem(KELMA_MEMORY_KEY) || '');
+    return '<main class="standard-page settings-page"><div class="page-heading"><h1>الذاكرة الذكية</h1><p>احفظ تفضيلات أو ملاحظات تختارها لتظهر كسياق في محادثاتك القادمة على هذا الجهاز.</p></div>' + back +
+      '<div class="settings-card"><strong>الخصوصية أولاً</strong><p>الذاكرة اختيارية ومحلية على هذا الجهاز حالياً، وليست مزامنة بين الأجهزة. لا تحفظ كلمات مرور أو بيانات شديدة الحساسية.</p></div>' +
+      '<div class="settings-card settings-preference-row"><div><strong>أوافق على استخدام الذاكرة</strong><p>لن تُستخدم الملاحظات ما لم تفعّل هذا الخيار.</p></div><label class="kelma-switch"><input id="kelmaMemoryConsent" type="checkbox" ' + (consent ? 'checked' : '') + '><span></span></label></div>' +
+      '<div class="settings-card"><label for="kelmaMemoryText"><strong>ملاحظاتي وتفضيلاتي</strong></label><textarea id="kelmaMemoryText" class="kelma-memory-input" maxlength="3000" placeholder="مثال: أفضل الإجابات المختصرة والخطوات العملية...">' + memory + '</textarea><p class="settings-note">حد أقصى 3000 حرف. لا تحفظ شيئاً دون موافقتك.</p><button class="primary-button" onclick="saveSmartMemory()">حفظ إعدادات الذاكرة</button><button class="danger-button" onclick="clearSmartMemory()">مسح الذاكرة وإيقافها</button></div>' +
+      '<div class="settings-card settings-preference-row"><div><strong>قراءة الردود صوتياً</strong><p>استخدم نطق الجهاز لقراءة إجابات المساعد.</p></div><label class="kelma-switch"><input type="checkbox" ' + (voiceRepliesEnabled ? 'checked' : '') + ' onchange="toggleVoiceReplies()"><span></span></label></div></main>';
+  }
   if (section === 'language') return '<main class="standard-page settings-page"><div class="page-heading"><h1>اللغة</h1><p>لغة واجهة التطبيق.</p></div>' + back + '<button class="settings-card settings-choice-row" onclick="selectAppLanguage(&quot;ar&quot;)"><div><strong>العربية</strong><p>واجهة عربية من اليمين إلى اليسار.</p></div><span class="settings-version">مفعّلة ✓</span></button><div class="settings-card settings-choice-row is-disabled"><div><strong>English</strong><p>الواجهة الإنجليزية ستتوفر في تحديث لاحق.</p></div><span class="settings-version">قريباً</span></div></main>';
   if (section === 'appearance') return '<main class="standard-page settings-page"><div class="page-heading"><h1>المظهر</h1><p>اختر الألوان التي تريح عينيك.</p></div>' + back + '<button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;dark&quot;)"><div><strong>الوضع الداكن الزمردي</strong><p>خلفية داكنة ولمسات زمردية وتركوازية.</p></div><span class="settings-version">' + (theme === 'dark' ? 'مفعّل ✓' : 'اختيار') + '</span></button><button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;light&quot;)"><div><strong>الوضع الفاتح</strong><p>ألوان فاتحة وهادئة للقراءة.</p></div><span class="settings-version">' + (theme === 'light' ? 'مفعّل ✓' : 'اختيار') + '</span></button><div class="settings-card"><strong>كثافة المحادثة</strong><p>اختر العرض المريح أو المدمج.</p><button class="primary-button" onclick="go(&quot;customize&quot;)">تخصيص عرض المحادثة</button></div></main>';
   if (section === 'notifications') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإشعارات</h1><p>إدارة الإشعارات على هذا الجهاز.</p></div>' + back + '<div class="settings-card settings-preference-row"><div><strong>إشعارات التطبيق</strong><p>يتطلب التفعيل إذن الإشعارات من المتصفح أو الجهاز.</p></div><label class="kelma-switch"><input type="checkbox" ' + (notifications ? 'checked' : '') + ' onchange="enableAppNotifications(this.checked)"><span></span></label></div><p class="settings-note">قد لا تظهر إشعارات جديدة ما لم تكن هناك خدمة إشعارات مفعّلة في الخلفية.</p></main>';
