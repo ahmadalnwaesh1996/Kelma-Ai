@@ -132,24 +132,18 @@ const KELMA_ASSISTANTS = {
   creative: { label: 'المساعد الإبداعي', instruction: 'ابتكر أفكاراً للمحتوى والحملات والتصاميم، واكتب أوصافاً دقيقة يمكن استخدامها في أدوات توليد الصور والفيديو.' }
 };
 let selectedAssistantId = safeGetItem('kelma_assistant') || 'general';
-let webSearchEnabled = safeGetItem('kelma_web_search') === 'true';
+let webSearchEnabled = false; // يُحدَّد تلقائياً لكل رسالة حسب حاجتها إلى معلومات حديثة.
 let voiceRepliesEnabled = safeGetItem('kelma_voice_replies') === 'true';
 const KELMA_MEMORY_KEY = 'kelma_smart_memory';
 const KELMA_MEMORY_CONSENT_KEY = 'kelma_smart_memory_consent';
 function renderAssistantSelector() {
-  return '<div class="kelma-ai-tools-row"><select class="assistant-mode-select" aria-label="المساعد المتخصص" onchange="setAssistantMode(this.value)">' +
+  return '<div class="kelma-ai-tools-row"><select class="assistant-mode-select" aria-label="نوع المساعدة" onchange="setAssistantMode(this.value)">' +
     Object.entries(KELMA_ASSISTANTS).map(([id, item]) => '<option value="' + id + '" ' + (selectedAssistantId === id ? 'selected' : '') + '>' + item.label + '</option>').join('') +
-    '</select><button type="button" class="web-search-toggle ' + (webSearchEnabled ? 'is-active' : '') + '" onclick="toggleWebSearch()" aria-pressed="' + webSearchEnabled + '">' +
-    (webSearchEnabled ? '✓ البحث المباشر مفعّل' : '⌕ البحث في الإنترنت') + '</button></div>';
+    '</select></div>';
 }
 function setAssistantMode(value) {
   selectedAssistantId = Object.prototype.hasOwnProperty.call(KELMA_ASSISTANTS, value) ? value : 'general';
   safeSetItem('kelma_assistant', selectedAssistantId);
-}
-function toggleWebSearch() {
-  webSearchEnabled = !webSearchEnabled;
-  safeSetItem('kelma_web_search', String(webSearchEnabled));
-  render();
 }
 function shouldUseAutomaticSearch(message) {
   const value = String(message || '').toLowerCase();
