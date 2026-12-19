@@ -3416,3 +3416,95 @@ body {
 .topbar-logo .kelma-emblem-top::after {
   animation: nexus-orbit 3.6s linear infinite;
 }
+
+
+/* KELMA AI — ChatGPT-inspired persistent navigation sidebar */
+.sidebar {
+  width: 276px;
+  max-width: 276px;
+  padding: 17px 14px 14px;
+  gap: 13px;
+  transform: translateX(0);
+  border-inline-start: 0;
+  border-left: 0;
+  box-shadow: -12px 0 42px rgba(0,0,0,.2);
+  background: linear-gradient(180deg,rgba(17,26,41,.98),rgba(10,16,27,.99));
+  z-index: 120;
+}
+.sidebar-backdrop { display: none !important; }
+.sidebar-header { align-items: center; padding: 3px 3px 15px; }
+.sidebar-brand { gap: 10px; font-weight: 800; }
+.sidebar-brand .kelma-emblem-top { flex: 0 0 38px; }
+.sidebar-close {
+  width: 36px; height: 36px; display: inline-grid; place-items: center;
+  border: 1px solid rgba(255,255,255,.08); border-radius: 11px;
+  background: rgba(255,255,255,.035); color: #aebbd0; font-size: 22px;
+  cursor: pointer;
+}
+.sidebar-primary-nav { display: flex; flex-direction: column; gap: 5px; }
+.sidebar-nav-button {
+  width: 100%; min-height: 44px; display: flex; align-items: center;
+  gap: 12px; padding: 9px 12px; border: 1px solid transparent;
+  border-radius: 12px; background: transparent; color: #d8e0ed;
+  text-align: right; font: inherit; font-size: 13px; cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.sidebar-nav-button:hover {
+  background: rgba(255,255,255,.055); border-color: rgba(255,255,255,.06);
+  color: #eaffad;
+}
+.sidebar-nav-icon { width: 22px; text-align: center; font-size: 19px; color: var(--lime); }
+.sidebar .sidebar-new-chat {
+  min-height: 46px; justify-content: flex-start; text-align: right;
+  background: rgba(196,245,43,.09); border: 1px solid rgba(196,245,43,.2);
+  color: #e4f7ae; font-weight: 700; box-shadow: none;
+}
+.sidebar-search {
+  display: flex; align-items: center; gap: 8px; padding: 0 11px;
+  min-height: 43px; border-radius: 12px;
+  background: rgba(255,255,255,.035); border: 1px solid rgba(255,255,255,.08);
+}
+.sidebar-search-icon { color: #9eabc0; font-size: 19px; }
+.sidebar-search input { min-width: 0; height: 40px; font: inherit; font-size: 12px; }
+.sidebar-section-title {
+  padding: 4px 8px 0; color: #8492a9; font-size: 11px;
+  letter-spacing: .2px; font-weight: 700;
+}
+.sidebar-conversations { padding: 0 2px; scrollbar-width: thin; }
+.sidebar-item { min-height: 40px; padding: 7px 9px; border-radius: 10px; }
+.sidebar-footer {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 7px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.09);
+}
+.sidebar-footer-button {
+  min-width: 0; min-height: 48px !important; flex-direction: row !important;
+  gap: 8px !important; padding: 8px !important; border-radius: 11px !important;
+  font-size: 12px !important;
+}
+.sidebar-footer-button span:first-child { color: var(--lime); font-size: 16px; }
+.sidebar-signout { grid-column: 1 / -1; }
+@media (min-width: 901px) {
+  #app {
+    width: calc(100% - 300px);
+    max-width: 1160px;
+    margin-left: auto;
+    margin-right: 300px;
+  }
+}
+@media (max-width: 900px) {
+  #app { width: auto; margin: 0; }
+  .sidebar {
+    width: min(310px, 88vw); max-width: 88vw;
+    transform: translateX(105%);
+    transition: transform .26s ease;
+  }
+  .sidebar.open { transform: translateX(0); }
+  .sidebar-backdrop {
+    display: none !important; position: fixed; inset: 0; z-index: 119;
+    background: rgba(2,6,14,.62); backdrop-filter: blur(3px);
+  }
+  .sidebar-backdrop.show { display: block !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar, .sidebar-nav-button { transition: none !important; }
+}
