@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.7.2';
+const APP_VERSION = '1.7.4';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1415,9 +1415,12 @@ function renderHistoryItems() {
 
   if (!conversations.length) {
     return `
-      <p class="empty-state">
-        لا توجد محادثات لعرضها.
-      </p>
+      <div class="history-empty-state">
+        <span class="history-empty-icon" aria-hidden="true">◌</span>
+        <strong>${conversationSearch.trim() ? 'لا توجد نتائج مطابقة' : 'ابدأ أول محادثة لك'}</strong>
+        <p>${conversationSearch.trim() ? 'جرّب البحث بكلمات مختلفة.' : 'ستظهر محادثاتك المحفوظة هنا لتتمكن من الرجوع إليها.'}</p>
+        ${conversationSearch.trim() ? '<button type="button" class="history-empty-action" onclick="setConversationSearch(\'\')">مسح البحث</button>' : '<button type="button" class="history-empty-action" onclick="startNewChat()">ابدأ محادثة جديدة</button>'}
+      </div>
     `;
   }
 
@@ -1502,7 +1505,11 @@ async function setConversationSearch(value) {
         </div>
       </div>`).join('') : '<div class="sidebar-empty">لا توجد نتائج مطابقة.</div>';
     const more = document.querySelector('.sidebar-more-button');
-    if (more) more.hidden = all.length <= 8;
+    if (more) {
+      more.hidden = all.length <= 8;
+      more.innerHTML = `${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span aria-hidden="true">⌄</span>`;
+      more.setAttribute('aria-expanded', String(sidebarShowAll));
+    }
   }
   const historyList = document.querySelector('.history-list');
   if (historyList) historyList.innerHTML = renderHistoryItems();
@@ -3079,7 +3086,7 @@ function handleSidebarBrandKeydown(event) {
 
 function renderSidebar() {
   const all = getFilteredConversations();
-  const visible = all;
+  const visible = sidebarShowAll ? all : all.slice(0, 8);
   const items = visible.length ? visible.map(item => `
     <div class="sidebar-item">
       <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
@@ -3493,7 +3500,8 @@ function renderHistoryPage() {
 
         <input
           type="search"
-          placeholder="ابحث عن محادثة..."
+          aria-label="البحث في المحادثات"
+          placeholder="ابحث عن محادثة أو كلمة داخلها..."
           value="${escapeHtml(conversationSearch)}"
           oninput="setConversationSearch(this.value)">
 
