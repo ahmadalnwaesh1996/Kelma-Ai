@@ -822,7 +822,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       // Exclude user-generated discussion platforms: titles and navigation text
       // can contain the query while the page body has no reliable editorial evidence.
       if (/(^|\.)(yoo7\.com|forumotion\.com|forums?\.[a-z]{2,}|phpbb\.com|vbulletin\.com|tapatalk\.com|reddit\.com|quora\.com)$/i.test(resultHost) ||
-          /(^|\.)(community|forum|forums|discussion)\./i.test(resultHost)) return false;      if (markdown.length + highlights.length + description.length < 60) return false;
+          /(^|\.)(community|forum|forums|discussion)\./i.test(resultHost)) return false;
+      if (markdown.length + highlights.length + description.length < 60) return false;
       // Never bypass topical matching, even for recognized Arabic subjects.
       // A page must contain at least one normalized query term in its title,
       // highlights, description, or extracted body before it can be selected.
@@ -935,7 +936,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const hasColour = roseColourTargets.some(({ key, english }) =>
           activeRoseColourKeys.includes(key) &&
           (segment.includes(key) || english.some(term =>
-            new RegExp("\b" + term + "\b", "i").test(segment)
+            new RegExp("\\b" + term + "\\b", "i").test(segment)
           ))
         );
         return hasColour && meaningPatterns.some(pattern => pattern.test(segment));
