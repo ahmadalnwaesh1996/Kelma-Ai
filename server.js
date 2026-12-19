@@ -740,15 +740,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
       try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }
       if (markdown.length + highlights.length + description.length < 60) return false;
-      // For clear Arabic subjects, one strong topical match is enough.
-      // Supporting color words are optional details and should not hide a relevant article.
-      const topicalAnchors = new Set(["ورد", "زهر", "زهور", "نبات", "شجر"]);
-      const hasTopicalAnchor = queryTerms.some(term => topicalAnchors.has(term));
-      // Firecrawl already ranks its own search results. For a recognized flower query,
-      // do not reject a page just because its Arabic wording uses a synonym or inflection.
-      if (hasTopicalAnchor) return true;
+      // Never bypass topical matching, even for recognized Arabic subjects.
+      // A page must contain at least one normalized query term in its title,
+      // highlights, description, or extracted body before it can be selected.
       const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
-      return queryTerms.length === 0 || result.matchedTerms >= minimumMatches;
+      return queryTerms.length > 0 && result.matchedTerms >= minimumMatches;
     }).sort((a, b) => b.score - a.score);
 
     // Deduplicate equivalent URLs, then prioritize independent domains so the
