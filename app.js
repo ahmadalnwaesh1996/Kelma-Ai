@@ -100,6 +100,8 @@ let currentConversationId = null;
 
 let isSending = false;
 let requestController = null;
+let searchProgress = null;
+let searchProgressTimer = null;
 
 let selectedFiles = [];
 const attachmentPreviewUrls = new WeakMap();
@@ -2540,16 +2542,11 @@ function renderMessages() {
 
       ${isSending ? `
         <div class="generation-status">
-
           <img class="brain-thinking" src="brain.svg" alt="" aria-hidden="true">
-
-          <span>كلمة AI تفكر وتكتب الآن...</span>
-
-          <button onclick="stopGeneration()">
-            إيقاف
-          </button>
-
+          <span>${webSearchEnabled ? 'كلمة AI تبحث وتتحقق من المصادر...' : 'كلمة AI تفكر وتكتب الآن...'}</span>
+          <button onclick="stopGeneration()">إيقاف</button>
         </div>
+        ${webSearchEnabled ? renderSearchProgressMarkup() : ''}
       ` : ''}
 
     </div>
@@ -2559,6 +2556,58 @@ function renderMessages() {
 /* ==========================================
    14. إرسال الرسائل
 ========================================== */
+
+
+function renderSearchProgressMarkup() {
+  const stages = [
+    ['searching','تحليل السؤال والبحث في الويب','البحث عن صفحات مرتبطة بسؤالك'],
+    ['discovering','توسيع البحث وتنويع المصادر','العثور على مواقع مستقلة وذات صلة'],
+    ['reading','قراءة محتوى الصفحات','استخراج النصوص والمعلومات المفيدة'],
+    ['verifying','التحقق ومقارنة الأدلة','استبعاد النتائج الضعيفة والمتكررة'],
+    ['answering','صياغة الإجابة والتوثيق','ربط المعلومات بالمصادر التي تدعمها']
+  ];
+  const current = Math.max(0, stages.findIndex(item => item[0] === searchProgress?.stage));
+  const complete = searchProgress?.stage === 'complete';
+  return '<section class="search-progress-panel" id="search-progress-panel" aria-live="polite">' +
+    '<div class="search-progress-heading"><strong>البحث المباشر</strong><span>' +
+    (complete ? 'اكتمل البحث' : 'جارٍ التنفيذ') + '</span></div><ol class="search-progress-list">' +
+    stages.map((item,index) => '<li class="' + (complete || index < current ? 'is-done' : index === current ? 'is-current' : '') +
+    '"><span class="search-progress-dot">' + (complete || index < current ? '✓' : index + 1) +
+    '</span><span class="search-progress-copy"><strong>' + item[1] + '</strong><small>' + item[2] +
+    '</small></span></li>').join('') + '</ol>' +
+    (Number.isFinite(searchProgress?.validated) ? '<small class="search-progress-count">مصادر اجتازت الفحص: ' + searchProgress.validated + '</small>' : '') +
+    '</section>';
+}
+function updateSearchProgressView() {
+  const panel = document.getElementById('search-progress-panel');
+  if (!panel) return;
+  const wrapper = document.createElement('div');
+  wrapper.innerHTML = renderSearchProgressMarkup();
+  panel.replaceWith(wrapper.firstElementChild);
+}
+function stopSearchProgressPolling() {
+  if (searchProgressTimer) clearTimeout(searchProgressTimer);
+  searchProgressTimer = null;
+}
+function startSearchProgressPolling(searchId, signal) {
+  stopSearchProgressPolling();
+  const poll = async () => {
+    if (signal?.aborted || !isSending) return;
+    try {
+      const response = await fetch(API_URL + '/api/search/progress/' + encodeURIComponent(searchId), { signal, cache: 'no-store' });
+      if (response.ok) {
+        const data = await response.json();
+        if (data?.progress) {
+          searchProgress = data.progress;
+          updateSearchProgressView();
+          if (searchProgress.stage === 'complete' || searchProgress.stage === 'failed') return;
+        }
+      }
+    } catch (error) { if (error.name === 'AbortError') return; }
+    if (!signal?.aborted && isSending) searchProgressTimer = setTimeout(poll, 850);
+  };
+  searchProgressTimer = setTimeout(poll, 250);
+}
 
 async function sendPrompt(customPrompt) {
   if (isSending) {
@@ -2640,6 +2689,8 @@ async function sendPrompt(customPrompt) {
   }
 
   isSending = true;
+  const searchId = webSearchEnabled ? makeUniqueId() : null;
+  searchProgress = webSearchEnabled ? { stage: 'searching', validated: 0 } : null;
 
   const controller = new AbortController();
 
@@ -2670,6 +2721,8 @@ async function sendPrompt(customPrompt) {
       );
     }
 
+    if (webSearchEnabled && searchId) startSearchProgressPolling(searchId, controller.signal);
+
     const response = await fetch(
       `${API_URL}${webSearchEnabled ? '/api/search' : '/api/chat'}`,
       {
@@ -2685,7 +2738,8 @@ async function sendPrompt(customPrompt) {
           message: enhancedMessageText,
           history: previousHistory,
           images,
-          attachmentsText
+          attachmentsText,
+          ...(searchId ? { searchId } : {})
         })
       }
     );
@@ -2783,8 +2837,10 @@ async function sendPrompt(customPrompt) {
 
   } finally {
     if (requestController === controller) {
+      stopSearchProgressPolling();
       requestController = null;
       isSending = false;
+      searchProgress = null;
 
       render();
     }
