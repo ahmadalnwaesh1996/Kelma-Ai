@@ -1141,17 +1141,21 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
       const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
       if (isAiTopicQuery) {
-        const aiEvidence = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|company|companies|agent|agents|chip|chips|policy|release|launch|announced|announces|breakthrough|update)/i.test(searchableText) ||
-          (/\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model|chatbot)\b/i.test(searchableText) &&
-           /\b(?:ai|artificial intelligence)\b/i.test(searchableText));
+        const aiTermPattern = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bgenerative ai\b|\bmachine learning\b|\bdeep learning\b|\bneural network\b|\bfoundation model\b|\blarge language model\b|\bllm\b|\bchatbot\b|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|company|companies|agent|agents|chip|chips|policy|release|launch|announced|announces|breakthrough|update)\b/gi;
+        const aiMatches = searchableText.match(aiTermPattern) || [];
+        const aiEvidence = aiMatches.length > 0;
         const financeOnlySignals = /\b(?:stock price|share price|price target|stock forecast|share forecast|market outlook|earnings forecast|ticker|aapl|nasdaq)\b|سهم|اسهم|توقعات? سعر|سعر السهم|البورصة|تداول|ارباح الشركة/i.test(searchableText);
-        const strongAiEvidence = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model)\b/i.test(searchableText);
-        const titleHasAiFocus = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\b(?:generative ai|ai model|llm|machine learning)\b/i.test(title);
-        // Reject finance-led pages unless the article itself is clearly about AI.
-        if (!aiEvidence || (financeOnlySignals && (!strongAiEvidence || !titleHasAiFocus))) return false;
-        // AI evidence is the topical gate for AI news. Requiring two literal
-        // query tokens (often including month/year wording) was discarding valid
-        // announcements whose titles use product or company names instead.
+        const titleHasAiFocus = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\b(?:generative ai|ai model|llm|machine learning|deep learning|neural network|foundation model|chatbot)\b/i.test(title);
+        const titleAndLead = normalizeArabic([title, highlights, description].join(" "));
+        const leadHasAiFocus = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\b(?:generative ai|ai model|llm|machine learning|deep learning|neural network|foundation model|chatbot)\b/i.test(titleAndLead);
+        const concreteAiDevelopment = /\b(?:announced|launch(?:ed)?|released|introduced|unveiled|published|approved|deployed|rolled out|open sourced|available now|research paper|study finds|breakthrough)\b|اطلاق|أطلق|اعلن|أعلن|اصدر|أصدر|نشر بحث|دراسه|دراسة|اعتماد|نشر رسميا|اتاح|أتيح|كشف عن/i.test(searchableText);
+        // Reject pages that mention AI only incidentally (for example, an
+        // annual innovation roundup whose actual subject is space hardware).
+        // Without an AI-focused title or lead, require repeated AI evidence
+        // and a concrete AI-specific event in the article.
+        if (!aiEvidence || (!titleHasAiFocus && !(leadHasAiFocus && aiMatches.length >= 2) &&
+            !(aiMatches.length >= 3 && concreteAiDevelopment))) return false;
+        if (financeOnlySignals && !titleHasAiFocus) return false;
         return true;
       }
       return queryTerms.length > 0 && result.matchedTerms >= minimumMatches;
