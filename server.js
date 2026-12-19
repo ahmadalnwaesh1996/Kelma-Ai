@@ -740,6 +740,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const isAiTopicQuery =
       (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
       /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic);
+    const asksHealthcareAi = /طب|طبي|صحي|صحة|مستشفى|مستشفيات|دواء|ادويه|تشخيص|علاج|رعايه صحيه|healthcare|medical|medicine|clinical|hospital|drug discovery|diagnostic/i.test(normalizedQueryForTopic);
+    const asksIndustrialAi = /صناع|تصنيع|مصنع|مصانع|انتاج|روبوت|لوجست|سلاسل الامداد|هندسه|industrial|industry|manufactur|factory|factories|robotics|supply chain/i.test(normalizedQueryForTopic);
     // Convert an explicitly requested month/year into a strict publication window.
     // For the current month, stop at today's date rather than including future dates.
     const monthNumberByName = {
@@ -806,6 +808,22 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           includeDomains: ["github.com", "huggingface.co", "cloudflare.com", "mistral.ai", "nvidia.com", "microsoft.com", "techcrunch.com", "reuters.com"]
         }
       );
+      if (asksHealthcareAi) {
+        searchPlan.push({
+          lane: "healthcare",
+          query: "artificial intelligence healthcare medicine clinical hospital medical imaging diagnosis drug discovery clinical deployment research announcement " + period,
+          topic: "general",
+          includeDomains: ["fda.gov", "nih.gov", "pubmed.ncbi.nlm.nih.gov", "clinicaltrials.gov", "who.int", "nature.com", "nejm.org", "thelancet.com", "jamanetwork.com", "healthit.gov", "academic.oup.com"]
+        });
+      }
+      if (asksIndustrialAi) {
+        searchPlan.push({
+          lane: "industry",
+          query: "artificial intelligence industrial manufacturing factory robotics automation production quality control predictive maintenance deployment announcement " + period,
+          topic: "general",
+          includeDomains: ["siemens.com", "nvidia.com", "microsoft.com", "ibm.com", "aws.amazon.com", "abb.com", "rockwellautomation.com", "ge.com", "fanuc.com", "industryweek.com", "manufacturingdive.com", "reuters.com"]
+        });
+      }
     } else if (monthYearMatch) {
       const period = monthYearMatch[0];
       searchPlan.push(
@@ -824,7 +842,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (!key || seenPlanQueries.has(key)) return false;
       seenPlanQueries.add(key);
       return true;
-    }).slice(0, isAiTopicQuery && monthYearMatch ? 6 : 3);
+    }).slice(0, isAiTopicQuery && monthYearMatch ? 6 + Number(asksHealthcareAi) + Number(asksIndustrialAi) : 3);
     const uniqueSearchQueries = uniqueSearchPlan.map(item => item.query);
     const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(item =>
       searchTavily(item.query, 8, controller.signal, {
@@ -875,7 +893,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         `site:arxiv.org artificial intelligence new paper research result ${period}`,
         `site:openai.com OR site:deepmind.google OR site:anthropic.com OR site:ai.meta.com AI model product announcement ${period}`,
         `artificial intelligence new deployment product rollout industry application official ${period}`,
-        `artificial intelligence government regulation policy safety decision ${period}`
+        `artificial intelligence government regulation policy safety decision ${period}`,
+        ...(asksHealthcareAi ? [`AI healthcare medical clinical hospital diagnosis imaging drug discovery deployment ${period}`] : []),
+        ...(asksIndustrialAi ? [`AI industrial manufacturing factory robotics automation production deployment ${period}`] : [])
       ];
       const recoveryAttempts = await Promise.allSettled(recoveryQueries.map(searchTerm =>
         searchTavily(searchTerm, 8, controller.signal, {
@@ -1222,7 +1242,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (/\.org(\.[a-z]{2})?$/i.test(domain)) score += 2;
       if (/(university|universite|college|botanic|botanical|arboretum|museum|library|encyclopedia|britannica|rhs\.org|kew\.org)/i.test(domain)) score += 3;
       // Strongly prefer original publishers for AI release and research claims.
-      if (/(^|\.)(openai\.com|deepmind\.google|ai\.google|blog\.google|googleblog\.com|anthropic\.com|ai\.meta\.com|about\.fb\.com|blogs\.nvidia\.com|nvidia\.com|microsoft\.com|azure\.com|aws\.amazon\.com|about\.amazon\.com|developers\.cloudflare\.com|cloudflare\.com|mistral\.ai|moonshot\.ai|kimi\.com|deepseek\.com|arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|huggingface\.co)$/i.test(domain)) score += 7;
+      if (/(^|\.)(openai\.com|deepmind\.google|ai\.google|blog\.google|googleblog\.com|anthropic\.com|ai\.meta\.com|about\.fb\.com|blogs\.nvidia\.com|nvidia\.com|microsoft\.com|azure\.com|aws\.amazon\.com|about\.amazon\.com|developers\.cloudflare\.com|cloudflare\.com|mistral\.ai|moonshot\.ai|kimi\.com|deepseek\.com|arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|huggingface\.co|fda\.gov|nih\.gov|pubmed\.ncbi\.nlm\.nih\.gov|clinicaltrials\.gov|who\.int|nejm\.org|thelancet\.com|jamanetwork\.com|siemens\.com|abb\.com|rockwellautomation\.com|ge\.com|fanuc\.com|industryweek\.com|manufacturingdive\.com)$/i.test(domain)) score += 7;
       if (/(^|\.)(af\.net|nabd\.com|newsbreak\.com|flipboard\.com|medium\.com|substack\.com)$/i.test(domain)) score -= 3;
       if (/(shop|store|market|flowers?market|florist|delivery|buy|pion|ورد|زهور)/i.test(domain)) score -= 2;
       if (/(blogspot|wordpress|weebly|wixsite)/i.test(domain)) score -= 1;
@@ -1455,12 +1475,18 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const text = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 5000)].join(" "));
         if (/regulat|legislation|law|policy|governance|safety|risk|قانون|تشريع|تنظيم|حوكم|سياس|سلامه|مخاطر|حكوم/.test(text)) return "policy";
         if (/research|paper|study|arxiv|benchmark|scientific|university|معهد|بحث|دراسه|ابحاث|علمي|جامع|ورقه علميه/.test(text)) return "research";
-        if (/deploy|deployment|customer|enterprise|healthcare|hospital|industry|application|عميل|تطبيق|نشر|مؤسسه|قطاع|مستشفى/.test(text)) return "applications";
+        if (/fda|nih|pubmed|clinical|healthcare|medical|medicine|hospital|diagnos|drug discovery|طب|طبي|صحي|مستشفى|تشخيص|علاج/.test(text)) return "healthcare";
+        if (/manufactur|industrial|factory|robotics|automation|production|predictive maintenance|siemens|abb|صناع|تصنيع|مصنع|روبوت|انتاج/.test(text)) return "industry";
+        if (/deploy|deployment|customer|enterprise|industry|application|عميل|تطبيق|نشر|مؤسسه|قطاع/.test(text)) return "applications";
         if (/agent|open source|infrastructure|platform|developer tool|toolkit|cli|sdk|منصه|اداه|ادوات|بنيه تحتيه|وكيل|وكلاء/.test(text)) return "tools";
         if (/launch|release|model|version|available|introduc|unveil|اطلاق|اصدار|نموذج|نسخه|طرح|تدشين/.test(text)) return "models";
         return "other";
       };
-      const categoryOrder = ["models", "research", "applications", "tools", "policy", "other"];
+      const categoryOrder = [
+        ...(asksHealthcareAi ? ["healthcare"] : []),
+        ...(asksIndustrialAi ? ["industry"] : []),
+        "models", "research", "applications", "tools", "policy", "other"
+      ];
       const seenDomains = new Set();
       const selectedItems = new Set();
       for (let round = 0; round < 2; round++) {
