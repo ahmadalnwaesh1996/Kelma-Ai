@@ -864,14 +864,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         selectedResults.push(result);
         selectedDomains.add(domain);
       }
-      if (selectedResults.length >= 9) break;
+      if (selectedResults.length >= 30) break;
     }
-    // If fewer than nine independent domains exist, fill remaining slots with
-    // other relevant pages. Never add a weak result merely to reach a target.
-    if (selectedResults.length < 9) {
+    // Keep a larger candidate pool until full-page extraction and evidence
+    // validation are complete. Selecting only nine pages here caused valid
+    // alternatives to be discarded before weak/short pages were removed.
+    if (selectedResults.length < 30) {
       for (const result of qualityRankedResults) {
         if (!selectedResults.includes(result)) selectedResults.push(result);
-        if (selectedResults.length >= 9) break;
+        if (selectedResults.length >= 30) break;
       }
     }
     const filteredResults = selectedResults.map(result => result.item);
@@ -945,7 +946,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           (isRoseColourQuestion && !hasRoseColourDetails(fields.markdown)) ||
           isAggregator;
       })
-      .slice(0, 12);
+      .slice(0, 18);
     let fallbackScrapedCount = 0;
     let originalPublisherCount = 0;
     await Promise.all(scrapeFallbackCandidates.map(async item => {
@@ -1008,6 +1009,38 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         filteredResults.splice(index, 1);
       }
     }
+
+    // After extraction and evidence checks, deduplicate again (including any
+    // verified original-publisher URL replacements), then select independent
+    // domains. This prevents early selection from starving the final evidence set.
+    const finalSeenUrls = new Set();
+    const finalSeenDomains = new Set();
+    const validatedResults = filteredResults.filter(item => {
+      const fields = getResultFields(item);
+      const canonicalUrl = canonicalizeUrl(fields.url);
+      let domain = "";
+      try { domain = new URL(fields.url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+      if (!canonicalUrl || !domain || finalSeenUrls.has(canonicalUrl)) return false;
+      finalSeenUrls.add(canonicalUrl);
+      return true;
+    });
+    const independentResults = [];
+    for (const item of validatedResults) {
+      let domain = "";
+      try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+      if (domain && !finalSeenDomains.has(domain)) {
+        independentResults.push(item);
+        finalSeenDomains.add(domain);
+      }
+      if (independentResults.length >= 18) break;
+    }
+    if (independentResults.length < 18) {
+      for (const item of validatedResults) {
+        if (!independentResults.includes(item)) independentResults.push(item);
+        if (independentResults.length >= 18) break;
+      }
+    }
+    filteredResults.splice(0, filteredResults.length, ...independentResults);
 
     // Diagnostic counts only: never log API keys, raw queries, page contents, or URLs.
     console.info("Firecrawl search diagnostics:", {
