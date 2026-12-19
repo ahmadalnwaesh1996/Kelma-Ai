@@ -2958,7 +2958,7 @@ function handleSidebarBrandKeydown(event) {
 
 function renderSidebar() {
   const all = getFilteredConversations();
-  const visible = sidebarShowAll ? all : all.slice(0, 8);
+  const visible = all;
   const items = visible.length ? visible.map(item => `
     <div class="sidebar-item">
       <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
@@ -2999,15 +2999,7 @@ function renderSidebar() {
       </div>
       ${all.length > 8 ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
       <div class="sidebar-footer">
-        <div class="sidebar-footer-title">الإعدادات والدعم</div>
-        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;main&quot;)"><span>⚙</span><span>الإعدادات</span></button>
-        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;help&quot;)"><span>؟</span><span>المساعدة والدعم</span></button>
-        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;language&quot;)"><span>文</span><span>اللغة</span></button>
-        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;appearance&quot;)"><span>◐</span><span>المظهر</span></button>
-        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;notifications&quot;)"><span>♢</span><span>الإشعارات</span></button>
-        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;privacy&quot;)"><span>◇</span><span>الخصوصية والأمان</span></button>
-        <button class="sidebar-footer-button" onclick="openSettingsSection(&quot;about&quot;)"><span>ⓘ</span><span>معلومات التطبيق</span></button>
-        <button class="sidebar-footer-button sidebar-signout" onclick="currentSession ? signOut() : go(&quot;login&quot;)"><span>⇥</span><span>${currentSession ? "تسجيل الخروج" : "تسجيل الدخول"}</span></button>
+        <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span aria-hidden="true">⚙</span></button>
       </div>
    </aside>
   `;
@@ -3522,7 +3514,7 @@ function renderSettingsPage() {
   const row = (icon, title, desc, target) => '<button class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon">' + icon + '</span><span><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow">‹</span></button>';
   if (section === 'main') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
     row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('♢','الإشعارات','إدارة إشعارات هذا الجهاز','notifications') + row('◇','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('؟','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','معلومات التطبيق','الإصدار وتفاصيل كلمة AI','about') + '</div>' +
-    (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
+    (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
   if (section === 'language') return '<main class="standard-page settings-page"><div class="page-heading"><h1>اللغة</h1><p>لغة واجهة التطبيق.</p></div>' + back + '<button class="settings-card settings-choice-row" onclick="selectAppLanguage(&quot;ar&quot;)"><div><strong>العربية</strong><p>واجهة عربية من اليمين إلى اليسار.</p></div><span class="settings-version">مفعّلة ✓</span></button><div class="settings-card settings-choice-row is-disabled"><div><strong>English</strong><p>الواجهة الإنجليزية ستتوفر في تحديث لاحق.</p></div><span class="settings-version">قريباً</span></div></main>';
   if (section === 'appearance') return '<main class="standard-page settings-page"><div class="page-heading"><h1>المظهر</h1><p>اختر الألوان التي تريح عينيك.</p></div>' + back + '<button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;dark&quot;)"><div><strong>الوضع الداكن الزمردي</strong><p>خلفية داكنة ولمسات زمردية وتركوازية.</p></div><span class="settings-version">' + (theme === 'dark' ? 'مفعّل ✓' : 'اختيار') + '</span></button><button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;light&quot;)"><div><strong>الوضع الفاتح</strong><p>ألوان فاتحة وهادئة للقراءة.</p></div><span class="settings-version">' + (theme === 'light' ? 'مفعّل ✓' : 'اختيار') + '</span></button><div class="settings-card"><strong>كثافة المحادثة</strong><p>اختر العرض المريح أو المدمج.</p><button class="primary-button" onclick="go(&quot;customize&quot;)">تخصيص عرض المحادثة</button></div></main>';
   if (section === 'notifications') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإشعارات</h1><p>إدارة الإشعارات على هذا الجهاز.</p></div>' + back + '<div class="settings-card settings-preference-row"><div><strong>إشعارات التطبيق</strong><p>يتطلب التفعيل إذن الإشعارات من المتصفح أو الجهاز.</p></div><label class="kelma-switch"><input type="checkbox" ' + (notifications ? 'checked' : '') + ' onchange="enableAppNotifications(this.checked)"><span></span></label></div><p class="settings-note">قد لا تظهر إشعارات جديدة ما لم تكن هناك خدمة إشعارات مفعّلة في الخلفية.</p></main>';
