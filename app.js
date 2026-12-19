@@ -916,8 +916,11 @@ async function saveConversation(
     // تنظيف الملفات التي رُفعت ولم ترتبط برسالة محفوظة
     await removeStoragePaths(uploadedPaths);
 
-    showNotice('وصل الرد لكن تعذر حفظ المحادثة: ' + error.message);
+    showNotice('تم استلام الرد بنجاح، لكن تعذر حفظ المحادثة في حسابك: ' + error.message);
+    return false;
   }
+
+  return true;
 }
 
 async function openSavedConversation(id) {
@@ -2229,6 +2232,10 @@ function renderMessages() {
                 نسخ
               </button>
 
+              ${message.role === 'assistant' && (message.isError || message.isCancelled)
+                ? `<button type="button" onclick="retryMessage(${index})">إعادة المحاولة</button>`
+                : ''}
+
               ${message.role === 'assistant'
                 ? `
                   <button onclick="shareMessage(${index})">
@@ -2312,6 +2319,8 @@ async function sendPrompt(customPrompt) {
     role: 'user',
     // لا تعرض النص الافتراضي أسفل الصورة إذا أرسل المستخدم مرفقاً فقط.
     content: promptText,
+    // الاحتفاظ بملفات الرسالة في الذاكرة لإتاحة إعادة المحاولة دون إعادة إرفاقها.
+    retryFiles: [...files],
 
     attachments: files.map(file => ({
       name: file.name,
@@ -2446,16 +2455,22 @@ async function sendPrompt(customPrompt) {
 
   } catch (error) {
     if (error.name === 'AbortError') {
+      messages.push({
+        role: 'assistant',
+        content: 'تم إيقاف الرد قبل اكتماله. يمكنك إعادة المحاولة.',
+        isCancelled: true
+      });
       showNotice('تم إيقاف الطلب.');
     } else {
       console.error('Chat error:', error);
 
       messages.push({
         role: 'assistant',
-
+        isError: true,
         content:
-          'عذراً، حدث خطأ أثناء معالجة طلبك.\n\n' +
-          (error.message || '')
+          'عذراً، حدث خطأ أثناء معالجة طلبك.\\n\\n' +
+          (error.message || '') +
+          '\\n\\nيمكنك الضغط على «إعادة المحاولة».'
       });
 
       showNotice(
@@ -2484,16 +2499,55 @@ function stopGeneration() {
   showNotice('جارٍ إيقاف الطلب...');
 }
 
-function handleComposerKeydown(event) {
-  if (
-    event.key === 'Enter' &&
-    !event.shiftKey &&
-    !event.isComposing
-  ) {
-    event.preventDefault();
-
-    sendPrompt();
+function retryMessage(assistantIndex) {
+  if (isSending) {
+    showNotice('انتظر انتهاء الطلب الحالي أولاً.');
+    return;
   }
+
+  const failedMessage = messages[assistantIndex];
+  const userIndex = assistantIndex - 1;
+  const userMessage = messages[userIndex];
+
+  if (
+    !failedMessage ||
+    failedMessage.role !== 'assistant' ||
+    (!failedMessage.isError && !failedMessage.isCancelled) ||
+    !userMessage ||
+    userMessage.role !== 'user'
+  ) {
+    showNotice('تعذر تحديد الرسالة المطلوب إعادة المحاولة لها.');
+    return;
+  }
+
+  const retryFiles = Array.isArray(userMessage.retryFiles)
+    ? [...userMessage.retryFiles]
+    : [];
+
+  if (
+    userMessage.attachments?.length &&
+    retryFiles.length !== userMessage.attachments.length
+  ) {
+    showNotice('يرجى إرفاق الملفات مرة أخرى ثم إعادة إرسال الرسالة.');
+    return;
+  }
+
+  const prompt = userMessage.content || '';
+  messages.splice(userIndex, 2);
+  selectedFiles = retryFiles;
+  sendPrompt(prompt);
+}
+
+function handleComposerKeydown(event) {
+  if (event.key !== 'Enter' || event.shiftKey) return;
+  if (event.isComposing || event.keyCode === 229) return;
+
+  event.preventDefault();
+
+  // تجاهل تكرار ضغط المفتاح أو الإرسال أثناء معالجة الطلب الحالي.
+  if (event.repeat || isSending) return;
+
+  sendPrompt();
 }
 
 /* ==========================================
