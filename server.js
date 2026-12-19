@@ -68,11 +68,12 @@ const apiLimiter = rateLimit({
 });
 
 const chatLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  limit: 20,
+  windowMs: 24 * 60 * 60 * 1000,
+  // الزائر: 5 رسائل يومياً من جهة الخادم؛ المستخدم المسجل: 120 رسالة يومياً.
+  limit: req => req.authenticatedUser ? 120 : 5,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "تم بلوغ حد المحادثات مؤقتاً. حاول لاحقاً." }
+  message: { error: "وصلت إلى الحد المسموح من الرسائل مؤقتاً. حاول لاحقاً." }
 });
 
 const extractLimiter = rateLimit({
