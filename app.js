@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.9.3';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1444,19 +1444,13 @@ function renderHistoryItems() {
 
       </button>
 
-      <div class="history-card-actions">
-
-        <button
-          onclick="renameConversation('${escapeHtml(item.id)}')">
-          إعادة تسمية
-        </button>
-
-        <button
-          onclick="deleteSavedConversation('${escapeHtml(item.id)}')">
-          حذف
-        </button>
-
-      </div>
+      <details class="history-card-menu">
+        <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
+        <div class="history-card-menu-popover">
+          <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+          <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+        </div>
+      </details>
 
     </div>
   `).join('');
