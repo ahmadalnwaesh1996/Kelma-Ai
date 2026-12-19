@@ -1347,7 +1347,7 @@ async function renameConversation(id) {
   }
 }
 
-async function deleteAllConversations() {
+async async function deleteAllConversations() {
   if (!currentSession || !sb) return;
 
   if (isSending) {
