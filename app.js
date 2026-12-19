@@ -2250,7 +2250,7 @@ function renderMarkdown(content) {
             ${escapeHtml(language || 'code')}
           </span>
 
-          <button onclick="copyText(decodeURIComponent('${safeInlineValue(unescapeHtml(cleanCode))}'))">
+          <button type="button" onclick="copyText(decodeURIComponent('${safeInlineValue(unescapeHtml(cleanCode))}'))">
             نسخ الكود
           </button>
 
@@ -2470,7 +2470,7 @@ function renderMessages() {
             <div class="message-actions">
 
               <button
-                onclick="copyText(decodeURIComponent('${safeInlineValue(message.content || '')}'))">
+                type="button" aria-label="نسخ الرسالة" onclick="copyText(decodeURIComponent('${safeInlineValue(message.content || '')}'))">
                 نسخ
               </button>
 
@@ -2480,7 +2480,7 @@ function renderMessages() {
 
               ${message.role === 'assistant'
                 ? `
-                  <button onclick="shareMessage(${index})">
+                  <button type="button" aria-label="مشاركة الإجابة" onclick="shareMessage(${index})">
                     مشاركة
                   </button>
                   ${message.reportData
