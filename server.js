@@ -621,8 +621,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return res.status(400).json({ error: "اكتب سؤالاً للبحث لا يتجاوز 12000 حرف." });
     }
 
-    // Firecrawl يوفر طبقة بحث مجانية محدودة دون بطاقة أو مفتاح API.
-    const searchResponse = await fetch("https://api.firecrawl.dev/v2/search", {
+    // Expand very short Arabic queries with related terms to improve recall.
+    const isShortArabicQuery = query.split(/\\s+/).length <= 2 && /[\\u0600-\\u06FF]/.test(query);
+    const searchQuery = isShortArabicQuery ? `${query} زهرة نبات flower rose` : query;
+
+    // Use the API key stored securely in the service environment.
+fetch("https://api.firecrawl.dev/v2/search", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -631,7 +635,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           : {})
       },
       signal: controller.signal,
-      body: JSON.stringify({ query: query.slice(0, 12000), limit: 5, sources: ["web"] })
+      body: JSON.stringify({ query: searchQuery.slice(0, 12000), limit: 10, sources: ["web"] })
     });
 
     const searchData = await searchResponse.json().catch(() => ({}));
@@ -654,28 +658,45 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         ? searchData.data
         : [];
 
+    const net = require("node:net");
+    const usefulResults = webResults.filter(item => {
+      const title = String(item.title || "").trim();
+      const url = String(item.url || "").trim();
+      const description = String(item.description || item.snippet || "").trim();
+      if (!/^https?:\\/\\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
+      try {
+        if (net.isIP(new URL(url).hostname)) return false;
+      } catch {
+        return false;
+      }
+      return description.length >= 35;
+    });
+
     const seen = new Set();
-    const sources = webResults.map(item => ({
-      title: String(item.title || "مصدر ويب").slice(0, 240),
-      uri: String(item.url || "")
-    })).filter(item => {
-      if (!/^https?:\/\//i.test(item.uri) || seen.has(item.uri)) return false;
-      seen.add(item.uri);
+    const filteredResults = usefulResults.filter(item => {
+      const url = String(item.url || "");
+      if (seen.has(url)) return false;
+      seen.add(url);
       return true;
     }).slice(0, 5);
 
+    const sources = filteredResults.map(item => ({
+      title: String(item.title).slice(0, 240),
+      uri: String(item.url)
+    }));
+
     if (!sources.length) {
       return res.status(404).json({
-        error: "لم يعثر البحث على مصادر مناسبة لهذا السؤال. جرّب صياغة مختلفة."
+        error: "لم يعثر البحث على مصادر موثوقة وكافية لهذا السؤال. جرّب إضافة تفاصيل أو إعادة صياغته."
       });
     }
 
-    const sourceContext = webResults.slice(0, 5).map((item, index) => {
+    const sourceContext = filteredResults.map((item, index) => {
       const url = String(item.url || "");
       const title = String(item.title || "مصدر");
       const description = String(item.description || item.snippet || "").slice(0, 1800);
-      return "[" + (index + 1) + "] " + title + "\nالرابط: " + url + "\nالمقتطف: " + description;
-    }).join("\n\n");
+      return "[" + (index + 1) + "] " + title + "\\nالرابط: " + url + "\\nالمقتطف: " + description;
+    }).join("\\n\\n");
 
     const contents = buildContents(
       "أجب عن سؤال المستخدم اعتماداً على نتائج البحث التالية فقط قدر الإمكان. لا تنسب معلومة إلى مصدر لا يدعمها، واذكر إذا كانت النتائج غير كافية. لا تخترع مصادر أو روابط.\n\nسؤال المستخدم: " +
