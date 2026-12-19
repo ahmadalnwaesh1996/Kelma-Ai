@@ -100,7 +100,7 @@ async function verifyOptionalSupabaseSession(req, res, next) {
   const authorization = req.headers.authorization || "";
   if (!authorization) return next();
 
-  const match = authorization.match(/^Bearer\\s+(.+)$/i);
+  const match = authorization.match(/^Bearer\s+(.+)$/i);
   if (!match) return res.status(401).json({ error: "رمز تسجيل الدخول غير صالح." });
 
   try {
@@ -607,7 +607,8 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
 
 app.post(
   "/api/files/extract",
-  extractLimiter,\n  upload.array("files", 5),
+  extractLimiter,
+  upload.array("files", 5),
 
   async (req, res) => {
     try {
