@@ -743,7 +743,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const asksForRecentNews = /أحدث|آخر|جديد|حديث|مستجدات|تطورات|اخبار|أخبار|latest|recent|newest|news|updates|developments/i.test(normalizedTemporalQuery);
     const monthYearMatch = query.match(/(يناير|كانون الثاني|فبراير|شباط|مارس|آذار|ابريل|أبريل|نيسان|مايو|أيار|يونيو|حزيران|يوليو|تموز|اغسطس|أغسطس|آب|سبتمبر|أيلول|اكتوبر|أكتوبر|تشرين الأول|نوفمبر|تشرين الثاني|ديسمبر|كانون الأول)\s*(20\d{2})/i);
     const isTimeSensitive = asksForRecentNews || Boolean(monthYearMatch) ||
-      /خلال هذا الشهر|هذا الأسبوع|اليوم|هذا العام|this month|this week|today|this year/i.test(normalizedTemporalQuery);
+      /خلال هذا الشهر|هذا الأسبوع|الاسبوع الماضي|الأسبوع الماضي|آخر أسبوع|اخر اسبوع|خلال الأيام السبعة الماضية|خلال الايام السبعة الماضية|آخر 7 أيام|اخر 7 ايام|الأيام السبعة الماضية|اليوم|آخر 24 ساعة|اخر 24 ساعه|هذا العام|this month|this week|last week|past week|last 7 days|past 7 days|today|last 24 hours|this year/i.test(normalizedTemporalQuery);
     const searchQueries = [query];
     const normalizedQueryForTopic = query.toLowerCase()
       .replace(/[أإآ]/g, "ا")
@@ -782,11 +782,34 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
 
+    // Relative freshness window: latest/current-news requests default to the
+    // last seven calendar days. Explicit today/month/year wording narrows or
+    // widens that window. Every result must carry a verifiable publication date.
+    if (!requestedDateRange && isTimeSensitive) {
+      const now = new Date();
+      const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      let start = new Date(today);
+      if (/\b(today|اليوم|آخر 24 ساعة|اخر 24 ساعه|last 24 hours)\b/i.test(normalizedTemporalQuery)) {
+        start = new Date(today);
+      } else if (/this month|خلال هذا الشهر/i.test(normalizedTemporalQuery)) {
+        start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
+      } else if (/this year|هذا العام/i.test(normalizedTemporalQuery)) {
+        start = new Date(Date.UTC(today.getUTCFullYear(), 0, 1));
+      } else {
+        start.setUTCDate(start.getUTCDate() - 6);
+      }
+      requestedDateRange = {
+        startDate: start.toISOString().slice(0, 10),
+        endDate: today.toISOString().slice(0, 10)
+      };
+    }
+
     // Independent research lanes with soft domain preferences. The web remains
     // open to other publishers; preferred domains are boosts, not hard filters.
     const searchPlan = [{ lane: "general", query: query, topic: isTimeSensitive ? "news" : "general" }];
-    if (monthYearMatch && isAiTopicQuery) {
-      const period = monthYearMatch[0];
+    if (isAiTopicQuery && (monthYearMatch || isTimeSensitive)) {
+      const period = monthYearMatch ? monthYearMatch[0] :
+        (requestedDateRange.startDate + " to " + requestedDateRange.endDate);
       searchPlan.push(
         {
           lane: "models",
@@ -882,7 +905,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const metadata = item.metadata || {};
       const value = metadata.publishedTime || metadata.datePublished ||
         metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
-      const parsed = value ? new Date(value) : null;
+      const raw = String(value || "").trim();
+      const isoDate = raw.match(/^(20\\d{2}-\\d{2}-\\d{2})/);
+      if (isoDate) return isoDate[1];
+      const parsed = raw ? new Date(raw) : null;
       return parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : "";
     };
     const isWithinRequestedDateRange = item => {
@@ -914,7 +940,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // The exact publication-date gate remains mandatory; this does not admit
     // undated pages or material outside the user's requested month.
     if (isAiTopicQuery && requestedDateRange && webResults.length < 3) {
-      const period = monthYearMatch[0];
+      const period = monthYearMatch ? monthYearMatch[0] :
+        (requestedDateRange.startDate + " to " + requestedDateRange.endDate);
       const recoveryQueries = [
         `site:arxiv.org artificial intelligence new paper research result ${period}`,
         `site:openai.com OR site:deepmind.google OR site:anthropic.com OR site:ai.meta.com AI model product announcement ${period}`,
@@ -1698,7 +1725,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "إذا كان السؤال يطلب أحدث الأخبار أو التطورات أو الأسعار أو الإصدارات أو أي معلومة زمنية متغيرة، فتعامل معه كسؤال حساس للحداثة: ابدأ بأحدث الوقائع التي تدعمها المصادر، واذكر تاريخ النشر أو التحديث بجانب كل خبر عندما يكون التاريخ متاحاً صراحةً. لا تعتبر تاريخ اليوم تاريخاً لنشر المقال، ولا تصف خبراً بأنه الأحدث إذا لم تثبت النتائج ذلك. استبعد المواد القديمة أو وضّح تاريخها، وصرّح بوضوح إذا كانت تواريخ النشر غير متاحة أو إذا لم تكفِ المصادر لإثبات الحداثة. لا تستبدل الأخبار الحديثة المطلوبة بشرح عام لاتجاهات المجال.\\n" +
-      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة، اجمع الأدلة عبر مسارات مستقلة: إطلاق النماذج والمنتجات، الأبحاث العلمية، التطبيقات والنشر العملي، السياسات والسلامة، والأدوات والبنية التحتية. لا تجعل نجاح مسار واحد يمنع عرض مسارات أخرى إذا وجدت أدلة صالحة. طبّق تحققاً على مستوى كل واقعة وليس على مستوى تاريخ صفحة الويب فقط. يجب أن يكون تاريخ حدوث الإطلاق أو النشر أو التطبيق أو القرار نفسه داخل الفترة المطلوبة؛ تاريخ تحديث صفحة تجميع أو تاريخ مقال يعيد ذكر إطلاق أقدم لا يكفي. استبعد القوائم الحية والتجميعات السنوية ومقالات أفضل الابتكارات التي تخلط أحداثاً من أشهر مختلفة. لا تعتبر المقالات الرأيّة أو المدونات الشخصية أو الشروحات التعليمية أو تجارب بناء الأدوات تطورات إخبارية بحد ذاتها. لكل نقطة، تحقق من اسم الجهة المطورة واسم المنتج أو النموذج أو البحث أو القرار ونوع الحدث وتاريخ الحدث الفعلي ورابط الدليل. ميّز بين تاريخ الإعلان وتاريخ الإتاحة العامة وتاريخ تحديث النموذج، ولا تصف إعادة إتاحة نموذج قديم على منصة جديدة بأنها إطلاق أول. فضّل المصدر الأصلي الرسمي أو الورقة البحثية الأصلية. عند الاعتماد على مصدر صحفي منفرد، وضّح أنه تقرير صحفي ولا ترفع درجة اليقين إلى تأكيد مستقل. عند وجود مصدرين، تحقّق أنهما مستقلان ولا ينقلان البيان الصحفي نفسه. لا تنسب مواصفات مثل عدد المعاملات أو الترخيص أو الأداء إلا إذا ذكرها المصدر مباشرة، وميّز إجمالي المعاملات عن المعاملات النشطة. لا تكرر الحدث نفسه تحت أسماء أو تغطيات مختلفة. حاول تقديم 3 إلى 5 تطورات مستقلة ومتنوعة فقط إذا دعمتها الأدلة، واذكر فئات التطورات التي لم تتوفر لها أدلة. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
+      (isAiTopicQuery && isTimeSensitive && requestedDateRange ? "في طلب أخبار الذكاء الاصطناعي الحديثة، التزم حرفياً بفترة النشر من " + requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + ". لا تستخدم أي مصدر بلا تاريخ نشر صريح داخل الفترة، ولا تعتبر تاريخ إعادة النشر أو تحديث صفحة قديمة دليلاً على أن الحدث جديد. افحص تاريخ وقوع الحدث داخل متن كل مصدر؛ إذا كان الحدث نفسه قديماً أو لم يمكن تحديد تاريخه فاستبعده من قائمة الأخبار. اذكر تاريخ النشر وتاريخ الحدث كلٌّ على حدة عند توفرهما. لا تذكر خبراً لمجرد أن الصفحة ظهرت في نتائج البحث.\n" : "") +\n      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة، اجمع الأدلة عبر مسارات مستقلة: إطلاق النماذج والمنتجات، الأبحاث العلمية، التطبيقات والنشر العملي، السياسات والسلامة، والأدوات والبنية التحتية. لا تجعل نجاح مسار واحد يمنع عرض مسارات أخرى إذا وجدت أدلة صالحة. طبّق تحققاً على مستوى كل واقعة وليس على مستوى تاريخ صفحة الويب فقط. يجب أن يكون تاريخ حدوث الإطلاق أو النشر أو التطبيق أو القرار نفسه داخل الفترة المطلوبة؛ تاريخ تحديث صفحة تجميع أو تاريخ مقال يعيد ذكر إطلاق أقدم لا يكفي. استبعد القوائم الحية والتجميعات السنوية ومقالات أفضل الابتكارات التي تخلط أحداثاً من أشهر مختلفة. لا تعتبر المقالات الرأيّة أو المدونات الشخصية أو الشروحات التعليمية أو تجارب بناء الأدوات تطورات إخبارية بحد ذاتها. لكل نقطة، تحقق من اسم الجهة المطورة واسم المنتج أو النموذج أو البحث أو القرار ونوع الحدث وتاريخ الحدث الفعلي ورابط الدليل. ميّز بين تاريخ الإعلان وتاريخ الإتاحة العامة وتاريخ تحديث النموذج، ولا تصف إعادة إتاحة نموذج قديم على منصة جديدة بأنها إطلاق أول. فضّل المصدر الأصلي الرسمي أو الورقة البحثية الأصلية. عند الاعتماد على مصدر صحفي منفرد، وضّح أنه تقرير صحفي ولا ترفع درجة اليقين إلى تأكيد مستقل. عند وجود مصدرين، تحقّق أنهما مستقلان ولا ينقلان البيان الصحفي نفسه. لا تنسب مواصفات مثل عدد المعاملات أو الترخيص أو الأداء إلا إذا ذكرها المصدر مباشرة، وميّز إجمالي المعاملات عن المعاملات النشطة. لا تكرر الحدث نفسه تحت أسماء أو تغطيات مختلفة. حاول تقديم 3 إلى 5 تطورات مستقلة ومتنوعة فقط إذا دعمتها الأدلة، واذكر فئات التطورات التي لم تتوفر لها أدلة. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
       (asksHealthcareAi ? "تعليمات خاصة بالأخبار الطبية والصحية: صنّف كل واقعة بوضوح ضمن أحد الأنواع التالية: (أ) تطبيق سريري أو تشغيل فعلي داخل مستشفى/نظام صحي، (ب) جهاز طبي أو موافقة/ترخيص تنظيمي، (ج) بحث أو تجربة سريرية، (د) سياسة أو لجنة أو إطار حوكمة مؤسسي. لا تصف النوع (د) بأنه تطبيق سريري أو تقنية مستخدمة فعلياً؛ صِفه كخطوة تنظيمية/مؤسسية. لا تخلط نتائج الأبحاث قبل السريرية مع نتائج التجارب على المرضى. أعطِ الأولوية للمصدر الأصلي من وزارة الصحة أو الجهة التنظيمية أو المستشفى أو الجامعة أو المجلة العلمية، واستخدم الصحافة مصدراً ثانوياً عند غياب المصدر الأصلي. إذا كان الخبر منقولاً عن بيان رسمي، فاذكر ذلك ولا تعتبر المواقع الناقلة مصادر مستقلة. لكل واقعة اذكر الجهة، وما الذي حدث تحديداً، وحالة التنفيذ (مقترح/تأسيس/تجربة/تشغيل/موافقة/بحث)، والتاريخ، وما لا تثبته الأدلة. لا تستنتج أن اللجنة أو الاستراتيجية تعني أن أدوات الذكاء الاصطناعي دخلت الخدمة فعلياً. إذا لم تتوفر إلا قرارات مؤسسية، فاعرضها بهذا الوصف واذكر أن البحث لم يجد تطبيقات سريرية مؤكدة ضمن الفترة.\\n" : "") +
       (requestedDateRange ? "نطاق التاريخ المطلوب إلزامي: من " + requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + ". لا تستخدم أي مادة منشورة خارج هذا النطاق. إذا لم تتوفر ثلاثة مصادر مستقلة مؤرخة ومرتبطة مباشرة بالموضوع، اذكر بوضوح أن الأدلة المتاحة لا تكفي ولا تملأ النقص بأخبار من شهر سابق.\\n" : "") +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
@@ -1749,6 +1776,33 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         [], [], ""
       );
       answer = await askGemini(repairContents);
+      citedNumbers = getValidCitationNumbers(answer);
+    }
+
+    // For current AI news, check that the final answer actually cites distinct publishers.
+    // If enough independently hosted candidates exist, ask Gemini once to repair a
+    // single-source summary rather than silently presenting it as broadly corroborated.
+    const getSourceHost = source => {
+      try { return new URL(source.uri).hostname.toLowerCase().replace(/^www\\./, ""); }
+      catch { return ""; }
+    };
+    const citedDomainCount = numbers => new Set(allSources
+      .filter(source => numbers.includes(source.number))
+      .map(getSourceHost)
+      .filter(Boolean)).size;
+    const availableNewsDomains = new Set(allSources.map(getSourceHost).filter(Boolean)).size;
+    const requiredNewsDomains = Math.min(3, availableNewsDomains);
+    if (isAiTopicQuery && isTimeSensitive && citedNumbers.length &&
+        requiredNewsDomains >= 2 && citedDomainCount(citedNumbers) < requiredNewsDomains) {
+      const diversityRepair = buildContents(
+        "أعد كتابة الإجابة عن الأخبار الحديثة اعتماداً حصراً على المصادر المرقمة أدناه. يجب أن تستشهد بما لا يقل عن " +
+        requiredNewsDomains + " نطاقات نشر مستقلة إذا كانت تقدم وقائع مختلفة ومؤرخة داخل الفترة المطلوبة. لا تعتبر إعادة نشر البيان نفسه استقلالاً. اذكر تاريخ النشر وتاريخ الحدث بوضوح، واستبعد أي حدث قديم أو غير مؤرخ. إذا لم تدعم الأدلة هذا العدد فعلاً، اذكر محدودية المصادر ولا تختلق أخباراً أو إحالات. أعد الإحالات الرقمية الصحيحة بجانب كل خبر، ولا تضع قائمة مصادر في النص.\n\nالإجابة الحالية:\n" +
+        answer + "\n\nالسؤال:\n" + query + "\n\nالفترة المطلوبة: " +
+        requestedDateRange.startDate + " إلى " + requestedDateRange.endDate +
+        "\n\nالمصادر والأدلة:\n" + sourceContext,
+        [], [], ""
+      );
+      answer = await askGemini(diversityRepair);
       citedNumbers = getValidCitationNumbers(answer);
     }
 
