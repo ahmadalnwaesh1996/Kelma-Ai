@@ -3758,3 +3758,6 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
   .sidebar-footer { gap:4px; }
   .sidebar-footer-button { min-height:41px !important; }
 }
+
+.sidebar { overflow-y:auto; overscroll-behavior:contain; }
+.sidebar-footer { flex:0 0 auto; }
