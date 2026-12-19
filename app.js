@@ -137,7 +137,7 @@ document.body.appendChild(cameraPicker);
 
 if (picker) {
   picker.accept =
-    'image/jpeg,image/png,image/webp,application/pdf,.docx,.txt';
+    'image/jpeg,image/png,image/webp,application/pdf,.docx,.txt,.xlsx,.xls';
 
   picker.multiple = true;
 }
@@ -1739,7 +1739,7 @@ async function addSelectedFiles(fileList) {
     }
 
     const allowed =
-      /\.(jpg|jpeg|png|webp|pdf|docx|txt)$/i;
+      /\.(jpg|jpeg|png|webp|pdf|docx|txt|xlsx|xls)$/i;
 
     if (!allowed.test(original.name)) {
       showNotice('نوع الملف غير مدعوم.');
