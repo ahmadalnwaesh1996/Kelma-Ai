@@ -675,6 +675,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .split(/[^\u0621-\u064A0-9]+/)
       .map(term => term.replace(/^(ال|وال|بال|لل)/, "").replace(/(ها|هم|هن|نا|كم|كن|ية|ات|ون|ين|ان|ه)$/g, ""))
       .filter(term => term.length >= 3 && !stopWords.has(term));
+    if (normalizeArabic(query).includes("الوان")) queryTerms.push("لون");
     const usefulResults = webResults.filter(item => {
       const title = String(item.title || item.metadata?.title || "").trim();
       const url = String(item.url || item.metadata?.sourceURL || "").trim();
