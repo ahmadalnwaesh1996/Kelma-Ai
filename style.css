@@ -2573,3 +2573,115 @@ body {
   color: var(--muted);
   font-size: 10px;
 }
+
+
+/* تحسين محاذاة قائمة المرفقات على الهاتف وسطح المكتب */
+#attachmentMenuHost {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+#attachmentMenu.attachment-menu {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  bottom: calc(100% + 12px);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  width: min(270px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  direction: rtl;
+  text-align: right;
+  box-sizing: border-box;
+  border: 1px solid rgba(196,245,43,.2);
+  border-radius: 18px;
+  background: #182338;
+  box-shadow: 0 16px 42px rgba(0,0,0,.48);
+}
+
+#attachmentMenu.attachment-menu > button {
+  display: grid;
+  grid-template-columns: 42px minmax(0,1fr);
+  align-items: center;
+  justify-content: stretch;
+  column-gap: 12px;
+  width: 100%;
+  min-width: 0;
+  min-height: 64px;
+  margin: 0;
+  padding: 9px 10px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text);
+  text-align: right;
+  direction: rtl;
+  line-height: 1.45;
+  white-space: normal;
+  box-sizing: border-box;
+}
+
+#attachmentMenu.attachment-menu > button:active,
+#attachmentMenu.attachment-menu > button:hover {
+  background: #26364d;
+}
+
+#attachmentMenu .attachment-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  margin: 0;
+  border-radius: 13px;
+  background: #26364d;
+  font-size: 21px;
+  line-height: 1;
+}
+
+#attachmentMenu.attachment-menu > button > span:last-child {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-width: 0;
+  width: 100%;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+#attachmentMenu .attachment-menu strong {
+  display: block;
+  width: 100%;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.5;
+}
+
+#attachmentMenu .attachment-menu small {
+  display: block;
+  width: 100%;
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  #attachmentMenu.attachment-menu {
+    width: min(250px, calc(100vw - 28px));
+    max-width: calc(100vw - 28px);
+    padding: 7px;
+  }
+
+  #attachmentMenu.attachment-menu > button {
+    min-height: 62px;
+    padding: 8px;
+  }
+}
