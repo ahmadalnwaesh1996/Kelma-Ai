@@ -3505,18 +3505,26 @@ function setLibrarySearch(value) {
 
 function renderCustomizePage() {
   const mode = safeGetItem('kelma_chat_appearance') || 'comfortable';
+  const theme = safeGetItem('kelma_app_theme') || 'dark';
+  const choice = (title, description, active, action, label) => `
+    <div class="settings-card customize-option ${active ? 'is-active' : ''}">
+      <div class="customize-option-copy"><strong>${title}</strong><p>${description}</p></div>
+      <button type="button" class="customize-select ${active ? 'active' : ''}" onclick="${action}">${active ? 'مفعّل ✓' : label}</button>
+    </div>`;
   return `
-    <main class="standard-page">
-      <div class="page-heading"><h1>تخصيص التجربة</h1><p>اختر طريقة عرض المحادثات بما يناسبك.</p></div>
-      <div class="settings-card customize-choice">
-        <div><strong>العرض المريح</strong><p>مسافات أوسع وقراءة هادئة.</p></div>
-        <button class="customize-select ${mode === 'comfortable' ? 'active' : ''}" onclick="applyChatAppearance('comfortable')">${mode === 'comfortable' ? 'مفعّل ✓' : 'اختيار'}</button>
-      </div>
-      <div class="settings-card customize-choice">
-        <div><strong>العرض المدمج</strong><p>يعرض محتوى أكثر في مساحة أقل.</p></div>
-        <button class="customize-select ${mode === 'compact' ? 'active' : ''}" onclick="applyChatAppearance('compact')">${mode === 'compact' ? 'مفعّل ✓' : 'اختيار'}</button>
-      </div>
-      <div class="settings-card"><strong>الخصوصية</strong><p>تبقى محادثاتك وملفاتك مرتبطة بحسابك، ويمكنك إدارتها من سجل المحادثات.</p></div>
+    <main class="standard-page customize-page">
+      <div class="page-heading"><h1>تخصيص التجربة</h1><p>اضبط مظهر التطبيق وطريقة عرض المحادثات بما يناسبك.</p></div>
+      <section class="customize-section" aria-labelledby="customize-theme-title">
+        <div class="customize-section-heading"><h2 id="customize-theme-title">مظهر التطبيق</h2><p>يتغير شكل الواجهة بالكامل عند اختيارك.</p></div>
+        ${choice('الوضع الداكن الزمردي','خلفية داكنة ولمسات زمردية وتركوازية.',theme === 'dark',"applyAppTheme('dark')",'اختيار')}
+        ${choice('الوضع الفاتح','ألوان هادئة وواضحة للقراءة نهاراً.',theme === 'light',"applyAppTheme('light')",'اختيار')}
+      </section>
+      <section class="customize-section" aria-labelledby="customize-density-title">
+        <div class="customize-section-heading"><h2 id="customize-density-title">كثافة المحادثة</h2><p>اختر مقدار المسافة بين الرسائل.</p></div>
+        ${choice('العرض المريح','مسافات أوسع وقراءة هادئة.',mode === 'comfortable',"applyChatAppearance('comfortable')",'اختيار')}
+        ${choice('العرض المدمج','يعرض محتوى أكثر في مساحة أقل.',mode === 'compact',"applyChatAppearance('compact')",'اختيار')}
+      </section>
+      <div class="settings-card customize-note"><strong>إعداداتك محفوظة على هذا الجهاز</strong><p>يمكنك تغيير المظهر وكثافة المحادثة في أي وقت من هذه الصفحة أو من الإعدادات.</p><button type="button" class="settings-back-button" onclick="go('settings')">العودة إلى الإعدادات</button></div>
     </main>`;
 }
 
