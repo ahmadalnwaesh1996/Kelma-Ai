@@ -151,10 +151,18 @@ document.body.appendChild(cameraPicker);
 
 if (picker) {
   picker.accept =
-    'image/jpeg,image/png,image/webp,application/pdf,.docx,.txt,.xlsx,.xls';
+    'application/pdf,.docx,.txt,.xlsx,.xls';
 
   picker.multiple = true;
 }
+
+// اختيار الصور من معرض الهاتف بشكل منفصل عن المستندات.
+const galleryPicker = document.createElement('input');
+galleryPicker.type = 'file';
+galleryPicker.accept = 'image/*';
+galleryPicker.multiple = true;
+galleryPicker.hidden = true;
+document.body.appendChild(galleryPicker);
 
 /* ==========================================
    6. الأدوات العامة
@@ -1864,13 +1872,54 @@ function renderSelectedAttachments() {
 }
 
 
+function toggleAttachmentMenu() {
+  if (isSending) return;
+  const menu = document.getElementById('attachmentMenu');
+  if (menu) {
+    menu.remove();
+    return;
+  }
+
+  document.getElementById('attachmentMenuHost')?.insertAdjacentHTML(
+    'beforeend',
+    `
+      <div class="attachment-menu" id="attachmentMenu" role="menu" aria-label="إضافة مرفق">
+        <button type="button" role="menuitem" onclick="openCamera()">
+          <span class="attachment-menu-icon">📷</span>
+          <span><strong>الكاميرا</strong><small>التقط صورة الآن</small></span>
+        </button>
+        <button type="button" role="menuitem" onclick="openGalleryPicker()">
+          <span class="attachment-menu-icon">🖼️</span>
+          <span><strong>الصور</strong><small>اختر من معرض الهاتف</small></span>
+        </button>
+        <button type="button" role="menuitem" onclick="openFilePicker()">
+          <span class="attachment-menu-icon">📄</span>
+          <span><strong>الملفات</strong><small>PDF و Word و Excel وغيرها</small></span>
+        </button>
+      </div>
+    `
+  );
+}
+
+function closeAttachmentMenu() {
+  document.getElementById('attachmentMenu')?.remove();
+}
+
 function openFilePicker() {
   if (isSending) return;
+  closeAttachmentMenu();
   picker?.click();
+}
+
+function openGalleryPicker() {
+  if (isSending) return;
+  closeAttachmentMenu();
+  galleryPicker.click();
 }
 
 function openCamera() {
   if (isSending) return;
+  closeAttachmentMenu();
   cameraPicker.click();
 }
 
@@ -2942,23 +2991,23 @@ function renderChatPage() {
 
           <div class="composer-actions">
 
-            <div class="composer-tools">
+            <div class="composer-tools" id="attachmentMenuHost">
 
               <button
-                onclick="openFilePicker()"
-                title="إرفاق ملف">
+                type="button"
+                class="composer-add"
+                onclick="toggleAttachmentMenu()"
+                title="إضافة صورة أو ملف"
+                aria-label="إضافة صورة أو ملف"
+                aria-haspopup="menu"
+                aria-expanded="false">
                 ＋
               </button>
 
               <button
-                onclick="openCamera()"
-                title="التقاط صورة">
-                📷
-              </button>
-
-              <button
                 onclick="startVoiceInput()"
-                title="الإملاء الصوتي">
+                title="الإملاء الصوتي"
+                aria-label="الإملاء الصوتي">
                 🎙
               </button>
 
@@ -3379,10 +3428,14 @@ document.addEventListener('click', event => {
 if (picker) {
   picker.addEventListener('change', event => {
     addSelectedFiles(event.target.files);
-
     picker.value = '';
   });
 }
+
+galleryPicker.addEventListener('change', event => {
+  addSelectedFiles(event.target.files);
+  galleryPicker.value = '';
+});
 
 cameraPicker.addEventListener(
   'change',
