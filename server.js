@@ -881,8 +881,21 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         publishedDate >= requestedDateRange.startDate &&
         publishedDate <= requestedDateRange.endDate);
     };
+    const healthcareDiagnostics = asksHealthcareAi ? {
+      dateGateInput: webResults.length, dateGatePassed: 0, dateGateRejected: 0,
+      topicalCandidates: 0, topicalRejected: 0, candidatePool: 0,
+      pagesWithExtractedText: 0, fallbackAttempts: 0, fallbackSuccesses: 0,
+      excludedAfterExtraction: 0, evidenceValidated: 0, medicalEvidenceSources: 0,
+      lowSignalRejected: 0, duplicateRejected: 0, independentMedicalDomains: 0
+    } : null;
     if (requestedDateRange) {
       webResults = webResults.filter(isWithinRequestedDateRange);
+      if (healthcareDiagnostics) {
+        healthcareDiagnostics.dateGatePassed = webResults.length;
+        healthcareDiagnostics.dateGateRejected = healthcareDiagnostics.dateGateInput - webResults.length;
+      }
+    } else if (healthcareDiagnostics) {
+      healthcareDiagnostics.dateGatePassed = webResults.length;
     }
 
     // Sparse-result recovery: broaden discovery with a second, general-web pass
@@ -1234,6 +1247,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return queryTerms.length > 0 && result.matchedTerms >= minimumMatches;
     }).sort((a, b) => b.score - a.score);
 
+    if (healthcareDiagnostics) {
+      healthcareDiagnostics.topicalCandidates = rankedResults.length;
+      healthcareDiagnostics.topicalRejected = Math.max(0, webResults.length - rankedResults.length);
+    }
+
     // Deduplicate equivalent URLs, then prioritize independent domains so the
     // answer is not built from several pages on the same website when alternatives exist.
     const seen = new Set();
@@ -1283,6 +1301,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
     const filteredResults = selectedResults.map(result => result.item);
+    if (healthcareDiagnostics) {
+      healthcareDiagnostics.candidatePool = filteredResults.length;
+      healthcareDiagnostics.pagesWithExtractedText = filteredResults.filter(item =>
+        getResultFields(item).markdown.length >= 250
+      ).length;
+    }
     setSearchProgress(searchId, { stage: "reading", received: webResults.length, candidates: filteredResults.length, validated: 0 });
 
     // If Search returned only a short snippet, retry extraction directly from the
@@ -1350,6 +1374,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .slice(0, 18);
     let fallbackScrapedCount = 0;
     let originalPublisherCount = 0;
+    if (healthcareDiagnostics) healthcareDiagnostics.fallbackAttempts = scrapeFallbackCandidates.length;
     await Promise.all(scrapeFallbackCandidates.map(async item => {
       const fields = getResultFields(item);
       if (isVideoUrl(fields.url)) {
@@ -1361,6 +1386,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         item.markdown = page.markdown;
         if (!fields.title && page.title) item.title = page.title;
         fallbackScrapedCount++;
+        if (healthcareDiagnostics) healthcareDiagnostics.fallbackSuccesses++;
       }
 
       let currentHost = "";
@@ -1412,6 +1438,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
 
+    if (healthcareDiagnostics) {
+      healthcareDiagnostics.excludedAfterExtraction =
+        Math.max(0, healthcareDiagnostics.candidatePool - filteredResults.length);
+      healthcareDiagnostics.pagesWithExtractedText = filteredResults.filter(item =>
+        getResultFields(item).markdown.length >= 250
+      ).length;
+    }
+
     // Use the same strict paragraph-level test for selection and final evidence labels.
     const getRoseColourEvidenceKeys = getRoseMeaningEvidenceKeys;
 
@@ -1440,15 +1474,37 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const validatedResults = filteredResults.filter(item => {
       const fields = getResultFields(item);
       const canonicalUrl = canonicalizeUrl(fields.url);
-      if (!canonicalUrl || finalSeenUrls.has(canonicalUrl)) return false;
+      if (!canonicalUrl || finalSeenUrls.has(canonicalUrl)) {
+        if (healthcareDiagnostics) healthcareDiagnostics.duplicateRejected++;
+        return false;
+      }
       finalSeenUrls.add(canonicalUrl);
       if (isRoseColourQuestion) {
         item.__roseEvidenceKeys = getRoseColourEvidenceKeys(fields.markdown);
         return item.__roseEvidenceKeys.length > 0;
       }
-      if (isLowSignalAiCommentary(item)) return false;
+      if (isLowSignalAiCommentary(item)) {
+        if (healthcareDiagnostics) healthcareDiagnostics.lowSignalRejected++;
+        return false;
+      }
       return true;
     });
+    if (healthcareDiagnostics) {
+      healthcareDiagnostics.evidenceValidated = validatedResults.length;
+      const medicalSources = validatedResults.filter(item => {
+        const fields = getResultFields(item);
+        const evidenceText = normalizeArabic([
+          fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 5000)
+        ].join(" "));
+        return /fda|nih|pubmed|clinical|healthcare|medical|medicine|hospital|diagnos|drug discovery|radiology|pathology|patient care|طب|طبي|صحي|مستشفى|تشخيص|علاج|اشعه|مرضى|دواء/.test(evidenceText);
+      });
+      healthcareDiagnostics.medicalEvidenceSources = medicalSources.length;
+      const domains = new Set(medicalSources.map(item => {
+        try { return new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); }
+        catch { return ""; }
+      }).filter(Boolean));
+      healthcareDiagnostics.independentMedicalDomains = domains.size;
+    }
 
     let finalResults = [];
     if (isRoseColourQuestion) {
@@ -1585,6 +1641,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       uniqueReturned: filteredResults.length,
       fallbackScraped: fallbackScrapedCount,
       originalPublisherVerified: originalPublisherCount,
+      ...(healthcareDiagnostics ? { healthcarePipeline: healthcareDiagnostics } : {}),
       roseColourCoverage: roseColourCoverage.map(({ label, sourceCount, domainCount }) => ({
         colour: label, sources: sourceCount, independentDomains: domainCount
       }))
