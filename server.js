@@ -789,7 +789,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const now = new Date();
       const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
       let start = new Date(today);
-      if (/\b(today|اليوم|آخر 24 ساعة|اخر 24 ساعه|last 24 hours)\b/i.test(normalizedTemporalQuery)) {
+      if (/today|اليوم|آخر 24 ساعة|اخر 24 ساعه|last 24 hours/i.test(normalizedTemporalQuery)) {
         start = new Date(today);
       } else if (/this month|خلال هذا الشهر/i.test(normalizedTemporalQuery)) {
         start = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 1));
