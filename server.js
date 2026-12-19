@@ -659,7 +659,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         limit: 10,
         sources: ["web"],
         highlights: true,
-        scrapeOptions: { formats: ["markdown", "html"] }
+        scrapeOptions: { formats: [{ type: "markdown" }] }
       })
     });
 
@@ -767,7 +767,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
               limit: 4,
               sources: ["web"],
               highlights: true,
-              scrapeOptions: { formats: ["markdown"] }
+              scrapeOptions: { formats: [{ type: "markdown" }] }
             })
           });
           if (!response.ok) return [];
@@ -873,7 +873,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
               limit: 6,
               sources: ["web"],
               highlights: true,
-              scrapeOptions: { formats: ["markdown"] }
+              scrapeOptions: { formats: [{ type: "markdown" }] }
             })
           });
           if (!response.ok) return [];
