@@ -751,7 +751,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           "الأصفر": "yellow", "البرتقالي": "orange", "البنفسجي": "purple",
           "الأزرق": "blue", "الأخضر": "green", "الأسود": "black"
         })[label] || label;
-        const focusedQuery = `معنى الورد ${label} رمزية لون الورود ${englishLabel} rose color meaning symbolism cultural traditions university museum botanical garden horticulture -shop -store -florist -flowerdelivery -market -wikipedia -forum`;
+        const focusedQuery = `معنى الورد ${label} رمزية لون الورود ${englishLabel} rose color meaning symbolism cultural traditions university museum botanical garden horticulture -shop -store -florist -flowerdelivery -market -wikipedia -forum -floward -flowwow -interflora -teleflora -ftd -proflowers -bloomandwild -serenataflowers`;
         try {
           const response = await fetch("https://api.firecrawl.dev/v2/search", {
             method: "POST",
@@ -867,13 +867,18 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       setSearchProgress(searchId, { stage: "reading", received: webResults.length, validated: 0 });
     }
 
-    // Detect flower-retail pages from page content and URL, not only domain names.
-    // This catches stores whose domain does not contain words such as shop or florist.
+    // Exclude flower retailers even when they publish editorial-looking blog posts.
+    // Domain checks catch brands such as Floward; page signals catch smaller shops
+    // hosted on generic domains. These rules apply only to rose-colour research.
     const isCommercialFlowerSource = (url, title, content) => {
       let parsed;
       try { parsed = new URL(url); } catch { return true; }
+      const host = parsed.hostname.toLowerCase().replace(/^www\./, "");
       const path = parsed.pathname.toLowerCase();
-      if (/\/(?:products?|collections?|cart|checkout|orders?)(?:\/|$)/i.test(path)) return true;
+      const knownFlowerRetailers =
+        /(^|\.)(floward|flowwow|interflora|teleflora|ftd|proflowers|bloomandwild|serenataflowers|thebouqs|bouqs|urbanstems|flowerchimp|euroflorist|1800flowers|1-800-flowers|arena-flowers|uaeflowers|saudiflower)(\.|$)/i;
+      if (knownFlowerRetailers.test(host)) return true;
+      if (/\/(?:products?|collections?|cart|checkout|orders?|shop|store)(?:\/|$)/i.test(path)) return true;
 
       const text = normalizeArabic([title, content].join(" "));
       const commercialSignals = [
@@ -881,10 +886,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         /(?:اشتر|اشتري|تسوق|اطلب الان|اطلب|شراء|متجر|سله التسوق|توصيل|الشحن|الدفع عند الاستلام)/,
         /\b(?:add to cart|buy now|shop now|checkout|shopping cart|free shipping|delivery available|order now)\b/i,
         /(?:السعر|اسعار|د\.\s*ا|دينار اردني|ريال|دولار)\s*[:：]?\s*\d|\d+(?:\.\d{1,2})?\s*(?:د\.ا|jod|usd|sar|aed)\b/i,
-        /\b(?:price|sale|product|products|sku|in stock|out of stock)\b/i
+        /\b(?:price|sale|product|products|sku|in stock|out of stock|flower delivery|send flowers)\b/i,
+        /(?:تسوق|اطلب|اشتر|توصيل|اسعار|باقات ورد|بوكيه|باقات الزهور)/
       ];
       const signalCount = commercialSignals.filter(pattern => pattern.test(text)).length;
-      const retailPath = /\/(?:pages|collections|category|categories)\//i.test(path);
+      const retailPath = /\/(?:pages|collections|category|categories|blog)\//i.test(path);
       return signalCount >= 2 || (retailPath && signalCount >= 1);
     };
 
