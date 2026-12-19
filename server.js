@@ -885,8 +885,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (/(^|\.)(yoo7\.com|forumotion\.com|forums?\.[a-z]{2,}|phpbb\.com|vbulletin\.com|tapatalk\.com|reddit\.com|quora\.com)$/i.test(resultHost) ||
           /(^|\.)(community|forum|forums|discussion)\./i.test(resultHost)) return false;
       // Exclude Wikipedia and commercial flower sellers from primary cultural research.
-      if (/(^|\\.)(wikipedia\\.org|wikimedia\\.org|etsy\\.com|amazon\\.[a-z.]+|ebay\\.[a-z.]+)$/i.test(resultHost) ||
-          /(^|\\.)(shop|store|market|florist|flowerdelivery)\\./i.test(resultHost)) return false;
+      if (/(^|\.)(wikipedia\.org|wikimedia\.org|etsy\.com|amazon\.[a-z.]+|ebay\.[a-z.]+)$/i.test(resultHost) ||
+          /(^|\.)(shop|store|market|florist|flowerdelivery)\./i.test(resultHost)) return false;
       if (markdown.length + highlights.length + description.length < 60) return false;
       // Never bypass topical matching, even for recognized Arabic subjects.
       // A page must contain at least one normalized query term in its title,
