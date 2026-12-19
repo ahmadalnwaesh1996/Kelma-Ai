@@ -2836,7 +2836,15 @@ function renderHomePage() {
 
       <div class="home-content">
 
-        <div class="home-logo">✦</div>
+        <div class="home-logo" aria-label="Kelma AI">
+          <span class="home-logo-spark">✦</span>
+          <span class="home-logo-orbit"></span>
+        </div>
+
+        <div class="home-eyebrow">
+          <span class="home-eyebrow-dot"></span>
+          مساعدك الذكي — دائماً معك
+        </div>
 
         <h1>
           مرحباً بك في
@@ -2844,8 +2852,8 @@ function renderHomePage() {
         </h1>
 
         <p>
-          مساعدك الذكي للإجابة عن أسئلتك
-          ومساعدتك في إنجاز أعمالك.
+          مساحة واحدة لأفكارك وأسئلتك وإنجاز أعمالك،
+          بمساعدة ذكاء اصطناعي يفهمك.
         </p>
 
         <button class="primary-button"
