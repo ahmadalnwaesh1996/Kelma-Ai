@@ -86,6 +86,8 @@ try {
 let currentSession = null;
 
 let page = 'home';
+const LAST_PAGE_KEY = 'kelma_last_page';
+const LAST_CONVERSATION_KEY = 'kelma_last_conversation';
 
 let messages = [];
 let conversationHistory = [];
@@ -117,11 +119,31 @@ function safeGetItem(key) {
 }
 
 function safeSetItem(key, value) {
-  try {
-    localStorage.setItem(key, value);
-  } catch {
-    /* تجاهل */
+  try { localStorage.setItem(key, value); } catch { /* تجاهل */ }
+}
+
+function persistNavigationState() {
+  if (['home','chat','history','account','settings','developer'].includes(page)) {
+    safeSetItem(LAST_PAGE_KEY, page);
+    safeSetItem(LAST_CONVERSATION_KEY, page === 'chat' ? (currentConversationId || '') : (safeGetItem(LAST_CONVERSATION_KEY) || ''));
   }
+}
+
+async function restoreNavigationState() {
+  if (safeGetItem('kelma_restore_last_page') === 'false') return;
+  const remembered = safeGetItem(LAST_PAGE_KEY);
+  if (!['home','chat','history','account','settings','developer'].includes(remembered)) return;
+  if (remembered === 'history' && !currentSession) { page = 'home'; return; }
+  page = remembered;
+  if (remembered === 'chat') {
+    const id = safeGetItem(LAST_CONVERSATION_KEY);
+    if (currentSession && id && savedConversations.some(item => item.id === id)) {
+      await openSavedConversation(id);
+      return;
+    }
+    currentConversationId = null; messages = []; conversationHistory = [];
+  }
+  render();
 }
 
 let guestMessages = Number(
@@ -363,6 +385,7 @@ function go(target) {
 
   sidebarOpen = false;
   page = target;
+  persistNavigationState();
 
   render();
 
@@ -390,6 +413,7 @@ function startNewChat() {
 
   page = 'chat';
   sidebarOpen = false;
+  persistNavigationState();
 
   render();
 }
@@ -507,6 +531,7 @@ async function initAuth() {
       }
 
       await loadSavedConversations(false);
+      await restoreNavigationState();
     }
 
   } catch (error) {
@@ -982,6 +1007,7 @@ async function openSavedConversation(id) {
 
     page = 'chat';
     sidebarOpen = false;
+    persistNavigationState();
 
     render();
 
@@ -2786,7 +2812,7 @@ function renderSidebar() {
         <button class="sidebar-nav-button" type="button"
           onclick="document.getElementById('conversationSearch')?.focus();">
           <span class="sidebar-nav-icon" aria-hidden="true">⌕</span>
-          <span>البحث في المحادثات</span>
+          <span>بحث</span>
         </button>
         <button class="sidebar-nav-button" type="button"
           onclick="go('history')">
@@ -2804,7 +2830,7 @@ function renderSidebar() {
         <span class="sidebar-search-icon" aria-hidden="true">⌕</span>
         <input id="conversationSearch" type="search"
           aria-label="البحث في المحادثات"
-          placeholder="ابحث في محادثاتك..."
+          placeholder="بحث"
           value="${escapeHtml(conversationSearch)}"
           oninput="setConversationSearch(this.value)">
       </div>
@@ -2864,23 +2890,11 @@ function renderTopbar() {
 
       </div>
 
-      <div class="topbar-left">
-
-        ${currentSession
-          ? `
-            <button class="topbar-account"
-              onclick="go('account')">
-              حسابي
-            </button>
-          `
-          : `
-            <button class="topbar-login"
-              onclick="go('login')">
-              تسجيل الدخول
-            </button>
-          `}
-
-      </div>
+      ${!currentSession ? `
+        <div class="topbar-left">
+          <button class="topbar-login" onclick="go('login')">تسجيل الدخول</button>
+        </div>
+      ` : ''}
 
     </header>
   `;
