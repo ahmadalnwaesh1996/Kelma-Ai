@@ -3099,10 +3099,15 @@ function renderChatPage() {
               </button>
 
               <button
+                type="button"
+                class="composer-mic"
                 onclick="startVoiceInput()"
-                title="الإملاء الصوتي"
-                aria-label="الإملاء الصوتي">
-                🎙
+                title="التسجيل الصوتي"
+                aria-label="التسجيل الصوتي">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
+                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
+                </svg>
               </button>
 
             </div>
