@@ -646,6 +646,10 @@ async function searchTavily(query, limit, signal, options = {}) {
         filter_by_published_date: true,
         include_published_date: true
       } : {}),
+      ...(Array.isArray(options.includeDomains) && options.includeDomains.length ? {
+        include_domains: options.includeDomains,
+        include_domains_mode: options.includeDomainsMode || "prefer"
+      } : {}),
       max_results: limit,
       include_answer: false,
       include_raw_content: true
@@ -741,10 +745,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const monthNumberByName = {
       "يناير": 1, "كانون الثاني": 1, "فبراير": 2, "شباط": 2,
       "مارس": 3, "آذار": 3, "ابريل": 4, "أبريل": 4, "نيسان": 4,
-      "مايو": 5, "أيار": 5, "يونيو": 6, "حزيران": 6,
-      "يوليو": 7, "تموز": 7, "اغسطس": 8, "أغسطس": 8, "آب": 8,
-      "سبتمبر": 9, "أيلول": 9, "اكتوبر": 10, "أكتوبر": 10, "تشرين الأول": 10,
-      "نوفمبر": 11, "تشرين الثاني": 11, "ديسمبر": 12, "كانون الأول": 12
+      "مايو": 5, "أيار": 5, "يونيو": 6, "حزيران": 6, "يوليو": 7, "تموز": 7,
+      "اغسطس": 8, "أغسطس": 8, "آب": 8, "سبتمبر": 9, "أيلول": 9,
+      "اكتوبر": 10, "أكتوبر": 10, "تشرين الأول": 10, "نوفمبر": 11,
+      "تشرين الثاني": 11, "ديسمبر": 12, "كانون الأول": 12
     };
     let requestedDateRange = null;
     if (monthYearMatch) {
@@ -764,35 +768,63 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         if (startDate <= todayIso) requestedDateRange = { startDate, endDate };
       }
     }
-    if (monthYearMatch) {
+
+    // Independent research lanes with soft domain preferences. The web remains
+    // open to other publishers; preferred domains are boosts, not hard filters.
+    const searchPlan = [{ query: query, topic: isTimeSensitive ? "news" : "general" }];
+    if (monthYearMatch && isAiTopicQuery) {
       const period = monthYearMatch[0];
-      if (isAiTopicQuery) {
-        // Target primary announcements and independent coverage across distinct
-        // AI-development lanes while preserving the exact requested month.
-        searchQueries.push(
-          `AI new model released launched product official announcement OpenAI Google DeepMind Anthropic Meta ${period}`,
-          `new artificial intelligence research paper published scientific result benchmark university lab arXiv ${period}`,
-          `AI product rollout deployment customer case study official company announcement NVIDIA Microsoft AWS ${period}`,
-          `new artificial intelligence law regulation policy safety decision government regulator announcement ${period}`
-        );
-      } else {
-        searchQueries.push(
-          `أخبار وتطورات وإعلانات رسمية خلال ${period}`,
-          `technology research announcements developments ${period}`
-        );
-      }
+      searchPlan.push(
+        {
+          query: "AI model launch release announcement new foundation model speech reasoning multimodal " + period,
+          topic: "general",
+          includeDomains: ["openai.com", "deepmind.google", "ai.google", "blog.google", "anthropic.com", "ai.meta.com", "mistral.ai", "cloudflare.com", "moonshot.ai", "deepseek.com"]
+        },
+        {
+          query: "new artificial intelligence research paper scientific result benchmark dataset arXiv university lab " + period,
+          topic: "general",
+          includeDomains: ["arxiv.org", "nature.com", "science.org", "acm.org", "ieee.org", "openreview.net", "proceedings.mlr.press"]
+        },
+        {
+          query: "AI deployment product rollout real world application healthcare industry enterprise case study " + period,
+          topic: "general",
+          includeDomains: ["nvidia.com", "microsoft.com", "azure.com", "aws.amazon.com", "cloudflare.com", "ibm.com", "salesforce.com"]
+        },
+        {
+          query: "artificial intelligence law regulation government policy safety decision regulator " + period,
+          topic: "news",
+          includeDomains: ["europa.eu", "ec.europa.eu", "whitehouse.gov", "gov.uk", "oecd.org", "nist.gov", "ftc.gov"]
+        },
+        {
+          query: "new AI tools agents infrastructure open source platform launch announcement " + period,
+          topic: "general",
+          includeDomains: ["github.com", "huggingface.co", "cloudflare.com", "mistral.ai", "nvidia.com", "microsoft.com", "techcrunch.com", "reuters.com"]
+        }
+      );
+    } else if (monthYearMatch) {
+      const period = monthYearMatch[0];
+      searchPlan.push(
+        { query: "أخبار وتطورات وإعلانات رسمية خلال " + period, topic: "news" },
+        { query: "technology research announcements developments " + period, topic: "general" }
+      );
     } else if (isTimeSensitive) {
-      searchQueries.push(
-        `${query} official announcements research releases dates`,
-        `أخبار ${query} بيانات رسمية أبحاث وإصدارات بالتواريخ`
+      searchPlan.push(
+        { query: query + " official announcements research releases dates", topic: "general" },
+        { query: "أخبار " + query + " بيانات رسمية أبحاث وإصدارات بالتواريخ", topic: "news" }
       );
     }
-    // Five focused queries are enough to diversify coverage without making
-    // every search request unnecessarily expensive.
-    const uniqueSearchQueries = [...new Set(searchQueries.map(value => value.trim()).filter(Boolean))].slice(0, isAiTopicQuery && monthYearMatch ? 5 : 3);
-    const searchAttempts = await Promise.allSettled(uniqueSearchQueries.map(searchTerm =>
-      searchTavily(searchTerm, 10, controller.signal, {
-        topic: isTimeSensitive ? "news" : "general",
+    const seenPlanQueries = new Set();
+    const uniqueSearchPlan = searchPlan.filter(item => {
+      const key = item.query.trim().toLowerCase();
+      if (!key || seenPlanQueries.has(key)) return false;
+      seenPlanQueries.add(key);
+      return true;
+    }).slice(0, isAiTopicQuery && monthYearMatch ? 6 : 3);
+    const uniqueSearchQueries = uniqueSearchPlan.map(item => item.query);
+    const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(item =>
+      searchTavily(item.query, 8, controller.signal, {
+        topic: item.topic || (isTimeSensitive ? "news" : "general"),
+        ...(item.includeDomains ? { includeDomains: item.includeDomains, includeDomainsMode: "prefer" } : {}),
         ...(requestedDateRange ? {
           startDate: requestedDateRange.startDate,
           endDate: requestedDateRange.endDate,
@@ -1496,6 +1528,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     console.info("Tavily search diagnostics:", {
       received: webResults.length,
       searchQueryCount: uniqueSearchQueries.length,
+      searchQueryFailures: searchAttempts.filter(result => result.status === "rejected").length,
       timeSensitive: isTimeSensitive,
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
@@ -1545,7 +1578,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "إذا كان السؤال يطلب أحدث الأخبار أو التطورات أو الأسعار أو الإصدارات أو أي معلومة زمنية متغيرة، فتعامل معه كسؤال حساس للحداثة: ابدأ بأحدث الوقائع التي تدعمها المصادر، واذكر تاريخ النشر أو التحديث بجانب كل خبر عندما يكون التاريخ متاحاً صراحةً. لا تعتبر تاريخ اليوم تاريخاً لنشر المقال، ولا تصف خبراً بأنه الأحدث إذا لم تثبت النتائج ذلك. استبعد المواد القديمة أو وضّح تاريخها، وصرّح بوضوح إذا كانت تواريخ النشر غير متاحة أو إذا لم تكفِ المصادر لإثبات الحداثة. لا تستبدل الأخبار الحديثة المطلوبة بشرح عام لاتجاهات المجال.\\n" +
-      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة، طبّق تحققاً على مستوى كل واقعة وليس على مستوى تاريخ صفحة الويب فقط. يجب أن يكون تاريخ حدوث الإطلاق أو النشر أو التطبيق أو القرار نفسه داخل الفترة المطلوبة؛ تاريخ تحديث صفحة تجميع أو تاريخ مقال يعيد ذكر إطلاق أقدم لا يكفي. استبعد القوائم الحية والتجميعات السنوية ومقالات أفضل الابتكارات التي تخلط أحداثاً من أشهر مختلفة. لا تعتبر المقالات الرأيّة أو المدونات الشخصية أو الشروحات التعليمية أو تجارب بناء الأدوات تطورات إخبارية بحد ذاتها. لكل نقطة، تحقق من اسم الجهة المطورة واسم المنتج أو النموذج أو البحث أو القرار ونوع الحدث وتاريخ الحدث الفعلي ورابط الدليل. ميّز بين تاريخ الإعلان وتاريخ الإتاحة العامة وتاريخ تحديث النموذج، ولا تصف إعادة إتاحة نموذج قديم على منصة جديدة بأنها إطلاق أول. فضّل المصدر الأصلي الرسمي أو الورقة البحثية الأصلية؛ وإذا لم يتوفر، فاطلب تأييداً من مصدرين مستقلين موثوقين ولا تعرض ادعاءً منفرداً من صفحة تجميع على أنه حقيقة مؤكدة. لا تنسب مواصفات مثل عدد المعاملات أو الترخيص أو الأداء إلا إذا ذكرها المصدر مباشرة، وميّز إجمالي المعاملات عن المعاملات النشطة. حاول تقديم 3 إلى 5 تطورات مستقلة ومتنوعة فقط إذا دعمتها الأدلة، ولا تجعل عدة مقالات عن الحدث نفسه تطورات مختلفة. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
+      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة، اجمع الأدلة عبر مسارات مستقلة: إطلاق النماذج والمنتجات، الأبحاث العلمية، التطبيقات والنشر العملي، السياسات والسلامة، والأدوات والبنية التحتية. لا تجعل نجاح مسار واحد يمنع عرض مسارات أخرى إذا وجدت أدلة صالحة. طبّق تحققاً على مستوى كل واقعة وليس على مستوى تاريخ صفحة الويب فقط. يجب أن يكون تاريخ حدوث الإطلاق أو النشر أو التطبيق أو القرار نفسه داخل الفترة المطلوبة؛ تاريخ تحديث صفحة تجميع أو تاريخ مقال يعيد ذكر إطلاق أقدم لا يكفي. استبعد القوائم الحية والتجميعات السنوية ومقالات أفضل الابتكارات التي تخلط أحداثاً من أشهر مختلفة. لا تعتبر المقالات الرأيّة أو المدونات الشخصية أو الشروحات التعليمية أو تجارب بناء الأدوات تطورات إخبارية بحد ذاتها. لكل نقطة، تحقق من اسم الجهة المطورة واسم المنتج أو النموذج أو البحث أو القرار ونوع الحدث وتاريخ الحدث الفعلي ورابط الدليل. ميّز بين تاريخ الإعلان وتاريخ الإتاحة العامة وتاريخ تحديث النموذج، ولا تصف إعادة إتاحة نموذج قديم على منصة جديدة بأنها إطلاق أول. فضّل المصدر الأصلي الرسمي أو الورقة البحثية الأصلية. عند الاعتماد على مصدر صحفي منفرد، وضّح أنه تقرير صحفي ولا ترفع درجة اليقين إلى تأكيد مستقل. عند وجود مصدرين، تحقّق أنهما مستقلان ولا ينقلان البيان الصحفي نفسه. لا تنسب مواصفات مثل عدد المعاملات أو الترخيص أو الأداء إلا إذا ذكرها المصدر مباشرة، وميّز إجمالي المعاملات عن المعاملات النشطة. لا تكرر الحدث نفسه تحت أسماء أو تغطيات مختلفة. حاول تقديم 3 إلى 5 تطورات مستقلة ومتنوعة فقط إذا دعمتها الأدلة، واذكر فئات التطورات التي لم تتوفر لها أدلة. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
       (requestedDateRange ? "نطاق التاريخ المطلوب إلزامي: من " + requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + ". لا تستخدم أي مادة منشورة خارج هذا النطاق. إذا لم تتوفر ثلاثة مصادر مستقلة مؤرخة ومرتبطة مباشرة بالموضوع، اذكر بوضوح أن الأدلة المتاحة لا تكفي ولا تملأ النقص بأخبار من شهر سابق.\\n" : "") +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
