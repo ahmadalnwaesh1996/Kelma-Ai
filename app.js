@@ -103,6 +103,10 @@ const attachmentPreviewUrls = new WeakMap();
 
 let sidebarOpen = false;
 let conversationSearch = '';
+let sidebarSearchOpen = false;
+let sidebarShowAll = false;
+let libraryItems = [];
+let chatMenuOpen = false;
 
 // مسودة الرسالة: تبقى محفوظة عند إعادة رسم الواجهة
 let composerDraft = '';
@@ -420,14 +424,95 @@ function startNewChat() {
 
 function toggleSidebar() {
   sidebarOpen = !sidebarOpen;
+  sidebarSearchOpen = false;
   render();
 }
 
 function closeSidebar() {
   if (!sidebarOpen) return;
-
   sidebarOpen = false;
+  sidebarSearchOpen = false;
   render();
+}
+
+function toggleSidebarSearch() {
+  sidebarSearchOpen = !sidebarSearchOpen;
+  if (!sidebarSearchOpen) conversationSearch = '';
+  render();
+  if (sidebarSearchOpen) {
+    requestAnimationFrame(() => document.getElementById('conversationSearch')?.focus());
+  }
+}
+
+function toggleSidebarShowAll() {
+  sidebarShowAll = !sidebarShowAll;
+  render();
+}
+
+async function loadLibraryItems() {
+  if (!currentSession || !sb) {
+    libraryItems = [];
+    return;
+  }
+  try {
+    const ids = savedConversations.map(item => item.id);
+    if (!ids.length) { libraryItems = []; return; }
+    const { data, error } = await sb.from('messages')
+      .select('id,conversation_id,role,content,attachments,created_at')
+      .in('conversation_id', ids)
+      .eq('role', 'user')
+      .order('created_at', { ascending: false });
+    if (error) throw error;
+    libraryItems = (data || []).flatMap(row =>
+      normalizeAttachments(row.attachments).map(file => ({
+        ...file,
+        conversationId: row.conversation_id,
+        createdAt: row.created_at
+      }))
+    );
+  } catch (error) {
+    console.error('Library load error:', error);
+    showNotice('تعذر تحميل عناصر المكتبة.');
+  }
+}
+
+async function openLibraryPage(kind = 'library') {
+  if (!currentSession) {
+    showNotice('سجّل الدخول لعرض مكتبتك.');
+    go('login');
+    return;
+  }
+  await loadLibraryItems();
+  go(kind);
+}
+
+function openLibraryConversation(id) {
+  openSavedConversation(id);
+}
+
+function toggleChatMenu() {
+  chatMenuOpen = !chatMenuOpen;
+  render();
+}
+
+function closeChatMenu() {
+  if (!chatMenuOpen) return;
+  chatMenuOpen = false;
+  render();
+}
+
+function shareCurrentConversation() {
+  const title = savedConversations.find(item => item.id === currentConversationId)?.title || 'محادثة KELMA AI';
+  const content = messages.map(item => (item.role === 'user' ? 'أنت: ' : 'KELMA AI: ') + (item.content || '')).join('\n\n');
+  const text = title + '\n\n' + content;
+  if (navigator.share) navigator.share({ title, text }).catch(() => {});
+  else copyText(text);
+}
+
+function applyChatAppearance(mode) {
+  safeSetItem('kelma_chat_appearance', mode);
+  document.documentElement.dataset.chatAppearance = mode;
+  showNotice(mode === 'compact' ? 'تم تفعيل العرض المدمج.' : 'تم تفعيل العرض المريح.');
 }
 
 /* ==========================================
@@ -1304,24 +1389,26 @@ function renderHistoryItems() {
 
 function setConversationSearch(value) {
   conversationSearch = value || '';
-
-  const sidebarList = document.querySelector(
-    '.sidebar-conversations'
-  );
-
-  const historyList = document.querySelector(
-    '.history-list'
-  );
-
-  if (sidebarList) {
-    sidebarList.innerHTML =
-      renderSidebarConversationItems();
+  const sidebar = document.querySelector('.sidebar-conversations');
+  if (sidebar) {
+    const all = getFilteredConversations();
+    const visible = sidebarShowAll ? all : all.slice(0, 8);
+    sidebar.innerHTML = visible.length ? visible.map(item => `
+      <div class="sidebar-item">
+        <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+          <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
+          <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
+        </button>
+        <div class="sidebar-item-menu">
+          <button class="item-action" onclick="renameConversation('${escapeHtml(item.id)}')" title="إعادة تسمية">✎</button>
+          <button class="item-action item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')" title="حذف">×</button>
+        </div>
+      </div>`).join('') : '<div class="sidebar-empty">لا توجد نتائج مطابقة.</div>';
+    const more = document.querySelector('.sidebar-more-button');
+    if (more) more.hidden = all.length <= 8;
   }
-
-  if (historyList) {
-    historyList.innerHTML =
-      renderHistoryItems();
-  }
+  const historyList = document.querySelector('.history-list');
+  if (historyList) historyList.innerHTML = renderHistoryItems();
 }
 
 /* ==========================================
@@ -2790,76 +2877,67 @@ function startVoiceInput() {
 ========================================== */
 
 function renderSidebar() {
-  return `
-    <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}"
-      onclick="closeSidebar()" aria-hidden="true"></div>
+  const all = getFilteredConversations();
+  const visible = sidebarShowAll ? all : all.slice(0, 8);
+  const items = visible.length ? visible.map(item => `
+    <div class="sidebar-item">
+      <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+        <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
+        <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
+      </button>
+      <div class="sidebar-item-menu">
+        <button class="item-action" onclick="renameConversation('${escapeHtml(item.id)}')" title="إعادة تسمية" aria-label="إعادة تسمية">✎</button>
+        <button class="item-action item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')" title="حذف" aria-label="حذف">×</button>
+      </div>
+    </div>`).join('') : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>';
 
+  return `
+    <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
     <aside class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية">
       <div class="sidebar-header">
         <div class="sidebar-brand">
           <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
           <span>KELMA AI</span>
         </div>
-        <button class="sidebar-close" type="button"
-          onclick="closeSidebar()" aria-label="إغلاق القائمة">×</button>
+        <div class="sidebar-head-actions">
+          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث" title="بحث">⌕</button>
+          <button class="sidebar-close" type="button" onclick="closeSidebar()" aria-label="إغلاق القائمة">×</button>
+        </div>
       </div>
 
+      ${sidebarSearchOpen ? `
+        <div class="sidebar-search sidebar-search-active">
+          <input id="conversationSearch" type="search" aria-label="البحث في المحادثات"
+            placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}"
+            oninput="setConversationSearch(this.value)">
+          <button type="button" onclick="toggleSidebarSearch()" aria-label="إغلاق البحث">×</button>
+        </div>` : ''}
+
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
-        <button class="sidebar-nav-button sidebar-new-chat" type="button"
-          onclick="startNewChat()">
+        <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()" aria-label="محادثة جديدة" title="محادثة جديدة">
           <span class="sidebar-nav-icon" aria-hidden="true">＋</span>
-          <span>محادثة جديدة</span>
         </button>
-        <button class="sidebar-nav-button" type="button"
-          onclick="document.getElementById('conversationSearch')?.focus();">
-          <span class="sidebar-nav-icon" aria-hidden="true">⌕</span>
-          <span>بحث</span>
+        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('images')">
+          <span class="sidebar-nav-icon" aria-hidden="true">▧</span><span>الصور</span>
         </button>
-        <button class="sidebar-nav-button" type="button"
-          onclick="go('history')">
-          <span class="sidebar-nav-icon" aria-hidden="true">▤</span>
-          <span>عرض كل المحادثات</span>
+        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('library')">
+          <span class="sidebar-nav-icon" aria-hidden="true">▤</span><span>المكتبة</span>
         </button>
-        <button class="sidebar-nav-button" type="button"
-          onclick="go('home')">
-          <span class="sidebar-nav-icon" aria-hidden="true">⌂</span>
-          <span>الرئيسية</span>
+        <button class="sidebar-nav-button" type="button" onclick="go('customize')">
+          <span class="sidebar-nav-icon" aria-hidden="true">✧</span><span>تخصيص</span>
         </button>
       </nav>
 
-      <div class="sidebar-search">
-        <span class="sidebar-search-icon" aria-hidden="true">⌕</span>
-        <input id="conversationSearch" type="search"
-          aria-label="البحث في المحادثات"
-          placeholder="بحث"
-          value="${escapeHtml(conversationSearch)}"
-          oninput="setConversationSearch(this.value)">
-      </div>
-
-      <div class="sidebar-section-title">الأخيرة</div>
       <div class="sidebar-conversations">
-        ${renderSidebarConversationItems()}
+        ${items}
       </div>
-
+      ${all.length > 8 ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
       <div class="sidebar-footer">
-        <button class="sidebar-footer-button" type="button"
-          onclick="go('account')">
-          <span aria-hidden="true">◉</span><span>حسابي</span>
-        </button>
-        <button class="sidebar-footer-button" type="button"
-          onclick="go('settings')">
-          <span aria-hidden="true">⚙</span><span>الإعدادات</span>
-        </button>
+        <button class="sidebar-footer-button" type="button" onclick="go('settings')"><span aria-hidden="true">⚙</span><span>الإعدادات</span></button>
         ${currentSession ? `
-          <button class="sidebar-footer-button sidebar-signout" type="button"
-            onclick="signOut()">
-            <span aria-hidden="true">⇥</span><span>تسجيل الخروج</span>
-          </button>
+          <button class="sidebar-footer-button sidebar-signout" type="button" onclick="signOut()"><span aria-hidden="true">⇥</span><span>تسجيل الخروج</span></button>
         ` : `
-          <button class="sidebar-footer-button" type="button"
-            onclick="go('login')">
-            <span aria-hidden="true">↪</span><span>تسجيل الدخول</span>
-          </button>
+          <button class="sidebar-footer-button" type="button" onclick="go('login')"><span aria-hidden="true">↪</span><span>تسجيل الدخول</span></button>
         `}
       </div>
     </aside>
@@ -2935,21 +3013,7 @@ function renderHomePage() {
           ابدأ محادثة جديدة ←
         </button>
 
-        <div class="home-secondary-actions">
 
-          ${currentSession
-            ? `
-              <button onclick="go('history')">
-                محادثاتي السابقة
-              </button>
-            `
-            : `
-              <button onclick="go('login')">
-                تسجيل الدخول
-              </button>
-            `}
-
-        </div>
 
       </div>
 
@@ -3130,18 +3194,20 @@ function renderChatPage() {
     <main class="chat-page">
 
       <div class="chat-header">
-
         <div class="chat-header-info">
           <h2>${escapeHtml(title)}</h2>
           <span>Kelma AI</span>
         </div>
-
-        <button
-          class="new-chat-button"
-          onclick="startNewChat()">
-          ＋ محادثة جديدة
-        </button>
-
+        <div class="chat-header-menu-wrap">
+          <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</button>
+          ${chatMenuOpen ? `
+            <div class="chat-more-menu">
+              <button onclick="startNewChat()">＋ محادثة جديدة</button>
+              ${currentConversationId ? `<button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>` : ''}
+              <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
+              <button onclick="go('customize')">✧ تخصيص المظهر</button>
+            </div>` : ''}
+        </div>
       </div>
 
       <section
@@ -3160,7 +3226,7 @@ function renderChatPage() {
 
           <textarea
             id="messageInput"
-            placeholder="اكتب رسالتك هنا..."
+            placeholder="ما الذي ترغب في إنجازه اليوم؟"
             rows="1"
             oninput="setComposerDraft(this.value); autoGrowComposer(this)"
             onkeydown="handleComposerKeydown(event)">${escapeHtml(composerDraft)}</textarea>
@@ -3247,6 +3313,42 @@ function renderHistoryPage() {
 
     </main>
   `;
+}
+
+function renderLibraryPage(imagesOnly = false) {
+  const files = libraryItems.filter(item => !imagesOnly || isImageAttachment(item));
+  return `
+    <main class="standard-page">
+      <div class="page-heading">
+        <h1>${imagesOnly ? 'الصور' : 'المكتبة'}</h1>
+        <p>${imagesOnly ? 'صورك المرفقة في محادثاتك السابقة.' : 'ملفاتك وصورك التي أرفقتها في محادثاتك.'}</p>
+      </div>
+      <div class="library-grid">
+        ${files.length ? files.map(file => `
+          <button class="library-item" onclick="openLibraryConversation('${escapeHtml(file.conversationId)}')">
+            ${isImageAttachment(file) && file.path ? `<span class="library-image-placeholder">▧</span>` : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : '▤'}</span>`}
+            <strong>${escapeHtml(file.name || 'مرفق')}</strong>
+            <small>${file.createdAt ? new Date(file.createdAt).toLocaleDateString('ar') : 'ملف محفوظ'}</small>
+          </button>`).join('') : '<div class="library-empty">لا توجد عناصر محفوظة هنا بعد. أرفق صوراً أو ملفات داخل محادثاتك لتظهر في مكتبتك.</div>'}
+      </div>
+    </main>`;
+}
+
+function renderCustomizePage() {
+  const mode = safeGetItem('kelma_chat_appearance') || 'comfortable';
+  return `
+    <main class="standard-page">
+      <div class="page-heading"><h1>تخصيص التجربة</h1><p>اختر طريقة عرض المحادثات بما يناسبك.</p></div>
+      <div class="settings-card customize-choice">
+        <div><strong>العرض المريح</strong><p>مسافات أوسع وقراءة هادئة.</p></div>
+        <button class="customize-select ${mode === 'comfortable' ? 'active' : ''}" onclick="applyChatAppearance('comfortable')">${mode === 'comfortable' ? 'مفعّل ✓' : 'اختيار'}</button>
+      </div>
+      <div class="settings-card customize-choice">
+        <div><strong>العرض المدمج</strong><p>يعرض محتوى أكثر في مساحة أقل.</p></div>
+        <button class="customize-select ${mode === 'compact' ? 'active' : ''}" onclick="applyChatAppearance('compact')">${mode === 'compact' ? 'مفعّل ✓' : 'اختيار'}</button>
+      </div>
+      <div class="settings-card"><strong>الخصوصية</strong><p>تبقى محادثاتك وملفاتك مرتبطة بحسابك، ويمكنك إدارتها من سجل المحادثات.</p></div>
+    </main>`;
 }
 
 /* ==========================================
@@ -3341,24 +3443,13 @@ function renderAccountPage() {
 
       </div>
 
-      <div class="account-extra-links">
-        <button class="settings-card account-shortcut" onclick="go('history')"><span class="account-shortcut-icon">▤</span><span><strong>محادثاتي</strong><small>عرض وإدارة سجل المحادثات</small></span><span class="account-shortcut-arrow">←</span></button>
-        <button class="settings-card account-shortcut" onclick="go('settings')"><span class="account-shortcut-icon">⚙</span><span><strong>تفضيلات التطبيق</strong><small>الخصوصية وتجربة الاستخدام</small></span><span class="account-shortcut-arrow">←</span></button>
-      </div>
-    </main>
+   </main>
   `;
 }
 
 /* ==========================================
    25. الإعدادات
 ========================================== */
-
-function setRestoreLastPage(enabled) {
-  safeSetItem('kelma_restore_last_page', enabled ? 'true' : 'false');
-  if (!enabled) { safeSetItem(LAST_PAGE_KEY, 'home'); safeSetItem(LAST_CONVERSATION_KEY, ''); }
-  else persistNavigationState();
-  showNotice(enabled ? 'سيتم تذكّر آخر صفحة استخدمتها.' : 'سيتم فتح الصفحة الرئيسية عند كل زيارة.');
-}
 
 function renderSettingsPage() {
   return `
@@ -3375,11 +3466,7 @@ function renderSettingsPage() {
       </div>
 
       <h2 class="settings-group-title">تجربة الاستخدام</h2>
-      <div class="settings-card settings-preference-row">
-        <div><strong>متابعة آخر مكان وصلت إليه</strong><p>استعد آخر صفحة أو محادثة عند فتح التطبيق مرة أخرى.</p></div>
-        <label class="kelma-switch"><input type="checkbox" aria-label="متابعة آخر مكان وصلت إليه" ${safeGetItem('kelma_restore_last_page') !== 'false' ? 'checked' : ''} onchange="setRestoreLastPage(this.checked)"><span></span></label>
-      </div>
-      <button class="settings-card settings-link-card" onclick="go('history')"><span class="settings-link-icon">▤</span><span><strong>إدارة المحادثات</strong><p>استعرض محادثاتك السابقة.</p></span><span class="settings-link-arrow">←</span></button>
+      <div class="settings-card settings-about-card"><div><strong>تجربة KELMA AI</strong><p>واجهة بسيطة وأدواتك الأساسية في مكان واحد.</p></div></div>
 
       <div class="settings-card">
 
@@ -3544,6 +3631,18 @@ function renderApp() {
       content = renderHistoryPage();
       break;
 
+    case 'library':
+      content = renderLibraryPage(false);
+      break;
+
+    case 'images':
+      content = renderLibraryPage(true);
+      break;
+
+    case 'customize':
+      content = renderCustomizePage();
+      break;
+
     case 'account':
       content = renderAccountPage();
       break;
@@ -3565,6 +3664,7 @@ function renderApp() {
     ${content}
     ${renderSidebar()}
   `;
+  document.documentElement.dataset.chatAppearance = safeGetItem('kelma_chat_appearance') || 'comfortable';
 
   if (page === 'chat') {
     autoGrowComposer(
