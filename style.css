@@ -4482,3 +4482,15 @@ button{touch-action:manipulation}
 .customize-page button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
 [data-app-theme="light"] .customize-option.is-active{background:linear-gradient(110deg,rgba(40,142,83,.08),transparent 75%)}
 @media(max-width:420px){.customize-option{padding:13px;gap:9px}.customize-select{min-width:75px;padding-inline:8px}.customize-option-copy strong{font-size:12px}}
+
+/* KELMA AI 1.7.9 — developer page polish */
+.developer-page{gap:14px}
+.developer-identity{display:flex;align-items:center;gap:14px}
+.developer-mark{display:grid;place-items:center;flex:0 0 48px;width:48px;height:48px;border-radius:15px;background:linear-gradient(145deg,rgba(47,174,117,.22),rgba(28,194,181,.12));border:1px solid rgba(83,211,151,.25);color:var(--lime);font-size:29px;font-weight:800}
+.developer-identity>div:nth-child(2){min-width:0;flex:1}
+.developer-identity strong,.developer-info-card>strong,.developer-links>strong{font-size:13px;color:var(--text)}
+.developer-identity p,.developer-info-card p{margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.8}
+.developer-info-card ul{margin:10px 0 0;padding-inline-start:20px;color:var(--text2);font-size:11px;line-height:2}
+.developer-info-card li+li{margin-top:3px}
+.developer-links{display:flex;flex-direction:column;gap:9px}
+.developer-links .settings-hub-row{width:100%}
