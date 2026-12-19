@@ -3688,3 +3688,73 @@ body {
   .sidebar .sidebar-close,
   .sidebar .sidebar-search-toggle { display: inline-grid !important; }
 }
+
+
+/* KELMA AI — emerald glass settings and sidebar */
+:root {
+  --bg:#07120e; --bg2:#0b1913; --panel:#10231a; --panel2:#163126; --panel3:#1c3b2d;
+  --line:rgba(104,220,169,.15); --line-hover:rgba(31,224,157,.48);
+  --text:#effff6; --text2:#c9e6d6; --muted:#8ba99a;
+  --lime:#42e5a0; --lime-soft:rgba(37,220,145,.12); --mint:#42d9c2; --blue:#70d9ed;
+}
+body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),transparent 58%),var(--bg); }
+.sidebar {
+  background:linear-gradient(180deg,rgba(12,31,22,.99),rgba(6,18,13,.995));
+  border-inline-start:1px solid rgba(79,218,158,.14);
+  box-shadow:-16px 0 48px rgba(0,0,0,.34);
+}
+.sidebar-footer {
+  display:flex !important; flex-direction:column; grid-template-columns:none !important;
+  align-items:stretch; gap:5px; padding-top:13px; margin-top:auto;
+  border-top:1px solid rgba(88,211,157,.17);
+}
+.sidebar-footer-title { padding:3px 10px 7px; color:#7eb99a; font-size:11px; font-weight:800; }
+.sidebar-footer-button {
+  width:100%; min-height:43px !important; display:flex !important; flex-direction:row !important;
+  justify-content:flex-start !important; align-items:center; gap:12px !important;
+  padding:8px 12px !important; border:1px solid transparent !important;
+  border-radius:12px !important; background:transparent !important;
+  color:#d7eee1 !important; font-size:13px !important; text-align:right;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+.sidebar-footer-button span:first-child {
+  width:27px; height:27px; flex:0 0 27px; display:grid; place-items:center;
+  border:1px solid rgba(73,224,160,.15); border-radius:9px;
+  background:rgba(38,202,136,.08); color:#51e5a4 !important; font-size:16px !important;
+}
+.sidebar-footer-button:hover {
+  transform:translateX(-2px); background:rgba(42,210,143,.09) !important;
+  border-color:rgba(70,224,159,.2) !important; color:#fff !important;
+}
+.sidebar-footer-button.sidebar-signout { margin-top:5px; color:#ffc0bc !important; }
+.sidebar-footer-button.sidebar-signout span:first-child { color:#ffaaa4 !important; border-color:rgba(255,120,110,.2); background:rgba(255,100,90,.08); }
+.sidebar-conversations { min-height:70px; }
+.settings-page { max-width:780px; }
+.settings-hub { display:flex; flex-direction:column; gap:10px; margin:18px 0; }
+.settings-hub-row { min-height:76px; padding:13px 15px; border-radius:17px; border:1px solid rgba(93,213,158,.14); background:linear-gradient(120deg,rgba(22,55,39,.78),rgba(12,31,22,.88)); }
+.settings-hub-row:hover { border-color:rgba(57,224,153,.42); background:rgba(25,68,47,.78); }
+.settings-hub-row>span:nth-child(2) { display:flex; flex-direction:column; gap:4px; }
+.settings-hub-row small { color:var(--muted); font-size:11px; }
+.settings-hub-row .settings-link-icon { background:rgba(44,216,145,.1); color:#5ce8ad; border:1px solid rgba(72,223,161,.15); }
+.settings-back-button { margin:0 0 14px; padding:9px 13px; border:1px solid var(--line); border-radius:11px; background:var(--panel); color:var(--text2); }
+.settings-choice-row { width:100%; display:flex; flex-direction:row; justify-content:space-between; align-items:center; text-align:right; color:var(--text); cursor:pointer; }
+.settings-choice-row>div { flex:1; }
+.settings-choice-row p { color:var(--muted); }
+.settings-choice-row.is-disabled { opacity:.58; cursor:not-allowed; }
+.settings-note { color:var(--muted); font-size:12px; line-height:1.8; }
+[data-app-theme="light"] {
+  color-scheme:light;
+  --bg:#edf7f1; --bg2:#f5fbf7; --panel:#ffffff; --panel2:#e8f5ed; --panel3:#dcefe3;
+  --line:rgba(27,112,73,.16); --line-hover:rgba(12,160,99,.4);
+  --text:#173326; --text2:#315b46; --muted:#668674;
+  --lime:#0c9e68; --lime-soft:rgba(12,158,104,.1);
+}
+[data-app-theme="light"] body { background:radial-gradient(ellipse at 50% -25%,rgba(29,185,124,.12),transparent 58%),var(--bg); color:var(--text); }
+[data-app-theme="light"] .sidebar { background:linear-gradient(180deg,#f7fcf8,#eaf5ee); }
+[data-app-theme="light"] .sidebar-footer-button { color:#244a36 !important; }
+[data-app-theme="light"] .settings-hub-row, [data-app-theme="light"] #view .settings-card { background:#fff; color:#173326; }
+[data-app-theme="light"] .settings-hub-row small, [data-app-theme="light"] .settings-card p { color:#668674; }
+@media(max-width:900px) {
+  .sidebar-footer { gap:4px; }
+  .sidebar-footer-button { min-height:41px !important; }
+}
