@@ -770,10 +770,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         // Target primary announcements and independent coverage across distinct
         // AI-development lanes while preserving the exact requested month.
         searchQueries.push(
-          `AI model launches product announcements official blog OpenAI Google DeepMind Anthropic Meta ${period}`,
-          `artificial intelligence research papers lab announcements arXiv university research institute ${period}`,
-          `AI deployment real world applications company announcements NVIDIA Microsoft AWS healthcare industry ${period}`,
-          `artificial intelligence regulation policy safety government regulator official announcement ${period}`
+          `AI new model released launched product official announcement OpenAI Google DeepMind Anthropic Meta ${period}`,
+          `new artificial intelligence research paper published scientific result benchmark university lab arXiv ${period}`,
+          `AI product rollout deployment customer case study official company announcement NVIDIA Microsoft AWS ${period}`,
+          `new artificial intelligence law regulation policy safety decision government regulator announcement ${period}`
         );
       } else {
         searchQueries.push(
@@ -1292,6 +1292,16 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const getRoseColourEvidenceKeys = getRoseMeaningEvidenceKeys;
 
     const finalSeenUrls = new Set();
+    const isLowSignalAiCommentary = item => {
+      if (!isAiTopicQuery || !requestedDateRange) return false;
+      const fields = getResultFields(item);
+      const title = normalizeArabic(fields.title || "");
+      const body = normalizeArabic([fields.description, fields.highlights, fields.markdown.slice(0, 6000)].join(" "));
+      const commentaryFraming = /\\b(why make|how i|how we|my experience|lessons learned|opinion|perspective|personal view|i built|i created|i tried|i used|what i learned|a day with)\\b|لماذا صنعت|كيف صنعت|تجربتي|رأيي|وجهة نظري|دروس مستفاده|كيف بنيت|كيف استخدمت/.test(title + " " + body);
+      if (!commentaryFraming) return false;
+      const concreteDevelopment = /\\b(announced|launch(?:ed)?|released|introduced|unveiled|published (?:a|the) (?:paper|study)|approved|deployed|rolled out|open sourced|available now)\\b|اطلق|أطلق|اعلن|أعلن|اصدر|أصدر|نشر بحث|نُشرت ورقه|اعتماد|نشر رسميا|اتاح|أتيح/.test(title + " " + body);
+      return !concreteDevelopment;
+    };
     const validatedResults = filteredResults.filter(item => {
       const fields = getResultFields(item);
       const canonicalUrl = canonicalizeUrl(fields.url);
@@ -1301,6 +1311,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         item.__roseEvidenceKeys = getRoseColourEvidenceKeys(fields.markdown);
         return item.__roseEvidenceKeys.length > 0;
       }
+      if (isLowSignalAiCommentary(item)) return false;
       return true;
     });
 
@@ -1469,7 +1480,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const contents = buildContents(
       "أجب بالعربية عن سؤال المستخدم اعتماداً حصراً على الأدلة الموجودة في نتائج البحث. اتبع منهج التحقق والتوثيق التالي بدقة:\\n" +
       "إذا كان السؤال يطلب أحدث الأخبار أو التطورات أو الأسعار أو الإصدارات أو أي معلومة زمنية متغيرة، فتعامل معه كسؤال حساس للحداثة: ابدأ بأحدث الوقائع التي تدعمها المصادر، واذكر تاريخ النشر أو التحديث بجانب كل خبر عندما يكون التاريخ متاحاً صراحةً. لا تعتبر تاريخ اليوم تاريخاً لنشر المقال، ولا تصف خبراً بأنه الأحدث إذا لم تثبت النتائج ذلك. استبعد المواد القديمة أو وضّح تاريخها، وصرّح بوضوح إذا كانت تواريخ النشر غير متاحة أو إذا لم تكفِ المصادر لإثبات الحداثة. لا تستبدل الأخبار الحديثة المطلوبة بشرح عام لاتجاهات المجال.\\n" +
-      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة: حاول تقديم 3 إلى 5 تطورات مستقلة فقط إذا كانت الأدلة المتاحة تسمح بذلك. نوّع بين إطلاق النماذج والمنتجات، والأبحاث العلمية، والتطبيقات والنشر العملي، والسياسات والحوكمة. لا تجعل عدة مقالات عن الحدث نفسه تبدو تطورات مختلفة. فضّل الإعلانات الأصلية للشركات والمختبرات والجامعات والجهات التنظيمية، واستخدم التغطية الصحفية الموثوقة عند غياب المصدر الأصلي أو لإضافة سياق. لا تنسب رقماً أو توقعاً إلى المصدر الأصلي إذا كان المقال ينقله عن جهة أخرى؛ اذكر الجهة المنسوب إليها الرقم. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج المتاحة محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
+      (isAiTopicQuery && requestedDateRange ? "في سؤال تطورات الذكاء الاصطناعي ضمن فترة محددة: لا تعتبر المقالات الرأيّة أو المدونات الشخصية أو الشروحات التعليمية أو تجارب بناء الأدوات تطورات إخبارية بحد ذاتها. استبعدها ما لم توثق بوضوح إطلاقاً جديداً أو ورقة بحثية منشورة أو نتيجة علمية أو قراراً تنظيمياً أو نشراً عملياً حدث داخل الفترة. اجعل كل نقطة مرتبطة بحدث محدد وتاريخ ومصدر يدعم الحدث مباشرة. حاول تقديم 3 إلى 5 تطورات مستقلة فقط إذا كانت الأدلة تسمح بذلك، ووزعها بين إطلاق النماذج والمنتجات والأبحاث والتطبيقات والسياسات. لا تجعل عدة مقالات عن الحدث نفسه تطورات مختلفة. فضّل المصادر الأصلية، وعند استخدام التغطية الصحفية وضّح إن كانت تنقل عن جهة أخرى. إذا لم تتوفر إلا واقعة أو واقعتان موثقتان، اعرضهما فقط وصرّح بأن النتائج محدودة؛ لا تملأ العدد بمحتوى عام أو غير مؤرخ.\\n" : "") +
       (requestedDateRange ? "نطاق التاريخ المطلوب إلزامي: من " + requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + ". لا تستخدم أي مادة منشورة خارج هذا النطاق. إذا لم تتوفر ثلاثة مصادر مستقلة مؤرخة ومرتبطة مباشرة بالموضوع، اذكر بوضوح أن الأدلة المتاحة لا تكفي ولا تملأ النقص بأخبار من شهر سابق.\\n" : "") +
       "1) افحص كل مصدر على حدة، وانتبه إلى نوع دليله: نص صفحة مستخرج أم مقتطف قصير فقط. لا تعامل وجود الرابط في القائمة على أنه دليل على صحة أي معلومة.\\n" +
       "1-أ) أعطِ الأولوية للمراجع الجامعية والمؤسسات التعليمية والحدائق النباتية والمتاحف والمراجع المتخصصة والجهات الثقافية الموثوقة. استخدم المتاجر التجارية ومواقع البيع كمصادر مساندة لا كمرجع أساسي إذا توفرت بدائل أفضل. نوع النطاق مجرد مؤشر أولي وليس ضماناً للمصداقية؛ قيّم محتوى الصفحة نفسه.\\n" +
