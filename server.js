@@ -1142,37 +1142,103 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
 
-    // After extraction and evidence checks, deduplicate again (including any
-    // verified original-publisher URL replacements), then select independent
-    // domains. This prevents early selection from starving the final evidence set.
+    // Balance rose-colour evidence so one colour cannot dominate the final context.
+    const getRoseColourEvidenceKeys = value => {
+      const text = normalizeArabic(value);
+      const meaningPatterns = [
+        /(?:يرمز|ترمز|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل|رمز|دلاله|دلالات|يرتبط|ترتبط)/,
+        /\b(?:symboliz\w*|symbolis\w*|represent\w*|signif\w*|convey\w*|stand\s+for|symbol\s+of|associated\s+with|meaning\s+of|means?)\b/i
+      ];
+      return roseColourTargets.filter(({ key, english }) => {
+        if (!activeRoseColourKeys.includes(key)) return false;
+        const positions = [];
+        let cursor = 0;
+        while ((cursor = text.indexOf(key, cursor)) !== -1) {
+          positions.push(cursor);
+          cursor += key.length;
+        }
+        for (const term of english) {
+          const pattern = new RegExp("\\b" + term + "\\b", "ig");
+          let match;
+          while ((match = pattern.exec(text)) !== null) positions.push(match.index);
+        }
+        return positions.some(position => {
+          const nearby = text.slice(Math.max(0, position - 180), Math.min(text.length, position + 260));
+          return meaningPatterns.some(pattern => pattern.test(nearby));
+        });
+      }).map(({ key }) => key);
+    };
+
     const finalSeenUrls = new Set();
-    const finalSeenDomains = new Set();
     const validatedResults = filteredResults.filter(item => {
       const fields = getResultFields(item);
       const canonicalUrl = canonicalizeUrl(fields.url);
-      let domain = "";
-      try { domain = new URL(fields.url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
-      if (!canonicalUrl || !domain || finalSeenUrls.has(canonicalUrl)) return false;
+      if (!canonicalUrl || finalSeenUrls.has(canonicalUrl)) return false;
       finalSeenUrls.add(canonicalUrl);
+      if (isRoseColourQuestion) {
+        item.__roseEvidenceKeys = getRoseColourEvidenceKeys(fields.markdown);
+        return item.__roseEvidenceKeys.length > 0;
+      }
       return true;
     });
-    const independentResults = [];
-    for (const item of validatedResults) {
-      let domain = "";
-      try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
-      if (domain && !finalSeenDomains.has(domain)) {
-        independentResults.push(item);
-        finalSeenDomains.add(domain);
+
+    let finalResults = [];
+    if (isRoseColourQuestion) {
+      // Select up to two distinct-domain sources per colour, round-robin.
+      const selectedItems = new Set();
+      const selectedDomainsByColour = new Map(activeRoseColourKeys.map(key => [key, new Set()]));
+      for (let round = 0; round < 2; round++) {
+        for (const key of activeRoseColourKeys) {
+          const candidate = validatedResults.find(item => {
+            if (selectedItems.has(item) || !item.__roseEvidenceKeys.includes(key)) return false;
+            let domain = "";
+            try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
+            return domain && !selectedDomainsByColour.get(key).has(domain);
+          });
+          if (!candidate) continue;
+          let domain = "";
+          try { domain = new URL(getResultFields(candidate).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
+          selectedItems.add(candidate);
+          selectedDomainsByColour.get(key).add(domain);
+          finalResults.push(candidate);
+        }
       }
-      if (independentResults.length >= 18) break;
-    }
-    if (independentResults.length < 18) {
       for (const item of validatedResults) {
-        if (!independentResults.includes(item)) independentResults.push(item);
-        if (independentResults.length >= 18) break;
+        if (finalResults.length >= 24) break;
+        if (!selectedItems.has(item)) {
+          selectedItems.add(item);
+          finalResults.push(item);
+        }
+      }
+    } else {
+      const seenDomains = new Set();
+      for (const item of validatedResults) {
+        let domain = "";
+        try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
+        if (domain && !seenDomains.has(domain)) {
+          finalResults.push(item);
+          seenDomains.add(domain);
+        }
+        if (finalResults.length >= 18) break;
+      }
+      if (finalResults.length < 18) {
+        for (const item of validatedResults) {
+          if (!finalResults.includes(item)) finalResults.push(item);
+          if (finalResults.length >= 18) break;
+        }
       }
     }
-    filteredResults.splice(0, filteredResults.length, ...independentResults);
+    filteredResults.splice(0, filteredResults.length, ...finalResults);
+
+    const roseColourCoverage = isRoseColourQuestion
+      ? roseColourTargets.filter(({ key, label }) => activeRoseColourKeys.includes(key)).map(({ key, label }) => {
+          const sources = filteredResults.filter(item => item.__roseEvidenceKeys?.includes(key));
+          const domains = new Set(sources.map(item => {
+            try { return new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch { return ""; }
+          }).filter(Boolean));
+          return { key, label, sourceCount: sources.length, domainCount: domains.size };
+        })
+      : [];
 
     // Diagnostic counts only: never log API keys, raw queries, page contents, or URLs.
     setSearchProgress(searchId, { stage: "verifying", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length });
@@ -1204,7 +1270,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const evidence = hasFullText
         ? pageBody + (snippets ? "\nمقتطفات مرتبطة بالسؤال: " + snippets : "")
         : "مقتطفات بحث فقط؛ لم يتوفر نص كامل كافٍ للتحقق: " + snippets;
+      const supportedColours = isRoseColourQuestion
+        ? roseColourTargets.filter(({ key }) => item.__roseEvidenceKeys?.includes(key)).map(({ label }) => label).join("، ")
+        : "";
       return "[" + (index + 1) + "] " + fields.title +
+        (supportedColours ? "\nالألوان التي يظهر النص دليلاً مباشراً عليها: " + supportedColours : "") +
         "\nنوع الدليل: " + (hasFullText ? "نص صفحة مستخرج" : "مقتطف قصير فقط") +
         "\nالرابط: " + fields.url + "\nالمحتوى المستخرج: " + evidence;
     }).join("\n\n");
@@ -1220,6 +1290,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       "2) لكل ادعاء واقعي في الإجابة، أرفق مباشرة بعده أرقام جميع المصادر التي يظهر في محتواها دليل فعلي يدعم ذلك الادعاء. يجوز أن يكون مصدر واحد فقط إذا كان وحده يدعمه.\\n" +
       "3) لا تضع [1] أو أي رقم بصورة تلقائية في كل فقرة، ولا توزع أرقام المصادر بالتساوي. لا تذكر مصدراً إلا إذا كان محتواه المعروض يدعم العبارة المحددة.\\n" +
       "4) حاول الاستناد إلى ثلاثة مصادر مستقلة على الأقل من نطاقات/مواقع مختلفة عندما تتوفر نتائج مناسبة. لا تعتبر صفحتين من الموقع نفسه مصدرين مستقلين. إذا لم تتوفر ثلاثة مواقع مناسبة، استخدم المتاح وصرّح بأن عدد المصادر المستقلة محدود؛ لا تضف مصادر ضعيفة لمجرد إكمال العدد.\\n" +
+      "4-أ-1) في السؤال العام عن ألوان الورود، عالج كل لون مطلوب في قسم مستقل. لا تجعل اللون الذي عثرت له على مصادر أكثر يحل محل بقية الألوان. ملخص التغطية التالي يوضح وجود الأدلة فقط، ويجب فحص النصوص الفعلية: " + JSON.stringify(roseColourCoverage) + ". إذا كان عدد المصادر للون صفراً فلا تذكر له معنى، واذكر أن البحث لم يجد دليلاً كافياً. إذا كان له مصدر واحد فقط فصرّح بأن الدليل محدود ولا تعمم. لا تنسب دلالة إلى لون إلا إذا ظهر اللون ومعناه قريبين في نص المصدر.\\n" +
       "4-أ) في أسئلة معاني ألوان الورود، اربط كل لون بالمصادر التي تذكر ذلك اللون ومعناه صراحةً في النص المستخرج. لا تستخدم مصدراً يذكر لوناً آخر لإثبات معنى هذا اللون. إذا لم تتوفر ثلاثة مصادر مستقلة للون بعينه، اذكر أن الأدلة المتاحة لذلك اللون محدودة بدلاً من تعميم معنى غير موثق.\n" +
       "4-ب) تعامل مع دلالات الألوان بوصفها رموزاً ثقافية أو شائعة قد تختلف باختلاف الثقافة والمناسبة، لا حقائق علمية ثابتة ولا معاني عالمية. لا تملأ الفراغات بمعانٍ تخمينية أو بتوصيات تسويقية لا يثبتها النص.\n" +
       "5) قارن بين المصادر المستقلة التي تتناول الادعاء نفسه؛ وضّح نقاط الاتفاق والاختلاف فقط إذا كان نص كل مصدر يدعم ذلك. لا تفترض أن بقية المصادر تؤيد المعلومة لمجرد أنها تتناول الموضوع عموماً.\\n" +
