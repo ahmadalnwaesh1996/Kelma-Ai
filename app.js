@@ -1,4 +1,3 @@
-
 /* ==========================================
    KELMA AI — APP.JS
    النسخة المحسّنة والمنظمة
@@ -25,23 +24,33 @@ const GUEST_MESSAGE_LIMIT = 5;
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
+const ATTACHMENTS_BUCKET = 'kelma-attachments';
+const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
+
 /* ==========================================
    2. الاتصال بقاعدة البيانات
 ========================================== */
 
-const sb = window.supabase
-  ? window.supabase.createClient(
-      SUPABASE_URL,
-      SUPABASE_KEY,
-      {
-        auth: {
-          persistSession: true,
-          autoRefreshToken: true,
-          detectSessionInUrl: true
+let sb = null;
+
+try {
+  sb = window.supabase
+    ? window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY,
+        {
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true
+          }
         }
-      }
-    )
-  : null;
+      )
+    : null;
+} catch (error) {
+  console.error('Supabase init error:', error);
+  sb = null;
+}
 
 /* ==========================================
    3. الحالة العامة
@@ -66,10 +75,30 @@ const attachmentPreviewUrls = new WeakMap();
 let sidebarOpen = false;
 let conversationSearch = '';
 
+// مسودة الرسالة: تبقى محفوظة عند إعادة رسم الواجهة
+let composerDraft = '';
+
 let authListenerRegistered = false;
 
+/* تخزين آمن: بعض المتصفحات تمنع localStorage (وضع الخصوصية) */
+function safeGetItem(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function safeSetItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* تجاهل */
+  }
+}
+
 let guestMessages = Number(
-  localStorage.getItem('kelma_guest_messages') || 0
+  safeGetItem('kelma_guest_messages') || 0
 );
 
 if (!Number.isFinite(guestMessages) || guestMessages < 0) {
@@ -112,6 +141,15 @@ function escapeHtml(value) {
     '"': '&quot;',
     "'": '&#39;'
   })[char]);
+}
+
+function unescapeHtml(value) {
+  return String(value ?? '')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&amp;/g, '&');
 }
 
 function safeInlineValue(value) {
@@ -194,6 +232,31 @@ function getCurrentUserId() {
   return currentSession?.user?.id || null;
 }
 
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+function makeUniqueId() {
+  if (window.crypto?.randomUUID) {
+    return window.crypto.randomUUID();
+  }
+
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+/* مسودة الرسالة */
+function setComposerDraft(value) {
+  composerDraft = String(value ?? '');
+}
+
+function clearComposer() {
+  composerDraft = '';
+
+  const input = document.getElementById('messageInput');
+
+  if (input) input.value = '';
+}
+
 /* ==========================================
    7. التنقل بين الصفحات
 ========================================== */
@@ -252,6 +315,8 @@ function startNewChat() {
   currentConversationId = null;
   selectedFiles = [];
 
+  clearComposer();
+
   page = 'chat';
   sidebarOpen = false;
 
@@ -288,12 +353,25 @@ async function initAuth() {
       authListenerRegistered = true;
 
       sb.auth.onAuthStateChange((event, session) => {
+        const previousUserId = currentSession?.user?.id || null;
+
+        // نفس المستخدم (تجديد توكن أو إعادة تركيز التبويب):
+        // نحدّث الجلسة فقط دون إعادة رسم الواجهة وفقدان الحالة
+        if (
+          session &&
+          previousUserId &&
+          previousUserId === session.user.id
+        ) {
+          currentSession = session;
+          return;
+        }
+
         currentSession = session || null;
 
         if (currentSession) {
           guestMessages = 0;
 
-          localStorage.setItem(
+          safeSetItem(
             'kelma_guest_messages',
             '0'
           );
@@ -311,20 +389,27 @@ async function initAuth() {
 
           // تحميل المحادثات خارج مستمع Supabase
           setTimeout(async () => {
-            if (
-              currentSession?.user?.id === userId
-            ) {
-              await loadSavedConversations(false);
-
+            try {
               if (
                 currentSession?.user?.id === userId
               ) {
-                render();
+                await loadSavedConversations(false);
+
+                if (
+                  currentSession?.user?.id === userId
+                ) {
+                  render();
+                }
               }
+            } catch (error) {
+              console.error('Post-auth load error:', error);
             }
           }, 0);
 
         } else {
+          // لا جلسة سابقة ولا حالية: لا يوجد ما يُصفَّر
+          if (!previousUserId) return;
+
           savedConversations = [];
           messages = [];
           conversationHistory = [];
@@ -521,6 +606,8 @@ async function signOut() {
 
     selectedFiles = [];
 
+    clearComposer();
+
     page = 'home';
 
     render();
@@ -565,8 +652,56 @@ async function loadSavedConversations(shouldRender = true) {
   }
 }
 
-async function saveConversation(userText, answer, files = []) {
+/* إدراج رسالة مع بديل احتياطي إذا كان عمود attachments نصياً */
+async function insertMessageRow(row) {
+  const { error } = await sb
+    .from('messages')
+    .insert(row);
+
+  if (!error) return;
+
+  if (
+    Array.isArray(row.attachments) &&
+    row.attachments.length
+  ) {
+    const retry = await sb
+      .from('messages')
+      .insert({
+        ...row,
+        attachments: JSON.stringify(row.attachments)
+      });
+
+    if (!retry.error) return;
+  }
+
+  throw error;
+}
+
+async function removeStoragePaths(paths) {
+  const list = (paths || []).filter(Boolean);
+
+  if (!list.length || !sb) return;
+
+  try {
+    const { error } = await sb.storage
+      .from(ATTACHMENTS_BUCKET)
+      .remove(list);
+
+    if (error) throw error;
+  } catch (error) {
+    console.warn('Storage cleanup error:', error);
+  }
+}
+
+async function saveConversation(
+  userText,
+  answer,
+  files = [],
+  userMessage = null
+) {
   if (!currentSession || !sb) return;
+
+  let uploadedPaths = [];
 
   try {
     let conversationId = currentConversationId;
@@ -590,25 +725,26 @@ async function saveConversation(userText, answer, files = []) {
       currentConversationId = data.id;
     }
 
-    const attachmentMetadata = [];
-    const imageFiles = files.filter(file => file.type?.startsWith('image/'));
-    const documentFiles = files.filter(file => !file.type?.startsWith('image/'));
+    // رفع كل المرفقات (صور ومستندات) إلى Supabase Storage
+    const attachmentMetadata = files.length
+      ? await uploadAttachments(files, conversationId)
+      : [];
 
-    if (imageFiles.length) {
-      const uploadedImages = await uploadImageAttachments(imageFiles, conversationId);
-      attachmentMetadata.push(...uploadedImages);
-      if (uploadedImages.some(item => item.uploadError)) {
-        showNotice('تم حفظ المحادثة، لكن تعذر رفع صورة أو أكثر إلى التخزين.');
-      }
-    }
+    uploadedPaths = attachmentMetadata
+      .map(item => item.path)
+      .filter(Boolean);
 
-    for (const file of documentFiles) {
-      attachmentMetadata.push({
-        name: file.name,
-        type: file.type || 'application/octet-stream',
-        size: file.size,
-        icon: getAttachmentIcon(file)
-      });
+    const failedUploads = attachmentMetadata.filter(
+      item => item.uploadError
+    );
+
+    if (failedUploads.length) {
+      showNotice(
+        'تم حفظ المحادثة، لكن تعذر رفع ' +
+        failedUploads.length +
+        ' مرفق إلى التخزين: ' +
+        (failedUploads[0].uploadError || '')
+      );
     }
 
     // لا نحفظ روابط المعاينة المؤقتة أو روابط التوقيع داخل قاعدة البيانات.
@@ -620,35 +756,40 @@ async function saveConversation(userText, answer, files = []) {
       ...(item.path ? { path: item.path } : {})
     }));
 
-    const { error: userError } = await sb
-      .from('messages')
-      .insert({
-        conversation_id: conversationId,
-        role: 'user',
-        content: userText,
-        attachments: dbAttachments
-      });
+    await insertMessageRow({
+      conversation_id: conversationId,
+      role: 'user',
+      content: userText,
+      attachments: dbAttachments
+    });
 
-    if (userError) throw userError;
+    // الملفات أصبحت مرتبطة برسالة محفوظة، فلا تُحذف عند أي فشل لاحق
+    uploadedPaths = [];
 
-    const { error: assistantError } = await sb
-      .from('messages')
-      .insert({
-        conversation_id: conversationId,
-        role: 'assistant',
-        content: answer,
-        attachments: []
-      });
+    await insertMessageRow({
+      conversation_id: conversationId,
+      role: 'assistant',
+      content: answer,
+      attachments: []
+    });
 
-    if (assistantError) throw assistantError;
-
-    // تحديث عناصر الرسالة الحالية بروابط معاينة مؤقتة/دائمة.
-    const userMessage = [...messages].reverse().find(item => item.role === 'user' && item.content === userText);
+    // تحديث مرفقات الرسالة الظاهرة حالياً بروابط قابلة للعرض
     if (userMessage) {
-      userMessage.attachments = await Promise.all(attachmentMetadata.map(async item => ({
+      const urlMap = await createSignedAttachmentUrls(
+        attachmentMetadata.map(item => item.path)
+      );
+
+      userMessage.attachments = attachmentMetadata.map(item => ({
         ...item,
-        url: item.path ? await createSignedAttachmentUrl(item.path) : item.previewUrl || null
-      })));
+        url: item.path
+          ? (urlMap[item.path] || null)
+          : null,
+        previewUrl: item.previewUrl ||
+          userMessage.attachments?.find(
+            old => old.name === item.name && old.size === item.size
+          )?.previewUrl ||
+          null
+      }));
     }
 
     const { error: updateError } = await sb
@@ -662,6 +803,10 @@ async function saveConversation(userText, answer, files = []) {
 
   } catch (error) {
     console.error('Save error:', error);
+
+    // تنظيف الملفات التي رُفعت ولم ترتبط برسالة محفوظة
+    await removeStoragePaths(uploadedPaths);
+
     showNotice('وصل الرد لكن تعذر حفظ المحادثة: ' + error.message);
   }
 }
@@ -683,24 +828,30 @@ async function openSavedConversation(id) {
 
     if (error) throw error;
 
+    const rows = (data || []).map(item => ({
+      ...item,
+      attachments: normalizeAttachments(item.attachments)
+    }));
+
+    // توليد كل روابط الصور والملفات دفعة واحدة
+    const urlMap = await createSignedAttachmentUrls(
+      rows.flatMap(row =>
+        row.attachments.map(attachment => attachment.path)
+      )
+    );
+
     currentConversationId = id;
 
-    messages = await Promise.all((data || []).map(async item => {
-      const attachments = Array.isArray(item.attachments)
-        ? await Promise.all(item.attachments.map(async attachment => ({
-            ...attachment,
-            url: attachment.path
-              ? await createSignedAttachmentUrl(attachment.path)
-              : null
-          })))
-        : [];
-
-      return {
-        id: item.id,
-        role: item.role,
-        content: item.content || '',
-        attachments
-      };
+    messages = rows.map(item => ({
+      id: item.id,
+      role: item.role,
+      content: item.content || '',
+      attachments: item.attachments.map(attachment => ({
+        ...attachment,
+        url: attachment.path
+          ? (urlMap[attachment.path] || null)
+          : null
+      }))
     }));
 
     conversationHistory = messages.map(item => ({
@@ -726,6 +877,32 @@ async function openSavedConversation(id) {
   }
 }
 
+/* حذف ملفات المحادثة من Storage (بعد حذفها من قاعدة البيانات) */
+async function removeConversationFiles(conversationId) {
+  const userId = getCurrentUserId();
+
+  if (!sb || !userId || !conversationId) return;
+
+  try {
+    const folder = `${userId}/${conversationId}`;
+
+    const { data, error } = await sb.storage
+      .from(ATTACHMENTS_BUCKET)
+      .list(folder, { limit: 1000 });
+
+    if (error) throw error;
+
+    const paths = (data || [])
+      .filter(item => item?.name)
+      .map(item => `${folder}/${item.name}`);
+
+    await removeStoragePaths(paths);
+
+  } catch (error) {
+    console.warn('Conversation files cleanup error:', error);
+  }
+}
+
 async function deleteSavedConversation(id) {
   if (!currentSession || !sb) return;
 
@@ -741,6 +918,9 @@ async function deleteSavedConversation(id) {
       .eq('user_id', getCurrentUserId());
 
     if (error) throw error;
+
+    // تنظيف الملفات دون تعطيل الواجهة إذا فشل
+    await removeConversationFiles(id);
 
     if (currentConversationId === id) {
       currentConversationId = null;
@@ -946,8 +1126,71 @@ function setConversationSearch(value) {
    11. الملفات والمرفقات
 ========================================== */
 
+const MIME_BY_EXTENSION = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  pdf: 'application/pdf',
+  docx:
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  txt: 'text/plain'
+};
+
+function getFileExtension(name) {
+  const parts = String(name || '').split('.');
+
+  if (parts.length < 2) return '';
+
+  return parts.pop().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+/* نوع الملف الحقيقي: بعض الأجهزة ترجع type فارغاً */
+function getFileMime(file) {
+  if (file?.type) return file.type;
+
+  return (
+    MIME_BY_EXTENSION[getFileExtension(file?.name)] ||
+    'application/octet-stream'
+  );
+}
+
+function isImageFile(file) {
+  return getFileMime(file).startsWith('image/');
+}
+
+/* يعمل مع ملف أو مع بيانات مرفق محفوظة */
+function isImageAttachment(item) {
+  if (item?.type?.startsWith('image/')) return true;
+
+  return /\.(jpg|jpeg|png|webp)$/i.test(
+    String(item?.name || '')
+  );
+}
+
+/* تحويل عمود attachments إلى مصفوفة بأمان (jsonb أو نص JSON) */
+function normalizeAttachments(value) {
+  let result = value;
+
+  for (let i = 0; i < 2; i++) {
+    if (typeof result === 'string') {
+      try {
+        result = JSON.parse(result);
+      } catch {
+        return [];
+      }
+    }
+  }
+
+  if (!Array.isArray(result)) return [];
+
+  return result.filter(
+    item => item && typeof item === 'object'
+  );
+}
+
 function createAttachmentPreview(file) {
-  if (!file.type?.startsWith('image/')) return null;
+  if (!isImageFile(file)) return null;
   try {
     return URL.createObjectURL(file);
   } catch (error) {
@@ -956,43 +1199,85 @@ function createAttachmentPreview(file) {
   }
 }
 
-async function uploadImageAttachments(files, conversationId) {
-  const uploaded = [];
-  const userId = getCurrentUserId();
+async function uploadSingleAttachment(file, path, mime) {
+  let lastError = null;
 
-  for (const file of files.filter(item => item.type?.startsWith('image/'))) {
-    const extension = (file.name.split('.').pop() || 'jpg')
-      .toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg';
-    const uniqueId = (window.crypto?.randomUUID)
-      ? window.crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
-    const path = `${userId}/${conversationId}/${uniqueId}.${extension}`;
-
+  for (let attempt = 0; attempt < 2; attempt++) {
     const { error } = await sb.storage
-      .from('kelma-attachments')
+      .from(ATTACHMENTS_BUCKET)
       .upload(path, file, {
-        contentType: file.type || 'application/octet-stream',
+        contentType: mime,
         upsert: false
       });
 
-    if (error) {
-      console.error('Attachment upload error:', error);
+    if (!error) return null;
+
+    // الرفع نجح سابقاً لكن الرد ضاع
+    if (/already exists|duplicate/i.test(error.message || '')) {
+      return null;
+    }
+
+    lastError = error;
+
+    if (attempt === 0) await sleep(500);
+  }
+
+  return lastError;
+}
+
+/* رفع الصور والمستندات إلى Supabase Storage وإرجاع بياناتها */
+async function uploadAttachments(files, conversationId) {
+  const uploaded = [];
+  const userId = getCurrentUserId();
+
+  for (const file of files) {
+    const mime = getFileMime(file);
+    const isImage = mime.startsWith('image/');
+
+    const extension =
+      getFileExtension(file.name) ||
+      (isImage ? 'jpg' : 'bin');
+
+    const path =
+      `${userId}/${conversationId}/${makeUniqueId()}.${extension}`;
+
+    const baseInfo = {
+      name: file.name,
+      type: mime,
+      size: file.size,
+      icon: getAttachmentIcon(file)
+    };
+
+    let uploadFailure = null;
+
+    try {
+      uploadFailure = await uploadSingleAttachment(
+        file,
+        path,
+        mime
+      );
+    } catch (error) {
+      uploadFailure = error;
+    }
+
+    if (uploadFailure) {
+      console.error('Attachment upload error:', uploadFailure);
+
       uploaded.push({
-        name: file.name,
-        type: file.type,
-        size: file.size,
-        icon: getAttachmentIcon(file),
-        previewUrl: createAttachmentPreview(file),
-        uploadError: true
+        ...baseInfo,
+        previewUrl: isImage
+          ? (attachmentPreviewUrls.get(file) ||
+             createAttachmentPreview(file))
+          : null,
+        uploadError:
+          uploadFailure.message || 'خطأ غير معروف'
       });
+
       continue;
     }
 
     uploaded.push({
-      name: file.name,
-      type: file.type,
-      size: file.size,
-      icon: getAttachmentIcon(file),
+      ...baseInfo,
       path
     });
   }
@@ -1000,32 +1285,189 @@ async function uploadImageAttachments(files, conversationId) {
   return uploaded;
 }
 
+function cacheAttachmentUrl(path, url) {
+  if (!path || !url) return;
+
+  messages.forEach(message => {
+    if (!Array.isArray(message.attachments)) return;
+
+    message.attachments.forEach(attachment => {
+      if (attachment.path === path) attachment.url = url;
+    });
+  });
+}
+
 async function createSignedAttachmentUrl(path) {
   if (!path || !sb) return null;
-  const { data, error } = await sb.storage
-    .from('kelma-attachments')
-    .createSignedUrl(path, 60 * 60);
-  if (error) {
-    console.error('Signed URL error:', error);
+
+  try {
+    const { data, error } = await sb.storage
+      .from(ATTACHMENTS_BUCKET)
+      .createSignedUrl(path, SIGNED_URL_TTL);
+
+    if (error) {
+      console.error('Signed URL error:', error);
+      return null;
+    }
+
+    return data?.signedUrl || null;
+  } catch (error) {
+    console.error('Signed URL exception:', error);
     return null;
   }
-  return data?.signedUrl || null;
+}
+
+/* توليد عدة روابط دفعة واحدة؛ يرجع كائناً { path: url } */
+async function createSignedAttachmentUrls(paths) {
+  const unique = [...new Set(
+    (paths || []).filter(Boolean)
+  )];
+
+  const map = {};
+
+  if (!unique.length || !sb) return map;
+
+  try {
+    const { data, error } = await sb.storage
+      .from(ATTACHMENTS_BUCKET)
+      .createSignedUrls(unique, SIGNED_URL_TTL);
+
+    if (error) throw error;
+
+    (data || []).forEach(item => {
+      if (item?.path && item.signedUrl && !item.error) {
+        map[item.path] = item.signedUrl;
+      }
+    });
+
+  } catch (error) {
+    console.error('Batch signed URLs error:', error);
+  }
+
+  // محاولة فردية لما فشل في الدفعة
+  for (const path of unique) {
+    if (!map[path]) {
+      const url = await createSignedAttachmentUrl(path);
+
+      if (url) map[path] = url;
+    }
+  }
+
+  return map;
+}
+
+/* إذا انتهى رابط الصورة أو تعطل: نولّد رابطاً جديداً مرة واحدة */
+async function refreshAttachmentImage(img) {
+  if (!img) return;
+
+  const path = img.dataset.path;
+
+  if (!path || img.dataset.retried === '1') {
+    markAttachmentImageBroken(img);
+    return;
+  }
+
+  img.dataset.retried = '1';
+
+  const url = await createSignedAttachmentUrl(path);
+
+  if (!url) {
+    markAttachmentImageBroken(img);
+    return;
+  }
+
+  cacheAttachmentUrl(path, url);
+
+  img.src = url;
+
+  const link = img.closest('a');
+
+  if (link) link.href = url;
+}
+
+function markAttachmentImageBroken(img) {
+  const holder = img.closest('a') || img;
+
+  const box = document.createElement('div');
+
+  box.className = 'message-attachment-file';
+
+  box.innerHTML = `
+    <span>🖼️</span>
+    <span>${escapeHtml(img.alt || 'صورة')} — تعذر تحميل الصورة</span>
+  `;
+
+  holder.replaceWith(box);
+}
+
+/* تحميل الصور التي لا تملك رابطاً بعد الرسم */
+async function hydratePendingAttachmentImages() {
+  if (!view) return;
+
+  const images = Array.from(
+    view.querySelectorAll('img[data-path]')
+  ).filter(img => !img.getAttribute('src'));
+
+  if (!images.length) return;
+
+  const map = await createSignedAttachmentUrls(
+    images.map(img => img.dataset.path)
+  );
+
+  images.forEach(img => {
+    const url = map[img.dataset.path];
+
+    if (!url) {
+      markAttachmentImageBroken(img);
+      return;
+    }
+
+    cacheAttachmentUrl(img.dataset.path, url);
+
+    img.src = url;
+
+    const link = img.closest('a');
+
+    if (link) link.href = url;
+  });
 }
 
 function renderMessageAttachments(attachments) {
-  if (!Array.isArray(attachments) || !attachments.length) return '';
+  const list = normalizeAttachments(attachments);
+
+  if (!list.length) return '';
 
   return `
     <div class="message-attachments">
-      ${attachments.map(item => {
+      ${list.map(item => {
         const imageUrl = item.url || item.previewUrl || '';
-        if (item.type?.startsWith('image/') && imageUrl) {
+
+        if (isImageAttachment(item) && (imageUrl || item.path)) {
           return `
-            <a class="message-attachment-image" href="${escapeHtml(imageUrl)}" target="_blank" rel="noopener noreferrer">
-              <img src="${escapeHtml(imageUrl)}" alt="${escapeHtml(item.name || 'صورة مرفقة')}" loading="lazy">
+            <a class="message-attachment-image"
+              href="${escapeHtml(imageUrl || '#')}"
+              target="_blank" rel="noopener noreferrer">
+              <img
+                ${imageUrl ? `src="${escapeHtml(imageUrl)}"` : ''}
+                data-path="${escapeHtml(item.path || '')}"
+                alt="${escapeHtml(item.name || 'صورة مرفقة')}"
+                loading="lazy"
+                onerror="refreshAttachmentImage(this)">
             </a>
           `;
         }
+
+        if (item.url) {
+          return `
+            <a class="message-attachment-file"
+              href="${escapeHtml(item.url)}"
+              target="_blank" rel="noopener noreferrer">
+              <span>${escapeHtml(item.icon || '📄')}</span>
+              <span>${escapeHtml(item.name || 'ملف مرفق')}</span>
+            </a>
+          `;
+        }
+
         return `
           <div class="message-attachment-file">
             <span>${escapeHtml(item.icon || '📄')}</span>
@@ -1038,15 +1480,17 @@ function renderMessageAttachments(attachments) {
 }
 
 function getAttachmentIcon(file) {
-  if (file.type?.startsWith('image/')) {
+  const name = String(file?.name || '').toLowerCase();
+
+  if (file?.type?.startsWith('image/') || isImageAttachment(file)) {
     return '🖼️';
   }
 
-  if (file.name.toLowerCase().endsWith('.pdf')) {
+  if (name.endsWith('.pdf')) {
     return '📕';
   }
 
-  if (file.name.toLowerCase().endsWith('.docx')) {
+  if (name.endsWith('.docx')) {
     return '📘';
   }
 
@@ -1079,7 +1523,7 @@ function addSelectedFiles(fileList) {
     );
 
     if (!duplicate) {
-      if (file.type?.startsWith('image/')) {
+      if (isImageFile(file)) {
         const previewUrl = createAttachmentPreview(file);
         if (previewUrl) attachmentPreviewUrls.set(file, previewUrl);
       }
@@ -1091,6 +1535,22 @@ function addSelectedFiles(fileList) {
 }
 
 function removeSelectedFile(index) {
+  const file = selectedFiles[index];
+
+  if (file) {
+    const previewUrl = attachmentPreviewUrls.get(file);
+
+    if (previewUrl) {
+      try {
+        URL.revokeObjectURL(previewUrl);
+      } catch {
+        /* تجاهل */
+      }
+
+      attachmentPreviewUrls.delete(file);
+    }
+  }
+
   selectedFiles.splice(index, 1);
   render();
 }
@@ -1105,7 +1565,7 @@ function renderSelectedAttachments() {
       ${selectedFiles.map((file, index) => `
         <div class="selected-attachment">
 
-          ${file.type?.startsWith('image/')
+          ${isImageFile(file)
             ? `<img class="selected-attachment-preview" src="${escapeHtml(attachmentPreviewUrls.get(file) || '')}" alt="${escapeHtml(file.name)}">`
             : `<span class="attachment-icon">${getAttachmentIcon(file)}</span>`} 
 
@@ -1170,13 +1630,13 @@ async function prepareImageAttachments(files) {
   const result = [];
 
   const images = files.filter(item =>
-    item.type.startsWith('image/')
+    isImageFile(item)
   );
 
   for (const file of images) {
     result.push({
       name: file.name,
-      mimeType: file.type,
+      mimeType: getFileMime(file),
       data: await fileToBase64(file)
     });
   }
@@ -1186,7 +1646,7 @@ async function prepareImageAttachments(files) {
 
 async function extractDocumentText(files, signal) {
   const documents = files.filter(file =>
-    !file.type.startsWith('image/')
+    !isImageFile(file)
   );
 
   if (!documents.length) return '';
@@ -1234,9 +1694,16 @@ async function extractDocumentText(files, signal) {
 function renderMarkdown(content) {
   let text = escapeHtml(content || '');
 
+  // نحمي كتل الكود والكود المضمّن من بقية التحويلات
+  const codeBlocks = [];
+  const inlineCodes = [];
+
   text = text.replace(
     /```([\w-]*)\n?([\s\S]*?)```/g,
-    (_, language, code) => `
+    (_, language, code) => {
+      const cleanCode = code.replace(/\n$/, '');
+
+      codeBlocks.push(`
       <div class="code-block">
 
         <div class="code-header">
@@ -1245,21 +1712,30 @@ function renderMarkdown(content) {
             ${escapeHtml(language || 'code')}
           </span>
 
-          <button onclick="copyText(decodeURIComponent('${safeInlineValue(code)}'))">
+          <button onclick="copyText(decodeURIComponent('${safeInlineValue(unescapeHtml(cleanCode))}'))">
             نسخ الكود
           </button>
 
         </div>
 
-        <pre><code>${code}</code></pre>
+        <pre><code>${cleanCode}</code></pre>
 
       </div>
-    `
+    `);
+
+      return `\uE000B${codeBlocks.length - 1}\uE001`;
+    }
   );
 
   text = text.replace(
     /`([^`]+)`/g,
-    '<code class="inline-code">$1</code>'
+    (_, code) => {
+      inlineCodes.push(
+        `<code class="inline-code">${code}</code>`
+      );
+
+      return `\uE000I${inlineCodes.length - 1}\uE001`;
+    }
   );
 
   text = text.replace(
@@ -1307,6 +1783,17 @@ function renderMarkdown(content) {
 
   text = text.replace(/\n/g, '<br>');
 
+  // إعادة الكود المحمي
+  text = text.replace(
+    /\uE000I(\d+)\uE001/g,
+    (_, index) => inlineCodes[Number(index)] || ''
+  );
+
+  text = text.replace(
+    /\uE000B(\d+)\uE001/g,
+    (_, index) => codeBlocks[Number(index)] || ''
+  );
+
   return text;
 }
 
@@ -1320,7 +1807,7 @@ function renderMarkdown(content) {
     .message-attachments{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 10px}
     .message-attachment-image{display:block;max-width:min(240px,65vw);border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,.12)}
     .message-attachment-image img{display:block;width:100%;max-height:260px;object-fit:cover}
-    .message-attachment-file{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;font-size:12px}
+    .message-attachment-file{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid rgba(255,255,255,.12);border-radius:10px;font-size:12px;color:inherit;text-decoration:none}
   `;
   document.head.appendChild(style);
 })();
@@ -1452,22 +1939,29 @@ async function sendPrompt(customPrompt) {
     ...conversationHistory
   ];
 
-  messages.push({
+  const userMessage = {
     role: 'user',
     content: messageText,
 
     attachments: files.map(file => ({
       name: file.name,
-      type: file.type,
+      type: getFileMime(file),
       size: file.size,
       icon: getAttachmentIcon(file),
-      previewUrl: file.type?.startsWith('image/')
+      previewUrl: isImageFile(file)
         ? (attachmentPreviewUrls.get(file) || createAttachmentPreview(file))
         : null
     }))
-  });
+  };
+
+  messages.push(userMessage);
 
   selectedFiles = [];
+
+  // تفريغ حقل الكتابة بعد قبول الإرسال
+  if (typeof customPrompt !== 'string') {
+    clearComposer();
+  }
 
   isSending = true;
 
@@ -1566,12 +2060,13 @@ async function sendPrompt(customPrompt) {
       await saveConversation(
         messageText,
         answer,
-        files
+        files,
+        userMessage
       );
     } else {
       guestMessages++;
 
-      localStorage.setItem(
+      safeSetItem(
         'kelma_guest_messages',
         String(guestMessages)
       );
@@ -1588,7 +2083,7 @@ async function sendPrompt(customPrompt) {
 
         content:
           'عذراً، حدث خطأ أثناء معالجة طلبك.\n\n' +
-          error.message
+          (error.message || '')
       });
 
       showNotice(
@@ -1688,6 +2183,8 @@ function startVoiceInput() {
         input.value + ' ' +
         event.results[0][0].transcript
       ).trim();
+
+      setComposerDraft(input.value);
 
       input.focus();
     }
@@ -2080,8 +2577,8 @@ function renderChatPage() {
             id="messageInput"
             placeholder="اكتب رسالتك هنا..."
             rows="1"
-            onkeydown="handleComposerKeydown(event)">
-          </textarea>
+            oninput="setComposerDraft(this.value)"
+            onkeydown="handleComposerKeydown(event)">${escapeHtml(composerDraft)}</textarea>
 
           <div class="composer-actions">
 
@@ -2319,8 +2816,16 @@ function renderDeveloperPage() {
    27. عرض التطبيق
 ========================================== */
 
-function render() {
+function renderApp() {
   if (!view) return;
+
+  // نحفظ ما كُتب في حقل الرسالة قبل إعادة بناء الواجهة
+  const currentInput =
+    document.getElementById('messageInput');
+
+  if (currentInput) {
+    composerDraft = currentInput.value;
+  }
 
   let content = '';
 
@@ -2374,6 +2879,37 @@ function render() {
         area.scrollTop = area.scrollHeight;
       }
     });
+
+    // تحميل الصور التي ليس لها رابط جاهز
+    hydratePendingAttachmentImages().catch(error => {
+      console.warn('Hydrate images error:', error);
+    });
+  }
+}
+
+/* غلاف آمن: خطأ داخل الرسم لا يوقف التطبيق بالكامل */
+function render() {
+  try {
+    renderApp();
+  } catch (error) {
+    console.error('Render error:', error);
+
+    if (view) {
+      view.innerHTML = `
+        <main class="standard-page">
+          <div class="settings-card">
+            <div>
+              <strong>حدث خطأ غير متوقع</strong>
+              <p>اضغط الزر لإعادة تحميل التطبيق.</p>
+            </div>
+            <button class="primary-button"
+              onclick="location.reload()">
+              إعادة التحميل
+            </button>
+          </div>
+        </main>
+      `;
+    }
   }
 }
 
@@ -2398,6 +2934,34 @@ cameraPicker.addEventListener(
   }
 );
 
+/* معالجة الأخطاء العامة حتى لا يتعطل التطبيق بصمت */
+let lastGlobalNoticeAt = 0;
+
+function reportGlobalError(label, error) {
+  console.error(label, error);
+
+  const now = Date.now();
+
+  if (now - lastGlobalNoticeAt > 5000) {
+    lastGlobalNoticeAt = now;
+    showNotice('حدث خطأ غير متوقع. حاول مرة أخرى.');
+  }
+}
+
+window.addEventListener('error', event => {
+  reportGlobalError(
+    'Unhandled error:',
+    event.error || event.message
+  );
+});
+
+window.addEventListener('unhandledrejection', event => {
+  reportGlobalError(
+    'Unhandled rejection:',
+    event.reason
+  );
+});
+
 /* ==========================================
    29. تشغيل التطبيق
 ========================================== */
@@ -2414,7 +2978,10 @@ async function initApp() {
   }
 }
 
-initApp();
+initApp().catch(error => {
+  console.error('Init error:', error);
+  render();
+});
 
 /* ==========================================
    نهاية ملف KELMA AI
