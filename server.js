@@ -801,7 +801,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           ))
         );
       const roseSubjectMatch = searchableText.includes("ورد") ||
-        searchableText.includes("زهر") || /\\broses?\\b|\\bflowers?\\b/i.test(searchableText);
+        searchableText.includes("زهر") || /\broses?\b|\bflowers?\b/i.test(searchableText);
       const score = matchedTerms.length +
         queryTerms.filter(term => term && titleText.includes(term)).length * 2 +
         queryTerms.filter(term => term && highlightText.includes(term)).length * 2 +
@@ -920,13 +920,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         "تدل", "يعني", "تعني", "meaning", "symboliz", "symbolis",
         "represent", "signif", "stand for", "associated with", "convey"
       ];
-      const segments = text.split(/[.!؟?؛;\\n•]+/).map(part => part.trim()).filter(Boolean);
+      const segments = text.split(/[.!؟?؛;\n•]+/).map(part => part.trim()).filter(Boolean);
       for (let index = 0; index < segments.length; index++) {
         const evidenceWindow = [segments[index], segments[index + 1] || ""].join(" ");
         const hasColour = roseColourTargets.some(({ key, english }) =>
           activeRoseColourKeys.includes(key) &&
           (evidenceWindow.includes(key) || english.some(term =>
-            new RegExp("\\\\b" + term + "\\\\b", "i").test(evidenceWindow)
+            new RegExp("\\b" + term + "\\b", "i").test(evidenceWindow)
           ))
         );
         if (hasColour && meaningTerms.some(term => evidenceWindow.includes(term))) return true;
@@ -981,7 +981,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           originalPage.title, originalPage.markdown.slice(0, 7000)
         ].join(" "));
         const hasRoseEvidence = originalText.includes("ورد") || originalText.includes("زهر") ||
-          /\\broses?\\b|\\bflowers?\\b/i.test(originalText);
+          /\broses?\b|\bflowers?\b/i.test(originalText);
         const hasMeaningEvidence = originalText.includes("معن") || originalText.includes("لون") ||
           originalText.includes("دلال") || originalText.includes("حب") ||
           /meaning|symboliz|symbolis|represent|signif/i.test(originalText);
