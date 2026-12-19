@@ -906,7 +906,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const value = metadata.publishedTime || metadata.datePublished ||
         metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
       const raw = String(value || "").trim();
-      const isoDate = raw.match(/^(20\\d{2}-\\d{2}-\\d{2})/);
+      const isoDate = raw.match(/^(20\d{2}-\d{2}-\d{2})/);
       if (isoDate) return isoDate[1];
       const parsed = raw ? new Date(raw) : null;
       return parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : "";
@@ -1602,7 +1602,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           const candidate = validatedResults.find(item => {
             if (selectedItems.has(item) || getAiDevelopmentCategory(item) !== category) return false;
             let domain = "";
-            try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+            try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
             return domain && !seenDomains.has(domain);
           });
           if (!candidate) continue;
