@@ -20,6 +20,20 @@ const SUPABASE_KEY =
 
 const API_URL = 'https://kelma-ai-test.onrender.com';
 
+async function getApiAuthHeaders(extraHeaders = {}) {
+  const headers = { ...extraHeaders };
+  if (!sb) return headers;
+
+  try {
+    const { data, error } = await sb.auth.getSession();
+    const token = !error ? data?.session?.access_token : null;
+    if (token) headers.Authorization = 'Bearer ' + token;
+  } catch (error) {
+    console.warn('تعذر إرفاق رمز جلسة المستخدم:', error);
+  }
+  return headers;
+}
+
 const GUEST_MESSAGE_LIMIT = 5;
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
@@ -1915,6 +1929,7 @@ async function extractDocumentText(files, signal) {
     `${API_URL}/api/files/extract`,
     {
       method: 'POST',
+      headers: await getApiAuthHeaders(),
       body: formData,
       signal
     }
@@ -2305,9 +2320,9 @@ async function sendPrompt(customPrompt) {
       {
         method: 'POST',
 
-        headers: {
+        headers: await getApiAuthHeaders({
           'Content-Type': 'application/json'
-        },
+        }),
 
         signal: controller.signal,
 
@@ -2446,7 +2461,7 @@ async function downloadAnalysisReport(index) {
     showNotice('جارٍ إنشاء تقرير Excel...');
     const response = await fetch(API_URL + '/api/files/report', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
       body: JSON.stringify({
         summary: message.content || '',
         attachmentsText: message.reportData.attachmentsText || ''
