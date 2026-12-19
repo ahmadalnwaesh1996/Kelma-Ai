@@ -847,10 +847,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         })
         .map(({ key, label, english }) => {
           const englishLabel = english[0];
+          const excludedHosts = new Set(webResults
+            .map(item => getHost(getResultFields(item).url))
+            .filter(Boolean));
           return {
             key,
             label,
-            query: `(${englishLabel} rose meaning symbolism cultural tradition OR ${englishLabel} roses represent significance) (museum OR university OR botanical garden OR cultural heritage OR encyclopedia OR history) -wikipedia -wiki -shop -store -market -florist -delivery -forum -site:garaanews.com ${[...hosts].map(host => "-site:" + host).join(" ")}`
+            query: `(${englishLabel} rose meaning symbolism cultural tradition OR ${englishLabel} roses represent significance) (museum OR university OR botanical garden OR cultural heritage OR encyclopedia OR history) -wikipedia -wiki -shop -store -market -florist -delivery -forum -site:garaanews.com ${[...excludedHosts].map(host => "-site:" + host).join(" ")}`
           };
         });
 
