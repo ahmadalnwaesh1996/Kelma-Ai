@@ -2633,7 +2633,7 @@ function startVoiceInput() {
   const stopAndInsert = () => {
     voiceWasCancelled = false;
     try { recognition.stop(); } catch {}
-    const transcript = voiceFinalTranscript.trim();
+    const transcript = (voiceFinalTranscript + ' ' + voiceInterimTranscript).trim();
     closeOverlay();
 
     if (transcript) {
