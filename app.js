@@ -153,9 +153,9 @@ function buildAssistantPrompt(message) {
   const memory = consent ? (safeGetItem(KELMA_MEMORY_KEY) || '').trim().slice(0, 3000) : '';
   return [
     'وضع المساعد الحالي: ' + assistant.label + '. ' + assistant.instruction,
-    memory ? 'ملاحظات اختار المستخدم حفظها طوعاً:\\n' + memory : '',
-    'طلب المستخدم:\\n' + message
-  ].filter(Boolean).join('\\n\\n');
+    memory ? 'ملاحظات اختار المستخدم حفظها طوعاً:\n' + memory : '',
+    'طلب المستخدم:\n' + message
+  ].filter(Boolean).join('\n\n');
 }
 function saveSmartMemory() {
   const consent = document.getElementById('kelmaMemoryConsent')?.checked === true;
@@ -2714,7 +2714,7 @@ async function sendPrompt(customPrompt) {
       const sourceLines = result.sources.slice(0, 8).map((source, index) =>
         (index + 1) + '. ' + String(source.title || 'مصدر') + ': ' + String(source.uri || '')
       );
-      answer += '\\n\\nالمصادر التي استند إليها البحث:\\n' + sourceLines.join('\\n');
+      answer += '\n\nالمصادر التي استند إليها البحث:\n' + sourceLines.join('\n');
     }
 
     if (!answer) {
