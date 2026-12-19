@@ -2445,7 +2445,8 @@ function renderSourceCards(sources) {
     try { parsed = new URL(rawUrl); } catch { return null; }
     if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
     const title = String(source?.title || source?.name || parsed.hostname).trim().slice(0, 180);
-    return { title, url: parsed.href, domain: parsed.hostname.replace(/^www\./, '') };
+    const publishedDate = String(source?.publishedDate || '').trim().slice(0, 10);
+    return { title, url: parsed.href, domain: parsed.hostname.replace(/^www\./, ''), publishedDate };
   }).filter(Boolean);
   if (!safeSources.length) return '';
   return '<section class="answer-sources" aria-label="مصادر الإجابة">' +
@@ -2453,7 +2454,9 @@ function renderSourceCards(sources) {
     '<div class="answer-sources-list">' + safeSources.map((source, index) =>
       '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' +
       '<span class="answer-source-number">' + (index + 1) + '</span>' +
-      '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small>' + escapeHtml(source.domain) + '</small></span>' +
+      '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small>' + escapeHtml(source.domain) + '</small>' +
+      (source.publishedDate ? '<small class="answer-source-date">تاريخ النشر: ' + escapeHtml(source.publishedDate) + '</small>' : '') +
+      '</span>' +
       '<span class="answer-source-open" aria-hidden="true">↗</span></a>'
     ).join('') + '</div></section>';
 }
