@@ -4545,3 +4545,34 @@ button{touch-action:manipulation}
 .voice-live-transcript{max-height:32vh;overflow:auto;overscroll-behavior:contain}
 @media(prefers-reduced-motion:reduce){.attachment-spinner{animation:none}}
 [data-app-theme="light"] .selected-attachments{background:#fff;border-color:#dcebe1}
+
+/* KELMA AI 1.8.2 — live search progress and source cards */
+.search-progress-panel{margin:12px 0;padding:14px 16px;border:1px solid rgba(164,211,83,.2);border-radius:16px;background:rgba(137,190,67,.055)}
+.search-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.search-progress-heading strong{font-size:13px}
+.search-progress-heading>span{font-size:11px;color:var(--muted)}
+.search-progress-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:0;margin:14px 0 8px;list-style:none}
+.search-progress-list li{display:flex;align-items:flex-start;gap:7px;min-width:0;opacity:.55}
+.search-progress-list li.is-done,.search-progress-list li.is-current{opacity:1}
+.search-progress-dot{display:grid;place-items:center;width:22px;height:22px;flex:0 0 22px;border:1px solid var(--line);border-radius:50%;font-size:10px}
+.search-progress-list li.is-done .search-progress-dot{background:rgba(154,210,77,.16);border-color:rgba(154,210,77,.45);color:var(--lime)}
+.search-progress-list li.is-current .search-progress-dot{border-color:var(--lime);color:var(--lime);box-shadow:0 0 0 3px rgba(154,210,77,.1)}
+.search-progress-copy{display:flex;flex-direction:column;gap:3px;min-width:0}
+.search-progress-copy strong{font-size:10px;line-height:1.5}
+.search-progress-copy small{font-size:9px;line-height:1.45;color:var(--muted)}
+.search-progress-count{display:block;margin-top:8px;color:var(--muted);font-size:10px}
+.answer-sources{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.answer-sources-heading{display:flex;align-items:center;gap:7px;margin-bottom:9px;font-size:12px}
+.answer-sources-heading>span{color:var(--lime)}
+.answer-sources-heading small{margin-inline-start:auto;color:var(--muted);font-size:10px}
+.answer-sources-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.answer-source-card{display:flex;align-items:center;gap:9px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:inherit;text-decoration:none;transition:border-color .15s,background .15s}
+.answer-source-card:hover{border-color:rgba(154,210,77,.5);background:rgba(154,210,77,.055)}
+.answer-source-number{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:8px;background:rgba(154,210,77,.1);color:var(--lime);font-size:10px}
+.answer-source-copy{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.answer-source-copy strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+.answer-source-copy small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:10px}
+.answer-source-open{color:var(--muted);font-size:13px}
+@media(max-width:640px){.search-progress-list{grid-template-columns:1fr;gap:7px}.search-progress-list li{align-items:center}.search-progress-copy{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.search-progress-copy strong{font-size:11px}.search-progress-copy small{font-size:10px;text-align:end}.answer-sources-list{grid-template-columns:1fr}.search-progress-panel{padding:12px}}
+[data-app-theme="light"] .search-progress-panel{background:#f5faef;border-color:#dcebcf}
+[data-app-theme="light"] .answer-source-card{background:#fff;border-color:#e1e9df}
