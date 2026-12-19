@@ -391,6 +391,7 @@ function go(target) {
   stopVoiceChat();
 
   sidebarOpen = false;
+  chatMenuOpen = false;
   page = target;
   persistNavigationState();
 
@@ -1075,6 +1076,7 @@ async function openSavedConversation(id) {
     );
 
     currentConversationId = id;
+    chatMenuOpen = false;
 
     messages = rows.map(item => ({
       id: item.id,
