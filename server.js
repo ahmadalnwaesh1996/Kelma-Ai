@@ -751,7 +751,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           "الأصفر": "yellow", "البرتقالي": "orange", "البنفسجي": "purple",
           "الأزرق": "blue", "الأخضر": "green", "الأسود": "black"
         })[label] || label;
-        const focusedQuery = `معنى الورد ${label} رمزية لون الورود ${englishLabel} rose color meaning symbolism cultural traditions`;
+        const focusedQuery = `معنى الورد ${label} رمزية لون الورود ${englishLabel} rose color meaning symbolism cultural traditions university museum botanical garden horticulture -shop -store -florist -flowerdelivery -market -wikipedia -forum`;
         try {
           const response = await fetch("https://api.firecrawl.dev/v2/search", {
             method: "POST",
@@ -867,6 +867,27 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       setSearchProgress(searchId, { stage: "reading", received: webResults.length, validated: 0 });
     }
 
+    // Detect flower-retail pages from page content and URL, not only domain names.
+    // This catches stores whose domain does not contain words such as shop or florist.
+    const isCommercialFlowerSource = (url, title, content) => {
+      let parsed;
+      try { parsed = new URL(url); } catch { return true; }
+      const path = parsed.pathname.toLowerCase();
+      if (/\/(?:products?|collections?|cart|checkout|orders?)(?:\/|$)/i.test(path)) return true;
+
+      const text = normalizeArabic([title, content].join(" "));
+      const commercialSignals = [
+        /(?:اضف|اضافة|أضف)\s*(?:الى|إلى)?\s*(?:سله|السله|العربه|عربه التسوق)/,
+        /(?:اشتر|اشتري|تسوق|اطلب الان|اطلب|شراء|متجر|سله التسوق|توصيل|الشحن|الدفع عند الاستلام)/,
+        /\b(?:add to cart|buy now|shop now|checkout|shopping cart|free shipping|delivery available|order now)\b/i,
+        /(?:السعر|اسعار|د\.\s*ا|دينار اردني|ريال|دولار)\s*[:：]?\s*\d|\d+(?:\.\d{1,2})?\s*(?:د\.ا|jod|usd|sar|aed)\b/i,
+        /\b(?:price|sale|product|products|sku|in stock|out of stock)\b/i
+      ];
+      const signalCount = commercialSignals.filter(pattern => pattern.test(text)).length;
+      const retailPath = /\/(?:pages|collections|category|categories)\//i.test(path);
+      return signalCount >= 2 || (retailPath && signalCount >= 1);
+    };
+
     const rankedResults = webResults.map(item => {
       const fields = getResultFields(item);
       const titleText = normalizeArabic(fields.title);
@@ -902,6 +923,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
       try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }
       const resultHost = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
+      // For rose-symbolism research, exclude commercial flower-selling pages even
+      // when the store uses a generic domain name (for example, a local flower shop).
+      if (isRoseColourQuestion && isCommercialFlowerSource(url, title, [markdown, highlights, description].join(" "))) return false;
       // Exclude user-generated discussion platforms: titles and navigation text
       // can contain the query while the page body has no reliable editorial evidence.
       if (/(^|\.)(yoo7\.com|forumotion\.com|forums?\.[a-z]{2,}|phpbb\.com|vbulletin\.com|tapatalk\.com|reddit\.com|quora\.com)$/i.test(resultHost) ||
