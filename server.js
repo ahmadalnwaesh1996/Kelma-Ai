@@ -397,8 +397,7 @@ async function requestGemini(model, contents) {
 
         contents,
 
-        generationConfig: {          temperature: 0.7,          maxOutputTokens: 2048        }
-      })
+        generationConfig: {          temperature: 0.7,          maxOutputTokens: 2048        }      })
     });
 
     const data = await response.json().catch(() => ({}));
@@ -797,8 +796,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }).filter(result => {
       const { title, url, markdown, highlights, description } = result.fields;
       if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
-      try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }
-      if (markdown.length + highlights.length + description.length < 60) return false;
+      try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }      if (markdown.length + highlights.length + description.length < 60) return false;
       // Never bypass topical matching, even for recognized Arabic subjects.
       // A page must contain at least one normalized query term in its title,
       // highlights, description, or extracted body before it can be selected.
@@ -901,8 +899,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         "بنفسجي", "ازرق", "اخضر", "اسود"
       ];
       const colourMatches = colourTerms.filter(term => text.includes(term));
-      const meaningTerms = ["معن", "دلال", "يرمز", "يشير", "يعبر", "رمز", "يرتبط"];
-      return colourMatches.length >= 2 && meaningTerms.some(term => text.includes(term));
+      const meaningTerms = [
+        "معن", "دلال", "يرمز", "يشير", "يعبر", "رمز",
+        "يرتبط", "يدل", "تدل", "يعني", "تعني"
+      ];
+      // A dedicated page may explain just one colour; require at least one
+      // actual colour term plus wording that expresses a meaning or symbol.
+      return colourMatches.length >= 1 && meaningTerms.some(term => text.includes(term));
     };
 
     // Retry short pages and rose-colour pages whose body lacks actual meanings.
@@ -1198,7 +1201,6 @@ app.post(
     }
   }
 );
-
 // ================================
 // إنشاء تقرير Excel من نتائج التحليل
 // ================================
