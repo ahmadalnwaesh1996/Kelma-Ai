@@ -2788,7 +2788,10 @@ async function sendPrompt(customPrompt) {
     );
     let result = await response.json().catch(() => ({}));
     if (!response.ok && webSearchEnabled && !controller.signal.aborted) {
-      showNotice('تعذر البحث في الإنترنت؛ سيجيب المساعد دون مصادر مباشرة.');
+      // Stop the web-search progress UI immediately and continue with normal chat.
+      stopSearchProgressPolling();
+      searchProgress = null;
+      render();
       response = await fetch(API_URL + '/api/chat', {
         method: 'POST',
         headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
