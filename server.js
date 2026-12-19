@@ -397,8 +397,7 @@ async function requestGemini(model, contents) {
 
         contents,
 
-        generationConfig: {          temperature: 0.7,
-          maxOutputTokens: 2048
+        generationConfig: {          temperature: 0.7,          maxOutputTokens: 2048
         }
       })
     });
@@ -797,8 +796,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const key = canonicalizeUrl(result.fields.url);
       if (!key || seen.has(key)) return false;
       seen.add(key);      return true;
-    });
-    const getSourceDomain = result => {
+    });    const getSourceDomain = result => {
       try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\./, ""); }
       catch { return ""; }
     };
@@ -892,7 +890,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const fields = getResultFields(item);
         let host = "";
         try { host = new URL(fields.url).hostname.toLowerCase(); } catch {}
-        const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(host);
+        const isAggregator = /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(host);
         return fields.markdown.length < 1200 ||
           (isRoseColourQuestion && !hasRoseColourDetails(fields.markdown)) ||
           isAggregator;
@@ -1197,7 +1195,6 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     const summary = req.body.summary;
     const attachmentsText = req.body.attachmentsText || "";
     if (!summary.trim()) return res.status(400).json({ error: "لا توجد نتائج لإنشاء التقرير." });
-
     const workbook = XLSX.utils.book_new();
     const summaryRows = [
       ["تقرير تحليل الملفات - KELMA AI"],
