@@ -151,12 +151,19 @@ function toggleWebSearch() {
   safeSetItem('kelma_web_search', String(webSearchEnabled));
   render();
 }
+function shouldUseAutomaticSearch(message) {
+  const value = String(message || '').toLowerCase();
+  return /(ابحث|بحث|مصادر|مراجع|روابط|تحقق من|تأكد من|آخر الأخبار|أحدث|حالياً|اليوم|هذا الأسبوع|هذا الشهر|سعر اليوم|الطقس|نتائج اليوم|قارن بين|وفقاً للدراسات|الثقاف|ثقافات|تاريخ|دلالات|ألوان.{0,30}(الورود|الورد)|معاني.{0,30}(ألوان|الورود|الورد)|قانون|طب|دواء|علمي|إحصائ|انتخابات|مباراة|ترتيب|إصدار|نسخة جديدة)/i.test(value) ||
+    /\b(latest|today|current|recent|sources|references|research|studies|compare|cultural meaning|history of|price today|weather|news)\b/i.test(value);
+}
 function buildAssistantPrompt(message) {
-  const assistant = KELMA_ASSISTANTS[selectedAssistantId] || KELMA_ASSISTANTS.general;
   const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
   const memory = consent ? (safeGetItem(KELMA_MEMORY_KEY) || '').trim().slice(0, 3000) : '';
   return [
-    'وضع المساعد الحالي: ' + assistant.label + '. ' + assistant.instruction,
+    'أجب كمساعد ذكي عام، واختر تلقائياً أسلوب الشرح المناسب لطبيعة السؤال.',
+    'نسّق الإجابات الموضوعية بعنوان واضح ومقدمة قصيرة وعناوين فرعية. استخدم القوائم المرقمة للتصنيفات والخطوات، والجداول للمقارنات المفيدة، وفقرات قصيرة سهلة القراءة على الهاتف.',
+    'إذا كان السؤال عن مجموعة عناصر مثل ألوان أو أنواع، فغطِّ العناصر الرئيسية ولا تختصر الإجابة إلى عنصر واحد. وضّح اختلاف المعاني باختلاف الثقافة والسياق عند الحاجة.',
+    'لا تنشئ مصادر أو روابط أو صوراً غير موجودة، ولا تدّعِ أنك بحثت أو تحققت إذا لم يحدث ذلك.',
     memory ? 'ملاحظات اختار المستخدم حفظها طوعاً:\n' + memory : '',
     'طلب المستخدم:\n' + message
   ].filter(Boolean).join('\n\n');
@@ -2676,11 +2683,8 @@ async function sendPrompt(customPrompt) {
 
   const messageText = promptText ||
     DEFAULT_ATTACHMENT_PROMPT;
+  webSearchEnabled = !files.length && shouldUseAutomaticSearch(messageText);
   const enhancedMessageText = buildAssistantPrompt(messageText);
-  if (webSearchEnabled && files.length) {
-    showNotice('أزل المرفقات أو أوقف البحث المباشر قبل إرسال الطلب.');
-    return;
-  }
 
   const previousHistory = [
     ...conversationHistory
@@ -3484,8 +3488,6 @@ function renderChatPage() {
         ${renderSelectedAttachments()}
 
         <div class="composer-box">
-
-          ${renderAssistantSelector()}
 
           <textarea
             id="messageInput"
