@@ -551,6 +551,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
         ? req.body.attachmentsText
         : "";
 
+    setSearchProgress(searchId, { stage: "answering", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length });
     const contents = buildContents(
       message,
       history,
@@ -607,9 +608,27 @@ const searchLimiter = rateLimit({
   message: { error: "وصلت إلى حد البحث المؤقت. حاول بعد قليل." }
 });
 
+const activeSearchProgress = new Map();
+function setSearchProgress(searchId, progress) {
+  if (!searchId || !/^[a-zA-Z0-9_-]{8,100}$/.test(searchId)) return;
+  activeSearchProgress.set(searchId, { ...progress, updatedAt: Date.now() });
+  for (const [id, value] of activeSearchProgress) {
+    if (Date.now() - value.updatedAt > 3 * 60 * 1000) activeSearchProgress.delete(id);
+  }
+}
+app.get("/api/search/progress/:searchId", (req, res) => {
+  const id = String(req.params.searchId || "");
+  if (!/^[a-zA-Z0-9_-]{8,100}$/.test(id)) return res.status(400).json({ error: "معرّف البحث غير صالح." });
+  const progress = activeSearchProgress.get(id);
+  if (!progress) return res.status(404).json({ error: "لا تتوفر حالة لهذا البحث." });
+  return res.json({ progress });
+});
+
 app.post("/api/search", searchLimiter, async (req, res) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 55000);
+  const searchId = String(req.body?.searchId || "");
+  setSearchProgress(searchId, { stage: "searching", received: 0, validated: 0 });
   try {
     const rawMessage = typeof req.body?.message === "string" ? req.body.message.trim() : "";
     // The frontend wraps the user's text with assistant instructions. Search only
@@ -659,6 +678,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }
 
     let webResults = Array.isArray(searchData.data?.web) ? [...searchData.data.web] : [];
+    setSearchProgress(searchId, { stage: "discovering", received: webResults.length, validated: 0 });
     const net = require("node:net");
     // Normalize Arabic text and require topical overlap before trusting a result.
     const arabicTopicAliases = new Map([
@@ -759,6 +779,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }
       }));
       webResults.push(...focusedSearches.flat());
+      setSearchProgress(searchId, { stage: "discovering", received: webResults.length, validated: 0 });
     }
     const getResultFields = item => {
       const title = String(item.title || item.metadata?.title || "").trim();
@@ -843,6 +864,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }
       }));
       webResults.push(...targetedResults.flat());
+      setSearchProgress(searchId, { stage: "reading", received: webResults.length, validated: 0 });
     }
 
     const rankedResults = webResults.map(item => {
@@ -946,6 +968,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
     const filteredResults = selectedResults.map(result => result.item);
+    setSearchProgress(searchId, { stage: "reading", received: webResults.length, candidates: filteredResults.length, validated: 0 });
 
     // If Search returned only a short snippet, retry extraction directly from the
     // page URL for a small number of the strongest candidates before using them as evidence.
@@ -1073,6 +1096,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         break;
       }
     }));
+    setSearchProgress(searchId, { stage: "verifying", received: webResults.length, candidates: filteredResults.length, validated: 0 });
     // Never cite video pages or aggregator pages whose original article could not be verified.
     for (let index = filteredResults.length - 1; index >= 0; index--) {
       const item = filteredResults[index];
@@ -1121,6 +1145,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     filteredResults.splice(0, filteredResults.length, ...independentResults);
 
     // Diagnostic counts only: never log API keys, raw queries, page contents, or URLs.
+    setSearchProgress(searchId, { stage: "verifying", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length });
     console.info("Firecrawl search diagnostics:", {
       received: webResults.length,
       queryTermCount: queryTerms.length,
@@ -1221,8 +1246,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       answer += "\n\nتنبيه: لم يتمكن النظام من ربط الإجابة بإحالات صالحة إلى المصادر؛ لذلك لا تُعد هذه الإجابة موثقة بالبحث المباشر.";
     }
 
+    setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
     return res.json({ answer, sources, grounded, provider: "Firecrawl" });
   } catch (error) {
+    setSearchProgress(searchId, { stage: "failed", error: error.name === "AbortError" ? "timeout" : "search_error" });
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
     console.error("Search endpoint error:", error.stack || error.message);
     return res.status(timedOut ? 504 : (error.status || 500)).json({
