@@ -3393,7 +3393,9 @@ body {
 
 /* Center the login and registration welcome header */
 .auth-card > .auth-logo.kelma-emblem-auth {
-  margin-inline: auto;
+  display: grid;
+  margin: 0 auto 22px;
+  justify-self: center;
 }
 .auth-card > h1,
 .auth-card > p {
