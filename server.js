@@ -1019,7 +1019,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const fields = getResultFields(item);
       const canonicalUrl = canonicalizeUrl(fields.url);
       let domain = "";
-      try { domain = new URL(fields.url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+      try { domain = new URL(fields.url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
       if (!canonicalUrl || !domain || finalSeenUrls.has(canonicalUrl)) return false;
       finalSeenUrls.add(canonicalUrl);
       return true;
@@ -1027,7 +1027,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const independentResults = [];
     for (const item of validatedResults) {
       let domain = "";
-      try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+      try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
       if (domain && !finalSeenDomains.has(domain)) {
         independentResults.push(item);
         finalSeenDomains.add(domain);
