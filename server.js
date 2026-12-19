@@ -811,17 +811,19 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (asksHealthcareAi) {
         const medicalDomains = ["fda.gov", "nih.gov", "pubmed.ncbi.nlm.nih.gov", "clinicaltrials.gov", "who.int", "nature.com", "nejm.org", "thelancet.com", "jamanetwork.com", "healthit.gov", "ecri.org", "gehealthcare.com", "duke.edu", "med.stanford.edu", "news.mit.edu"];
         searchPlan.push(
-          { lane: "healthcare_deployments", query: "hospital health system clinic real-world deployment implementation of AI clinical workflow patient care diagnostic imaging announcement " + period, topic: "general", includeDomains: medicalDomains },
-          { lane: "medical_devices", query: "FDA clearance authorization approval AI-enabled medical device imaging radiology pathology monitoring software " + period, topic: "general", includeDomains: medicalDomains },
-          { lane: "medical_research", query: "clinical study trial university hospital research artificial intelligence medicine diagnosis treatment drug discovery results " + period, topic: "general", includeDomains: medicalDomains }
+          { lane: "healthcare_deployments", query: "AI healthcare hospital health system clinical workflow patient care real world implementation deployment case study " + period + " تطبيق الذكاء الاصطناعي مستشفى نظام صحي رعاية المرضى تطبيق سريري", topic: "general" },
+          { lane: "medical_devices", query: "FDA AI enabled medical device clearance authorization approval radiology imaging pathology clinical decision support " + period + " موافقة جهاز طبي ذكاء اصطناعي تصوير طبي تشخيص", topic: "general", includeDomains: medicalDomains },
+          { lane: "medical_research", query: "clinical trial study results artificial intelligence medicine diagnosis treatment drug discovery university hospital " + period + " دراسة سريرية تجربة طبية نتائج ذكاء اصطناعي", topic: "general", includeDomains: medicalDomains },
+          { lane: "healthcare_provider_news", query: "health system hospital university medical center announces launches pilots AI tool patient care December 2026 " + period + " مستشفى جامعة مركز طبي يعلن إطلاق تجربة أداة ذكاء اصطناعي", topic: "news" }
         );
       }
       if (asksIndustrialAi) {
         const industrialDomains = ["siemens.com", "nvidia.com", "microsoft.com", "ibm.com", "aws.amazon.com", "abb.com", "rockwellautomation.com", "ge.com", "fanuc.com", "bosch.com", "schneider-electric.com", "industryweek.com", "manufacturingdive.com", "reuters.com"];
         searchPlan.push(
-          { lane: "industrial_deployments", query: "named manufacturer factory plant warehouse real production deployment artificial intelligence customer case study " + period, topic: "general", includeDomains: industrialDomains },
-          { lane: "factory_robotics", query: "industrial AI robotics autonomous robots machine vision inspection assembly factory production line deployment " + period, topic: "general", includeDomains: industrialDomains },
-          { lane: "industrial_operations", query: "AI manufacturing predictive maintenance quality control process optimization digital twin industrial operations deployment results " + period, topic: "general", includeDomains: industrialDomains }
+          { lane: "industrial_deployments", query: "named manufacturer factory plant warehouse real production deployment artificial intelligence customer case study " + period + " تطبيق صناعي مصنع شركة إنتاج فعلي", topic: "general" },
+          { lane: "factory_robotics", query: "industrial AI robotics autonomous robots machine vision inspection assembly factory production line deployment " + period + " روبوتات صناعية فحص بصري خطوط إنتاج", topic: "general", includeDomains: industrialDomains },
+          { lane: "industrial_operations", query: "AI manufacturing predictive maintenance quality control process optimization digital twin industrial operations deployment results " + period + " صيانة تنبؤية مراقبة الجودة تصنيع", topic: "general", includeDomains: industrialDomains },
+          { lane: "industrial_customer_news", query: "manufacturer announces deploys launches AI system factory plant production customer results December 2026 " + period + " شركة تصنيع تعلن تطبيق نظام ذكاء اصطناعي مصنع", topic: "news" }
         );
       }
     } else if (monthYearMatch) {
@@ -842,7 +844,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (!key || seenPlanQueries.has(key)) return false;
       seenPlanQueries.add(key);
       return true;
-    }).slice(0, isAiTopicQuery && monthYearMatch ? 6 + (asksHealthcareAi ? 3 : 0) + (asksIndustrialAi ? 3 : 0) : 3);
+    }).slice(0, isAiTopicQuery && monthYearMatch ? 6 + (asksHealthcareAi ? 4 : 0) + (asksIndustrialAi ? 4 : 0) : 3);
     const uniqueSearchQueries = uniqueSearchPlan.map(item => item.query);
     const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(item =>
       searchTavily(item.query, 8, controller.signal, {
@@ -894,8 +896,17 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         `site:openai.com OR site:deepmind.google OR site:anthropic.com OR site:ai.meta.com AI model product announcement ${period}`,
         `artificial intelligence new deployment product rollout industry application official ${period}`,
         `artificial intelligence government regulation policy safety decision ${period}`,
-        ...(asksHealthcareAi ? [`AI healthcare medical clinical hospital diagnosis imaging drug discovery deployment ${period}`] : []),
-        ...(asksIndustrialAi ? [`AI industrial manufacturing factory robotics automation production deployment ${period}`] : [])
+        ...(asksHealthcareAi ? [
+          `AI healthcare hospital clinical workflow patient care deployment implementation ${period}`,
+          `FDA AI medical device clearance approval clinical imaging diagnosis ${period}`,
+          `university hospital clinical trial artificial intelligence medicine study results ${period}`,
+          `تطبيقات الذكاء الاصطناعي في المستشفيات والطب والتشخيص والأجهزة الطبية ${period}`
+        ] : []),
+        ...(asksIndustrialAi ? [
+          `AI factory manufacturing robotics industrial customer deployment production line ${period}`,
+          `manufacturer plant warehouse AI automation quality control maintenance deployment ${period}`,
+          `تطبيق الذكاء الاصطناعي في المصانع والتصنيع والروبوتات والصيانة ${period}`
+        ] : [])
       ];
       const recoveryAttempts = await Promise.allSettled(recoveryQueries.map(searchTerm =>
         searchTavily(searchTerm, 8, controller.signal, {
