@@ -2562,50 +2562,144 @@ async function shareMessage(index) {
    16. الإملاء الصوتي
 ========================================== */
 
+let activeVoiceRecognition = null;
+let voiceFinalTranscript = '';
+let voiceInterimTranscript = '';
+let voiceWasCancelled = false;
+
 function startVoiceInput() {
-  if (isSending) return;
+  if (isSending || activeVoiceRecognition) return;
 
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    showNotice(
-      'الإملاء الصوتي غير مدعوم في هذا المتصفح.'
-    );
-
+    showNotice('الإملاء الصوتي غير مدعوم في هذا المتصفح.');
     return;
   }
 
+  voiceFinalTranscript = '';
+  voiceInterimTranscript = '';
+  voiceWasCancelled = false;
+
   const recognition = new SpeechRecognition();
+  activeVoiceRecognition = recognition;
+  recognition.lang = 'ar-JO';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.maxAlternatives = 1;
 
-  recognition.lang = 'ar';
-  recognition.interimResults = false;
+  const overlay = document.createElement('div');
+  overlay.className = 'voice-recording-overlay';
+  overlay.id = 'voiceRecordingOverlay';
+  overlay.innerHTML = `
+    <section class="voice-recording-panel" role="dialog" aria-modal="true" aria-label="التسجيل الصوتي">
+      <div class="voice-recording-top">
+        <span class="voice-recording-dot"></span>
+        <span id="voiceRecordingStatus">جارٍ الاستماع...</span>
+      </div>
+      <div class="voice-wave" aria-hidden="true">
+        ${Array.from({length: 30}, (_, i) => `<i style="--wave-i:${i}"></i>`).join('')}
+      </div>
+      <p class="voice-recording-hint">تحدث الآن، وسيظهر كلامك هنا</p>
+      <div class="voice-live-transcript" id="voiceLiveTranscript">أنا أستمع إليك...</div>
+      <div class="voice-recording-actions">
+        <button type="button" class="voice-cancel-button" id="voiceCancelButton">إلغاء</button>
+        <button type="button" class="voice-done-button" id="voiceDoneButton">تم</button>
+      </div>
+    </section>
+  `;
 
-  recognition.onresult = event => {
-    const input =
-      document.getElementById('messageInput');
+  document.body.appendChild(overlay);
 
-    if (input) {
-      input.value = (
-        input.value + ' ' +
-        event.results[0][0].transcript
-      ).trim();
+  const transcriptBox = overlay.querySelector('#voiceLiveTranscript');
+  const status = overlay.querySelector('#voiceRecordingStatus');
+  const cancelButton = overlay.querySelector('#voiceCancelButton');
+  const doneButton = overlay.querySelector('#voiceDoneButton');
 
-      setComposerDraft(input.value);
-      autoGrowComposer(input);
+  const refreshTranscript = () => {
+    const text = (voiceFinalTranscript + ' ' + voiceInterimTranscript).trim();
+    transcriptBox.textContent = text || 'أنا أستمع إليك...';
+  };
 
-      input.focus();
+  const closeOverlay = () => {
+    overlay.remove();
+    if (activeVoiceRecognition === recognition) {
+      activeVoiceRecognition = null;
     }
   };
 
-  recognition.onerror = () => {
-    showNotice('تعذر استخدام الميكروفون.');
+  const stopAndInsert = () => {
+    voiceWasCancelled = false;
+    try { recognition.stop(); } catch {}
+    const transcript = voiceFinalTranscript.trim();
+    closeOverlay();
+
+    if (transcript) {
+      const input = document.getElementById('messageInput');
+      if (input) {
+        input.value = (input.value + ' ' + transcript).trim();
+        setComposerDraft(input.value);
+        autoGrowComposer(input);
+        input.focus();
+      }
+    } else {
+      showNotice('لم يتم التقاط كلام واضح. حاول مرة أخرى.');
+    }
+  };
+
+  cancelButton.addEventListener('click', () => {
+    voiceWasCancelled = true;
+    try { recognition.abort(); } catch {}
+    closeOverlay();
+  });
+
+  doneButton.addEventListener('click', stopAndInsert);
+
+  overlay.addEventListener('click', event => {
+    if (event.target === overlay) {
+      voiceWasCancelled = true;
+      try { recognition.abort(); } catch {}
+      closeOverlay();
+    }
+  });
+
+  recognition.onresult = event => {
+    voiceInterimTranscript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const text = result[0]?.transcript || '';
+      if (result.isFinal) {
+        voiceFinalTranscript += (voiceFinalTranscript ? ' ' : '') + text;
+      } else {
+        voiceInterimTranscript += text;
+      }
+    }
+    refreshTranscript();
+  };
+
+  recognition.onerror = event => {
+    if (voiceWasCancelled || event.error === 'aborted') return;
+    status.textContent = 'تعذر استمرار التسجيل';
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      showNotice('يرجى السماح باستخدام الميكروفون من إعدادات المتصفح.');
+      closeOverlay();
+    }
+  };
+
+  recognition.onend = () => {
+    if (voiceWasCancelled) return;
+    status.textContent = voiceFinalTranscript.trim()
+      ? 'انتهى الاستماع — اضغط تم'
+      : 'توقف الاستماع — اضغط تم أو أعد المحاولة';
+    overlay.classList.add('voice-recording-paused');
   };
 
   try {
     recognition.start();
   } catch {
+    closeOverlay();
     showNotice('تعذر تشغيل الإملاء الصوتي.');
   }
 }
