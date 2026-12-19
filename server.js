@@ -1297,9 +1297,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const fields = getResultFields(item);
       const title = normalizeArabic(fields.title || "");
       const body = normalizeArabic([fields.description, fields.highlights, fields.markdown.slice(0, 6000)].join(" "));
-      const commentaryFraming = /\\b(why make|how i|how we|my experience|lessons learned|opinion|perspective|personal view|i built|i created|i tried|i used|what i learned|a day with)\\b|لماذا صنعت|كيف صنعت|تجربتي|رأيي|وجهة نظري|دروس مستفاده|كيف بنيت|كيف استخدمت/.test(title + " " + body);
+      const commentaryFraming = /\b(why make|how i|how we|my experience|lessons learned|opinion|perspective|personal view|i built|i created|i tried|i used|what i learned|a day with)\b|لماذا صنعت|كيف صنعت|تجربتي|رأيي|وجهة نظري|دروس مستفاده|كيف بنيت|كيف استخدمت/.test(title + " " + body);
       if (!commentaryFraming) return false;
-      const concreteDevelopment = /\\b(announced|launch(?:ed)?|released|introduced|unveiled|published (?:a|the) (?:paper|study)|approved|deployed|rolled out|open sourced|available now)\\b|اطلق|أطلق|اعلن|أعلن|اصدر|أصدر|نشر بحث|نُشرت ورقه|اعتماد|نشر رسميا|اتاح|أتيح/.test(title + " " + body);
+      const concreteDevelopment = /\b(announced|launch(?:ed)?|released|introduced|unveiled|published (?:a|the) (?:paper|study)|approved|deployed|rolled out|open sourced|available now)\b|اطلق|أطلق|اعلن|أعلن|اصدر|أصدر|نشر بحث|نُشرت ورقه|اعتماد|نشر رسميا|اتاح|أتيح/.test(title + " " + body);
       return !concreteDevelopment;
     };
     const validatedResults = filteredResults.filter(item => {
