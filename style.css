@@ -5112,3 +5112,107 @@ button{touch-action:manipulation}
   .developer-identity>.settings-version{margin-inline-start:69px}
 }
 [data-app-theme="light"] .auth-card{background:var(--panel);box-shadow:0 18px 55px rgba(24,60,40,.08)}
+
+
+/* Home and conversation usability refinement — 1.9.5 */
+.home-page{
+  min-height:calc(100svh - 64px);
+  padding-block:clamp(30px,7vh,76px);
+}
+.home-content .brain-logo{
+  filter:drop-shadow(0 12px 32px rgba(57,210,139,.16));
+}
+.home-capability{
+  transition:transform .18s ease,border-color .18s ease,background .18s ease;
+}
+.home-capability:hover{
+  transform:translateY(-2px);
+  border-color:rgba(112,220,164,.28);
+}
+.chat-page{
+  display:flex;
+  flex-direction:column;
+  min-height:calc(100svh - 64px);
+}
+.chat-messages{
+  flex:1 0 auto;
+  min-height:0;
+  padding-bottom:clamp(150px,22vh,210px);
+}
+.user-row .message-content{
+  padding:2px 0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  color:var(--text)!important;
+}
+.chat-composer{
+  position:sticky;
+  z-index:12;
+  bottom:0;
+  width:100%;
+  max-width:850px;
+  margin-inline:auto;
+  padding:14px clamp(12px,3vw,28px) max(14px,env(safe-area-inset-bottom));
+  background:linear-gradient(180deg,transparent 0%,var(--bg) 25%);
+}
+.composer-box{
+  align-items:flex-end;
+  border:1px solid var(--line)!important;
+  border-radius:23px!important;
+  background:var(--panel)!important;
+  box-shadow:0 8px 32px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035)!important;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+.composer-box:focus-within{
+  border-color:rgba(91,214,145,.48)!important;
+  box-shadow:0 0 0 3px rgba(91,214,145,.07),0 10px 34px rgba(0,0,0,.17)!important;
+}
+.composer-box textarea{
+  min-height:42px;
+  max-height:160px;
+  padding:10px 8px;
+  line-height:1.7;
+}
+.composer-actions{flex:0 0 auto}
+.composer-add,.composer-mic,.send-button{
+  transition:transform .16s ease,background .16s ease,border-color .16s ease,opacity .16s ease;
+}
+.composer-add:active,.composer-mic:active,.send-button:active{
+  transform:scale(.96);
+}
+.send-button:focus-visible,.composer-box button:focus-visible,
+.home-start-button:focus-visible,.suggestion-chip:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:3px;
+}
+[data-app-theme="light"] .chat-composer{
+  background:linear-gradient(180deg,transparent 0%,#fff 25%);
+}
+[data-app-theme="light"] .composer-box{
+  background:#fff!important;
+  box-shadow:0 8px 28px rgba(20,50,30,.09)!important;
+}
+@media(max-width:640px){
+  .home-page{min-height:calc(100svh - 54px);padding:28px 16px 42px}
+  .home-content .brain-logo{margin-bottom:20px}
+  .home-content h1{font-size:clamp(29px,8vw,39px)}
+  .home-capabilities{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .chat-page{min-height:calc(100svh - 54px)}
+  .chat-messages{padding-bottom:160px}
+  .chat-composer{padding:12px 10px max(12px,env(safe-area-inset-bottom))}
+  .composer-box{gap:6px;padding:8px!important;border-radius:20px!important}
+  .composer-box textarea{font-size:16px!important;padding:8px 5px}
+  .send-button{min-width:43px;min-height:39px;padding:0 11px}
+}
+@media(max-width:380px){
+  .home-capabilities{gap:6px}
+  .home-capability{padding:11px 5px}
+  .home-capability strong{font-size:10px}
+  .home-capability small{font-size:9px}
+  .composer-mic{display:none}
+  .send-button{min-width:40px;padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .home-capability,.composer-add,.composer-mic,.send-button{transition:none!important}
+}
