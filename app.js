@@ -3094,7 +3094,7 @@ function renderSidebar() {
         <button class="item-action" onclick="renameConversation('${escapeHtml(item.id)}')" title="إعادة تسمية" aria-label="إعادة تسمية">✎</button>
         <button class="item-action item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')" title="حذف" aria-label="حذف">×</button>
       </div>
-    </div>`).join('') : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>';
+    </div>`).join('') : (conversationSearch.trim() ? '<div class="sidebar-empty sidebar-search-empty">لا توجد نتائج مطابقة.<button type="button" onclick="setConversationSearch(&quot;&quot;)">مسح البحث</button></div>' : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>');
 
   return `
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
@@ -3105,7 +3105,7 @@ function renderSidebar() {
           <span class="sidebar-brand-name">كلمة <b>AI</b></span>
         </div>
         <div class="sidebar-head-actions">
-          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" title="بحث">⌕</button>
+          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" aria-expanded="${sidebarSearchOpen}" title="بحث">⌕</button>
         </div>
       </div>
       ${sidebarSearchOpen ? `
@@ -3115,9 +3115,9 @@ function renderSidebar() {
             oninput="setConversationSearch(this.value)">
         </div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
-        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon" aria-hidden="true">▧</span><span>الصور</span></button>
-        <button class="sidebar-nav-button" type="button" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon" aria-hidden="true">▤</span><span>المكتبة</span></button>
-        <button class="sidebar-nav-button" type="button" onclick="go('customize')"><span class="sidebar-nav-icon" aria-hidden="true">✧</span><span>تخصيص</span></button>
+        <button class="sidebar-nav-button ${page === 'images' ? 'active' : '' }" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon" aria-hidden="true">▧</span><span>الصور</span></button>
+        <button class="sidebar-nav-button ${page === 'library' ? 'active' : '' }" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon" aria-hidden="true">▤</span><span>المكتبة</span></button>
+        <button class="sidebar-nav-button ${page === 'customize' ? 'active' : '' }" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')"><span class="sidebar-nav-icon" aria-hidden="true">✧</span><span>تخصيص</span></button>
       </nav>
       <div class="sidebar-conversations">
         ${items}
@@ -3151,7 +3151,7 @@ function renderTopbar() {
       <div class="topbar-right">
 
         <button class="menu-toggle"
-          onclick="toggleSidebar()" aria-label="فتح القائمة" title="القائمة">
+          onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" title="القائمة">
           ☰
         </button>
         ${page !== 'home' ? '<button class="topbar-back-button" type="button" onclick="goBack()" aria-label="رجوع" title="رجوع"><span aria-hidden="true">↩</span><span>رجوع</span></button>' : ''}
