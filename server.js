@@ -616,7 +616,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 55000);
   try {
-    const query = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    const rawMessage = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    // The frontend wraps the user's text with assistant instructions. Search only
+    // the actual user request so internal prompts and saved memory do not pollute web results.
+    const userRequestMarker = "طلب المستخدم:";
+    const markerIndex = rawMessage.lastIndexOf(userRequestMarker);
+    const query = (markerIndex >= 0
+      ? rawMessage.slice(markerIndex + userRequestMarker.length)
+      : rawMessage).trim();
     if (!query || query.length > 12000) {
       return res.status(400).json({ error: "اكتب سؤالاً للبحث لا يتجاوز 12000 حرف." });
     }
