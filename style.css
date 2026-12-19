@@ -4528,3 +4528,20 @@ button{touch-action:manipulation}
  .message-actions button{min-height:36px;padding-inline:10px}
  .chat-composer{padding-bottom:max(14px,env(safe-area-inset-bottom))}
 }
+
+
+/* KELMA AI 1.8.1 — attachment and voice feedback */
+.selected-attachments{display:flex;flex-direction:column;gap:8px;padding:10px 12px;margin:0 0 9px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.attachment-summary{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--text2);font-size:11px}
+.attachment-summary strong{color:var(--text);font-weight:750}
+.attachment-summary span{color:var(--muted);white-space:nowrap}
+.selected-attachment{min-width:0}
+.attachment-info{min-width:0;flex:1}
+.attachment-name{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.attachment-preparing{display:flex;align-items:center;gap:8px;padding:5px 2px;color:var(--muted);font-size:11px}
+.attachment-spinner{width:14px;height:14px;flex:0 0 14px;border:2px solid var(--line);border-top-color:var(--lime);border-radius:50%;animation:attachment-spin .8s linear infinite}
+@keyframes attachment-spin{to{transform:rotate(360deg)}}
+.voice-recording-paused .voice-recording-dot{animation:none;opacity:.45}
+.voice-live-transcript{max-height:32vh;overflow:auto;overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){.attachment-spinner{animation:none}}
+[data-app-theme="light"] .selected-attachments{background:#fff;border-color:#dcebe1}
