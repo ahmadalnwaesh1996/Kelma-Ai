@@ -3496,113 +3496,21 @@ function renderAccountPage() {
 ========================================== */
 
 function renderSettingsPage() {
-  return `
-    <main class="standard-page">
-
-      <div class="page-heading">
-
-        <h1>الإعدادات</h1>
-
-        <p>
-          إعدادات التطبيق وتجربة الاستخدام.
-        </p>
-
-      </div>
-
-      <h2 class="settings-group-title">تجربة الاستخدام</h2>
-      <div class="settings-card settings-about-card"><div><strong>تجربة KELMA AI</strong><p>واجهة بسيطة وأدواتك الأساسية في مكان واحد.</p></div></div>
-
-      <div class="settings-card">
-
-        <div class="settings-row">
-
-          <div>
-
-            <strong>Kelma AI</strong>
-
-            <p>
-              مساعدك الذكي العربي.
-            </p>
-
-          </div>
-
-          <span class="settings-version">
-            الإصدار ${escapeHtml(APP_VERSION)}
-          </span>
-
-        </div>
-
-      </div>
-
-      <h2 class="settings-group-title">الخصوصية والبيانات</h2>
-      <div class="settings-card">
-
-        <div>
-
-          <strong>الخصوصية</strong>
-
-          <p>
-            تُحفظ المحادثات ومرفقاتها المرتبطة بحسابك
-            في تخزين خاص.
-          </p>
-
-        </div>
-
-      </div>
-
-      <h2 class="settings-group-title">الحساب وإدارة البيانات</h2>
-      ${currentSession
-        ? `
-          <div class="settings-card">
-
-            <div>
-
-              <strong>إدارة البيانات</strong>
-
-              <p>
-                حذف جميع محادثاتك ومرفقاتها نهائياً.
-                لا يمكن التراجع عن هذا الإجراء.
-              </p>
-
-            </div>
-
-            <button
-              class="danger-button"
-              onclick="deleteAllConversations()">
-              حذف كل المحادثات
-            </button>
-
-          </div>
-        `
-        : `
-          <div class="settings-card">
-
-            <div>
-
-              <strong>حسابك</strong>
-
-              <p>
-                سجّل الدخول لحفظ محادثاتك ومتابعتها
-                من أي جهاز.
-              </p>
-
-            </div>
-
-            <button
-              class="primary-button"
-              onclick="go('login')">
-              تسجيل الدخول
-            </button>
-
-          </div>
-        `}
-
-      <h2 class="settings-group-title">حول KELMA AI</h2>
-      <div class="settings-card settings-about-card"><div><strong>مساحة ذكية لأفكارك</strong><p>مساعدك العربي للكتابة والتفكير وإنجاز الأعمال.</p></div><span class="settings-version">v${escapeHtml(APP_VERSION)}</span></div>
-    </main>
-  `;
+  const section = settingsSection || 'main';
+  const theme = safeGetItem('kelma_app_theme') || 'dark';
+  const notifications = safeGetItem('kelma_notifications') === 'true';
+  const back = '<button class="settings-back-button" onclick="openSettingsSection(&quot;main&quot;)">← العودة إلى الإعدادات</button>';
+  const row = (icon, title, desc, target) => '<button class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon">' + icon + '</span><span><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow">‹</span></button>';
+  if (section === 'main') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
+    row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('♢','الإشعارات','إدارة إشعارات هذا الجهاز','notifications') + row('◇','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('؟','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','معلومات التطبيق','الإصدار وتفاصيل KELMA AI','about') + '</div>' +
+    (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
+  if (section === 'language') return '<main class="standard-page settings-page"><div class="page-heading"><h1>اللغة</h1><p>لغة واجهة التطبيق.</p></div>' + back + '<div class="settings-card settings-choice-row"><div><strong>العربية</strong><p>واجهة عربية من اليمين إلى اليسار.</p></div><span class="settings-version">مفعّلة ✓</span></div><div class="settings-card settings-choice-row is-disabled"><div><strong>English</strong><p>الواجهة الإنجليزية ستتوفر في تحديث لاحق.</p></div><span class="settings-version">قريباً</span></div></main>';
+  if (section === 'appearance') return '<main class="standard-page settings-page"><div class="page-heading"><h1>المظهر</h1><p>اختر الألوان التي تريح عينيك.</p></div>' + back + '<button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;dark&quot;)"><div><strong>الوضع الداكن الزمردي</strong><p>خلفية داكنة ولمسات زمردية وتركوازية.</p></div><span class="settings-version">' + (theme === 'dark' ? 'مفعّل ✓' : 'اختيار') + '</span></button><button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;light&quot;)"><div><strong>الوضع الفاتح</strong><p>ألوان فاتحة وهادئة للقراءة.</p></div><span class="settings-version">' + (theme === 'light' ? 'مفعّل ✓' : 'اختيار') + '</span></button><div class="settings-card"><strong>كثافة المحادثة</strong><p>اختر العرض المريح أو المدمج.</p><button class="primary-button" onclick="go(&quot;customize&quot;)">تخصيص عرض المحادثة</button></div></main>';
+  if (section === 'notifications') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإشعارات</h1><p>إدارة الإشعارات على هذا الجهاز.</p></div>' + back + '<div class="settings-card settings-preference-row"><div><strong>إشعارات التطبيق</strong><p>يتطلب التفعيل إذن الإشعارات من المتصفح أو الجهاز.</p></div><label class="kelma-switch"><input type="checkbox" ' + (notifications ? 'checked' : '') + ' onchange="enableAppNotifications(this.checked)"><span></span></label></div><p class="settings-note">قد لا تظهر إشعارات جديدة ما لم تكن هناك خدمة إشعارات مفعّلة في الخلفية.</p></main>';
+  if (section === 'privacy') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الخصوصية والأمان</h1><p>معلومات حول حسابك وبياناتك.</p></div>' + back + '<div class="settings-card"><strong>حماية الحساب</strong><p>تتم إدارة تسجيل الدخول والجلسة عبر خدمة المصادقة المرتبطة بالتطبيق. لا تشارك كلمة المرور أو رموز الدخول مع أي شخص.</p></div><div class="settings-card"><strong>المحادثات والملفات</strong><p>المحادثات والمرفقات المرتبطة بحسابك تُحفظ في مساحة التخزين الخاصة بالتطبيق ويمكنك إدارتها من السجل والمكتبة.</p></div><div class="settings-card"><strong>إدارة البيانات</strong><p>يمكنك حذف المحادثات المحفوظة من صفحة الإعدادات الرئيسية.</p></div></main>';
+  if (section === 'help') return '<main class="standard-page settings-page"><div class="page-heading"><h1>المساعدة والدعم</h1><p>إرشادات سريعة لاستخدام كلمة AI.</p></div>' + back + '<div class="settings-card"><strong>كيف أبدأ محادثة؟</strong><p>اضغط «محادثة جديدة»، ثم اكتب سؤالك واضغط إرسال.</p></div><div class="settings-card"><strong>كيف أرفق ملفاً أو صورة؟</strong><p>استخدم زر الإضافة بجانب مربع الكتابة، ثم اختر الكاميرا أو الصور أو الملفات.</p></div><div class="settings-card"><strong>أين أجد محادثاتي السابقة؟</strong><p>افتح القائمة الجانبية للوصول إلى المحادثات والمكتبة والصور.</p></div><div class="settings-card"><strong>الدعم المباشر</strong><p>ستُضاف قناة تواصل مباشرة عند تجهيز عنوان الدعم الرسمي.</p></div></main>';
+  return '<main class="standard-page settings-page"><div class="page-heading"><h1>معلومات التطبيق</h1><p>كل ما يتعلق بتطبيق كلمة AI.</p></div>' + back + '<div class="settings-card settings-about-card"><div><strong>KELMA AI</strong><p>مساعدك الذكي العربي للكتابة والتفكير وإنجاز الأعمال.</p></div><span class="settings-version">v' + escapeHtml(APP_VERSION) + '</span></div><div class="settings-card"><strong>هوية التطبيق</strong><p>واجهة عربية ومحادثات ذكية وإمكانية إرفاق الصور والملفات.</p></div></main>';
 }
-
 /* ==========================================
    26. صفحة المطور
 ========================================== */
@@ -3709,6 +3617,7 @@ function renderApp() {
     ${renderSidebar()}
   `;
   document.documentElement.dataset.chatAppearance = safeGetItem('kelma_chat_appearance') || 'comfortable';
+  document.documentElement.dataset.appTheme = safeGetItem('kelma_app_theme') || 'dark';
 
   if (page === 'chat') {
     autoGrowComposer(
