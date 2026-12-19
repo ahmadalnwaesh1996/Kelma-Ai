@@ -720,16 +720,28 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // retain the requested period in every query and are not silently changed to "latest".
     const normalizedTemporalQuery = query.toLowerCase();
     const asksForRecentNews = /أحدث|آخر|جديد|حديث|مستجدات|تطورات|اخبار|أخبار|latest|recent|newest|news|updates|developments/i.test(normalizedTemporalQuery);
-    const monthYearMatch = query.match(/(يناير|كانون الثاني|فبراير|شباط|مارس|آذار|ابريل|أبريل|نيسان|مايو|أيار|يونيو|حزيران|يوليو|تموز|اغسطس|أغسطس|آب|سبتمبر|أيلول|اكتوبر|أكتوبر|تشرين الأول|نوفمبر|تشرين الثاني|ديسمبر|كانون الأول)\\s*(20\\d{2})/i);
+    const monthYearMatch = query.match(/(يناير|كانون الثاني|فبراير|شباط|مارس|آذار|ابريل|أبريل|نيسان|مايو|أيار|يونيو|حزيران|يوليو|تموز|اغسطس|أغسطس|آب|سبتمبر|أيلول|اكتوبر|أكتوبر|تشرين الأول|نوفمبر|تشرين الثاني|ديسمبر|كانون الأول)\s*(20\d{2})/i);
     const isTimeSensitive = asksForRecentNews || Boolean(monthYearMatch) ||
       /خلال هذا الشهر|هذا الأسبوع|اليوم|هذا العام|this month|this week|today|this year/i.test(normalizedTemporalQuery);
     const searchQueries = [query];
+    const normalizedQueryForTopic = query.toLowerCase()
+      .replace(/[أإآ]/g, "ا")
+      .replace(/ى/g, "ي");
+    const isAiTopicQuery =
+      (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
+      /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic);
     if (monthYearMatch) {
       const period = monthYearMatch[0];
       searchQueries.push(
         `artificial intelligence AI announcements research model releases ${period}`,
         `أخبار الذكاء الاصطناعي وإصدارات النماذج والأبحاث خلال ${period}`
       );
+      if (isAiTopicQuery) {
+        searchQueries.push(
+          `AI artificial intelligence technology news model launches research breakthroughs policy December ${period}`,
+          `site:openai.com OR site:deepmind.google OR site:ai.meta.com OR site:anthropic.com artificial intelligence announcements ${period}`
+        );
+      }
     } else if (isTimeSensitive) {
       searchQueries.push(
         `${query} official announcements research releases dates`,
@@ -1017,6 +1029,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         return result.roseColourMatch && result.roseSubjectMatch;
       }
       const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
+      if (isAiTopicQuery) {
+        const aiEvidence = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|company|companies|agent|agents|chip|chips|policy|release|launch|announced|announces|breakthrough|update)/i.test(searchableText) ||
+          (/\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model|chatbot)\b/i.test(searchableText) &&
+           /\b(?:ai|artificial intelligence)\b/i.test(searchableText));
+        const financeOnlySignals = /\b(?:stock price|share price|price target|stock forecast|share forecast|market outlook|earnings forecast|ticker|aapl|nasdaq)\b|سهم|اسهم|توقعات? سعر|سعر السهم|البورصة|تداول|ارباح الشركة/i.test(searchableText);
+        if (!aiEvidence || financeOnlySignals && !/\b(?:ai model|artificial intelligence|machine learning|generative ai)\b|الذكاء الاصطناعي|ذكاء اصطناعي/i.test(searchableText)) return false;
+      }
       return queryTerms.length > 0 && result.matchedTerms >= minimumMatches;
     }).sort((a, b) => b.score - a.score);
 
