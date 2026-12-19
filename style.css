@@ -3222,3 +3222,86 @@ body {
   .message-row.assistant-row .message-content-wrap { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
   .message-row.assistant-row .message-content { font-size: 14px; }
 }
+
+/* KELMA AI — animated signature mark and live response indicator */
+.topbar-logo span:first-child {
+  position: relative;
+  animation: kelma-logo-float 3.2s ease-in-out infinite;
+  box-shadow: 0 0 0 0 rgba(196,245,43,.24), 0 4px 18px rgba(196,245,43,.2);
+}
+.topbar-logo span:first-child::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border: 1px solid rgba(196,245,43,.42);
+  border-radius: 13px;
+  animation: kelma-logo-ring 3.2s ease-out infinite;
+  pointer-events: none;
+}
+.home-logo-spark {
+  transform-origin: center;
+  animation: kelma-spark-turn 8s ease-in-out infinite;
+  text-shadow: 0 0 12px rgba(17,23,7,.16), 0 0 24px rgba(255,255,255,.35);
+}
+.home-logo-orbit {
+  animation: kelma-orbit-turn 12s linear infinite;
+}
+.assistant-mark {
+  color: var(--lime);
+  animation: kelma-mark-breathe 3s ease-in-out infinite;
+}
+.generation-status > span:first-child {
+  display: inline-grid;
+  place-items: center;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 31px;
+  border: 1px solid rgba(196,245,43,.3);
+  border-radius: 11px;
+  color: #10130a;
+  font-size: 19px;
+  font-weight: 800;
+  background: linear-gradient(145deg,#e0ff83,#b5e51c);
+  box-shadow: 0 0 18px rgba(196,245,43,.2);
+  animation: kelma-thinking 1.45s ease-in-out infinite;
+}
+.generation-status > span:nth-child(2) {
+  color: #cbd6e8;
+  letter-spacing: .1px;
+}
+@keyframes kelma-logo-float {
+  0%,100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2px) rotate(5deg); }
+}
+@keyframes kelma-logo-ring {
+  0% { transform: scale(.82); opacity: .65; }
+  75%,100% { transform: scale(1.38); opacity: 0; }
+}
+@keyframes kelma-spark-turn {
+  0%,75%,100% { transform: rotate(0) scale(1); }
+  85% { transform: rotate(18deg) scale(1.09); }
+  93% { transform: rotate(-9deg) scale(1.03); }
+}
+@keyframes kelma-orbit-turn {
+  from { transform: rotate(-28deg) scaleX(1.35); }
+  to { transform: rotate(332deg) scaleX(1.35); }
+}
+@keyframes kelma-mark-breathe {
+  0%,100% { opacity: .82; filter: drop-shadow(0 0 0 rgba(196,245,43,0)); }
+  50% { opacity: 1; filter: drop-shadow(0 0 7px rgba(196,245,43,.55)); }
+}
+@keyframes kelma-thinking {
+  0%,100% { transform: scale(.94) rotate(-5deg); box-shadow: 0 0 10px rgba(196,245,43,.12); }
+  50% { transform: scale(1.08) rotate(8deg); box-shadow: 0 0 23px rgba(196,245,43,.42); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .topbar-logo span:first-child,
+  .topbar-logo span:first-child::after,
+  .home-logo-spark,
+  .home-logo-orbit,
+  .assistant-mark,
+  .generation-status > span:first-child {
+    animation: none !important;
+  }
+}
+
