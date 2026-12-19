@@ -3195,10 +3195,17 @@ function renderHomePage() {
           بمساعدة ذكاء اصطناعي يفهمك.
         </p>
 
-        <button class="primary-button"
+        <button class="primary-button home-start-button" type="button"
           onclick="startNewChat()">
-          ابدأ محادثة جديدة ←
+          <span>ابدأ محادثة جديدة</span>
+          <span aria-hidden="true">←</span>
         </button>
+
+        <div class="home-capabilities" aria-label="قدرات كلمة AI">
+          <div class="home-capability"><span aria-hidden="true">✦</span><strong>إجابات ذكية</strong><small>لأسئلتك وأفكارك</small></div>
+          <div class="home-capability"><span aria-hidden="true">▤</span><strong>تحليل الملفات</strong><small>اعمل على مستنداتك</small></div>
+          <div class="home-capability"><span aria-hidden="true">⌕</span><strong>بحث ومعلومات</strong><small>اكتشف موضوعات جديدة</small></div>
+        </div>
 
 
 
@@ -3383,7 +3390,7 @@ function renderChatPage() {
       <div class="chat-header">
         <div class="chat-header-info">
           <h2>${escapeHtml(title)}</h2>
-          <span>كلمة AI</span>
+          <span class="chat-header-brand"><i aria-hidden="true"></i> كلمة AI</span>
         </div>
         <div class="chat-header-menu-wrap">
           <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</button>
@@ -3413,7 +3420,7 @@ function renderChatPage() {
 
           <textarea
             id="messageInput"
-            placeholder="ما الذي ترغب في إنجازه اليوم؟"
+            aria-label="اكتب رسالتك إلى كلمة AI" placeholder="اسأل كلمة AI عن أي شيء..."
             rows="1"
             oninput="setComposerDraft(this.value); autoGrowComposer(this)"
             onkeydown="handleComposerKeydown(event)">${escapeHtml(composerDraft)}</textarea>
@@ -3451,7 +3458,7 @@ function renderChatPage() {
               class="send-button"
               onclick="sendPrompt()"
               ${isSending ? 'disabled' : ''}>
-              إرسال ↑
+              <span>إرسال</span><span aria-hidden="true">↑</span>
             </button>
 
           </div>
