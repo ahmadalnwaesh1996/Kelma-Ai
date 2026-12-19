@@ -1038,11 +1038,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const aiEvidence = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|company|companies|agent|agents|chip|chips|policy|release|launch|announced|announces|breakthrough|update)/i.test(searchableText) ||
           (/\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model|chatbot)\b/i.test(searchableText) &&
            /\b(?:ai|artificial intelligence)\b/i.test(searchableText));
-        const financeOnlySignals = /\\b(?:stock price|share price|price target|stock forecast|share forecast|market outlook|earnings forecast|ticker|aapl|nasdaq)\\b|سهم|اسهم|توقعات? سعر|سعر السهم|البورصة|تداول|ارباح الشركة/i.test(searchableText);
-        const strongAiEvidence = /الذكاء\\s*الاصطناعي|ذكاء\\s*اصطناعي|artificial\\s+intelligence|\\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model)\\b/i.test(searchableText);
-        const titleHasAiFocus = /الذكاء\\s*الاصطناعي|ذكاء\\s*اصطناعي|artificial\\s+intelligence|\\b(?:generative ai|ai model|llm|machine learning)\\b/i.test(title);
-        // A passing AI mention in a finance-led article is not sufficient evidence.
+        const financeOnlySignals = /\b(?:stock price|share price|price target|stock forecast|share forecast|market outlook|earnings forecast|ticker|aapl|nasdaq)\b|سهم|اسهم|توقعات? سعر|سعر السهم|البورصة|تداول|ارباح الشركة/i.test(searchableText);
+        const strongAiEvidence = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model)\b/i.test(searchableText);
+        const titleHasAiFocus = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\b(?:generative ai|ai model|llm|machine learning)\b/i.test(title);
+        // Reject finance-led pages unless the article itself is clearly about AI.
         if (!aiEvidence || (financeOnlySignals && (!strongAiEvidence || !titleHasAiFocus))) return false;
+        // AI evidence is the topical gate for AI news. Requiring two literal
+        // query tokens (often including month/year wording) was discarding valid
+        // announcements whose titles use product or company names instead.
+        return true;
       }
       return queryTerms.length > 0 && result.matchedTerms >= minimumMatches;
     }).sort((a, b) => b.score - a.score);
