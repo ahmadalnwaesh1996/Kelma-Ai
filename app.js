@@ -3560,6 +3560,7 @@ function renderLibraryPage(imagesOnly = false) {
             <strong>${escapeHtml(file.name || 'مرفق')}</strong>
             <small>${file.createdAt ? new Date(file.createdAt).toLocaleDateString('ar') : 'ملف محفوظ'}</small>
           </button>`).join('') : `<div class="library-empty"><span aria-hidden="true">${query ? '⌕' : '▤'}</span><strong>${query ? 'لا توجد نتائج مطابقة' : (allFiles.length ? 'لا توجد عناصر في هذا التصنيف' : 'مكتبتك فارغة حالياً')}</strong><p>${query ? 'جرّب اسماً آخر أو امسح البحث.' : 'أرفق صورة أو مستنداً في محادثة، وسيظهر هنا تلقائياً.'}</p>${query ? '<button type="button" onclick="setLibrarySearch(\'\')">مسح البحث</button>' : ''}</div>`}
+        <div class="library-search-empty" hidden><strong>لا توجد نتائج مطابقة</strong><p>جرّب اسماً آخر أو امسح البحث.</p><button type="button" onclick="setLibrarySearch('')">مسح البحث</button></div>
       </div>
     </main>`;
 }
@@ -3573,12 +3574,16 @@ function setLibraryFilter(filter) {
 function setLibrarySearch(value) {
   librarySearch = String(value || '');
   const query = librarySearch.trim().toLocaleLowerCase();
-  document.querySelectorAll('.library-item').forEach(card => {
+  const cards = Array.from(document.querySelectorAll('.library-item'));
+  let visibleCount = 0;
+  cards.forEach(card => {
     const name = card.querySelector('strong')?.textContent?.toLocaleLowerCase() || '';
-    card.hidden = !!query && !name.includes(query);
+    const visible = !query || name.includes(query);
+    card.hidden = !visible;
+    if (visible) visibleCount++;
   });
   const empty = document.querySelector('.library-search-empty');
-  if (empty) empty.hidden = !!query;
+  if (empty) empty.hidden = !query || visibleCount > 0;
 }
 
 function renderCustomizePage() {
