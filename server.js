@@ -668,6 +668,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // Normalize Arabic text and require topical overlap before trusting a result.
     const arabicTopicAliases = new Map([
       ["ورود", "ورد"], ["ورده", "ورد"], ["الورود", "ورد"], ["الورده", "ورد"],
+      ["الوان", "لون"],
       ["ازهار", "زهر"], ["زهور", "زهر"], ["زهره", "زهر"], ["الازهار", "زهر"],
       ["الحمراء", "احمر"], ["حمراء", "احمر"],
       ["البيضاء", "ابيض"], ["بيضاء", "ابيض"],
@@ -694,7 +695,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     ]);
     const queryTerms = normalizeArabic(query)
       .split(/[^\u0621-\u064A0-9]+/)
-      .map(term => term.replace(/^(ال|وال|بال|لل)/, "").replace(/(ها|هم|هن|نا|كم|كن|ية|ات|ون|ين|ان|ه)$/g, ""))
+      .map(term => term === "لون" ? term : term.replace(/^(ال|وال|بال|لل)/, "").replace(/(ها|هم|هن|نا|كم|كن|ية|ات|ون|ين|ان|ه)$/g, ""))
       .filter(term => term.length >= 3 && !stopWords.has(term));
     if (normalizeArabic(query).includes("الوان")) queryTerms.push("لون");
 
