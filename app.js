@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.8.2';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2437,6 +2437,27 @@ function renderMarkdown(content) {
    13. عرض الرسائل
 ========================================== */
 
+function renderSourceCards(sources) {
+  if (!Array.isArray(sources) || !sources.length) return '';
+  const safeSources = sources.slice(0, 8).map(source => {
+    const rawUrl = String(source?.uri || source?.url || '').trim();
+    let parsed;
+    try { parsed = new URL(rawUrl); } catch { return null; }
+    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
+    const title = String(source?.title || source?.name || parsed.hostname).trim().slice(0, 180);
+    return { title, url: parsed.href, domain: parsed.hostname.replace(/^www\./, '') };
+  }).filter(Boolean);
+  if (!safeSources.length) return '';
+  return '<section class="answer-sources" aria-label="مصادر الإجابة">' +
+    '<div class="answer-sources-heading"><span aria-hidden="true">↗</span><strong>المصادر</strong><small>' + safeSources.length + ' روابط</small></div>' +
+    '<div class="answer-sources-list">' + safeSources.map((source, index) =>
+      '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' +
+      '<span class="answer-source-number">' + (index + 1) + '</span>' +
+      '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small>' + escapeHtml(source.domain) + '</small></span>' +
+      '<span class="answer-source-open" aria-hidden="true">↗</span></a>'
+    ).join('') + '</div></section>';
+}
+
 function renderMessages() {
   if (!messages.length && !isSending) {
     return `
@@ -2486,6 +2507,7 @@ function renderMessages() {
             <div class="message-content" dir="auto">
               ${renderMarkdown(message.content)}
             </div>
+            ${message.role === 'assistant' ? renderSourceCards(message.sources) : ''}
 
             <div class="message-actions">
 
@@ -2563,6 +2585,42 @@ function updateSearchProgressView() {
 function stopSearchProgressPolling() {
   if (searchProgressTimer) clearTimeout(searchProgressTimer);
   searchProgressTimer = null;
+}
+
+function startSearchProgressPolling(searchId, signal) {
+  stopSearchProgressPolling();
+  if (!searchId || !signal) return;
+
+  const poll = async () => {
+    if (signal.aborted || !isSending || !searchProgress) return;
+    try {
+      const response = await fetch(
+        API_URL + '/api/search/progress/' + encodeURIComponent(searchId),
+        { method: 'GET', cache: 'no-store', signal }
+      );
+      if (response.ok) {
+        const payload = await response.json().catch(() => ({}));
+        const progress = payload.progress;
+        if (progress && typeof progress.stage === 'string') {
+          searchProgress = {
+            stage: progress.stage,
+            validated: Number.isFinite(progress.validated) ? progress.validated : 0,
+            received: Number.isFinite(progress.received) ? progress.received : 0
+          };
+          updateSearchProgressView();
+          if (progress.stage === 'complete' || progress.stage === 'failed') return;
+        }
+      }
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+      // تعذر قراءة حالة التقدم لا يوقف البحث نفسه.
+    }
+    if (!signal.aborted && isSending && searchProgress) {
+      searchProgressTimer = setTimeout(poll, 1100);
+    }
+  };
+
+  searchProgressTimer = setTimeout(poll, 500);
 }
 async function sendPrompt(customPrompt) {
   if (isPreparingAttachments) {
@@ -2653,6 +2711,7 @@ async function sendPrompt(customPrompt) {
   requestController = controller;
 
   render();
+  if (searchId) startSearchProgressPolling(searchId, controller.signal);
 
   try {
     const images = await prepareImageAttachments(files);
@@ -2721,9 +2780,21 @@ async function sendPrompt(customPrompt) {
       result.response ||
       result.message;
 
-    if (Array.isArray(result.sources) && result.sources.length) {
-      const sourceLines = result.sources.slice(0, 8).map((source, index) =>
-        (index + 1) + '. ' + String(source.title || 'مصدر') + ': ' + String(source.uri || '')
+    const responseSources = Array.isArray(result.sources)
+      ? result.sources.slice(0, 8).filter(source => {
+          try {
+            const url = new URL(String(source?.uri || source?.url || ''));
+            return url.protocol === 'https:' || url.protocol === 'http:';
+          } catch { return false; }
+        }).map(source => ({
+          title: String(source.title || source.name || 'مصدر').slice(0, 180),
+          uri: String(source.uri || source.url)
+        }))
+      : [];
+
+    if (responseSources.length) {
+      const sourceLines = responseSources.map((source, index) =>
+        (index + 1) + '. [' + source.title.replace(/[\[\]]/g, '') + '](' + source.uri + ')'
       );
       answer += '\n\nالمصادر التي استند إليها البحث:\n' + sourceLines.join('\n');
     }
@@ -2735,6 +2806,7 @@ async function sendPrompt(customPrompt) {
     messages.push({
       role: 'assistant',
       content: answer,
+      sources: responseSources,
       reportData: files.length ? { attachmentsText } : null
     });
     speakAssistantReply(answer);
