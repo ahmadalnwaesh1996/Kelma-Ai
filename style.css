@@ -3305,3 +3305,67 @@ body {
   }
 }
 
+
+
+/* KELMA NEXUS — unified brand identity */
+.kelma-emblem {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  isolation: isolate;
+  color: #dfff83;
+  background: radial-gradient(circle at 35% 28%, #25432b 0%, #0a1711 58%, #07100d 100%);
+  border: 1px solid rgba(197,255,88,.48);
+  box-shadow: inset 0 0 16px rgba(151,255,48,.12), 0 0 18px rgba(151,255,48,.18);
+  overflow: visible;
+}
+.kelma-emblem::before {
+  content: "";
+  position: absolute;
+  inset: 12%;
+  border: 1px solid rgba(198,255,93,.72);
+  transform: rotate(45deg);
+  border-radius: 7px;
+  box-shadow: 0 0 12px rgba(173,255,54,.35);
+  z-index: -1;
+}
+.kelma-emblem::after {
+  content: "";
+  position: absolute;
+  width: 145%;
+  height: 48%;
+  border: 1.5px solid rgba(176,255,54,.9);
+  border-left-color: transparent;
+  border-right-color: rgba(176,255,54,.35);
+  border-radius: 50%;
+  transform: rotate(-34deg);
+  filter: drop-shadow(0 0 4px rgba(170,255,54,.7));
+  pointer-events: none;
+}
+.kelma-emblem > span {
+  display: block;
+  color: #caff45;
+  font-family: "Noto Naskh Arabic", "Tahoma", sans-serif;
+  font-weight: 900;
+  line-height: 1;
+  text-shadow: 0 0 9px rgba(190,255,56,.85), 0 0 22px rgba(151,255,48,.5);
+}
+.kelma-emblem-top { width: 34px; height: 34px; border-radius: 11px; margin-inline-end: 3px; }
+.kelma-emblem-top > span { font-size: 23px; }
+.kelma-emblem-hero { width: 112px; height: 112px; border-radius: 31px; animation: nexus-float 4s ease-in-out infinite; }
+.kelma-emblem-hero > span { font-size: 76px; }
+.kelma-emblem-message { width: 30px; height: 30px; border-radius: 10px; }
+.kelma-emblem-message > span { font-size: 21px; }
+.kelma-emblem-thinking { width: 32px; height: 32px; border-radius: 11px; animation: nexus-think 1.5s ease-in-out infinite; }
+.kelma-emblem-thinking > span { font-size: 22px; }
+.generation-status .kelma-emblem-thinking::after { animation: nexus-orbit 2.2s linear infinite; }
+.generation-status .kelma-emblem-thinking::before { animation: nexus-pulse 1.5s ease-in-out infinite; }
+.assistant-mark .kelma-emblem-message { animation: nexus-rest 3s ease-in-out infinite; }
+@keyframes nexus-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+@keyframes nexus-think { 0%,100% { transform: scale(.94); filter: brightness(.9); } 50% { transform: scale(1.1); filter: brightness(1.35); } }
+@keyframes nexus-orbit { to { transform: rotate(326deg); } }
+@keyframes nexus-pulse { 0%,100% { opacity: .55; transform: rotate(45deg) scale(.88); } 50% { opacity: 1; transform: rotate(45deg) scale(1.12); } }
+@keyframes nexus-rest { 0%,100% { filter: drop-shadow(0 0 1px rgba(190,255,56,.2)); } 50% { filter: drop-shadow(0 0 6px rgba(190,255,56,.7)); } }
+@media (prefers-reduced-motion: reduce) {
+  .kelma-emblem, .kelma-emblem::before, .kelma-emblem::after { animation: none !important; }
+}
