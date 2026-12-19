@@ -105,6 +105,8 @@ let sidebarOpen = false;
 let conversationSearch = '';
 let sidebarSearchOpen = false;
 let sidebarShowAll = false;
+let conversationSearchMatchIds = null;
+let conversationSearchRequest = 0;
 let libraryItems = [];
 let chatMenuOpen = false;
 
@@ -1294,9 +1296,8 @@ function getFilteredConversations() {
     .toLowerCase();
 
   return savedConversations.filter(item =>
-    String(item.title || '')
-      .toLowerCase()
-      .includes(query)
+    String(item.title || '').toLowerCase().includes(query) ||
+    (conversationSearchMatchIds && conversationSearchMatchIds.has(item.id))
   );
 }
 
@@ -1400,8 +1401,31 @@ function renderHistoryItems() {
   `).join('');
 }
 
-function setConversationSearch(value) {
+async function setConversationSearch(value) {
   conversationSearch = value || '';
+  const query = conversationSearch.trim();
+  const requestId = ++conversationSearchRequest;
+  conversationSearchMatchIds = null;
+
+  if (query && currentSession && sb) {
+    const ids = savedConversations.map(item => item.id);
+    if (ids.length) {
+      try {
+        const { data, error } = await sb.from('messages')
+          .select('conversation_id')
+          .in('conversation_id', ids)
+          .ilike('content', '%' + query + '%')
+          .limit(1000);
+        if (error) throw error;
+        if (requestId !== conversationSearchRequest) return;
+        conversationSearchMatchIds = new Set((data || []).map(row => row.conversation_id));
+      } catch (error) {
+        console.warn('Conversation content search error:', error);
+      }
+    }
+  }
+  if (requestId !== conversationSearchRequest) return;
+
   const sidebar = document.querySelector('.sidebar-conversations');
   if (sidebar) {
     const all = getFilteredConversations();
