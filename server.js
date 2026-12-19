@@ -789,7 +789,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // This is conditional to conserve the Firecrawl free-credit allowance.
     if (isRoseColourQuestion) {
       const getHost = value => {
-        try { return new URL(value).hostname.toLowerCase().replace(/^www\\./, ""); }
+        try { return new URL(value).hostname.toLowerCase().replace(/^www\./, ""); }
         catch { return ""; }
       };
       const targetedSearches = roseColourTargets
@@ -799,8 +799,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
             .map(item => getResultFields(item))
             .filter(fields => {
               const text = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown].join(" "));
-              const hasRose = text.includes("ورد") || text.includes("زهر") || /\\broses?\\b|\\bflowers?\\b/i.test(text);
-              const hasColour = text.includes(key) || english.some(term => new RegExp("\\\\b" + term + "\\\\b", "i").test(text));
+              const hasRose = text.includes("ورد") || text.includes("زهر") || /\broses?\b|\bflowers?\b/i.test(text);
+              const hasColour = text.includes(key) || english.some(term => new RegExp("\\b" + term + "\\b", "i").test(text));
               return hasRose && hasColour;
             })
             .map(fields => getHost(fields.url))
