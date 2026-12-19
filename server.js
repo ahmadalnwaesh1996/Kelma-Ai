@@ -771,31 +771,36 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     // Independent research lanes with soft domain preferences. The web remains
     // open to other publishers; preferred domains are boosts, not hard filters.
-    const searchPlan = [{ query: query, topic: isTimeSensitive ? "news" : "general" }];
+    const searchPlan = [{ lane: "general", query: query, topic: isTimeSensitive ? "news" : "general" }];
     if (monthYearMatch && isAiTopicQuery) {
       const period = monthYearMatch[0];
       searchPlan.push(
         {
+          lane: "models",
           query: "AI model launch release announcement new foundation model speech reasoning multimodal " + period,
           topic: "general",
           includeDomains: ["openai.com", "deepmind.google", "ai.google", "blog.google", "anthropic.com", "ai.meta.com", "mistral.ai", "cloudflare.com", "moonshot.ai", "deepseek.com"]
         },
         {
+          lane: "research",
           query: "new artificial intelligence research paper scientific result benchmark dataset arXiv university lab " + period,
           topic: "general",
           includeDomains: ["arxiv.org", "nature.com", "science.org", "acm.org", "ieee.org", "openreview.net", "proceedings.mlr.press"]
         },
         {
+          lane: "applications",
           query: "AI deployment product rollout real world application healthcare industry enterprise case study " + period,
           topic: "general",
           includeDomains: ["nvidia.com", "microsoft.com", "azure.com", "aws.amazon.com", "cloudflare.com", "ibm.com", "salesforce.com"]
         },
         {
+          lane: "policy",
           query: "artificial intelligence law regulation government policy safety decision regulator " + period,
           topic: "news",
           includeDomains: ["europa.eu", "ec.europa.eu", "whitehouse.gov", "gov.uk", "oecd.org", "nist.gov", "ftc.gov"]
         },
         {
+          lane: "tools",
           query: "new AI tools agents infrastructure open source platform launch announcement " + period,
           topic: "general",
           includeDomains: ["github.com", "huggingface.co", "cloudflare.com", "mistral.ai", "nvidia.com", "microsoft.com", "techcrunch.com", "reuters.com"]
@@ -832,6 +837,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         } : {})
       })
     ));
+    const searchLaneDiagnostics = uniqueSearchPlan.map((plan, index) => ({
+      lane: plan.lane || "general",
+      returned: searchAttempts[index].status === "fulfilled" ? searchAttempts[index].value.length : 0,
+      failed: searchAttempts[index].status === "rejected"
+    }));
     let webResults = searchAttempts
       .filter(result => result.status === "fulfilled")
       .flatMap(result => result.value);
@@ -1446,10 +1456,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         if (/regulat|legislation|law|policy|governance|safety|risk|قانون|تشريع|تنظيم|حوكم|سياس|سلامه|مخاطر|حكوم/.test(text)) return "policy";
         if (/research|paper|study|arxiv|benchmark|scientific|university|معهد|بحث|دراسه|ابحاث|علمي|جامع|ورقه علميه/.test(text)) return "research";
         if (/deploy|deployment|customer|enterprise|healthcare|hospital|industry|application|عميل|تطبيق|نشر|مؤسسه|قطاع|مستشفى/.test(text)) return "applications";
+        if (/agent|open source|infrastructure|platform|developer tool|toolkit|cli|sdk|منصه|اداه|ادوات|بنيه تحتيه|وكيل|وكلاء/.test(text)) return "tools";
         if (/launch|release|model|version|available|introduc|unveil|اطلاق|اصدار|نموذج|نسخه|طرح|تدشين/.test(text)) return "models";
         return "other";
       };
-      const categoryOrder = ["models", "research", "applications", "policy", "other"];
+      const categoryOrder = ["models", "research", "applications", "tools", "policy", "other"];
       const seenDomains = new Set();
       const selectedItems = new Set();
       for (let round = 0; round < 2; round++) {
@@ -1529,6 +1540,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       received: webResults.length,
       searchQueryCount: uniqueSearchQueries.length,
       searchQueryFailures: searchAttempts.filter(result => result.status === "rejected").length,
+      searchLanes: searchLaneDiagnostics,
       timeSensitive: isTimeSensitive,
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
