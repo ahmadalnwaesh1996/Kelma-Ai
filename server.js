@@ -732,14 +732,17 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic);
     if (monthYearMatch) {
       const period = monthYearMatch[0];
-      searchQueries.push(
-        `artificial intelligence AI announcements research model releases ${period}`,
-        `أخبار الذكاء الاصطناعي وإصدارات النماذج والأبحاث خلال ${period}`
-      );
       if (isAiTopicQuery) {
+        // Put topic-specific searches first so the query cap retains them.
         searchQueries.push(
-          `AI artificial intelligence technology news model launches research breakthroughs policy December ${period}`,
-          `site:openai.com OR site:deepmind.google OR site:ai.meta.com OR site:anthropic.com artificial intelligence announcements ${period}`
+          `AI artificial intelligence technology news model launches research breakthroughs policy ${period}`,
+          `site:openai.com OR site:deepmind.google OR site:ai.meta.com OR site:anthropic.com artificial intelligence announcements ${period}`,
+          `أخبار الذكاء الاصطناعي وإصدارات النماذج والأبحاث خلال ${period}`
+        );
+      } else {
+        searchQueries.push(
+          `أخبار وتطورات وإعلانات رسمية خلال ${period}`,
+          `technology research announcements developments ${period}`
         );
       }
     } else if (isTimeSensitive) {
@@ -1035,8 +1038,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const aiEvidence = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|company|companies|agent|agents|chip|chips|policy|release|launch|announced|announces|breakthrough|update)/i.test(searchableText) ||
           (/\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model|chatbot)\b/i.test(searchableText) &&
            /\b(?:ai|artificial intelligence)\b/i.test(searchableText));
-        const financeOnlySignals = /\b(?:stock price|share price|price target|stock forecast|share forecast|market outlook|earnings forecast|ticker|aapl|nasdaq)\b|سهم|اسهم|توقعات? سعر|سعر السهم|البورصة|تداول|ارباح الشركة/i.test(searchableText);
-        if (!aiEvidence || financeOnlySignals && !/\b(?:ai model|artificial intelligence|machine learning|generative ai)\b|الذكاء الاصطناعي|ذكاء اصطناعي/i.test(searchableText)) return false;
+        const financeOnlySignals = /\\b(?:stock price|share price|price target|stock forecast|share forecast|market outlook|earnings forecast|ticker|aapl|nasdaq)\\b|سهم|اسهم|توقعات? سعر|سعر السهم|البورصة|تداول|ارباح الشركة/i.test(searchableText);
+        const strongAiEvidence = /الذكاء\\s*الاصطناعي|ذكاء\\s*اصطناعي|artificial\\s+intelligence|\\b(?:llm|large language model|generative ai|machine learning|deep learning|neural network|foundation model)\\b/i.test(searchableText);
+        const titleHasAiFocus = /الذكاء\\s*الاصطناعي|ذكاء\\s*اصطناعي|artificial\\s+intelligence|\\b(?:generative ai|ai model|llm|machine learning)\\b/i.test(title);
+        // A passing AI mention in a finance-led article is not sufficient evidence.
+        if (!aiEvidence || (financeOnlySignals && (!strongAiEvidence || !titleHasAiFocus))) return false;
       }
       return queryTerms.length > 0 && result.matchedTerms >= minimumMatches;
     }).sort((a, b) => b.score - a.score);
