@@ -1,5 +1,5 @@
 /* ==========================================
-   KELMA AI — APP.JS
+   كلمة AI — APP.JS
    النسخة المحسّنة والمنظمة
 ========================================== */
 
@@ -517,8 +517,8 @@ function closeChatMenu() {
 }
 
 function shareCurrentConversation() {
-  const title = savedConversations.find(item => item.id === currentConversationId)?.title || 'محادثة KELMA AI';
-  const content = messages.map(item => (item.role === 'user' ? 'أنت: ' : 'KELMA AI: ') + (item.content || '')).join('\n\n');
+  const title = savedConversations.find(item => item.id === currentConversationId)?.title || 'محادثة كلمة AI';
+  const content = messages.map(item => (item.role === 'user' ? 'أنت: ' : 'كلمة AI: ') + (item.content || '')).join('\n\n');
   const text = title + '\n\n' + content;
   if (navigator.share) navigator.share({ title, text }).catch(() => {});
   else copyText(text);
@@ -2341,7 +2341,7 @@ function renderMessages() {
         <h2>أهلاً بك! 👋</h2>
 
         <p>
-          أنا Kelma AI، كيف أستطيع مساعدتك اليوم؟
+          أنا كلمة AI، كيف أستطيع مساعدتك اليوم؟
         </p>
 
         <div class="chat-suggestions">
@@ -2413,9 +2413,9 @@ function renderMessages() {
       ${isSending ? `
         <div class="generation-status">
 
-          <span class="kelma-emblem kelma-emblem-thinking" aria-hidden="true"><span>گ</span></span>
+          <img class="brain-thinking" src="brain.svg" alt="" aria-hidden="true">
 
-          <span>KELMA AI يفكر ويكتب الآن...</span>
+          <span>كلمة AI تفكر وتكتب الآن...</span>
 
           <button onclick="stopGeneration()">
             إيقاف
@@ -2754,7 +2754,7 @@ async function shareMessage(index) {
   try {
     if (navigator.share) {
       await navigator.share({
-        title: 'Kelma AI',
+        title: 'كلمة AI',
         text: message.content
       });
     } else {
@@ -2939,7 +2939,7 @@ function renderSidebar() {
       <div class="sidebar-header">
         <div class="sidebar-brand">
           <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
-          <span>KELMA AI</span>
+          <span>كلمة AI</span>
         </div>
         <div class="sidebar-head-actions">
           <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث" title="بحث">⌕</button>
@@ -3008,7 +3008,7 @@ function renderTopbar() {
           onclick="go('home')">
 
           <span class="kelma-emblem kelma-emblem-top" aria-hidden="true"><span>گ</span></span>
-          <span>KELMA AI</span>
+          <span>كلمة AI</span>
 
         </button>
 
@@ -3034,8 +3034,8 @@ function renderHomePage() {
 
       <div class="home-content">
 
-        <div class="home-logo" aria-label="Kelma AI">
-          <span class="kelma-emblem kelma-emblem-hero" aria-hidden="true"><span>گ</span></span>
+        <div class="home-logo brain-logo" aria-label="كلمة AI">
+          <img src="brain.svg" alt="" aria-hidden="true">
         </div>
 
         <div class="home-eyebrow">
@@ -3045,7 +3045,7 @@ function renderHomePage() {
 
         <h1>
           مرحباً بك في
-          <span>Kelma AI</span>
+          <span>كلمة AI</span>
         </h1>
 
         <p>
@@ -3076,7 +3076,7 @@ function renderLoginPage() {
 
       <div class="auth-card">
 
-        <div class="home-logo" aria-label="Kelma AI"><span class="kelma-emblem kelma-emblem-hero" aria-hidden="true"><span>گ</span></span></div>
+        <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
 
         <h1>مرحباً بعودتك</h1>
 
@@ -3151,12 +3151,12 @@ function renderRegisterPage() {
 
       <div class="auth-card">
 
-        <div class="home-logo" aria-label="Kelma AI"><span class="kelma-emblem kelma-emblem-hero" aria-hidden="true"><span>گ</span></span></div>
+        <div class="home-logo" aria-label="كلمة AI"><span class="kelma-emblem kelma-emblem-hero" aria-hidden="true"><span>گ</span></span></div>
 
         <h1>أنشئ حسابك</h1>
 
         <p>
-          ابدأ استخدام Kelma AI واحفظ محادثاتك.
+          ابدأ استخدام كلمة AI واحفظ محادثاتك.
         </p>
 
         <button class="google-login-button"
@@ -3241,7 +3241,7 @@ function renderChatPage() {
       <div class="chat-header">
         <div class="chat-header-info">
           <h2>${escapeHtml(title)}</h2>
-          <span>Kelma AI</span>
+          <span>كلمة AI</span>
         </div>
         <div class="chat-header-menu-wrap">
           <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</button>
@@ -3422,7 +3422,7 @@ function renderAccountPage() {
         <h1>حسابي</h1>
 
         <p>
-          إدارة حسابك في Kelma AI.
+          إدارة حسابك في كلمة AI.
         </p>
 
       </div>
@@ -3503,14 +3503,14 @@ function renderSettingsPage() {
   const back = '<button class="settings-back-button" onclick="openSettingsSection(&quot;main&quot;)">← العودة إلى الإعدادات</button>';
   const row = (icon, title, desc, target) => '<button class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon">' + icon + '</span><span><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow">‹</span></button>';
   if (section === 'main') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
-    row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('♢','الإشعارات','إدارة إشعارات هذا الجهاز','notifications') + row('◇','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('؟','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','معلومات التطبيق','الإصدار وتفاصيل KELMA AI','about') + '</div>' +
+    row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('♢','الإشعارات','إدارة إشعارات هذا الجهاز','notifications') + row('◇','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('؟','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','معلومات التطبيق','الإصدار وتفاصيل كلمة AI','about') + '</div>' +
     (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
   if (section === 'language') return '<main class="standard-page settings-page"><div class="page-heading"><h1>اللغة</h1><p>لغة واجهة التطبيق.</p></div>' + back + '<button class="settings-card settings-choice-row" onclick="selectAppLanguage(&quot;ar&quot;)"><div><strong>العربية</strong><p>واجهة عربية من اليمين إلى اليسار.</p></div><span class="settings-version">مفعّلة ✓</span></button><div class="settings-card settings-choice-row is-disabled"><div><strong>English</strong><p>الواجهة الإنجليزية ستتوفر في تحديث لاحق.</p></div><span class="settings-version">قريباً</span></div></main>';
   if (section === 'appearance') return '<main class="standard-page settings-page"><div class="page-heading"><h1>المظهر</h1><p>اختر الألوان التي تريح عينيك.</p></div>' + back + '<button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;dark&quot;)"><div><strong>الوضع الداكن الزمردي</strong><p>خلفية داكنة ولمسات زمردية وتركوازية.</p></div><span class="settings-version">' + (theme === 'dark' ? 'مفعّل ✓' : 'اختيار') + '</span></button><button class="settings-card settings-choice-row" onclick="applyAppTheme(&quot;light&quot;)"><div><strong>الوضع الفاتح</strong><p>ألوان فاتحة وهادئة للقراءة.</p></div><span class="settings-version">' + (theme === 'light' ? 'مفعّل ✓' : 'اختيار') + '</span></button><div class="settings-card"><strong>كثافة المحادثة</strong><p>اختر العرض المريح أو المدمج.</p><button class="primary-button" onclick="go(&quot;customize&quot;)">تخصيص عرض المحادثة</button></div></main>';
   if (section === 'notifications') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإشعارات</h1><p>إدارة الإشعارات على هذا الجهاز.</p></div>' + back + '<div class="settings-card settings-preference-row"><div><strong>إشعارات التطبيق</strong><p>يتطلب التفعيل إذن الإشعارات من المتصفح أو الجهاز.</p></div><label class="kelma-switch"><input type="checkbox" ' + (notifications ? 'checked' : '') + ' onchange="enableAppNotifications(this.checked)"><span></span></label></div><p class="settings-note">قد لا تظهر إشعارات جديدة ما لم تكن هناك خدمة إشعارات مفعّلة في الخلفية.</p></main>';
   if (section === 'privacy') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الخصوصية والأمان</h1><p>معلومات حول حسابك وبياناتك.</p></div>' + back + '<div class="settings-card"><strong>حماية الحساب</strong><p>تتم إدارة تسجيل الدخول والجلسة عبر خدمة المصادقة المرتبطة بالتطبيق. لا تشارك كلمة المرور أو رموز الدخول مع أي شخص.</p></div><div class="settings-card"><strong>المحادثات والملفات</strong><p>المحادثات والمرفقات المرتبطة بحسابك تُحفظ في مساحة التخزين الخاصة بالتطبيق ويمكنك إدارتها من السجل والمكتبة.</p></div><div class="settings-card"><strong>إدارة البيانات</strong><p>يمكنك حذف المحادثات المحفوظة من صفحة الإعدادات الرئيسية.</p></div></main>';
   if (section === 'help') return '<main class="standard-page settings-page"><div class="page-heading"><h1>المساعدة والدعم</h1><p>إرشادات سريعة لاستخدام كلمة AI.</p></div>' + back + '<div class="settings-card"><strong>كيف أبدأ محادثة؟</strong><p>اضغط «محادثة جديدة»، ثم اكتب سؤالك واضغط إرسال.</p></div><div class="settings-card"><strong>كيف أرفق ملفاً أو صورة؟</strong><p>استخدم زر الإضافة بجانب مربع الكتابة، ثم اختر الكاميرا أو الصور أو الملفات.</p></div><div class="settings-card"><strong>أين أجد محادثاتي السابقة؟</strong><p>افتح القائمة الجانبية للوصول إلى المحادثات والمكتبة والصور.</p></div><div class="settings-card"><strong>الدعم المباشر</strong><p>ستُضاف قناة تواصل مباشرة عند تجهيز عنوان الدعم الرسمي.</p></div></main>';
-  return '<main class="standard-page settings-page"><div class="page-heading"><h1>معلومات التطبيق</h1><p>كل ما يتعلق بتطبيق كلمة AI.</p></div>' + back + '<div class="settings-card settings-about-card"><div><strong>KELMA AI</strong><p>مساعدك الذكي العربي للكتابة والتفكير وإنجاز الأعمال.</p></div><span class="settings-version">v' + escapeHtml(APP_VERSION) + '</span></div><div class="settings-card"><strong>هوية التطبيق</strong><p>واجهة عربية ومحادثات ذكية وإمكانية إرفاق الصور والملفات.</p></div></main>';
+  return '<main class="standard-page settings-page"><div class="page-heading"><h1>معلومات التطبيق</h1><p>كل ما يتعلق بتطبيق كلمة AI.</p></div>' + back + '<div class="settings-card settings-about-card"><div><strong>كلمة AI</strong><p>مساعدك الذكي العربي للكتابة والتفكير وإنجاز الأعمال.</p></div><span class="settings-version">v' + escapeHtml(APP_VERSION) + '</span></div><div class="settings-card"><strong>هوية التطبيق</strong><p>واجهة عربية ومحادثات ذكية وإمكانية إرفاق الصور والملفات.</p></div></main>';
 }
 /* ==========================================
    26. صفحة المطور
@@ -3525,7 +3525,7 @@ function renderDeveloperPage() {
         <h1>عن المطور</h1>
 
         <p>
-          معلومات عن مشروع Kelma AI.
+          معلومات عن مشروع كلمة AI.
         </p>
 
       </div>
@@ -3534,7 +3534,7 @@ function renderDeveloperPage() {
 
         <div>
 
-          <strong>Kelma AI</strong>
+          <strong>كلمة AI</strong>
 
           <p>
             مشروع مساعد ذكي يهدف إلى تقديم
@@ -3753,5 +3753,5 @@ initApp().catch(error => {
 });
 
 /* ==========================================
-   نهاية ملف KELMA AI
+   نهاية ملف كلمة AI
 ========================================== */
