@@ -603,6 +603,61 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
 });
 
 // ================================
+// البحث المباشر عبر Google Search grounding في Gemini
+const searchLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "وصلت إلى حد البحث المؤقت. حاول بعد قليل." }
+});
+app.post("/api/search", searchLimiter, async (req, res) => {
+  try {
+    const query = typeof req.body?.message === "string" ? req.body.message.trim() : "";
+    if (!query || query.length > 12000) return res.status(400).json({ error: "اكتب سؤالاً للبحث لا يتجاوز 12000 حرف." });
+    if (!GEMINI_API_KEY) return res.status(503).json({ error: "البحث المباشر غير مهيأ بعد: تحقق من إعداد GEMINI_API_KEY على الخادم." });
+    const endpoint = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(GEMINI_MODEL) + ":generateContent";
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    let response;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": GEMINI_API_KEY },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION + "\\n\\nاستخدم البحث على الويب عند الحاجة، وميّز بين المعلومات المؤكدة والتقديرات. أجب بالعربية، وأشر إلى المصادر المسترجعة ولا تختلق روابط." }] },
+          contents: [{ role: "user", parts: [{ text: query.slice(0, 12000) }] }],
+          tools: [{ google_search: {} }],
+          generationConfig: { temperature: 0.4, maxOutputTokens: 2500 }
+        })
+      });
+    } finally { clearTimeout(timeout); }
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      console.error("Grounded search error:", response.status, data.error?.message);
+      return res.status(response.status === 429 ? 429 : 502).json({ error: "تعذر إكمال البحث المباشر. تحقق من دعم نموذج Gemini للبحث وإعدادات المشروع." });
+    }
+    const candidate = data.candidates?.[0];
+    const answer = candidate?.content?.parts?.map(part => part.text || "").join("").trim();
+    if (!answer) return res.status(502).json({ error: "لم يصل رد صالح من خدمة البحث." });
+    const chunks = candidate?.groundingMetadata?.groundingChunks || [];
+    const seen = new Set();
+    const sources = chunks.map(chunk => chunk.web).filter(Boolean).map(web => ({
+      title: String(web.title || "مصدر ويب").slice(0, 240),
+      uri: String(web.uri || "")
+    })).filter(source => {
+      if (!/^https?:\\/\\//i.test(source.uri) || seen.has(source.uri)) return false;
+      seen.add(source.uri);
+      return true;
+    }).slice(0, 8);
+    return res.json({ answer, sources, grounded: sources.length > 0 });
+  } catch (error) {
+    console.error("Search endpoint error:", error.message);
+    return res.status(500).json({ error: "حدث خطأ أثناء تنفيذ البحث المباشر." });
+  }
+});
+
 // استخراج النصوص من الملفات
 // ================================
 
