@@ -4209,3 +4209,49 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
 .message-content .answer-image { margin:16px 0 22px; }
 .message-content .answer-image img { display:block; width:min(100%,420px); max-height:340px; object-fit:cover; border-radius:16px; border:1px solid var(--line); }
 .composer-box textarea { min-height:48px; max-height:180px; font-size:16px; line-height:1.7; }
+
+
+/* KELMA AI — responsive and accessibility polish (auth-integration) */
+*,*::before,*::after{box-sizing:border-box}
+html,body{max-width:100%;overflow-x:hidden}
+img,video,canvas,svg{max-width:100%}
+button,input,textarea,select{font:inherit}
+:where(button,a,input,textarea,select,[role="button"]):focus-visible{
+  outline:2px solid var(--lime,#c4f52b);outline-offset:3px
+}
+#view,#view>main,#view>.home-page,#view>.auth-page{min-width:0;max-width:100%}
+.message-content,.chat-messages,.chat-layout,.chat-main,.composer-box{min-width:0}
+.message-content{overflow-wrap:anywhere;word-break:normal}
+.message-content pre,.message-content table{max-width:100%}
+.message-content pre{overflow-x:auto}
+.composer-box textarea{width:100%;min-width:0;resize:vertical}
+button{touch-action:manipulation}
+@media(max-width:900px){
+  .chat-layout{min-width:0}
+  .chat-main{width:100%;min-width:0}
+  .message-content{max-width:100%}
+}
+@media(max-width:600px){
+  body{overscroll-behavior-x:none}
+  #view{width:100%;min-width:0}
+  .chat-layout,.chat-main,.chat-messages{max-width:100%;min-width:0}
+  .message-content{font-size:14px;line-height:1.9}
+  .message-content h1{font-size:22px}
+  .message-content h2{font-size:19px}
+  .message-content h3{font-size:17px}
+  .message-content .answer-table{font-size:12px}
+  .message-content .answer-table th,.message-content .answer-table td{padding:9px 10px}
+  .composer-box{gap:8px}
+  .composer-box textarea{font-size:16px;min-height:46px}
+  .composer-box button{min-width:40px;min-height:40px}
+  .search-progress-panel{padding:12px;border-radius:14px}
+}
+@media(max-width:380px){
+  .message-content{font-size:13px}
+  .message-content ul,.message-content ol{padding-right:20px}
+  .message-content .answer-table{min-width:290px}
+  .composer-box button{min-width:36px;min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
