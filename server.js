@@ -64,7 +64,18 @@ const apiLimiter = rateLimit({
   limit: 40,
   standardHeaders: true,
   legacyHeaders: false,
+  // تقدم البحث له حد مستقل حتى لا تستهلك استعلامات المتابعة حصة بقية API.
+  skip: req => req.method === "GET" &&
+    /^\\/search\\/progress\\/[a-zA-Z0-9_-]{8,100}$/.test(req.path),
   message: { error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً." }
+});
+
+const searchProgressLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 180,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "طلبات متابعة البحث كثيرة جداً. انتظر قليلاً ثم حاول مجدداً." }
 });
 
 const chatLimiter = rateLimit({
@@ -699,7 +710,7 @@ async function extractTavilyPage(targetUrl, signal) {
   }
 }
 
-app.get("/api/search/progress/:searchId", (req, res) => {
+app.get("/api/search/progress/:searchId", searchProgressLimiter, (req, res) => {
   const id = String(req.params.searchId || "");
   if (!/^[a-zA-Z0-9_-]{8,100}$/.test(id)) return res.status(400).json({ error: "معرّف البحث غير صالح." });
   const progress = activeSearchProgress.get(id);
