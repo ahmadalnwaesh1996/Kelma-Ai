@@ -4576,3 +4576,26 @@ button{touch-action:manipulation}
 @media(max-width:640px){.search-progress-list{grid-template-columns:1fr;gap:7px}.search-progress-list li{align-items:center}.search-progress-copy{flex-direction:row;align-items:center;justify-content:space-between;gap:8px}.search-progress-copy strong{font-size:11px}.search-progress-copy small{font-size:10px;text-align:end}.answer-sources-list{grid-template-columns:1fr}.search-progress-panel{padding:12px}}
 [data-app-theme="light"] .search-progress-panel{background:#f5faef;border-color:#dcebcf}
 [data-app-theme="light"] .answer-source-card{background:#fff;border-color:#e1e9df}
+
+/* KELMA AI 1.8.3 — image library experience */
+.images-library-intro{display:flex;align-items:center;gap:14px;margin:18px 0 20px;padding:16px;border:1px solid rgba(154,210,77,.2);border-radius:17px;background:linear-gradient(115deg,rgba(154,210,77,.09),rgba(154,210,77,.025))}
+.images-library-intro-icon{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:rgba(154,210,77,.13);color:var(--lime);font-size:25px}
+.images-library-intro-copy{min-width:0;flex:1}
+.images-library-intro-copy strong{display:block;font-size:13px}
+.images-library-intro-copy p{margin:4px 0 0;color:var(--muted);font-size:11px;line-height:1.7}
+.images-library-add{padding:9px 13px;border:1px solid rgba(154,210,77,.32);border-radius:11px;background:var(--lime-soft);color:var(--text);font-size:11px;font-weight:700;white-space:nowrap}
+.library-image-item{padding:9px;gap:9px;overflow:hidden;text-align:start}
+.library-image-item .library-item-preview{position:relative;display:block;overflow:hidden;border-radius:12px;background:var(--panel2)}
+.library-image-item .library-thumb{display:block;height:clamp(125px,18vw,210px);object-fit:cover;transition:transform .2s}
+.library-image-item:hover .library-thumb{transform:scale(1.035)}
+.library-image-open-hint{position:absolute;inset:auto 7px 7px auto;padding:5px 8px;border:1px solid rgba(255,255,255,.15);border-radius:8px;background:rgba(8,15,12,.78);color:#fff;font-size:9px;opacity:0;transition:opacity .15s}
+.library-image-item:hover .library-image-open-hint,.library-image-item:focus-visible .library-image-open-hint{opacity:1}
+.library-image-item strong{font-size:11px}
+.library-image-item small{color:var(--muted)}
+.images-library-empty{display:flex;flex-direction:column;align-items:center;gap:8px;padding:42px 18px}
+.images-library-empty>span{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:var(--panel2);color:var(--lime);font-size:25px}
+.images-library-empty .primary-button{margin-top:6px}
+[data-app-theme="light"] .images-library-intro{background:#f5faef;border-color:#dcebcf}
+[data-app-theme="light"] .images-library-add{color:#263b24}
+@media(max-width:620px){.images-library-intro{align-items:flex-start;flex-wrap:wrap;gap:10px}.images-library-intro-copy{flex-basis:calc(100% - 60px)}.images-library-add{margin-inline-start:56px}.library-image-item .library-thumb{height:clamp(120px,36vw,190px)}}
+@media(prefers-reduced-motion:reduce){.library-image-item .library-thumb,.library-image-open-hint{transition:none}}
