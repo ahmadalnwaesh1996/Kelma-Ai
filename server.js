@@ -705,15 +705,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       normalizedQuery.includes("ورد") &&
       (normalizedQuery.includes("لون") || normalizedQuery.includes("دلال"));
     const roseColourTargets = [
-      { key: "احمر", label: "الأحمر" },
-      { key: "ابيض", label: "الأبيض" },
-      { key: "وردي", label: "الوردي" },
-      { key: "اصفر", label: "الأصفر" },
-      { key: "برتقالي", label: "البرتقالي" },
-      { key: "بنفسجي", label: "البنفسجي" },
-      { key: "ازرق", label: "الأزرق" },
-      { key: "اخضر", label: "الأخضر" },
-      { key: "اسود", label: "الأسود" }
+      { key: "احمر", label: "الأحمر", english: ["red"] },
+      { key: "ابيض", label: "الأبيض", english: ["white"] },
+      { key: "وردي", label: "الوردي", english: ["pink"] },
+      { key: "اصفر", label: "الأصفر", english: ["yellow"] },
+      { key: "برتقالي", label: "البرتقالي", english: ["orange"] },
+      { key: "بنفسجي", label: "البنفسجي", english: ["purple", "violet"] },
+      { key: "ازرق", label: "الأزرق", english: ["blue"] },
+      { key: "اخضر", label: "الأخضر", english: ["green"] },
+      { key: "اسود", label: "الأسود", english: ["black"] }
     ];
     const requestedRoseColourKeys = roseColourTargets
       .filter(({ key }) => normalizedQuery.includes(key))
@@ -794,8 +794,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       ].join(" "));
       const matchedTerms = queryTerms.filter(term => term && searchableText.includes(term));
       const roseColourMatch = isRoseColourQuestion &&
-        activeRoseColourKeys.some(key => searchableText.includes(key));
-      const roseSubjectMatch = searchableText.includes("ورد") || searchableText.includes("زهر");
+        roseColourTargets.some(({ key, english }) =>
+          activeRoseColourKeys.includes(key) &&
+          (searchableText.includes(key) || english.some(term =>
+            new RegExp("\\b" + term + "\\b", "i").test(searchableText)
+          ))
+        );
+      const roseSubjectMatch = searchableText.includes("ورد") ||
+        searchableText.includes("زهر") || /\\broses?\\b|\\bflowers?\\b/i.test(searchableText);
       const score = matchedTerms.length +
         queryTerms.filter(term => term && titleText.includes(term)).length * 2 +
         queryTerms.filter(term => term && highlightText.includes(term)).length * 2 +
@@ -910,15 +916,20 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const hasRoseColourDetails = value => {
       const text = normalizeArabic(value);
       const meaningTerms = [
-        "معن", "دلال", "يرمز", "يشير", "يعبر", "رمز",
-        "يرتبط", "يدل", "تدل", "يعني", "تعني"
+        "معن", "دلال", "يرمز", "يشير", "يعبر", "رمز", "يرتبط", "يدل",
+        "تدل", "يعني", "تعني", "meaning", "symboliz", "symbolis",
+        "represent", "signif", "stand for", "associated with", "convey"
       ];
-      const segments = text.split(/[.!؟?؛;\n•]+/).map(part => part.trim()).filter(Boolean);
-      // A colour and its meaning must appear together in the same or adjacent sentences.
+      const segments = text.split(/[.!؟?؛;\\n•]+/).map(part => part.trim()).filter(Boolean);
       for (let index = 0; index < segments.length; index++) {
         const evidenceWindow = [segments[index], segments[index + 1] || ""].join(" ");
-        if (activeRoseColourKeys.some(key => evidenceWindow.includes(key)) &&
-            meaningTerms.some(term => evidenceWindow.includes(term))) return true;
+        const hasColour = roseColourTargets.some(({ key, english }) =>
+          activeRoseColourKeys.includes(key) &&
+          (evidenceWindow.includes(key) || english.some(term =>
+            new RegExp("\\\\b" + term + "\\\\b", "i").test(evidenceWindow)
+          ))
+        );
+        if (hasColour && meaningTerms.some(term => evidenceWindow.includes(term))) return true;
       }
       return false;
     };
@@ -934,7 +945,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           (isRoseColourQuestion && !hasRoseColourDetails(fields.markdown)) ||
           isAggregator;
       })
-      .slice(0, 6);
+      .slice(0, 12);
     let fallbackScrapedCount = 0;
     let originalPublisherCount = 0;
     await Promise.all(scrapeFallbackCandidates.map(async item => {
@@ -969,9 +980,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const originalText = normalizeArabic([
           originalPage.title, originalPage.markdown.slice(0, 7000)
         ].join(" "));
-        const hasRoseEvidence = originalText.includes("ورد") || originalText.includes("زهر");
+        const hasRoseEvidence = originalText.includes("ورد") || originalText.includes("زهر") ||
+          /\\broses?\\b|\\bflowers?\\b/i.test(originalText);
         const hasMeaningEvidence = originalText.includes("معن") || originalText.includes("لون") ||
-          originalText.includes("دلال") || originalText.includes("حب");
+          originalText.includes("دلال") || originalText.includes("حب") ||
+          /meaning|symboliz|symbolis|represent|signif/i.test(originalText);
         if (!hasRoseEvidence || !hasMeaningEvidence) continue;
         item.url = candidateUrl;
         item.title = originalPage.title || item.title;
