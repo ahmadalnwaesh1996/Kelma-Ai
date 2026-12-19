@@ -624,7 +624,7 @@ function setSearchProgress(searchId, progress) {
     if (Date.now() - value.updatedAt > 3 * 60 * 1000) activeSearchProgress.delete(id);
   }
 }
-async function searchTavily(query, limit, signal) {
+async function searchTavily(query, limit, signal, options = {}) {
   if (!process.env.TAVILY_API_KEY) {
     const error = new Error("مفتاح Tavily غير مضبوط على الخادم.");
     error.status = 503;
@@ -638,7 +638,8 @@ async function searchTavily(query, limit, signal) {
       api_key: process.env.TAVILY_API_KEY,
       query,
       search_depth: "advanced",
-      topic: "general",
+      topic: options.topic || "general",
+      ...(options.timeRange ? { time_range: options.timeRange } : {}),
       max_results: limit,
       include_answer: false,
       include_raw_content: true
@@ -714,10 +715,48 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return res.status(400).json({ error: "اكتب سؤالاً للبحث لا يتجاوز 12000 حرف." });
     }
 
-    // Keep the user's actual query: unrelated expansions can dilute search relevance.
-    const searchQuery = query;
-
-    let webResults = await searchTavily(searchQuery, 10, controller.signal);
+    // Time-sensitive requests need focused discovery queries rather than one broad search.
+    // Use Tavily's news topic for current-news intent; historical month/year requests
+    // retain the requested period in every query and are not silently changed to "latest".
+    const normalizedTemporalQuery = query.toLowerCase();
+    const asksForRecentNews = /أحدث|آخر|جديد|حديث|مستجدات|تطورات|اخبار|أخبار|latest|recent|newest|news|updates|developments/i.test(normalizedTemporalQuery);
+    const monthYearMatch = query.match(/(يناير|كانون الثاني|فبراير|شباط|مارس|آذار|ابريل|أبريل|نيسان|مايو|أيار|يونيو|حزيران|يوليو|تموز|اغسطس|أغسطس|آب|سبتمبر|أيلول|اكتوبر|أكتوبر|تشرين الأول|نوفمبر|تشرين الثاني|ديسمبر|كانون الأول)\\s*(20\\d{2})/i);
+    const isTimeSensitive = asksForRecentNews || Boolean(monthYearMatch) ||
+      /خلال هذا الشهر|هذا الأسبوع|اليوم|هذا العام|this month|this week|today|this year/i.test(normalizedTemporalQuery);
+    const searchQueries = [query];
+    if (monthYearMatch) {
+      const period = monthYearMatch[0];
+      searchQueries.push(
+        `artificial intelligence AI announcements research model releases ${period}`,
+        `أخبار الذكاء الاصطناعي وإصدارات النماذج والأبحاث خلال ${period}`
+      );
+    } else if (isTimeSensitive) {
+      searchQueries.push(
+        `${query} official announcements research releases dates`,
+        `أخبار ${query} بيانات رسمية أبحاث وإصدارات بالتواريخ`
+      );
+    }
+    const uniqueSearchQueries = [...new Set(searchQueries.map(value => value.trim()).filter(Boolean))].slice(0, 3);
+    const searchAttempts = await Promise.allSettled(uniqueSearchQueries.map(searchTerm =>
+      searchTavily(searchTerm, isTimeSensitive ? 8 : 10, controller.signal, {
+        topic: isTimeSensitive ? "news" : "general"
+      })
+    ));
+    let webResults = searchAttempts
+      .filter(result => result.status === "fulfilled")
+      .flatMap(result => result.value);
+    if (!webResults.length) {
+      const failedSearch = searchAttempts.find(result => result.status === "rejected");
+      throw failedSearch?.reason || new Error("لم تُرجع خدمة البحث أي نتائج.");
+    }
+    // Remove duplicate URLs before later ranking and evidence checks.
+    const initialSearchUrls = new Set();
+    webResults = webResults.filter(item => {
+      const url = String(item.url || "");
+      if (!url || initialSearchUrls.has(url)) return false;
+      initialSearchUrls.add(url);
+      return true;
+    });
     setSearchProgress(searchId, { stage: "discovering", received: webResults.length, validated: 0 });
     const net = require("node:net");
     // Normalize Arabic text and require topical overlap before trusting a result.
@@ -1244,6 +1283,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     });
     console.info("Tavily search diagnostics:", {
       received: webResults.length,
+      searchQueryCount: uniqueSearchQueries.length,
+      timeSensitive: isTimeSensitive,
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
       uniqueReturned: filteredResults.length,
