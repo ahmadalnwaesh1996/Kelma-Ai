@@ -3896,3 +3896,50 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
   .topbar-logo { gap:9px; }
   .topbar-logo > span:last-child { font-size:20px !important; }
 }
+
+
+/* Sidebar wordmark: polished emerald glass identity */
+.sidebar-header { display:flex; align-items:center; justify-content:space-between; }
+.sidebar-brand {
+  display:flex !important; flex-direction:row !important; align-items:center !important;
+  justify-content:flex-start !important; gap:12px !important; min-width:0;
+}
+.sidebar-brand-mark {
+  position:relative; display:grid !important; place-items:center;
+  width:48px !important; height:48px !important; flex:0 0 48px !important;
+  border-radius:16px !important; overflow:hidden;
+  border:1px solid rgba(105,245,190,.58) !important;
+  background:
+    radial-gradient(circle at 28% 20%,rgba(177,255,224,.3),transparent 38%),
+    linear-gradient(145deg,rgba(43,211,145,.3),rgba(11,54,40,.92)) !important;
+  box-shadow:0 0 0 3px rgba(46,222,151,.06),0 0 25px rgba(44,226,155,.22),
+    inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+.sidebar-brand-mark::after {
+  content:""; position:absolute; inset:4px; border:1px solid rgba(150,255,211,.16);
+  border-radius:12px; pointer-events:none;
+}
+.sidebar-brand-mark span {
+  position:relative; z-index:1; font-size:31px !important; line-height:1;
+  font-weight:900; color:#8affc9 !important;
+  text-shadow:0 0 8px rgba(90,255,190,.85),0 0 19px rgba(37,224,151,.58);
+}
+.sidebar-brand-name {
+  display:inline-flex; align-items:baseline; gap:5px;
+  color:#f0fff7; font-size:23px; line-height:1.1; font-weight:900;
+  letter-spacing:0; white-space:nowrap;
+  text-shadow:0 0 18px rgba(57,224,158,.2);
+}
+.sidebar-brand-name b {
+  color:#63edb2; font-size:24px; font-weight:900;
+  text-shadow:0 0 13px rgba(61,230,166,.34);
+}
+.topbar-logo { display:none !important; }
+.topbar-right { gap:10px; }
+@media(max-width:420px) {
+  .sidebar-brand { gap:10px !important; }
+  .sidebar-brand-mark { width:44px !important; height:44px !important; flex-basis:44px !important; }
+  .sidebar-brand-mark span { font-size:28px !important; }
+  .sidebar-brand-name { font-size:21px; }
+  .sidebar-brand-name b { font-size:22px; }
+}
