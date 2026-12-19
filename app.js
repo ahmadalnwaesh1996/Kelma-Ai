@@ -632,6 +632,13 @@ function goBack() {
   render();
 }
 function selectAppLanguage(language) { if (language !== 'ar') { showNotice('الواجهة الإنجليزية ستتوفر في تحديث لاحق.'); return; } safeSetItem('kelma_language','ar'); document.documentElement.lang = 'ar'; document.documentElement.dir = 'rtl'; showNotice('تم اعتماد اللغة العربية.'); }
+function applyChatAppearance(mode) {
+  if (!['comfortable', 'compact'].includes(mode)) return;
+  safeSetItem('kelma_chat_appearance', mode);
+  document.documentElement.dataset.chatAppearance = mode;
+  render();
+  showNotice(mode === 'compact' ? 'تم تفعيل العرض المدمج.' : 'تم تفعيل العرض المريح.');
+}
 function applyAppTheme(theme) { if (!['dark','light'].includes(theme)) return; safeSetItem('kelma_app_theme', theme); document.documentElement.dataset.appTheme = theme; render(); showNotice(theme === 'light' ? 'تم تفعيل المظهر الفاتح.' : 'تم تفعيل المظهر الداكن.'); }
 
 /* ==========================================
