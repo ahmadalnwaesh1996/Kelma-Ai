@@ -817,7 +817,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }).filter(result => {
       const { title, url, markdown, highlights, description } = result.fields;
       if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
-      try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }      if (markdown.length + highlights.length + description.length < 60) return false;
+      try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }
+      const resultHost = new URL(url).hostname.toLowerCase().replace(/^www\\./, "");
+      // Exclude user-generated discussion platforms: titles and navigation text
+      // can contain the query while the page body has no reliable editorial evidence.
+      if (/(^|\\.)(yoo7\\.com|forumotion\\.com|forums?\\.[a-z]{2,}|phpbb\\.com|vbulletin\\.com|tapatalk\\.com|reddit\\.com|quora\\.com)$/i.test(resultHost) ||
+          /(^|\\.)(community|forum|forums|discussion)\\./i.test(resultHost)) return false;      if (markdown.length + highlights.length + description.length < 60) return false;
       // Never bypass topical matching, even for recognized Arabic subjects.
       // A page must contain at least one normalized query term in its title,
       // highlights, description, or extracted body before it can be selected.
@@ -912,27 +917,29 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     };
 
-    // Detect whether a rose-colour page contains actual colour meanings,
-    // rather than only a matching headline or introductory paragraph.
+    // Require a substantive statement connecting a requested colour to a meaning.
+    // A page title such as "rose colours and their meanings" is not evidence by itself.
     const hasRoseColourDetails = value => {
       const text = normalizeArabic(value);
-      const meaningTerms = [
-        "معن", "دلال", "يرمز", "يشير", "يعبر", "رمز", "يرتبط", "يدل",
-        "تدل", "يعني", "تعني", "meaning", "symboliz", "symbolis",
-        "represent", "signif", "stand for", "associated with", "convey"
+      const meaningPatterns = [
+        /\\b(?:يرمز|ترمز|يرمزان|يدل|تدل|يعبر|تعبر|يشير|تشير|يعني|تعني|يمثل|تمثل)\\b/,
+        /(?:رمز|دلاله|دلالات)\\s+(?:ل|الى|على)/,
+        /(?:يرتبط|ترتبط)\\s+(?:ب|مع)/,
+        /\\b(?:symboliz\\w*|symbolis\\w*|represent\\w*|signif\\w*|convey\\w*|stand for|associated with)\\b/i
       ];
-      const segments = text.split(/[.!؟?؛;\n•]+/).map(part => part.trim()).filter(Boolean);
-      for (let index = 0; index < segments.length; index++) {
-        const evidenceWindow = [segments[index], segments[index + 1] || ""].join(" ");
+      const segments = text
+        .split(/[.!؟?؛;\\n•]+/)
+        .map(part => part.replace(/[#*_>|]/g, " ").trim())
+        .filter(part => part.length >= 24);
+      return segments.some(segment => {
         const hasColour = roseColourTargets.some(({ key, english }) =>
           activeRoseColourKeys.includes(key) &&
-          (evidenceWindow.includes(key) || english.some(term =>
-            new RegExp("\\b" + term + "\\b", "i").test(evidenceWindow)
+          (segment.includes(key) || english.some(term =>
+            new RegExp("\\b" + term + "\\b", "i").test(segment)
           ))
         );
-        if (hasColour && meaningTerms.some(term => evidenceWindow.includes(term))) return true;
-      }
-      return false;
+        return hasColour && meaningPatterns.some(pattern => pattern.test(segment));
+      });
     };
 
     // Retry short pages and rose-colour pages whose body lacks actual meanings.
