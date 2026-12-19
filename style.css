@@ -3401,3 +3401,18 @@ body {
 .auth-card > p {
   text-align: center;
 }
+
+
+/* Refined compact Nexus mark in the top navigation */
+.kelma-emblem-top {
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  animation: nexus-float 4s ease-in-out infinite;
+}
+.kelma-emblem-top > span {
+  font-size: 26px;
+}
+.topbar-logo .kelma-emblem-top::after {
+  animation: nexus-orbit 3.6s linear infinite;
+}
