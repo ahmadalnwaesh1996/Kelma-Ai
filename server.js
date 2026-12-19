@@ -691,12 +691,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       try {
         const parsed = new URL(value);
         parsed.hash = "";
-        parsed.hostname = parsed.hostname.toLowerCase().replace(/^www\\./, "");
+        parsed.hostname = parsed.hostname.toLowerCase().replace(/^www\./, "");
         for (const key of [...parsed.searchParams.keys()]) {
           if (/^(utm_|fbclid$|gclid$|pagespeed$|ref$|srsltid$)/i.test(key)) parsed.searchParams.delete(key);
         }
         parsed.searchParams.sort();
-        const path = parsed.pathname.replace(/\\/+$/, "") || "/";
+        const path = parsed.pathname.replace(/\/+$/, "") || "/";
         return parsed.protocol.toLowerCase() + "//" + parsed.host + path + parsed.search;
       } catch { return ""; }
     };
@@ -705,17 +705,18 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const titleText = normalizeArabic(fields.title);
       const highlightText = normalizeArabic(fields.highlights);
       const bodyText = normalizeArabic(fields.markdown.slice(0, 7000));
-      const searchableText = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 7000)].join(" "));
-      const matchedTerms = queryTerms.filter(term => term    const sourceContext = filteredResults.map((item, index) => {
-      const fields = getResultFields(item);
-      const pageBody = fields.markdown.slice(0, 6500);
-      const snippets = [fields.highlights, fields.description].filter(Boolean).join("\n");
-      const evidence = pageBody.length >= 250
-        ? pageBody + (snippets ? "\nمقتطفات مرتبطة بالسؤال: " + snippets : "")
-        : "لم يتوفر نص كامل كافٍ من الصفحة. المقتطفات المتاحة فقط:\n" + snippets;
-      return "[" + (index + 1) + "] " + fields.title + "\nالرابط: " + fields.url + "\nالمحتوى المستخرج: " + evidence;
-    }).join("\n\n"); description } = result.fields;
-      if (!/^https?:\\/\\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
+      const searchableText = normalizeArabic([
+        fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 7000)
+      ].join(" "));
+      const matchedTerms = queryTerms.filter(term => term && searchableText.includes(term));
+      const score = matchedTerms.length +
+        queryTerms.filter(term => term && titleText.includes(term)).length * 2 +
+        queryTerms.filter(term => term && highlightText.includes(term)).length * 2 +
+        queryTerms.filter(term => term && bodyText.includes(term)).length;
+      return { item, fields, matchedTerms: matchedTerms.length, score };
+    }).filter(result => {
+      const { title, url, markdown, highlights, description } = result.fields;
+      if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
       try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }
       if (markdown.length + highlights.length + description.length < 60) return false;
       const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
@@ -731,10 +732,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return true;
     }).slice(0, 5).map(result => result.item);
 
-    const sources = filteredResults.map(item => ({
-      title: String(item.title || item.metadata?.title || "مصدر ويب").slice(0, 240),
-      uri: String(item.url || item.metadata?.sourceURL || "")
-    }));
+    const sources = filteredResults.map(item => {
+      const fields = getResultFields(item);
+      return { title: fields.title.slice(0, 240), uri: fields.url };
+    });
 
     if (!filteredResults.length) {
       return res.status(404).json({
@@ -743,12 +744,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }
 
     const sourceContext = filteredResults.map((item, index) => {
-      const url = String(item.url || item.metadata?.sourceURL || "");
-      const title = String(item.title || item.metadata?.title || "مصدر");
-      const description = String(
-        item.markdown || item.content || item.description || item.snippet || ""
-      ).slice(0, 5000);
-      return "[" + (index + 1) + "] " + title + "\nالرابط: " + url + "\nالمحتوى: " + description;
+      const fields = getResultFields(item);
+      const pageBody = fields.markdown.slice(0, 6500);
+      const snippets = [fields.highlights, fields.description].filter(Boolean).join("\n");
+      const evidence = pageBody.length >= 250
+        ? pageBody + (snippets ? "\nمقتطفات مرتبطة بالسؤال: " + snippets : "")
+        : "لم يتوفر نص كامل كافٍ من الصفحة. المقتطفات المتاحة فقط:\n" + snippets;
+      return "[" + (index + 1) + "] " + fields.title + "\nالرابط: " + fields.url + "\nالمحتوى المستخرج: " + evidence;
     }).join("\n\n");
 
     const contents = buildContents(
