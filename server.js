@@ -555,7 +555,7 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
         ? req.body.attachmentsText
         : "";
 
-    setSearchProgress(searchId, { stage: "answering", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length });
+    // The normal chat endpoint is independent of web-search progress state.
     const contents = buildContents(
       message,
       history,
