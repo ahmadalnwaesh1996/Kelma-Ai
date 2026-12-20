@@ -64,14 +64,14 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
 
   const root = await fetch(configured.baseUrl + "/");
   assert.equal(root.status, 200);
-  assert.equal((await root.json()).version, "2.0.0");
+  assert.equal((await root.json()).version, "2.0.1");
 
   const healthResponse = await fetch(configured.baseUrl + "/health");
   assert.equal(healthResponse.status, 200);
   assert.equal(healthResponse.headers.get("cache-control"), "no-store");
   const health = await healthResponse.json();
   assert.equal(health.status, "ok");
-  assert.equal(health.version, "2.0.0");
+  assert.equal(health.version, "2.0.1");
   assert.equal(health.aiConfigured, true);
   assert.equal(health.limits.guestMessagesPerDay, 10);
   assert.equal(health.limits.filesPerRequest, 5);
@@ -176,4 +176,38 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
   const notReady = await fetch(unconfigured.baseUrl + "/ready");
   assert.equal(notReady.status, 503);
   assert.equal((await notReady.json()).status, "not_ready");
+});
+
+
+test("Kelma AI 2.0.1 chat input validation and guest daily limit", async t => {
+  const server = await launchServer(true);
+  t.after(() => server.stop());
+
+  const empty = await fetch(server.baseUrl + "/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "", history: [], images: [] })
+  });
+  assert.equal(empty.status, 400);
+  assert.match((await empty.json()).error, /اكتب رسالة/);
+
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    const invalidImage = await fetch(server.baseUrl + "/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        message: "اختبار تحقق المدخلات",
+        images: [{ mimeType: "image/gif", data: "aGVsbG8=" }]
+      })
+    });
+    assert.equal(invalidImage.status, 400, `Invalid image request ${attempt} should be rejected as input error`);
+  }
+
+  const overLimit = await fetch(server.baseUrl + "/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "رسالة الضيف الحادية عشرة", images: [] })
+  });
+  assert.equal(overLimit.status, 429);
+  assert.match((await overLimit.json()).error, /حد رسائل الزائر/);
 });
