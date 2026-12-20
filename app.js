@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.31';
+const APP_VERSION = '1.13.32';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2380,8 +2380,8 @@ function renderMessageAttachments(attachments) {
         }
 
         const fileCard = item.url
-          ? `<a class="message-attachment-file" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(item.icon || '📄')}</span><span>${escapeHtml(name)}</span></a>`
-          : `<div class="message-attachment-file attachment-unavailable"><span>${escapeHtml(item.icon || '📄')}</span><span>${escapeHtml(name)}</span><small>الرابط غير جاهز</small></div>`;
+          ? `<a class="message-attachment-file" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span class="attachment-file-icon">${escapeHtml(item.icon || '📄')}</span><span class="attachment-file-name-text">${escapeHtml(name)}</span><span class="attachment-file-open" aria-hidden="true">↗</span></a>`
+          : `<div class="message-attachment-file attachment-unavailable"><span class="attachment-file-icon">${escapeHtml(item.icon || '📄')}</span><span class="attachment-file-name-text">${escapeHtml(name)}</span><small>الرابط غير جاهز</small></div>`;
 
         return `
           <div class="attachment-item attachment-document-item">
@@ -2871,7 +2871,7 @@ function renderMarkdown(content) {
     const cells = row => row.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
     const headers = cells(rows[0]);
     const bodyRows = rows.slice(2).map(cells);
-    return prefix + '<div class="answer-table-wrap"><table class="answer-table"><thead><tr>' +
+    return prefix + '<div class="answer-table-wrap" role="region" tabindex="0" aria-label="جدول قابل للتمرير أفقياً"><table class="answer-table"><thead><tr>' +
       headers.map(cell => '<th>' + cell + '</th>').join('') +
       '</tr></thead><tbody>' + bodyRows.map(row => '<tr>' +
         headers.map((_, index) => '<td>' + (row[index] || '') + '</td>').join('') +
