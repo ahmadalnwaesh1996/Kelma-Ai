@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.9';
+const APP_VERSION = '1.10.0';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1044,6 +1044,8 @@ async function saveConversation(
   if (!currentSession || !sb) return;
 
   let uploadedPaths = [];
+  let createdConversationId = null;
+  let userMessageSaved = false;
 
   try {
     let conversationId = currentConversationId;
@@ -1062,6 +1064,7 @@ async function saveConversation(
 
       if (error) throw error;
       conversationId = data.id;
+      createdConversationId = data.id;
       currentConversationId = data.id;
     }
 
@@ -1103,7 +1106,8 @@ async function saveConversation(
       attachments: dbAttachments
     });
 
-    // الملفات أصبحت مرتبطة برسالة محفوظة، فلا تُحذف عند أي فشل لاحق
+    // أصبحت الملفات مرتبطة برسالة محفوظة، فلا تُحذف عند أي فشل لاحق
+    userMessageSaved = true;
     uploadedPaths = [];
 
     await insertMessageRow({
@@ -1146,6 +1150,23 @@ async function saveConversation(
 
     // تنظيف الملفات التي رُفعت ولم ترتبط برسالة محفوظة
     await removeStoragePaths(uploadedPaths);
+
+    // لا تترك محادثة فارغة إذا فشل حفظ أول رسالة فيها.
+    if (createdConversationId && !userMessageSaved) {
+      try {
+        const { error: cleanupError } = await sb
+          .from('conversations')
+          .delete()
+          .eq('id', createdConversationId)
+          .eq('user_id', getCurrentUserId());
+        if (cleanupError) throw cleanupError;
+        if (currentConversationId === createdConversationId) {
+          currentConversationId = null;
+        }
+      } catch (cleanupError) {
+        console.warn('Empty conversation cleanup error:', cleanupError);
+      }
+    }
 
     showNotice('تم استلام الرد بنجاح، لكن تعذر حفظ المحادثة في حسابك: ' + error.message);
     return false;
@@ -1236,18 +1257,32 @@ async function removeConversationFiles(conversationId) {
 
   try {
     const folder = `${userId}/${conversationId}`;
+    const paths = [];
+    const pageSize = 1000;
+    let offset = 0;
 
-    const { data, error } = await sb.storage
-      .from(ATTACHMENTS_BUCKET)
-      .list(folder, { limit: 1000 });
+    // Storage يعيد النتائج على صفحات؛ تابع حتى الوصول إلى آخر صفحة.
+    while (true) {
+      const { data, error } = await sb.storage
+        .from(ATTACHMENTS_BUCKET)
+        .list(folder, { limit: pageSize, offset });
 
-    if (error) throw error;
+      if (error) throw error;
 
-    const paths = (data || [])
-      .filter(item => item?.name)
-      .map(item => `${folder}/${item.name}`);
+      const page = (data || [])
+        .filter(item => item?.name && item.id)
+        .map(item => `${folder}/${item.name}`);
 
-    await removeStoragePaths(paths);
+      paths.push(...page);
+
+      if (!data || data.length < pageSize) break;
+      offset += data.length;
+    }
+
+    // تقسيم الحذف إلى دفعات صغيرة لتجنب حدود طلب التخزين.
+    for (let index = 0; index < paths.length; index += 100) {
+      await removeStoragePaths(paths.slice(index, index + 100));
+    }
 
   } catch (error) {
     console.warn('Conversation files cleanup error:', error);
