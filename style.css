@@ -9055,3 +9055,54 @@ html[data-app-theme="light"] .sidebar-search-empty button{
   box-decoration-break:clone;
   -webkit-box-decoration-break:clone;
 }
+
+
+/* KELMA AI 2.0.31 — mobile conversation search result ergonomics */
+.sidebar-item:has(.sidebar-search-excerpt){
+  align-items:flex-start;
+  gap:6px;
+}
+.sidebar-item:has(.sidebar-search-excerpt) .sidebar-item-open{
+  align-items:flex-start;
+  min-height:44px;
+  padding-block:7px;
+}
+.sidebar-item:has(.sidebar-search-excerpt) .sidebar-conversation-glyph{
+  flex:0 0 auto;
+  margin-top:2px;
+}
+.sidebar-item:has(.sidebar-search-excerpt) .sidebar-item-menu{
+  flex:0 0 auto;
+  align-self:flex-start;
+  margin-top:2px;
+}
+.sidebar-search-excerpt{
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.sidebar-item-open:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:2px;
+  border-radius:9px;
+}
+@media(max-width:700px){
+  .sidebar-item:has(.sidebar-search-excerpt){
+    padding:9px 8px;
+    gap:4px;
+  }
+  .sidebar-item:has(.sidebar-search-excerpt) .sidebar-item-open{
+    min-height:48px;
+    padding:6px 4px;
+  }
+  .sidebar-search-excerpt{
+    font-size:11px;
+    line-height:1.55;
+    -webkit-line-clamp:3;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar-item:has(.sidebar-search-excerpt),
+  .sidebar-item:has(.sidebar-search-excerpt) .sidebar-item-open{
+    transition:none;
+  }
+}
