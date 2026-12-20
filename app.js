@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.12.0';
+const APP_VERSION = '1.12.1';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -4091,6 +4091,19 @@ function renderApp() {
     composerDraft = currentInput.value;
   }
 
+  // احتفظ بموضع القراءة قبل إعادة بناء واجهة المحادثة.
+  // لا ننقل المستخدم إلى آخر المحادثة إذا كان يراجع رسائل أقدم.
+  const previousChatArea = page === 'chat'
+    ? document.getElementById('chatMessages')
+    : null;
+  const previousChatScrollTop = previousChatArea
+    ? previousChatArea.scrollTop
+    : 0;
+  const shouldStickToBottom = !previousChatArea ||
+    (previousChatArea.scrollHeight -
+      previousChatArea.scrollTop -
+      previousChatArea.clientHeight <= 140);
+
   let content = '';
 
   switch (page) {
@@ -4157,12 +4170,13 @@ function renderApp() {
     );
 
     requestAnimationFrame(() => {
-      const area = document.getElementById(
-        'chatMessages'
-      );
+      const area = document.getElementById('chatMessages');
+      if (!area) return;
 
-      if (area) {
+      if (shouldStickToBottom) {
         area.scrollTop = area.scrollHeight;
+      } else {
+        area.scrollTop = previousChatScrollTop;
       }
     });
 
