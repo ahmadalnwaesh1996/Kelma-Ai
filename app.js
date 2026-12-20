@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.4';
+const APP_VERSION = '1.10.5';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3871,9 +3871,24 @@ function renderCustomizePage() {
 function renderAccountPage() {
   const user = currentSession?.user;
   const email = user?.email || '';
-  const initial = (email.trim()[0] || '؟').toUpperCase();
-  const provider = user?.app_metadata?.provider === 'google' ? 'Google' : 'البريد الإلكتروني';
-  const joined = user?.created_at ? new Date(user.created_at).toLocaleDateString('ar') : '';
+  const metadata = user?.user_metadata || {};
+  const displayName = String(
+    metadata.full_name || metadata.name || metadata.display_name || ''
+  ).trim().slice(0, 120);
+  const avatarCandidate = metadata.avatar_url || metadata.picture || '';
+  let avatarUrl = '';
+  try {
+    const parsedAvatar = new URL(String(avatarCandidate));
+    if (parsedAvatar.protocol === 'https:') avatarUrl = parsedAvatar.href;
+  } catch { /* تجاهل روابط الصور غير الصالحة */ }
+  const initial = (displayName[0] || email.trim()[0] || '؟').toUpperCase();
+  const providerName = user?.app_metadata?.provider ||
+    user?.app_metadata?.providers?.[0] || 'email';
+  const provider = providerName === 'google' ? 'Google' :
+    providerName === 'email' ? 'البريد الإلكتروني' : 'مزود تسجيل الدخول';
+  const joinedDate = user?.created_at ? new Date(user.created_at) : null;
+  const joined = joinedDate && !Number.isNaN(joinedDate.getTime())
+    ? joinedDate.toLocaleDateString('ar') : '';
   const action = (icon, title, description, target) => `
     <button type="button" class="account-action-row" onclick="go('${target}')">
       <span class="account-action-icon" aria-hidden="true">${icon}</span>
@@ -3882,22 +3897,28 @@ function renderAccountPage() {
     </button>`;
   return `
     <main class="standard-page account-page">
-      <div class="page-heading"><h1>حسابي</h1><p>إدارة معلومات حسابك وتجربتك في كلمة AI.</p></div>
+      <div class="page-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
-          <div class="account-avatar">${currentSession ? escapeHtml(initial) : '👤'}</div>
+          <div class="account-avatar"${avatarUrl ? ' data-has-avatar="true"' : ''}>
+            ${avatarUrl
+              ? `<img src="${escapeHtml(avatarUrl)}" alt="" referrerpolicy="no-referrer" loading="lazy" onerror="this.remove();this.parentElement.textContent='${escapeHtml(initial)}';this.parentElement.removeAttribute('data-has-avatar')">`
+              : (currentSession ? escapeHtml(initial) : '👤')}
+          </div>
           <div class="account-info">
+            ${displayName ? `<strong class="account-display-name">${escapeHtml(displayName)}</strong>` : ''}
             <strong class="account-email">${escapeHtml(email || 'حساب زائر')}</strong>
             <small>${currentSession ? 'حساب مسجل' : 'تستخدم كلمة AI دون تسجيل الدخول'}</small>
           </div>
-          <span class="account-status-dot" aria-label="${currentSession ? 'متصل' : 'زائر'}"></span>
+          <span class="account-status-dot" aria-label="${currentSession ? 'حساب مسجل' : 'حساب زائر'}"></span>
         </div>
         ${currentSession ? `
           <div class="account-meta">
-            <div><span>طريقة تسجيل الدخول</span><strong>${provider}</strong></div>
+            <div><span>طريقة تسجيل الدخول</span><strong>${escapeHtml(provider)}</strong></div>
             <div><span>المحادثات المحفوظة</span><strong>${savedConversations.length}</strong></div>
             ${joined ? `<div><span>تاريخ الانضمام</span><strong>${escapeHtml(joined)}</strong></div>` : ''}
           </div>
+          <p class="account-profile-note">تُعرض بيانات الاسم والصورة من مزوّد تسجيل الدخول عند توفرها.</p>
         ` : `<button type="button" class="primary-button account-login-cta" onclick="go('login')">تسجيل الدخول</button>`}
       </section>
       <section class="account-actions-panel" aria-label="إعدادات الحساب">
