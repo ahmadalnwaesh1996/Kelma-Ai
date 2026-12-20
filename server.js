@@ -2894,7 +2894,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     const excelSheetsForComparison = [];
     const dataQualityRows = [["المصدر","الورقة/الجدول","عدد الصفوف","أعمدة مفحوصة","قيم ناقصة","أرقام غير صالحة","معرّفات مكررة","إجماليات غير متطابقة","تواريخ غير صالحة","قيم شاذة (إحصائياً)","الدرجة / 100","التقييم","طريقة الحساب"]];
     const assessTableQuality = (headers, rows) => {
-      const norm = value => String(value || "").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\\s_ـ-]/g,"");
+      const norm = value => String(value || "").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\s_ـ-]/g,"");
       const names = headers.map(norm);
       const find = pattern => names.findIndex(name => pattern.test(name));
       const id = find(/^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|barcode|باركود)$/);
@@ -2914,10 +2914,10 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       }
       const number=value=>{
         if(value==null||String(value).trim()==="")return null;
-        let v=String(value).trim().replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/٫/g,".").replace(/[٬،]/g,",").replace(/[\\s\\u00a0]/g,"").replace(/[ر.سدج$€£¥٪%]/g,"");
+        let v=String(value).trim().replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/٫/g,".").replace(/[٬،]/g,",").replace(/[\s\u00a0]/g,"").replace(/[ر.سدج$€£¥٪%]/g,"");
         if(v.includes(",")&&v.includes("."))v=v.replace(/,/g,"");
         else if(v.includes(",")){const p=v.split(",");v=p.length===2&&p[1].length<=2?p[0]+"."+p[1]:p.join("");}
-        if(!/^-?\\d+(?:\\.\\d+)?$/.test(v))return null;
+        if(!/^-?\d+(?:\.\d+)?$/.test(v))return null;
         const n=Number(v);return Number.isFinite(n)?n:null;
       };
       const numeric=[qty,price].filter(index=>index>=0);
@@ -2927,9 +2927,9 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       const parseDate=value=>{
         if(value instanceof Date) return Number.isNaN(value.getTime())?null:value;
         const text=String(value??"").trim();
-        let match=text.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
+        let match=text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
         if(match){const y=+match[1],m=+match[2],d=+match[3];const dateValue=new Date(Date.UTC(y,m-1,d));return dateValue.getUTCFullYear()===y&&dateValue.getUTCMonth()===m-1&&dateValue.getUTCDate()===d?dateValue:null;}
-        match=text.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+        match=text.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
         if(match){const first=+match[1],second=+match[2],y=+match[3];if(first<=12&&second<=12)return null;const d=first>12?first:second,m=first>12?second:first;const dateValue=new Date(Date.UTC(y,m-1,d));return dateValue.getUTCFullYear()===y&&dateValue.getUTCMonth()===m-1&&dateValue.getUTCDate()===d?dateValue:null;}
         return null;
       };
