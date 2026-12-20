@@ -22,13 +22,24 @@ const API_URL = 'https://kelma-ai-test.onrender.com';
 
 async function getApiAuthHeaders(extraHeaders = {}) {
   const headers = { ...extraHeaders };
-  if (!sb) return headers;
+  if (!sb) {
+    if (currentSession) throw new Error('تعذر تأكيد جلسة حسابك. أعد تسجيل الدخول قبل المتابعة.');
+    return headers;
+  }
 
   try {
     const { data, error } = await sb.auth.getSession();
-    const token = !error ? data?.session?.access_token : null;
-    if (token) headers.Authorization = 'Bearer ' + token;
+    if (error) throw error;
+    const token = data?.session?.access_token;
+    if (token) {
+      headers.Authorization = 'Bearer ' + token;
+    } else if (currentSession) {
+      throw new Error('انتهت جلسة حسابك. سجّل الدخول مجدداً قبل إرسال الطلب.');
+    }
   } catch (error) {
+    if (currentSession) {
+      throw new Error('تعذر التحقق من جلسة حسابك حالياً. لم يُرسل الطلب كضيف؛ تحقق من الاتصال ثم أعد المحاولة.');
+    }
     console.warn('تعذر إرفاق رمز جلسة المستخدم:', error);
   }
   return headers;
@@ -46,7 +57,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.0.2';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3173,6 +3184,10 @@ function startSearchProgressPolling(searchId, signal) {
   searchProgressTimer = setTimeout(poll, 500);
 }
 async function sendPrompt(customPrompt) {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    showNotice('لا يوجد اتصال بالإنترنت حالياً. أعد الاتصال ثم أرسل رسالتك.');
+    return;
+  }
   if (isPreparingAttachments) {
     showNotice('انتظر حتى يكتمل تجهيز المرفقات.');
     return;
@@ -4624,6 +4639,14 @@ function reportGlobalError(label, error) {
     showNotice('حدث خطأ غير متوقع. حاول مرة أخرى.');
   }
 }
+
+window.addEventListener('offline', () => {
+  showNotice('انقطع اتصال الإنترنت. ستبقى مسودتك محفوظة حتى تعود الشبكة.');
+});
+
+window.addEventListener('online', () => {
+  showNotice('عاد اتصال الإنترنت. يمكنك متابعة المحادثة.');
+});
 
 window.addEventListener('error', event => {
   reportGlobalError(
