@@ -5696,3 +5696,71 @@ button{touch-action:manipulation}
   .answer-source-card { width: 100%; }
   .answer-source-copy strong { max-width: min(70vw, 280px); }
 }
+
+
+/* Authentication screens — 1.11.3 */
+.auth-page{
+  min-height:100svh;
+  padding:clamp(18px,4vh,42px) 16px;
+  box-sizing:border-box;
+}
+.auth-card{
+  width:min(100%,468px);
+  padding:clamp(22px,5vw,36px);
+  border-radius:26px;
+  box-shadow:0 24px 72px rgba(0,0,0,.17);
+  backdrop-filter:blur(16px);
+}
+.auth-brand-kicker{letter-spacing:.15px}
+.auth-card .brain-logo{
+  width:76px;height:76px;
+  filter:drop-shadow(0 8px 24px rgba(91,214,145,.2));
+}
+.auth-card input,
+.auth-password-wrap input{
+  min-height:50px;
+  border-radius:13px;
+  font-size:14px;
+}
+.auth-password-wrap{
+  display:flex;align-items:center;position:relative;
+  width:100%;min-width:0;
+}
+.auth-password-wrap input{padding-inline-end:76px}
+.auth-password-toggle{
+  min-height:36px;min-width:54px;
+  border-radius:9px;
+  inset-inline-end:7px;
+}
+.auth-card .google-login-button,
+.auth-card .auth-submit{
+  min-height:50px;border-radius:14px;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.auth-card .google-login-button:hover,
+.auth-card .auth-submit:hover{transform:translateY(-1px)}
+.auth-card input:focus-visible,
+.auth-password-wrap input:focus-visible,
+.auth-card button:focus-visible{
+  outline:2px solid var(--lime);outline-offset:3px;
+}
+.auth-card .auth-switch{
+  margin-top:13px;font-size:12px;line-height:1.8;
+}
+.auth-card .auth-switch button{
+  min-height:34px;padding-inline:5px;
+  color:var(--lime);font-weight:700;
+}
+.auth-security-note{line-height:1.9}
+[data-app-theme="light"] .auth-card{
+  box-shadow:0 24px 72px rgba(24,60,40,.09);
+}
+@media(max-width:520px){
+  .auth-page{min-height:100svh;padding:18px 12px 28px}
+  .auth-card{border-radius:22px;padding:24px 19px}
+  .auth-card .brain-logo{width:68px;height:68px}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-card .google-login-button,.auth-card .auth-submit{transition:none}
+  .auth-card .google-login-button:hover,.auth-card .auth-submit:hover{transform:none}
+}
