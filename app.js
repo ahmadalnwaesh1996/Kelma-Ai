@@ -3162,25 +3162,19 @@ function renderMessages() {
 
 
 function renderSearchProgressMarkup() {
-  const stageLabels = {
-    searching: 'جارٍ البحث عن مصادر مناسبة',
-    discovering: 'جارٍ توسيع نطاق المصادر',
-    reading: 'جارٍ قراءة المعلومات',
-    verifying: 'جارٍ التحقق من المصادر',
-    answering: 'جارٍ إعداد الإجابة وتوثيقها',
-    complete: 'اكتمل البحث',
-    failed: 'تعذر إكمال البحث'
-  };
   const stage = typeof searchProgress?.stage === 'string'
     ? searchProgress.stage
     : 'searching';
-  const label = stageLabels[stage] || 'جارٍ تنفيذ البحث المباشر';
   const isFinished = stage === 'complete' || stage === 'failed';
-  return '<section class="search-progress-panel search-progress-compact" id="search-progress-panel" role="status" aria-live="polite">' +
+  const label = stage === 'complete'
+    ? 'اكتمل البحث'
+    : stage === 'failed'
+      ? 'تعذر إكمال البحث'
+      : 'البحث المباشر';
+  return '<section class="search-progress-panel search-progress-compact" id="search-progress-panel" role="status" aria-live="polite" aria-label="' + label + '">' +
     '<span class="search-progress-dot' + (isFinished ? ' is-finished' : '') + '" aria-hidden="true">' +
     (stage === 'complete' ? '✓' : stage === 'failed' ? '!' : '') +
-    '</span><span class="search-progress-copy"><strong>البحث المباشر</strong>' +
-    '<small>' + label + '</small></span></section>';
+    '</span><span class="search-progress-copy"><strong>' + label + '</strong></span></section>';
 }
 function updateSearchProgressView() {
   const panel = document.getElementById('search-progress-panel');
