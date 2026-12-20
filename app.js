@@ -681,6 +681,12 @@ function openLibraryConversation(id) {
 function toggleChatMenu() {
   chatMenuOpen = !chatMenuOpen;
   render();
+  requestAnimationFrame(() => {
+    const target = chatMenuOpen
+      ? document.querySelector('.chat-more-menu button')
+      : document.querySelector('.chat-more-button');
+    target?.focus({ preventScroll: true });
+  });
 }
 
 function shareCurrentConversation() {
@@ -4194,9 +4200,9 @@ function renderChatPage() {
           <span class="chat-header-brand"><i aria-hidden="true"></i> كلمة AI</span>
         </div>
         <div class="chat-header-menu-wrap">
-          <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</button>
+          <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋯</button>
           ${chatMenuOpen ? `
-            <div class="chat-more-menu">
+            <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
               <button onclick="startNewChat()">＋ محادثة جديدة</button>
               ${currentConversationId ? `<button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>` : ''}
               <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
@@ -4835,22 +4841,39 @@ document.addEventListener('keydown', event => {
     document.querySelector('.composer-add')?.focus();
     return;
   }
-  const openItemMenu = document.querySelector('.sidebar-item-menu[open]');
-  if (openItemMenu) openItemMenu.open = false;
-  if (sidebarOpen || chatMenuOpen) {
+  const openItemMenu = document.querySelector('.sidebar-item-menu[open], .history-card-menu[open]');
+  if (openItemMenu) {
+    event.preventDefault();
+    const trigger = openItemMenu.querySelector('summary');
+    openItemMenu.open = false;
+    trigger?.focus({ preventScroll: true });
+    return;
+  }
+  if (chatMenuOpen) {
+    event.preventDefault();
+    chatMenuOpen = false;
+    render();
+    requestAnimationFrame(() => document.querySelector('.chat-more-button')?.focus({ preventScroll: true }));
+    return;
+  }
+  if (sidebarOpen) {
     event.preventDefault();
     sidebarOpen = false;
     sidebarSearchOpen = false;
-    chatMenuOpen = false;
     render();
-    requestAnimationFrame(() => document.querySelector('.menu-toggle')?.focus());
+    requestAnimationFrame(() => document.querySelector('.menu-toggle')?.focus({ preventScroll: true }));
   }
 });
 
 document.addEventListener('click', event => {
-  document.querySelectorAll('.sidebar-item-menu[open]').forEach(menu => {
+  document.querySelectorAll('.sidebar-item-menu[open], .history-card-menu[open]').forEach(menu => {
     if (!menu.contains(event.target)) menu.open = false;
   });
+  const chatMenuWrap = document.querySelector('.chat-header-menu-wrap');
+  if (chatMenuOpen && chatMenuWrap && !chatMenuWrap.contains(event.target)) {
+    chatMenuOpen = false;
+    render();
+  }
   const attachmentMenu = document.getElementById('attachmentMenu');
   const attachmentHost = document.getElementById('attachmentMenuHost');
   if (attachmentMenu && attachmentHost && !attachmentHost.contains(event.target)) {
