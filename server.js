@@ -64,9 +64,9 @@ const apiLimiter = rateLimit({
   limit: 40,
   standardHeaders: true,
   legacyHeaders: false,
-  // تقدم البحث له حد مستقل حتى لا تستهلك استعلامات المتابعة حصة بقية API.
-  skip: req => req.method === "GET" &&
-    /^\/search\/progress\/[a-zA-Z0-9_-]{8,100}$/.test(req.path),
+  // تقدم البحث له حد مستقل، ومحادثات الحسابات المسجلة لا تخضع لحد API العام.
+  skip: req => (req.authenticatedUser && req.method === "POST" && req.path === "/chat") ||
+    (req.method === "GET" && /^\/search\/progress\/[a-zA-Z0-9_-]{8,100}$/.test(req.path)),
   message: { error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً." }
 });
 
@@ -137,7 +137,8 @@ async function verifyOptionalSupabaseSession(req, res, next) {
   }
 }
 
-app.use("/api", apiLimiter, verifyOptionalSupabaseSession);
+// تحقق من الجلسة أولاً حتى يمكن إعفاء محادثات الحسابات المسجلة من الحد العام.
+app.use("/api", verifyOptionalSupabaseSession, apiLimiter);
 
 // ================================
 // إعداد رفع الملفات
