@@ -6364,3 +6364,16 @@ button{touch-action:manipulation}
 .attachment-retry-button:disabled{opacity:.55;cursor:wait}
 [data-app-theme="light"] .attachment-retry-button{background:#f4f8f5;color:#26372d}
 @media(prefers-reduced-motion:reduce){.attachment-retry-button{transition:none}}
+
+
+/* Multi-attachment actions and metadata — 1.12.4 */
+.attachment-item{min-width:0;max-width:100%;display:flex;flex-direction:column;gap:7px}
+.attachment-image-item{width:min(100%,260px)}
+.attachment-document-item{width:min(100%,320px)}
+.attachment-item-footer{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.attachment-item-name{font-size:11px;color:var(--muted);overflow-wrap:anywhere;min-width:0;flex:1}
+.attachment-file-size{font-size:10px;color:var(--muted);direction:ltr}
+.attachment-download-button{border:1px solid var(--line-hover);background:var(--panel2);color:var(--text);border-radius:999px;padding:5px 11px;min-height:30px;font:inherit;font-size:11px;cursor:pointer}
+.attachment-download-button:hover{border-color:var(--lime);color:var(--lime)}
+.attachment-unavailable{opacity:.8}
+.attachment-unavailable small{font-size:10px;color:var(--muted)}
