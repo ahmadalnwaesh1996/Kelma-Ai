@@ -3329,7 +3329,10 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       amount: /^(lineamount|linetotal|itemamount|itemtotal|الإجمالي|الاجمالي|اجماليالبند|اجماليالصنف|مجموعالبند|المجموع|مبلغالبند|قيمةالبند|قيمةالصنف|قيمةالمنتج|amount|total)$/ 
     };
     const duplicateNormalize = value => String(value == null ? "" : value).trim().toLowerCase()
-      .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\s_ـ-]/g,"");
+      .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\sـ]/g,"");
+    // معرّفات الأصناف وأرقام الفواتير قد تحتوي شرطات أو شرطات سفلية ذات معنى؛
+    // نحافظ عليها لتجنب دمج رموز مختلفة لمجرد تشابهها بعد حذف علامات الترقيم.
+    const duplicateIdentifier = value => duplicateNormalize(value);
     const duplicateDate = value => {
       const raw = String(value == null ? "" : value).trim()
         .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
@@ -3382,7 +3385,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         const countKeys = sheet => {
           const counts=new Map();
           for (const row of sheet.rows) {
-            const key=duplicateNormalize(row[sheet.itemIndex]);
+            const key=duplicateIdentifier(row[sheet.itemIndex]);
             if (key) counts.set(key,(counts.get(key)||0)+1);
           }
           return counts;
@@ -3390,12 +3393,12 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         const leftCounts=countKeys(left), rightCounts=countKeys(right);
         const rightByKey=new Map();
         right.rows.forEach((row,index)=>{
-          const key=duplicateNormalize(row[right.itemIndex]);
+          const key=duplicateIdentifier(row[right.itemIndex]);
           if (!key || rightCounts.get(key)!==1) return;
           if (!rightByKey.has(key)) rightByKey.set(key,{row,rowNumber:index+2});
         });
         for (let rowIndex=0;rowIndex<left.rows.length && financialDuplicateRows.length<=1000;rowIndex++) {
-          const row=left.rows[rowIndex], key=duplicateNormalize(row[left.itemIndex]);
+          const row=left.rows[rowIndex], key=duplicateIdentifier(row[left.itemIndex]);
           if (!key || leftCounts.get(key)!==1) continue;
           const match=rightByKey.get(key);
           if (!match) continue;
@@ -3406,8 +3409,8 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           const amountA=duplicateAmount(row[left.amountIndex]);
           const amountB=duplicateAmount(other[right.amountIndex]);
           if (amountA==null || amountB==null || amountA!==amountB) continue;
-          const invoiceA=left.invoiceIndex>=0?duplicateNormalize(row[left.invoiceIndex]):"";
-          const invoiceB=right.invoiceIndex>=0?duplicateNormalize(other[right.invoiceIndex]):"";
+          const invoiceA=left.invoiceIndex>=0?duplicateIdentifier(row[left.invoiceIndex]):"";
+          const invoiceB=right.invoiceIndex>=0?duplicateIdentifier(other[right.invoiceIndex]):"";
           const dateA=left.dateIndex>=0?duplicateDate(row[left.dateIndex]):"";
           const dateB=right.dateIndex>=0?duplicateDate(other[right.dateIndex]):"";
           const invoiceConflict=Boolean(invoiceA && invoiceB && invoiceA!==invoiceB);
