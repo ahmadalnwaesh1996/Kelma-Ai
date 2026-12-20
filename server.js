@@ -164,9 +164,18 @@ const aggregateLimitedMemoryStorage = {
   _handleFile(req, file, cb) {
     let chunks = [];
     let size = 0;
+    let settled = false;
     req.uploadBytesReceived = req.uploadBytesReceived || 0;
 
+    const finish = (error, info) => {
+      if (settled) return;
+      settled = true;
+      if (error) chunks = [];
+      cb(error, info);
+    };
+
     file.stream.on("data", chunk => {
+      if (settled) return;
       size += chunk.length;
       req.uploadBytesReceived += chunk.length;
       if (req.uploadBytesReceived > MAX_UPLOAD_REQUEST_SIZE) {
@@ -178,13 +187,12 @@ const aggregateLimitedMemoryStorage = {
       }
     });
 
-    file.stream.on("error", error => {
-      chunks = [];
-      cb(error);
-    });
+    file.stream.on("error", error => finish(error));
     file.stream.on("end", () => {
-      cb(null, { buffer: Buffer.concat(chunks), size });
+      if (settled) return;
+      const buffer = Buffer.concat(chunks);
       chunks = [];
+      finish(null, { buffer, size });
     });
   },
   _removeFile(req, file, cb) {
