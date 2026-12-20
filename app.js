@@ -57,7 +57,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '2.0.2';
+const APP_VERSION = '2.0.3';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -139,7 +139,8 @@ let librarySearch = '';
 let chatMenuOpen = false;
 
 // مسودة الرسالة: تبقى محفوظة عند إعادة رسم الواجهة
-let composerDraft = '';
+const COMPOSER_DRAFT_KEY = 'kelma_composer_draft_v1';
+let composerDraft = safeGetSessionItem(COMPOSER_DRAFT_KEY) || '';
 
 let authListenerRegistered = false;
 
@@ -213,6 +214,18 @@ function safeGetItem(key) {
 
 function safeSetItem(key, value) {
   try { localStorage.setItem(key, value); } catch { /* تجاهل */ }
+}
+
+// Keep unfinished prompts for this tab only: survive refreshes without
+// persisting private drafts across browser sessions or devices.
+function safeGetSessionItem(key) {
+  try { return sessionStorage.getItem(key); } catch { return null; }
+}
+function safeSetSessionItem(key, value) {
+  try { sessionStorage.setItem(key, value); } catch { /* تجاهل */ }
+}
+function safeRemoveSessionItem(key) {
+  try { sessionStorage.removeItem(key); } catch { /* تجاهل */ }
 }
 
 function persistNavigationState() {
@@ -425,11 +438,14 @@ function makeUniqueId() {
 
 /* مسودة الرسالة */
 function setComposerDraft(value) {
-  composerDraft = String(value ?? '');
+  composerDraft = String(value ?? '').slice(0, 20000);
+  if (composerDraft) safeSetSessionItem(COMPOSER_DRAFT_KEY, composerDraft);
+  else safeRemoveSessionItem(COMPOSER_DRAFT_KEY);
 }
 
 function clearComposer() {
   composerDraft = '';
+  safeRemoveSessionItem(COMPOSER_DRAFT_KEY);
 
   const input = document.getElementById('messageInput');
 
