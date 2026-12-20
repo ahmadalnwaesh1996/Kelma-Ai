@@ -3189,7 +3189,7 @@ function renderMessages() {
             : 'assistant-row'}" data-message-index="${index}" data-message-id="${escapeHtml(message.id || '')}">
 
           ${message.role === 'assistant'
-            ? '<div class="assistant-mark"><span class="kelma-emblem kelma-emblem-message" aria-hidden="true"><span>گ</span></span></div>'
+            ? '<div class="assistant-mark"><img class="kelma-emblem-image kelma-emblem-message" src="brain.svg" alt="" aria-hidden="true"></div>'
             : ''}
 
           <div class="message-content-wrap">
@@ -3991,7 +3991,7 @@ function renderSidebar() {
     <aside id="kelmaSidebar" class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية" aria-hidden="${!sidebarOpen}" ${sidebarOpen ? "" : "inert"}>
       <div class="sidebar-header">
         <div class="sidebar-brand" role="button" tabindex="0" aria-label="العودة إلى الصفحة الرئيسية" title="الصفحة الرئيسية" onclick="go('home')" onkeydown="handleSidebarBrandKeydown(event)">
-          <span class="kelma-emblem kelma-emblem-top sidebar-brand-mark" aria-hidden="true"><span>گ</span></span>
+          <img class="kelma-emblem-image kelma-emblem-top sidebar-brand-mark" src="brain.svg" alt="" aria-hidden="true">
           <span class="sidebar-brand-name">كلمة <b>AI</b></span>
         </div>
         <div class="sidebar-head-actions">
