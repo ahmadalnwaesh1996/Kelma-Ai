@@ -128,6 +128,7 @@ let conversationSearch = '';
 let sidebarSearchOpen = false;
 let sidebarShowAll = false;
 let conversationSearchMatchIds = null;
+let conversationSearchExcerpts = new Map();
 let conversationSearchLoading = false;
 let conversationSearchError = false;
 let conversationSearchRequest = 0;
@@ -1702,6 +1703,24 @@ function getFilteredConversations() {
   );
 }
 
+function getConversationSearchExcerpt(conversationId) {
+  if (!conversationSearch.trim()) return '';
+  const excerpt = conversationSearchExcerpts.get(conversationId);
+  return excerpt ? String(excerpt).slice(0, 190) : '';
+}
+
+function buildConversationSearchExcerpt(content, query) {
+  const source = String(content || '').replace(/\\s+/g, ' ').trim();
+  if (!source || !query) return '';
+  const lowerSource = source.toLocaleLowerCase();
+  const lowerQuery = String(query).toLocaleLowerCase();
+  const index = lowerSource.indexOf(lowerQuery);
+  if (index < 0) return '';
+  const start = Math.max(0, index - 58);
+  const end = Math.min(source.length, index + lowerQuery.length + 92);
+  return (start > 0 ? '…' : '') + source.slice(start, end).trim() + (end < source.length ? '…' : '');
+}
+
 function renderHistoryItems() {
   const conversations = getFilteredConversations();
 
@@ -1744,6 +1763,7 @@ function renderHistoryItems() {
         <span>
           <strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong>
           <small>${item.updated_at ? new Date(item.updated_at).toLocaleString('ar') : ''}</small>
+        ${getConversationSearchExcerpt(item.id) ? `<span class="history-search-excerpt">${escapeHtml(getConversationSearchExcerpt(item.id))}</span>` : ''}
         </span>
       </button>
       <details class="history-card-menu">
@@ -1770,7 +1790,10 @@ function renderSidebarSearchResults() {
     <div class="sidebar-item">
       <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
-        <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
+        <span class="sidebar-item-copy">
+          <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
+          ${getConversationSearchExcerpt(item.id) ? `<span class="sidebar-search-excerpt">${escapeHtml(getConversationSearchExcerpt(item.id))}</span>` : ''}
+        </span>
       </button>
       <details class="sidebar-item-menu">
         <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
@@ -1806,6 +1829,7 @@ async function setConversationSearch(value) {
   const query = conversationSearch.trim();
   const requestId = ++conversationSearchRequest;
   conversationSearchMatchIds = null;
+  conversationSearchExcerpts = new Map();
   conversationSearchLoading = Boolean(query && currentSession && sb && savedConversations.length);
   conversationSearchError = false;
 
@@ -1838,7 +1862,7 @@ async function setConversationSearch(value) {
 
         while (true) {
           const { data, error } = await sb.from('messages')
-            .select('conversation_id')
+            .select('conversation_id,content')
             .in('conversation_id', ids)
             .ilike('content', '%' + safeQuery + '%')
             .range(offset, offset + pageSize - 1);
@@ -1846,7 +1870,12 @@ async function setConversationSearch(value) {
           if (error) throw error;
           if (requestId !== conversationSearchRequest) return;
           (data || []).forEach(row => {
-            if (row.conversation_id) matches.add(row.conversation_id);
+            if (!row.conversation_id) return;
+            matches.add(row.conversation_id);
+            if (!conversationSearchExcerpts.has(row.conversation_id)) {
+              const excerpt = buildConversationSearchExcerpt(row.content, query);
+              if (excerpt) conversationSearchExcerpts.set(row.conversation_id, excerpt);
+            }
           });
           if (!data || data.length < pageSize) break;
           offset += data.length;
