@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.12.2';
+const APP_VERSION = '1.12.3';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2196,48 +2196,100 @@ async function createSignedAttachmentUrls(paths) {
   return map;
 }
 
-/* إذا انتهى رابط الصورة أو تعطل: نولّد رابطاً جديداً مرة واحدة */
+/* إعادة المحاولة دون فقدان بيانات المرفق أو المحادثة */
 async function refreshAttachmentImage(img) {
   if (!img) return;
 
   const path = img.dataset.path;
+  if (!path) {
+    markAttachmentImageBroken(img);
+    return;
+  }
 
-  if (!path || img.dataset.retried === '1') {
+  if (img.dataset.retried === '1') {
     markAttachmentImageBroken(img);
     return;
   }
 
   img.dataset.retried = '1';
+  // فشل تحميل الصورة يعني أن الرابط المخزن قد يكون منتهياً أو غير قابل للوصول.
+  attachmentUrlCache.delete(path);
 
   const url = await createSignedAttachmentUrl(path);
-
   if (!url) {
     markAttachmentImageBroken(img);
     return;
   }
 
   rememberAttachmentUrl(path, url);
-
   img.src = url;
 
   const link = img.closest('a');
-
   if (link) link.href = url;
 }
 
 function markAttachmentImageBroken(img) {
-  const holder = img.closest('a') || img;
+  const path = img?.dataset?.path || '';
+  const holder = img?.closest('a') || img;
+  if (!holder?.parentNode) return;
 
   const box = document.createElement('div');
+  box.className = 'message-attachment-file attachment-recovery';
+  box.dataset.path = path;
 
-  box.className = 'message-attachment-file';
+  const label = document.createElement('span');
+  label.textContent = (img.alt || 'صورة مرفقة') + ' — تعذر تحميل المعاينة';
 
-  box.innerHTML = `
-    <span>🖼️</span>
-    <span>${escapeHtml(img.alt || 'صورة')} — تعذر تحميل الصورة</span>
-  `;
+  const retry = document.createElement('button');
+  retry.type = 'button';
+  retry.className = 'attachment-retry-button';
+  retry.textContent = 'إعادة المحاولة';
+  retry.disabled = !path;
+  retry.addEventListener('click', () => retryAttachmentImageFromButton(retry));
 
+  box.append(label, retry);
   holder.replaceWith(box);
+}
+
+async function retryAttachmentImageFromButton(button) {
+  const box = button?.closest('.attachment-recovery');
+  const path = box?.dataset?.path;
+  if (!box || !path || button.disabled) return;
+
+  button.disabled = true;
+  button.textContent = 'جارٍ إعادة التحميل…';
+  attachmentUrlCache.delete(path);
+
+  let url = null;
+  // محاولتان قصيرتان تفصل بينهما مهلة، مع إبقاء زر المحاولة عند استمرار الانقطاع.
+  for (let attempt = 0; attempt < 2 && !url; attempt++) {
+    url = await requestSignedAttachmentUrl(path);
+    if (!url && attempt === 0) await sleep(900);
+  }
+
+  if (!url) {
+    button.disabled = false;
+    button.textContent = 'حاول مرة أخرى';
+    return;
+  }
+
+  rememberAttachmentUrl(path, url);
+
+  const link = document.createElement('a');
+  link.className = 'message-attachment-image';
+  link.href = url;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+
+  const image = document.createElement('img');
+  image.src = url;
+  image.dataset.path = path;
+  image.alt = 'صورة مرفقة';
+  image.loading = 'lazy';
+  image.addEventListener('error', () => refreshAttachmentImage(image));
+
+  link.appendChild(image);
+  box.replaceWith(link);
 }
 
 /* تحميل الصور التي لا تملك رابطاً بعد الرسم */
