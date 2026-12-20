@@ -396,7 +396,7 @@ function buildExcelCrossFileComparison(attachmentsText) {
 
   const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
     .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي")
-    .replace(/[\\s_ـ-]/g, "");
+    .replace(/[\s_ـ-]/g, "");
   const keyPattern = /^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|barcode|باركود)$/;
   const pricePattern = /^(سعر|السعر|سعرالوحدة|سعرالوحده|unitprice|price|rate)$/;
   const quantityPattern = /^(الكمية|كميه|quantity|qty|count)$/;
@@ -407,8 +407,8 @@ function buildExcelCrossFileComparison(attachmentsText) {
       .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
       .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
       .replace(/٫/g, ".").replace(/[٬،]/g, ",")
-      .replace(/[\\s\\u00a0]/g, "").replace(/[ر.سدج$€£¥٪%]/g, "");
-    const negative = /^\\(.*\\)$/.test(text);
+      .replace(/[\s\u00a0]/g, "").replace(/[ر.سدج$€£¥٪%]/g, "");
+    const negative = /^\(.*\)$/.test(text);
     text = text.replace(/[()]/g, "");
     if (text.includes(",") && text.includes(".")) text = text.replace(/,/g, "");
     else if (text.includes(",")) {
@@ -416,14 +416,14 @@ function buildExcelCrossFileComparison(attachmentsText) {
       text = pieces.length === 2 && pieces[1].length <= 2
         ? pieces[0] + "." + pieces[1] : pieces.join("");
     }
-    if (!/^-?\\d+(?:\\.\\d+)?$/.test(text)) return null;
+    if (!/^-?\d+(?:\.\d+)?$/.test(text)) return null;
     const number = Number(text);
     return Number.isFinite(number) ? (negative ? -Math.abs(number) : number) : null;
   };
   const sheets = [];
   for (const block of blocks) {
-    if (!/\\.(xlsx|xls)$/i.test(block.name)) continue;
-    const sheetPattern = /ورقة العمل:\\s*([^\\n]+)\\n([\\s\\S]*?)(?=\\nورقة العمل:|$)/g;
+    if (!/\.(xlsx|xls)$/i.test(block.name)) continue;
+    const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
     let sheetMatch;
     while ((sheetMatch = sheetPattern.exec(block.text)) !== null && sheets.length < 20) {
       const csv = sheetMatch[2].trim();
@@ -532,8 +532,8 @@ function buildExcelCrossFileComparison(attachmentsText) {
     if (findings.length >= 100) break;
   }
   if (!findings.length) return "";
-  return "مقارنة آلية أولية بين ملفات Excel المرفقة (اعتماداً على معرّفات ثابتة متطابقة فقط؛ لا تغيّر هذه النتائج الملفات الأصلية):\\n" +
-    findings.join("\\n").slice(0, 12000);
+  return "مقارنة آلية أولية بين ملفات Excel المرفقة (اعتماداً على معرّفات ثابتة متطابقة فقط؛ لا تغيّر هذه النتائج الملفات الأصلية):\n" +
+    findings.join("\n").slice(0, 12000);
 }
 
 function buildContents(
