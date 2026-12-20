@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const XLSX = require("xlsx");
 
 let nextPort = 24000 + (process.pid % 20000);
 
@@ -102,6 +103,48 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
     headers: { Origin: "https://not-allowed.example" }
   });
   assert.equal(denied.status, 403);
+
+  // Exercise the real upload route with multiple text files and a generated XLSX workbook.
+  const uploadForm = new FormData();
+  uploadForm.append("files", new Blob(["اختبار ملف أول\\nالقيمة: 42"], { type: "text/plain" }), "first-test.txt");
+  uploadForm.append("files", new Blob(["Second file content"], { type: "text/plain" }), "second-test.txt");
+  const workbook = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(
+    workbook,
+    XLSX.utils.aoa_to_sheet([["الصنف", "الكمية"], ["قلم", 12]]),
+    "اختبار البيانات"
+  );
+  const excelBuffer = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+  uploadForm.append(
+    "files",
+    new Blob([excelBuffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }),
+    "test-data.xlsx"
+  );
+  const extraction = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    body: uploadForm
+  });
+  assert.equal(extraction.status, 200);
+  const extracted = await extraction.json();
+  assert.equal(extracted.success, true);
+  assert.equal(extracted.files.length, 3);
+  assert.match(extracted.text, /القيمة: 42/);
+  assert.match(extracted.text, /Second file content/);
+  assert.match(extracted.text, /اختبار البيانات/);
+  assert.match(extracted.text, /قلم/);
+
+  const invalidPdfForm = new FormData();
+  invalidPdfForm.append(
+    "files",
+    new Blob(["this is not a PDF"], { type: "application/pdf" }),
+    "invalid-test.pdf"
+  );
+  const invalidPdf = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    body: invalidPdfForm
+  });
+  assert.equal(invalidPdf.status, 400);
+  assert.match((await invalidPdf.json()).error, /لا يطابق نوعه المعلن/);
 
   configured.stop();
   const unconfigured = await launchServer(false);
