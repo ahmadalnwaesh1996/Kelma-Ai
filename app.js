@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.1';
+const APP_VERSION = '1.10.2';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1528,16 +1528,36 @@ async function setConversationSearch(value) {
     const ids = savedConversations.map(item => item.id);
     if (ids.length) {
       try {
-        const { data, error } = await sb.from('messages')
-          .select('conversation_id')
-          .in('conversation_id', ids)
-          .ilike('content', '%' + query + '%')
-          .limit(1000);
-        if (error) throw error;
+        const matches = new Set();
+        const pageSize = 1000;
+        let offset = 0;
+
+        // اقرأ نتائج البحث على صفحات حتى لا تضيع المطابقات بعد أول 1000 رسالة.
+        while (true) {
+          const { data, error } = await sb.from('messages')
+            .select('conversation_id')
+            .in('conversation_id', ids)
+            .ilike('content', '%' + query + '%')
+            .range(offset, offset + pageSize - 1);
+
+          if (error) throw error;
+          if (requestId !== conversationSearchRequest) return;
+
+          (data || []).forEach(row => {
+            if (row.conversation_id) matches.add(row.conversation_id);
+          });
+
+          if (!data || data.length < pageSize) break;
+          offset += data.length;
+        }
+
         if (requestId !== conversationSearchRequest) return;
-        conversationSearchMatchIds = new Set((data || []).map(row => row.conversation_id));
+        conversationSearchMatchIds = matches;
       } catch (error) {
         console.warn('Conversation content search error:', error);
+        if (requestId === conversationSearchRequest) {
+          conversationSearchMatchIds = new Set();
+        }
       }
     }
   }
