@@ -3311,6 +3311,157 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       );
     }
 
+    // كشف التكرار المالي بين الملفات فقط؛ لا تُحذف الصفوف ولا تُغيّر المجاميع الأصلية.
+    const financialDuplicateRows = [[
+      "المصدر الأول", "الورقة الأولى", "رقم الصف الأول",
+      "المصدر الثاني", "الورقة الثانية", "رقم الصف الثاني",
+      "معرّف البند", "رقم الفاتورة", "تاريخ الفاتورة",
+      "القيمة", "العملة", "معيار المطابقة", "الحالة",
+      "الأثر المحتمل للتكرار المؤكد", "التوصية"
+    ]];
+    const duplicateHeader = {
+      item: /^(itemid|productid|itemcode|productcode|sku|barcode|رقمالصنف|رقمالمنتج|كودالصنف|كودالمنتج|باركود|id)$/ ,
+      invoice: /^(invoiceid|invoicenumber|invoiceno|رقمالفاتورة|رقمالفاتوره|رقمالفاتورةالضريبية|رقمالفاتورهالضريبيه)$/,
+      date: /^(invoicedate|تاريخالفاتورة|تاريخالفاتوره)$/,
+      currency: /^(العملة|العمله|currency|currencycode|curr)$/,
+      amount: /^(lineamount|linetotal|الإجمالي|الاجمالي|المجموع|مبلغالبند|قيمةالبند|amount|total)$/
+    };
+    const duplicateNormalize = value => String(value == null ? "" : value).trim().toLowerCase()
+      .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\s_ـ-]/g,"");
+    const duplicateDate = value => {
+      const raw = String(value == null ? "" : value).trim();
+      let match = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      if (match) {
+        const y=+match[1],m=+match[2],d=+match[3],dt=new Date(Date.UTC(y,m-1,d));
+        return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d
+          ? y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0") : "";
+      }
+      match = raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+      if (!match) return "";
+      const a=+match[1],b=+match[2],y=+match[3];
+      if (a<=12&&b<=12) return "";
+      const d=a>12?a:b,m=a>12?b:a,dt=new Date(Date.UTC(y,m-1,d));
+      return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d
+        ? y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0") : "";
+    };
+    const duplicateCurrency = value => duplicateNormalize(value)
+      .replace(/ديناراردني/g,"jod").replace(/دينار/g,"jod")
+      .replace(/دولارامريكي/g,"usd").replace(/دولار/g,"usd")
+      .replace(/ريالسعودي/g,"sar");
+    const duplicateAmount = value => {
+      const parsed = crossNumber(value);
+      return parsed == null ? null : Math.round((parsed + Number.EPSILON) * 100) / 100;
+    };
+    const duplicateSheets = excelSheetsForComparison.map(sheet => {
+      const find = pattern => sheet.headers.findIndex(header => pattern.test(header));
+      return {
+        ...sheet,
+        itemIndex: find(duplicateHeader.item),
+        invoiceIndex: find(duplicateHeader.invoice),
+        dateIndex: find(duplicateHeader.date),
+        currencyIndex: find(duplicateHeader.currency),
+        amountIndex: find(duplicateHeader.amount)
+      };
+    }).filter(sheet => sheet.itemIndex >= 0 && sheet.currencyIndex >= 0 && sheet.amountIndex >= 0);
+    let confirmedDuplicateCount = 0, suspectedDuplicateCount = 0;
+    const duplicateCurrencyTotals = new Map();
+    for (let leftIndex=0; leftIndex<duplicateSheets.length && financialDuplicateRows.length<=1000; leftIndex++) {
+      const left=duplicateSheets[leftIndex];
+      for (let rightIndex=leftIndex+1; rightIndex<duplicateSheets.length && financialDuplicateRows.length<=1000; rightIndex++) {
+        const right=duplicateSheets[rightIndex];
+        if (left.fileName===right.fileName) continue;
+        const countKeys = sheet => {
+          const counts=new Map();
+          for (const row of sheet.rows) {
+            const key=duplicateNormalize(row[sheet.itemIndex]);
+            if (key) counts.set(key,(counts.get(key)||0)+1);
+          }
+          return counts;
+        };
+        const leftCounts=countKeys(left), rightCounts=countKeys(right);
+        const rightByKey=new Map();
+        right.rows.forEach((row,index)=>{
+          const key=duplicateNormalize(row[right.itemIndex]);
+          if (!key || rightCounts.get(key)!==1) return;
+          if (!rightByKey.has(key)) rightByKey.set(key,{row,rowNumber:index+2});
+        });
+        for (let rowIndex=0;rowIndex<left.rows.length && financialDuplicateRows.length<=1000;rowIndex++) {
+          const row=left.rows[rowIndex], key=duplicateNormalize(row[left.itemIndex]);
+          if (!key || leftCounts.get(key)!==1) continue;
+          const match=rightByKey.get(key);
+          if (!match) continue;
+          const other=match.row;
+          const currencyA=duplicateCurrency(row[left.currencyIndex]);
+          const currencyB=duplicateCurrency(other[right.currencyIndex]);
+          if (!currencyA || !currencyB || currencyA!==currencyB) continue;
+          const amountA=duplicateAmount(row[left.amountIndex]);
+          const amountB=duplicateAmount(other[right.amountIndex]);
+          if (amountA==null || amountB==null || amountA!==amountB) continue;
+          const invoiceA=left.invoiceIndex>=0?duplicateNormalize(row[left.invoiceIndex]):"";
+          const invoiceB=right.invoiceIndex>=0?duplicateNormalize(other[right.invoiceIndex]):"";
+          const dateA=left.dateIndex>=0?duplicateDate(row[left.dateIndex]):"";
+          const dateB=right.dateIndex>=0?duplicateDate(other[right.dateIndex]):"";
+          if (invoiceA && invoiceB && invoiceA!==invoiceB) continue;
+          if (dateA && dateB && dateA!==dateB) continue;
+          const sameInvoice=Boolean(invoiceA && invoiceB && invoiceA===invoiceB);
+          const sameDate=Boolean(dateA && dateB && dateA===dateB);
+          const confirmed=sameInvoice || sameDate;
+          // إذا غابت هوية الفاتورة والتاريخ معاً، نسجل اشتباهاً فقط ولا نستبعده من أي إجمالي.
+          const status=confirmed?"مطابقة مؤكدة":"اشتباه تكرار يحتاج مراجعة";
+          const invoiceDisplay=invoiceA&&invoiceB?String(row[left.invoiceIndex]).trim():
+            invoiceA?String(row[left.invoiceIndex]).trim():
+            invoiceB?String(other[right.invoiceIndex]).trim():"غير متوفر";
+          const dateDisplay=dateA&&dateB?dateA:dateA||dateB||"غير متوفر";
+          const criterion= sameInvoice
+            ? "تطابق معرّف البند + رقم الفاتورة + القيمة + العملة"
+            : sameDate
+              ? "تطابق معرّف البند + تاريخ فاتورة واضح + القيمة + العملة"
+              : "تطابق معرّف البند + القيمة + العملة؛ رقم الفاتورة/التاريخ غير مكتمل";
+          const recommendation=confirmed
+            ? "راجع المستندين؛ قد يكون الصف مكرراً. الأثر المحتمل معروض منفصلاً ولا يُخصم تلقائياً من الإجماليات."
+            : "تحقق من رقم الفاتورة والتاريخ في المصدرين؛ لم يُعتبر تكراراً مؤكداً ولم يُستبعد من الحساب.";
+          financialDuplicateRows.push([
+            left.fileName,left.sheetName,rowIndex+2,
+            right.fileName,right.sheetName,match.rowNumber,
+            String(row[left.itemIndex]).trim().slice(0,120),
+            invoiceDisplay,dateDisplay,amountA,
+            String(row[left.currencyIndex]).trim().slice(0,40),
+            criterion,status,confirmed?amountA:"",
+            recommendation
+          ]);
+          if (confirmed) {
+            confirmedDuplicateCount++;
+            const entry=duplicateCurrencyTotals.get(currencyA)||{count:0,impact:0,label:String(row[left.currencyIndex]).trim()};
+            entry.count++;
+            entry.impact=Math.round((entry.impact+amountA+Number.EPSILON)*100)/100;
+            duplicateCurrencyTotals.set(currencyA,entry);
+          } else suspectedDuplicateCount++;
+        }
+      }
+    }
+    if (financialDuplicateRows.length>1) {
+      const duplicateSummaryRows=[
+        ["ملخص كشف التكرار المالي - KELMA AI"],
+        ["الكشف بين ملفات مختلفة فقط وبالاعتماد على معرّف بند وقيمة وعملة؛ لا تُعدّل بيانات المصدر ولا تُستبعد الصفوف تلقائياً."],
+        ["المؤشر","العدد"],
+        ["مطابقات مؤكدة وفق رقم فاتورة متطابق أو تاريخ فاتورة واضح متطابق",confirmedDuplicateCount],
+        ["اشتباه تكرار يحتاج مراجعة بسبب نقص هوية الفاتورة/التاريخ",suspectedDuplicateCount],
+        ["الحالات المعروضة",financialDuplicateRows.length-1],
+        [],
+        ["العملة","عدد المطابقات المؤكدة","الأثر المحتمل للتكرار المؤكد (قيمة البنود المطابقة)"]
+      ];
+      for (const [currency,entry] of duplicateCurrencyTotals) {
+        duplicateSummaryRows.push([entry.label||currency,entry.count,entry.impact]);
+      }
+      duplicateSummaryRows.push(
+        [],
+        ["تنبيه منهجي","الأثر المحتمل قيمة صفوف متطابقة فقط، وليس خسارة أو خصماً محاسبياً مؤكداً. لا تُجمع العملات المختلفة معاً. الحالات المشتبه بها لا تدخل في الأثر المحتمل."],
+        ["حدود الكشف","لا يعتمد الكشف على تشابه الوصف وحده، ويتجاهل الصفوف ذات معرّفات البنود المكررة داخل الورقة أو القيم/العملات غير الصالحة."]
+      );
+      duplicateSummaryRows.push([],["تفاصيل الحالات"],...financialDuplicateRows);
+      XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet(duplicateSummaryRows),"التكرار المالي");
+    }
+
     // مقارنة الأوراق التي تشترك في عمود تعريف واضح؛ لا تُدمج البيانات ولا تُعدّل.
     for (let leftIndex = 0; leftIndex < excelSheetsForComparison.length; leftIndex++) {
       const left = excelSheetsForComparison[leftIndex];
