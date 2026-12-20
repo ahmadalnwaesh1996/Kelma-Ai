@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.12.4';
+const APP_VERSION = '1.12.5';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -4095,20 +4095,33 @@ function renderLibraryPage(imagesOnly = false) {
         </div>` : `<div class="library-result-count">${imageCount} صورة محفوظة</div>`}
       </div>
       <div class="library-grid">
-        ${files.length ? files.map(file => `
-          <button class="library-item ${imagesOnly ? 'library-image-item' : ''}" type="button" onclick="openLibraryConversation('${escapeHtml(file.conversationId)}')" aria-label="فتح المحادثة التي تحتوي على ${escapeHtml(file.name || 'مرفق')}">
-            <span class="library-item-preview">
-              ${isImageAttachment(file) && file.url ? `<img class="library-thumb" src="${escapeHtml(file.url)}" alt="" loading="lazy">` : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : '▤'}</span>`}
-              ${imagesOnly ? '<span class="library-image-open-hint">فتح المحادثة ↗</span>' : ''}
-            </span>
-            <strong>${escapeHtml(file.name || 'مرفق')}</strong>
-            <small>${file.createdAt ? new Date(file.createdAt).toLocaleDateString('ar') : 'ملف محفوظ'}</small>
-          </button>`).join('') : `<div class="library-empty ${imagesOnly ? 'images-library-empty' : ''}"><span aria-hidden="true">${query ? '⌕' : '▤'}</span><strong>${query ? 'لا توجد نتائج مطابقة' : (allFiles.length ? 'لا توجد عناصر في هذا التصنيف' : (imagesOnly ? 'لا توجد صور محفوظة بعد' : 'مكتبتك فارغة حالياً'))}</strong><p>${query ? 'جرّب اسماً آخر أو امسح البحث.' : (imagesOnly ? 'أرفق صورة في محادثة جديدة، وستظهر هنا بعد حفظ المحادثة.' : 'أرفق صورة أو مستنداً في محادثة، وسيظهر هنا تلقائياً.')}</p>${query ? '<button type="button" onclick="setLibrarySearch(\'\')">مسح البحث</button>' : (imagesOnly ? '<button type="button" class="primary-button" onclick="startNewChat()">ابدأ محادثة وأرفق صورة</button>' : '')}</div>`}
+        ${files.length ? files.map(file => {
+          const name = file.name || 'مرفق';
+          const size = formatAttachmentSize(file.size);
+          const path = file.path || '';
+          const preview = isImageAttachment(file) && file.url
+            ? `<img class="library-thumb" src="${escapeHtml(file.url)}" data-path="${escapeHtml(path)}" alt="" loading="lazy" onerror="refreshAttachmentImage(this)">`
+            : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : escapeHtml(file.icon || '▤')}</span>`;
+          return `
+            <article class="library-item" data-library-name="${escapeHtml(name.toLocaleLowerCase())}">
+              <button class="library-item-open" type="button" onclick="openLibraryConversation('${safeInlineValue(file.conversationId || '')}')" aria-label="فتح المحادثة التي تحتوي على ${escapeHtml(name)}">
+                <span class="library-item-preview">
+                  ${preview}
+                  ${imagesOnly ? '<span class="library-image-open-hint">فتح المحادثة ↗</span>' : ''}
+                </span>
+              </button>
+              <strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong>
+              <small>${file.createdAt ? new Date(file.createdAt).toLocaleDateString('ar') : 'ملف محفوظ'}${size ? ' · ' + escapeHtml(size) : ''}</small>
+              <div class="library-item-actions">
+                <button type="button" class="library-download-button" ${path ? '' : 'disabled'} onclick="downloadStoredAttachment(decodeURIComponent('${safeInlineValue(path)}'),decodeURIComponent('${safeInlineValue(name)}'))">تنزيل</button>
+                <button type="button" class="library-open-chat-button" onclick="openLibraryConversation('${safeInlineValue(file.conversationId || '')}')">فتح المحادثة</button>
+              </div>
+            </article>`;
+        }).join('') : `<div class="library-empty ${imagesOnly ? 'images-library-empty' : ''}"><span aria-hidden="true">${query ? '⌕' : '▤'}</span><strong>${query ? 'لا توجد نتائج مطابقة' : (allFiles.length ? 'لا توجد عناصر في هذا التصنيف' : (imagesOnly ? 'لا توجد صور محفوظة بعد' : 'مكتبتك فارغة حالياً'))}</strong><p>${query ? 'جرّب اسماً آخر أو امسح البحث.' : (imagesOnly ? 'أرفق صورة في محادثة جديدة، وستظهر هنا بعد حفظ المحادثة.' : 'أرفق صورة أو مستنداً في محادثة، وسيظهر هنا تلقائياً.')}</p>${query ? '<button type="button" onclick="setLibrarySearch(\'\')">مسح البحث</button>' : (imagesOnly ? '<button type="button" class="primary-button" onclick="startNewChat()">ابدأ محادثة وأرفق صورة</button>' : '')}</div>`}
         <div class="library-search-empty" hidden><strong>لا توجد نتائج مطابقة</strong><p>جرّب اسماً آخر أو امسح البحث.</p><button type="button" onclick="setLibrarySearch('')">مسح البحث</button></div>
       </div>
     </main>`;
 }
-
 function setLibraryFilter(filter) {
   if (!['all', 'images', 'files'].includes(filter)) return;
   libraryFilter = filter;
@@ -4121,7 +4134,7 @@ function setLibrarySearch(value) {
   const cards = Array.from(document.querySelectorAll('.library-item'));
   let visibleCount = 0;
   cards.forEach(card => {
-    const name = card.querySelector('strong')?.textContent?.toLocaleLowerCase() || '';
+    const name = card.dataset.libraryName || card.querySelector('strong')?.textContent?.toLocaleLowerCase() || '';
     const visible = !query || name.includes(query);
     card.hidden = !visible;
     if (visible) visibleCount++;
