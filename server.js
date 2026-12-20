@@ -2074,6 +2074,7 @@ app.post(
                   "نفّذ OCR للصورة المرفقة.",
                   "استخرج النص الظاهر فعلياً كما هو، مع الحفاظ على العربية والإنجليزية والأرقام والتواريخ والجداول وترتيب الأسطر قدر الإمكان.",
                   "إذا كانت الصورة إيصالاً أو فاتورة أو جدولاً، حافظ على ارتباط القيم بعناوينها وصفوفها.",
+                  "عند وجود جدول واضح، أخرج صف العناوين ثم الصفوف بصيغة جدول Markdown باستخدام الفاصل | لتسهيل تحويله إلى Excel.",
                   "لا تلخّص ولا تشرح ولا تضف معلومات غير موجودة في الصورة.",
                   "أعد النص المستخرج فقط. إذا لم تتمكن من قراءة نص، أعد العبارة: NO_READABLE_TEXT."
                 ].join("\n") },
@@ -2297,6 +2298,43 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     let dataSheetCount = 0;
     for (const block of blocks) {
       sourceRows.push([block.name, block.text.slice(0, 30000)]);
+
+      // تحويل الجداول المقروءة من الصور والمستندات إلى أوراق Excel منظمة.
+      const tableLines = block.text.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+      const parsedTables = [];
+      let activeTable = [];
+      const splitTableLine = line => {
+        if (line.includes("|")) return line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+        if (line.includes("\\t")) return line.split("\\t").map(cell => cell.trim());
+        return null;
+      };
+      const isMarkdownSeparator = cells =>
+        cells && cells.length >= 2 && cells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+      for (const line of tableLines) {
+        const cells = splitTableLine(line);
+        if (!cells || cells.length < 2) {
+          if (activeTable.length >= 2) parsedTables.push(activeTable);
+          activeTable = [];
+          continue;
+        }
+        if (isMarkdownSeparator(cells)) continue;
+        if (activeTable.length && cells.length !== activeTable[0].length) {
+          if (activeTable.length >= 2) parsedTables.push(activeTable);
+          activeTable = [];
+        }
+        activeTable.push(cells);
+      }
+      if (activeTable.length >= 2) parsedTables.push(activeTable);
+
+      for (const tableRows of parsedTables) {
+        if (dataSheetCount >= 20) break;
+        dataSheetCount++;
+        const safeRows = tableRows.slice(0, 501).map(row =>
+          row.slice(0, 30).map(value => String(value || "").slice(0, 2000))
+        );
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(safeRows), ("جدول " + dataSheetCount).slice(0, 31));
+      }
+
       if (!/\.(xlsx|xls)$/i.test(block.name)) continue;
 
       const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
