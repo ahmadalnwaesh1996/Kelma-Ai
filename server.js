@@ -3649,6 +3649,55 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       const reviewRows = invoiceReviewRows.slice(0, 501).map(row => row.map(value => String(value == null ? "" : value).slice(0, 2000)));
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRows), "مراجعة الفاتورة");
     }
+    // لوحة متابعة موحدة تجمع مؤشرات الجودة والمراجعة دون تعديل المصادر.
+    const qualityDashboardRows = [
+      ["لوحة متابعة الجودة - KELMA AI"],
+      ["ملخص تشخيصي لتحديد أولويات المراجعة؛ لا يمثل حكماً نهائياً على صحة البيانات."],
+      [],
+      ["المؤشر", "العدد"],
+      ["إجمالي ملاحظات جودة البيانات", Math.max(0, dataQualityIssueRows.length - 1)],
+      ["إجمالي ملاحظات مراجعة الفواتير والأوراق", Math.max(0, invoiceReviewRows.length - 1)],
+      ["تناقضات بين الملفات", Math.max(0, crossFileContradictionRows.length - 1)],
+      [],
+      ["توزيع ملاحظات جودة البيانات حسب النوع", "العدد"]
+    ];
+    const qualityTypeCounts = new Map();
+    const qualitySourceCounts = new Map();
+    for (const row of dataQualityIssueRows.slice(1)) {
+      const type = String(row[5] || "أخرى");
+      const source = String(row[0] || "مصدر غير محدد");
+      qualityTypeCounts.set(type, (qualityTypeCounts.get(type) || 0) + 1);
+      if (!qualitySourceCounts.has(source)) qualitySourceCounts.set(source, { count: 0, types: new Map() });
+      const entry = qualitySourceCounts.get(source);
+      entry.count++;
+      entry.types.set(type, (entry.types.get(type) || 0) + 1);
+    }
+    for (const [type, count] of [...qualityTypeCounts.entries()].sort((a,b)=>b[1]-a[1])) {
+      qualityDashboardRows.push([type, count]);
+    }
+    qualityDashboardRows.push([], ["الملفات الأكثر احتياجاً للمراجعة", "إجمالي الملاحظات", "أبرز أنواع الملاحظات"]);
+    const rankedSources = [...qualitySourceCounts.entries()].sort((a,b)=>b[1].count-a[1].count).slice(0,100);
+    for (const [source, entry] of rankedSources) {
+      const topTypes = [...entry.types.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3)
+        .map(([type,count])=>type+" ("+count+")").join("؛ ");
+      qualityDashboardRows.push([source, entry.count, topTypes]);
+    }
+    const reviewPriorityCounts = new Map();
+    for (const row of invoiceReviewRows.slice(1)) {
+      const priority = String(row[4] || "تحتاج مراجعة");
+      reviewPriorityCounts.set(priority, (reviewPriorityCounts.get(priority) || 0) + 1);
+    }
+    qualityDashboardRows.push([], ["توزيع أولويات مراجعة الفواتير", "العدد"]);
+    for (const priority of ["مرتفعة","متوسطة","معلوماتية","تحتاج مراجعة"]) {
+      qualityDashboardRows.push([priority, reviewPriorityCounts.get(priority) || 0]);
+    }
+    qualityDashboardRows.push(
+      [],
+      ["طريقة الاستخدام", "ابدأ بالملفات الأعلى عدداً في الملاحظات، ثم راجع ورقة «تفاصيل ملاحظات الجودة» لمعرفة الصف والعمود والقيمة."],
+      ["تنبيه", "قد تحتاج بعض التنبيهات إلى تفسير سياقي؛ لا تُعدّل البيانات أو تعتمد نتيجة نهائية قبل المراجعة البشرية."]
+    );
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(qualityDashboardRows), "لوحة متابعة الجودة");
+
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sourceRows), "النصوص المستخرجة");
     // تحسين قابلية قراءة التقرير داخل Excel على الحاسوب والهاتف.
     for (const sheetName of workbook.SheetNames) {
