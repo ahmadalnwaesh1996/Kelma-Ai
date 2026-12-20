@@ -9743,3 +9743,188 @@ html[data-app-theme="light"] .composer-send-actions .send-button { color: #07101
 }
 @keyframes kelma-thinking-turn{to{rotate:360deg}}
 @media(prefers-reduced-motion:reduce){.generation-status .brain-thinking{animation:none}}
+
+
+/* =========================================================
+   KELMA AI — NEON FUSION PREMIUM / FINAL COLOR HARMONY
+   Final visual overrides only; no application behavior changes.
+========================================================= */
+:root{
+  --bg:#080b16;
+  --bg2:#0d1222;
+  --panel:#11192b;
+  --panel2:#18233a;
+  --panel3:#202e49;
+  --line:rgba(151,166,220,.14);
+  --line-hover:rgba(66,232,244,.48);
+  --text:#f4f6ff;
+  --text2:#dce3f8;
+  --muted:#929dbb;
+  --lime:#42e8f4;
+  --lime-soft:rgba(66,232,244,.11);
+  --coral:#a78bfa;
+  --mint:#65e7d0;
+  --blue:#69b7ff;
+  --purple:#a78bfa;
+}
+body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(66,232,244,.075),transparent 34%),
+    radial-gradient(ellipse at 88% 8%,rgba(167,139,250,.075),transparent 32%),
+    var(--bg);
+}
+a,.lime{color:#66eaf5}
+:focus-visible{outline:2px solid #66eaf5;outline-offset:3px}
+::selection{background:rgba(66,232,244,.28);color:#fff}
+
+/* Remove legacy lime styling from shared brand marks and assistant identity. */
+.logo,.home-logo,.auth-logo,.welcome-symbol,.chat-brand-logo,
+.auth-logo.kelma-emblem-auth,.auth-card>.auth-logo.kelma-emblem-auth{
+  background:linear-gradient(135deg,#42e8f4 0%,#68baff 48%,#a78bfa 100%) !important;
+  color:#07101d !important;
+  border-color:rgba(112,190,255,.32) !important;
+  box-shadow:0 8px 30px rgba(66,232,244,.15),0 0 30px rgba(167,139,250,.09) !important;
+}
+.kelma-emblem{
+  color:#66eaf5;
+  background:linear-gradient(135deg,rgba(66,232,244,.12),rgba(167,139,250,.13)) !important;
+  border-color:rgba(66,232,244,.34) !important;
+  box-shadow:inset 0 0 16px rgba(66,232,244,.08),0 0 18px rgba(66,232,244,.10) !important;
+}
+.brand-mini em,.chat-brand strong em{color:#a78bfa}
+.assistant-mark{
+  color:#66eaf5 !important;
+  background:rgba(66,232,244,.07) !important;
+  border-color:rgba(66,232,244,.20) !important;
+  text-shadow:0 0 13px rgba(66,232,244,.28);
+}
+.generation-status>span:first-child{
+  color:#07101d !important;
+  background:linear-gradient(135deg,#42e8f4,#69b7ff 55%,#a78bfa) !important;
+  border-color:rgba(66,232,244,.38) !important;
+  box-shadow:0 0 18px rgba(66,232,244,.16),0 0 24px rgba(167,139,250,.08) !important;
+}
+.generation-status .brain-thinking{
+  filter:drop-shadow(0 0 7px rgba(66,232,244,.52)) drop-shadow(0 0 13px rgba(167,139,250,.26));
+}
+
+/* Consistent controls, focus, links and selected states. */
+.primary-button,.btn:not(.secondary):not(.ghost),.composer-send,
+.composer-send-actions .send-button{
+  background:linear-gradient(115deg,#42e8f4 0%,#6cbcff 52%,#a78bfa 100%) !important;
+  color:#07101d !important;
+  border-color:rgba(112,190,255,.25);
+  box-shadow:0 7px 24px rgba(66,232,244,.12);
+}
+.primary-button:hover,.btn:not(.secondary):not(.ghost):hover,
+.composer-send-actions .send-button:hover:not(:disabled){
+  filter:brightness(1.07);
+  box-shadow:0 9px 28px rgba(66,232,244,.18),0 0 20px rgba(167,139,250,.10);
+}
+.btn.secondary:hover,.btn.ghost:hover,.home-secondary-actions button:hover,
+.icon-btn:hover,.chat-action:hover,.setting-row:hover,
+.message-actions button:hover,.message-tools button:hover,.message-toolbar button:hover{
+  color:#66eaf5 !important;
+  border-color:rgba(66,232,244,.38) !important;
+}
+.field:focus,.message-editor:focus,.message-edit:focus,.message-edit-area:focus,
+.composer-box:focus-within{
+  border-color:rgba(66,232,244,.58) !important;
+  box-shadow:0 0 0 3px rgba(66,232,244,.085),0 8px 28px rgba(0,0,0,.15) !important;
+}
+.field,.composer-box{accent-color:#42e8f4}
+.toggle{accent-color:#42e8f4}
+.chat-header{border-bottom-color:rgba(151,166,220,.12)}
+.chat-composer{
+  border-color:rgba(112,174,225,.22);
+}
+.chat-composer:focus-within{
+  border-color:rgba(66,232,244,.58);
+  box-shadow:0 12px 38px rgba(0,0,0,.36),0 0 0 3px rgba(66,232,244,.075),0 0 26px rgba(167,139,250,.08);
+}
+.new-chat-action,.new-chat-button{
+  color:#66eaf5 !important;
+  border-color:rgba(66,232,244,.25) !important;
+  background:rgba(66,232,244,.085) !important;
+}
+.tool .ico,.project .ico{
+  background:linear-gradient(140deg,#42e8f4,#7ebaff 58%,#a78bfa) !important;
+  color:#07101d !important;
+}
+.tool:nth-child(2) .ico{background:linear-gradient(140deg,#a78bfa,#d0a6ff) !important}
+.tool:nth-child(3) .ico{background:linear-gradient(140deg,#65e7d0,#42e8f4) !important}
+.tool:nth-child(4) .ico{background:linear-gradient(140deg,#69b7ff,#8d9bff) !important}
+.tool:nth-child(5) .ico{background:linear-gradient(140deg,#a78bfa,#69b7ff) !important}
+.tool:nth-child(6) .ico{background:linear-gradient(140deg,#42e8f4,#65e7d0) !important}
+.tag,.chip{border-color:rgba(151,166,220,.16)}
+
+/* Dark palette for panels and composer, without green-tinted legacy surfaces. */
+.panel{background:linear-gradient(145deg,rgba(21,31,52,.96),rgba(14,21,37,.98))}
+.auth-card,.settings-card,.project,.tool,.customize-option{
+  border-color:var(--line);
+}
+.chat-header{background:rgba(8,11,22,.92)}
+
+/* Light theme uses the same cyan/violet identity with accessible contrast. */
+html[data-app-theme="light"]{
+  color-scheme:light;
+  --bg:#f3f6fc;--bg2:#f8faff;--panel:#fff;--panel2:#edf2fb;--panel3:#e2e9f7;
+  --line:rgba(70,86,135,.15);--line-hover:rgba(32,165,190,.42);
+  --text:#17213a;--text2:#34415f;--muted:#687694;
+  --lime:#168fa8;--lime-soft:rgba(22,143,168,.09);
+  --coral:#8061d8;--mint:#168f83;--blue:#267fca;--purple:#8061d8;
+}
+html[data-app-theme="light"] body{
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(66,190,210,.10),transparent 36%),
+    radial-gradient(ellipse at 88% 8%,rgba(145,115,220,.08),transparent 34%),
+    var(--bg);
+}
+html[data-app-theme="light"] .panel,
+html[data-app-theme="light"] .auth-card,
+html[data-app-theme="light"] .settings-card,
+html[data-app-theme="light"] .project,
+html[data-app-theme="light"] .tool{
+  background:rgba(255,255,255,.96);
+  border-color:var(--line);
+  box-shadow:0 8px 24px rgba(45,65,110,.055);
+}
+html[data-app-theme="light"] .chat-header{background:rgba(243,246,252,.94)}
+html[data-app-theme="light"] .chat-composer,
+html[data-app-theme="light"] .composer-box{
+  background:rgba(255,255,255,.97);
+  border-color:rgba(70,86,135,.18);
+}
+html[data-app-theme="light"] .composer-box:focus-within,
+html[data-app-theme="light"] .chat-composer:focus-within{
+  border-color:rgba(22,143,168,.48) !important;
+  box-shadow:0 0 0 3px rgba(22,143,168,.07),0 10px 32px rgba(45,65,110,.10) !important;
+}
+html[data-app-theme="light"] .assistant-mark{
+  color:#147f98 !important;
+  background:rgba(22,143,168,.07) !important;
+  border-color:rgba(22,143,168,.18) !important;
+  text-shadow:none;
+}
+html[data-app-theme="light"] .generation-status>span:first-child{
+  color:#07101d !important;
+  background:linear-gradient(135deg,#42c9d7,#79aef0 55%,#a78bfa) !important;
+}
+html[data-app-theme="light"] .assistant-message .message-content{color:#27334e}
+html[data-app-theme="light"] .field{background:#fff}
+html[data-app-theme="light"] .chat-brand strong em,
+html[data-app-theme="light"] .brand-mini em{color:#7256c7}
+html[data-app-theme="light"] .new-chat-action,
+html[data-app-theme="light"] .new-chat-button{
+  color:#147f98 !important;background:rgba(22,143,168,.08) !important;
+  border-color:rgba(22,143,168,.2) !important;
+}
+html[data-app-theme="light"] .composer-add,
+html[data-app-theme="light"] .composer-camera,
+html[data-app-theme="light"] .composer-mic,
+html[data-app-theme="light"] .composer-voice{background:#edf2fb;color:#34415f}
+html[data-app-theme="light"] .composer-send-actions .send-button{color:#07101d !important}
+html[data-app-theme="light"] :focus-visible{outline-color:#168fa8}
+@media(prefers-reduced-motion:reduce){
+  .generation-status .brain-thinking{animation:none !important}
+}
