@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const XLSX = require("xlsx");
+const SERVER_VERSION = require("../package.json").version;
 
 let nextPort = 24000 + (process.pid % 20000);
 
@@ -58,13 +59,13 @@ async function launchServer(withApiKey) {
   };
 }
 
-test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
+test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   const configured = await launchServer(true);
   t.after(() => configured.stop());
 
   const root = await fetch(configured.baseUrl + "/");
   assert.equal(root.status, 200);
-  assert.equal((await root.json()).version, "2.0.4");
+  assert.equal((await root.json()).version, SERVER_VERSION);
 
   const healthResponse = await fetch(configured.baseUrl + "/health");
   assert.equal(healthResponse.status, 200);
@@ -73,7 +74,7 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
   assert.equal(healthResponse.headers.get("cache-control"), "no-store");
   const health = await healthResponse.json();
   assert.equal(health.status, "ok");
-  assert.equal(health.version, "2.0.4");
+  assert.equal(health.version, SERVER_VERSION);
   assert.equal(health.aiConfigured, true);
   assert.equal(health.limits.guestMessagesPerDay, 10);
   assert.equal(health.limits.filesPerRequest, 5);
@@ -224,7 +225,7 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
 });
 
 
-test("Kelma AI 2.0.4 chat input validation and guest daily limit", async t => {
+test("Kelma AI 2.0.7 chat input validation and guest daily limit", async t => {
   const server = await launchServer(true);
   t.after(() => server.stop());
 
