@@ -3322,14 +3322,16 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     const duplicateHeader = {
       item: /^(itemid|productid|itemcode|productcode|sku|barcode|رقمالصنف|رقمالمنتج|كودالصنف|كودالمنتج|باركود)$/ ,
       invoice: /^(invoiceid|invoicenumber|invoiceno|رقمالفاتورة|رقمالفاتوره|رقمالفاتورةالضريبية|رقمالفاتورهالضريبيه)$/,
-      date: /^(invoicedate|تاريخالفاتورة|تاريخالفاتوره)$/,
-      currency: /^(العملة|العمله|currency|currencycode|curr)$/,
-      amount: /^(lineamount|linetotal|الإجمالي|الاجمالي|المجموع|مبلغالبند|قيمةالبند|amount|total)$/
+      date: /^(invoicedate|date|تاريخ|تاريخالفاتورة|تاريخالفاتوره|تاريخالاصدار|تاريخالإصدار)$/,
+      currency: /^(العملة|العمله|رمزالعملة|رمزالعمله|currency|currencycode|curr)$/,
+      amount: /^(lineamount|linetotal|itemamount|itemtotal|الإجمالي|الاجمالي|اجماليالبند|اجماليالصنف|مجموعالبند|المجموع|مبلغالبند|قيمةالبند|قيمةالصنف|قيمةالمنتج|amount|total)$/ 
     };
     const duplicateNormalize = value => String(value == null ? "" : value).trim().toLowerCase()
       .replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\s_ـ-]/g,"");
     const duplicateDate = value => {
-      const raw = String(value == null ? "" : value).trim();
+      const raw = String(value == null ? "" : value).trim()
+        .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+        .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
       let match = raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
       if (match) {
         const y=+match[1],m=+match[2],d=+match[3],dt=new Date(Date.UTC(y,m-1,d));
