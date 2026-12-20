@@ -4295,7 +4295,7 @@ function renderChatPage() {
 
 function renderHistoryPage() {
   return `
-    <main class="standard-page">
+    <main class="standard-page history-page">
 
       <div class="page-heading">
 
