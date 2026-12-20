@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.32';
+const APP_VERSION = '1.13.33';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2351,6 +2351,16 @@ function renderMessageAttachments(attachments) {
         const path = item.path || '';
         const name = item.name || 'ملف مرفق';
         const size = formatAttachmentSize(item.size);
+        const extractedText = String(item.extractedText || '').trim();
+        const extractedPreview = extractedText.slice(0, 4000);
+        const extractionDetails = extractedText
+          ? '<details class="attachment-extracted-text"><summary>عرض النص المستخرج</summary><pre>' + escapeHtml(extractedPreview) + (extractedText.length > 4000 ? '\n\n… تم اختصار المعاينة.' : '') + '</pre></details>'
+          : '';
+        const uploadStatus = item.uploadError
+          ? '<small class="attachment-status attachment-status-error">تعذر حفظ الملف في التخزين</small>'
+          : path
+            ? '<small class="attachment-status attachment-status-success">تم حفظ الملف</small>'
+            : '<small class="attachment-status">الرابط غير متاح</small>';
         const downloadAction = path
           ? `<button type="button" class="attachment-download-button" onclick="downloadStoredAttachment(decodeURIComponent('${safeInlineValue(path)}'),decodeURIComponent('${safeInlineValue(name)}'))" aria-label="تنزيل ${escapeHtml(name)}">تنزيل</button>`
           : '';
@@ -2373,7 +2383,9 @@ function renderMessageAttachments(attachments) {
               <div class="attachment-item-footer">
                 <span class="attachment-item-name">${escapeHtml(name)}</span>
                 ${meta}
+                ${uploadStatus}
                 ${downloadAction}
+                ${extractionDetails}
               </div>
             </div>
           `;
@@ -2388,7 +2400,9 @@ function renderMessageAttachments(attachments) {
             ${fileCard}
             <div class="attachment-item-footer">
               ${meta}
+              ${uploadStatus}
               ${downloadAction}
+              ${extractionDetails}
             </div>
           </div>
         `;
