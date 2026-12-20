@@ -6671,3 +6671,36 @@ button:disabled{
 @media(prefers-reduced-motion:reduce){
   .message-actions button{transition:none}
 }
+
+
+/* Jump to latest message — 1.13.31 */
+.chat-scroll-latest{
+  position:absolute;
+  z-index:12;
+  inset-inline-end:18px;
+  bottom:112px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  min-height:38px;
+  padding:7px 13px;
+  border:1px solid var(--line-hover);
+  border-radius:999px;
+  background:var(--panel);
+  color:var(--text);
+  box-shadow:0 8px 24px rgba(0,0,0,.22);
+  font:inherit;
+  font-size:11px;
+  cursor:pointer;
+}
+.chat-scroll-latest[hidden]{display:none!important}
+.chat-scroll-latest:hover{border-color:var(--lime);color:var(--lime)}
+.chat-scroll-latest:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.chat-page{position:relative}
+@media(max-width:600px){
+  .chat-scroll-latest{inset-inline-end:10px;bottom:108px;min-height:40px;padding-inline:12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-scroll-latest{scroll-behavior:auto}
+}
