@@ -15,6 +15,7 @@ const app = express();
 app.set("trust proxy", 1);
 
 const PORT = process.env.PORT || 3000;
+const SERVER_VERSION = require("./package.json").version;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
 
 const GEMINI_MODEL =
@@ -342,7 +343,7 @@ app.get("/", (req, res) => {
   res.json({
     name: "Kelma AI Server",
     status: "running",
-    version: "2.0.4"
+    version: SERVER_VERSION
   });
 });
 
@@ -351,7 +352,7 @@ app.get("/health", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
     status: "ok",
-    version: "2.0.4",
+    version: SERVER_VERSION,
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     aiConfigured: Boolean(GEMINI_API_KEY),
@@ -372,7 +373,7 @@ app.get("/ready", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   return res.status(ready ? 200 : 503).json({
     status: ready ? "ready" : "not_ready",
-    version: "2.0.4",
+    version: SERVER_VERSION,
     checks: { aiProviderConfigured: ready }
   });
 });
