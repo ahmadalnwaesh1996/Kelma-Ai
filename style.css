@@ -8707,3 +8707,83 @@ html[data-theme="light"] .chat-suggestions .suggestion-chip:hover{
 @media(prefers-reduced-motion:reduce){
   #attachmentMenu.attachment-menu{animation:none}
 }
+
+
+/* KELMA AI 2.0.24 — responsive secondary screens and navigation */
+.standard-page,.auth-page,.home-page,.chat-page{
+  min-width:0;box-sizing:border-box;
+}
+.standard-page :is(input,textarea,select),.auth-card :is(input,textarea,select){
+  max-width:100%;min-width:0;
+}
+.page-heading{overflow-wrap:anywhere}
+.settings-hub-row,.account-action-row,.settings-choice-row,
+.history-card,.library-item,.images-library-intro{
+  min-width:0;max-width:100%;
+}
+.sidebar{overscroll-behavior:contain}
+.sidebar-header,.sidebar-account-area{flex-shrink:0}
+.sidebar-conversations{scroll-padding-block:12px}
+.sidebar-item-menu-popover,.history-card-menu-popover{max-width:calc(100vw - 32px)}
+:where(button,a,input,textarea,select,[tabindex]):focus-visible{
+  outline-offset:3px;
+}
+@media(max-width:700px){
+  #app{min-width:0;overflow-x:clip}
+  .standard-page{
+    padding-inline:2px;padding-top:17px;padding-bottom:calc(34px + env(safe-area-inset-bottom));
+  }
+  .page-heading{margin-bottom:17px;padding-inline:3px}
+  .page-heading h1{font-size:22px;line-height:1.45}
+  .page-heading p{font-size:12px;line-height:1.75}
+  .settings-page .settings-card,.standard-page .settings-card,
+  .account-profile-panel,.account-actions-panel,.customize-section,
+  .developer-info-card,.developer-links{
+    border-radius:13px;padding:13px;
+  }
+  .settings-hub-row,.account-action-row{
+    min-height:60px;gap:9px;padding:10px 8px;
+  }
+  .settings-hub-row .settings-link-icon,.account-action-icon{
+    flex:0 0 33px;width:33px;height:33px;
+  }
+  .settings-hub-row .settings-row-copy,
+  .account-action-copy{min-width:0;overflow-wrap:anywhere}
+  .settings-hub-row .settings-row-copy strong,
+  .account-action-copy strong{font-size:12px}
+  .settings-hub-row .settings-row-copy small,
+  .account-action-copy small{font-size:10px}
+  .account-profile-panel{padding:15px}
+  .account-profile-top{gap:11px}
+  .account-avatar{width:48px;height:48px;flex-basis:48px}
+  .account-info .account-display-name{font-size:13px}
+  .account-info .account-email{font-size:11px}
+  .auth-page{
+    min-height:calc(100dvh - 58px);padding:18px 0 calc(28px + env(safe-area-inset-bottom));
+    align-items:flex-start;
+  }
+  .auth-card{
+    width:min(100%,430px);max-width:100%;padding:22px 17px;
+    border-radius:16px;
+  }
+  .auth-card h1{font-size:23px}
+  .auth-card>p:not(.auth-switch){font-size:13px;line-height:1.75}
+  .auth-card input{width:100%;font-size:16px}
+  .auth-submit,.google-login-button{min-height:46px}
+  .history-card{align-items:flex-start;gap:7px;padding:10px 8px}
+  .history-card-main{padding-top:3px}
+  .history-card-main strong{font-size:12px;white-space:normal;overflow-wrap:anywhere}
+  .history-card-main small{font-size:10px}
+  .library-item-actions{display:flex;flex-wrap:wrap}
+  .standard-page .settings-card :is(button,input,select){max-width:100%}
+}
+@media(max-width:380px){
+  .auth-card{padding-inline:14px}
+  .auth-brand-kicker{font-size:10px}
+  .settings-hub-row,.account-action-row{gap:7px}
+  .settings-hub-row .settings-row-copy small,
+  .account-action-copy small{max-width:190px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar,.sidebar-backdrop,.standard-page *,.auth-page *{scroll-behavior:auto!important}
+}
