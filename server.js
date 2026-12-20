@@ -3348,10 +3348,15 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d
         ? y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0") : "";
     };
-    const duplicateCurrency = value => duplicateNormalize(value)
-      .replace(/ديناراردني/g,"jod").replace(/دينار/g,"jod")
-      .replace(/دولارامريكي/g,"usd").replace(/دولار/g,"usd")
-      .replace(/ريالسعودي/g,"sar");
+    const duplicateCurrency = value => {
+      const normalized = duplicateNormalize(value);
+      // لا نحوّل أسماء العملات العامة إلى دولة بعينها؛ «دينار» و«دولار» قد
+      // يشيران إلى عملات مختلفة. نوحّد فقط الاسم المحدد صراحةً.
+      if (/^(ديناراردني|الدينارالاردني|jod)$/.test(normalized)) return "jod";
+      if (/^(دولارامريكي|الدولارالامريكي|usd)$/.test(normalized)) return "usd";
+      if (/^(ريالسعودي|الريالالسعودي|sar)$/.test(normalized)) return "sar";
+      return normalized;
+    };
     const duplicateAmount = value => {
       const parsed = crossNumber(value);
       return parsed == null ? null : Math.round((parsed + Number.EPSILON) * 100) / 100;
