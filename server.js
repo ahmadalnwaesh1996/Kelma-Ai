@@ -3286,6 +3286,35 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           dashboardRows.push([item.file, item.sheet, item.currency, item.month, item.value, dashboardBars(item.value)]);
         }
       }
+      // مقارنة صافي التدفق النقدي شهرياً ضمن نفس الملف والورقة والعملة فقط.
+      const monthlyPerformanceRows = [["الملف", "ورقة العمل", "العملة", "الشهر", "صافي التدفق", "التغير عن الشهر السابق", "نسبة التغير %", "الاتجاه", "ملاحظات"]];
+      const monthlyGroups = new Map();
+      for (const item of monthlyValues) {
+        const key = [item.file, item.sheet, item.currency].join("\u001f");
+        if (!monthlyGroups.has(key)) monthlyGroups.set(key, []);
+        monthlyGroups.get(key).push(item);
+      }
+      for (const items of monthlyGroups.values()) {
+        const monthCounts = new Map();
+        for (const item of items) monthCounts.set(item.month, (monthCounts.get(item.month) || 0) + 1);
+        if ([...monthCounts.values()].some(count => count > 1)) {
+          monthlyPerformanceRows.push([items[0].file, items[0].sheet, items[0].currency, "", "", "", "", "غير محسوم", "تكرر الشهر داخل المصدر؛ استُبعدت المجموعة لتجنب جمع قد يكرر البيانات."]);
+          continue;
+        }
+        items.sort((a, b) => a.month.localeCompare(b.month));
+        let previous = null;
+        for (const item of items) {
+          if (!/^\d{4}-\d{2}$/.test(item.month)) continue;
+          const change = previous ? Math.round((item.value - previous.value) * 10000) / 10000 : "";
+          const percent = previous && previous.value !== 0 ? Math.round(((item.value - previous.value) / Math.abs(previous.value)) * 10000) / 100 : "";
+          const direction = !previous ? "خط أساس" : change > 0 ? "ارتفاع" : change < 0 ? "انخفاض" : "مستقر";
+          monthlyPerformanceRows.push([item.file, item.sheet, item.currency, item.month, item.value, change, percent, direction, previous ? "مقارنة بالشهر السابق في المصدر نفسه" : "لا توجد فترة سابقة للمقارنة"]);
+          previous = item;
+        }
+      }
+      if (monthlyPerformanceRows.length > 1) {
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(monthlyPerformanceRows.slice(0, 1001)), "مقارنة الأداء الشهري");
+      }
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dashboardRows), "لوحة المؤشرات");
     }
 
