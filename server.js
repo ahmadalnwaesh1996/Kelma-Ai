@@ -1429,12 +1429,35 @@ const searchLimiter = rateLimit({
 });
 
 const activeSearchProgress = new Map();
+const SEARCH_PROGRESS_TTL_MS = 3 * 60 * 1000;
+const MAX_SEARCH_PROGRESS_ENTRIES = 1000;
+
 function setSearchProgress(searchId, progress) {
   if (!searchId || !/^[a-zA-Z0-9_-]{8,100}$/.test(searchId)) return;
-  activeSearchProgress.set(searchId, { ...progress, updatedAt: Date.now() });
+  const now = Date.now();
+
+  // Expire old entries first so abandoned searches cannot accumulate indefinitely.
   for (const [id, value] of activeSearchProgress) {
-    if (Date.now() - value.updatedAt > 3 * 60 * 1000) activeSearchProgress.delete(id);
+    if (now - value.updatedAt > SEARCH_PROGRESS_TTL_MS) {
+      activeSearchProgress.delete(id);
+    }
   }
+
+  // Bound memory usage even if many clients start searches concurrently.
+  if (!activeSearchProgress.has(searchId) &&
+      activeSearchProgress.size >= MAX_SEARCH_PROGRESS_ENTRIES) {
+    let oldestId = null;
+    let oldestTimestamp = Infinity;
+    for (const [id, value] of activeSearchProgress) {
+      if (value.updatedAt < oldestTimestamp) {
+        oldestId = id;
+        oldestTimestamp = value.updatedAt;
+      }
+    }
+    if (oldestId) activeSearchProgress.delete(oldestId);
+  }
+
+  activeSearchProgress.set(searchId, { ...progress, updatedAt: now });
 }
 async function searchTavily(query, limit, signal, options = {}) {
   if (!process.env.TAVILY_API_KEY) {
@@ -1512,6 +1535,7 @@ async function extractTavilyPage(targetUrl, signal) {
 }
 
 app.get("/api/search/progress/:searchId", searchProgressLimiter, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const id = String(req.params.searchId || "");
   if (!/^[a-zA-Z0-9_-]{8,100}$/.test(id)) return res.status(400).json({ error: "معرّف البحث غير صالح." });
   const progress = activeSearchProgress.get(id);
@@ -1520,9 +1544,13 @@ app.get("/api/search/progress/:searchId", searchProgressLimiter, (req, res) => {
 });
 
 app.post("/api/search", searchLimiter, async (req, res) => {
+  const searchId = String(req.body?.searchId || "").trim();
+  if (!/^[a-zA-Z0-9_-]{8,100}$/.test(searchId)) {
+    return res.status(400).json({ error: "معرّف جلسة البحث غير صالح. أعد المحاولة." });
+  }
+
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 55000);
-  const searchId = String(req.body?.searchId || "");
   setSearchProgress(searchId, { stage: "searching", received: 0, validated: 0 });
   try {
     const rawMessage = typeof req.body?.message === "string" ? req.body.message.trim() : "";
