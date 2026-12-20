@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.11.9';
+const APP_VERSION = '1.12.0';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1365,26 +1365,46 @@ async function openSavedConversation(id) {
       return;
     }
 
-    const { data, error } = await sb
-      .from('messages')
-      .select('id,role,content,attachments,created_at')
-      .eq('conversation_id', id)
-      .order('created_at', { ascending: true });
+    // تحميل الرسائل على صفحات متتابعة لتجنب استجابة ضخمة للمحادثات الطويلة.
+    // يبقى ترتيب الرسائل والسياق الكامل محفوظين كما هما.
+    const pageSize = 200;
+    const loadedRows = [];
+    const seenMessageIds = new Set();
+    let offset = 0;
 
-    if (error) throw error;
+    while (true) {
+      const { data, error } = await sb
+        .from('messages')
+        .select('id,role,content,attachments,created_at')
+        .eq('conversation_id', id)
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+
+      if (error) throw error;
+      if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
+
+      const batch = data || [];
+      for (const item of batch) {
+        // حماية إضافية من التكرار عند حدود الصفحات.
+        if (!seenMessageIds.has(item.id)) {
+          seenMessageIds.add(item.id);
+          loadedRows.push(item);
+        }
+      }
+
+      if (batch.length < pageSize) break;
+      offset += batch.length;
+    }
+
     if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
-    const rows = (data || []).map(item => ({
+    const rows = loadedRows.map(item => ({
       ...item,
       attachments: normalizeAttachments(item.attachments)
     }));
 
-    // توليد كل روابط الصور والملفات دفعة واحدة
-    const urlMap = await createSignedAttachmentUrls(
-      rows.flatMap(row =>
-        row.attachments.map(attachment => attachment.path)
-      )
-    );
+    // إنشاء الروابط الموقعة على دفعات صغيرة لتجنب الطلبات الكبيرة.
 
     // تجاهل نتيجة تحميل قديمة إذا اختار المستخدم محادثة أخرى أثناء الانتظار.
     if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
@@ -2053,28 +2073,31 @@ async function createSignedAttachmentUrls(paths) {
 
   if (!unique.length || !sb) return map;
 
-  try {
-    const { data, error } = await sb.storage
-      .from(ATTACHMENTS_BUCKET)
-      .createSignedUrls(unique, SIGNED_URL_TTL);
+  // واجهة التخزين تقبل عدة مسارات، لكن تقسيمها يحافظ على حجم الطلب.
+  const batchSize = 100;
+  for (let index = 0; index < unique.length; index += batchSize) {
+    const batch = unique.slice(index, index + batchSize);
+    try {
+      const { data, error } = await sb.storage
+        .from(ATTACHMENTS_BUCKET)
+        .createSignedUrls(batch, SIGNED_URL_TTL);
 
-    if (error) throw error;
+      if (error) throw error;
 
-    (data || []).forEach(item => {
-      if (item?.path && item.signedUrl && !item.error) {
-        map[item.path] = item.signedUrl;
-      }
-    });
-
-  } catch (error) {
-    console.error('Batch signed URLs error:', error);
+      (data || []).forEach(item => {
+        if (item?.path && item.signedUrl && !item.error) {
+          map[item.path] = item.signedUrl;
+        }
+      });
+    } catch (error) {
+      console.error('Batch signed URLs error:', error);
+    }
   }
 
-  // محاولة فردية لما فشل في الدفعة
+  // محاولة فردية فقط للمسارات التي لم تنجح ضمن دفعاتها.
   for (const path of unique) {
     if (!map[path]) {
       const url = await createSignedAttachmentUrl(path);
-
       if (url) map[path] = url;
     }
   }
