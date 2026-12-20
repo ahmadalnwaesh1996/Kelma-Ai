@@ -6282,3 +6282,26 @@ button{touch-action:manipulation}
   .answer-source-card{transition:none}
   .answer-source-card:hover{transform:none}
 }
+
+
+/* Conversation search feedback — 1.11.8 */
+.history-search-status{
+  min-height:150px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-direction:column;
+  gap:8px;
+  text-align:center;
+}
+.history-search-status p{max-width:420px;margin:0;color:var(--muted);line-height:1.8}
+.history-search-spinner{
+  width:25px;height:25px;
+  border:2px solid var(--line);
+  border-top-color:var(--lime);
+  border-radius:50%;
+  animation:kelma-search-spin .75s linear infinite;
+}
+.sidebar-search-status{padding:12px 10px;line-height:1.7}
+@keyframes kelma-search-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.history-search-spinner{animation:none;border-color:var(--lime)}}
