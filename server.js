@@ -2893,6 +2893,51 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
 
     const excelSheetsForComparison = [];
     const dataQualityRows = [["المصدر","الورقة/الجدول","عدد الصفوف","أعمدة مفحوصة","قيم ناقصة","أرقام غير صالحة","معرّفات مكررة","إجماليات غير متطابقة","تواريخ غير صالحة","قيم شاذة (إحصائياً)","الدرجة / 100","التقييم","طريقة الحساب"]];
+    const dataQualityIssueRows = [["المصدر","الورقة/الجدول","رقم الصف","العمود","القيمة","نوع الملاحظة","الإجراء المقترح"]];
+    const collectQualityIssues = (source, sheet, headers, rows, firstDataRow = 2) => {
+      const norm = value => String(value || "").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\s_ـ-]/g,"");
+      const names = headers.map(norm);
+      const find = pattern => names.findIndex(name => pattern.test(name));
+      const idIndex = find(/^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|barcode|باركود)$/);
+      const dateIndex = find(/^(date|التاريخ|تاريخ|invoicedate|duedate|تاريخالفاتورة|تاريخالاستحقاق)$/);
+      const qtyIndex = find(/^(الكمية|كميه|quantity|qty|count)$/);
+      const priceIndex = find(/^(سعرالوحدة|سعرالوحده|سعر|unitprice|price|rate)$/);
+      const totalIndex = find(/^(الإجمالي|الاجمالي|المجموع|المبلغ|total|amount|lineamount)$/);
+      const number = value => {
+        if (value == null || String(value).trim() === "") return null;
+        let valueText = String(value).trim()
+          .replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+          .replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+          .replace(/٫/g,".").replace(/[٬،]/g,",").replace(/[\s\u00a0]/g,"")
+          .replace(/[ر.سدج$€£¥٪%]/g,"");
+        if(valueText.includes(",")&&valueText.includes("."))valueText=valueText.replace(/,/g,"");
+        else if(valueText.includes(",")){const parts=valueText.split(",");valueText=parts.length===2&&parts[1].length<=2?parts[0]+"."+parts[1]:parts.join("");}
+        if(!/^-?\d+(?:\.\d+)?$/.test(valueText))return null;
+        const parsed=Number(valueText);return Number.isFinite(parsed)?parsed:null;
+      };
+      const dateValid = value => {
+        const text=String(value??"").trim();
+        let match=text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+        if(match){const y=+match[1],m=+match[2],d=+match[3],dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;}
+        match=text.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+        if(!match||(+match[1]<=12&&+match[2]<=12))return false;
+        const d=+match[1]>12?+match[1]:+match[2],m=+match[1]>12?+match[2]:+match[1],y=+match[3],dt=new Date(Date.UTC(y,m-1,d));
+        return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+      };
+      const seen = new Map();
+      rows.forEach((row,index)=>{
+        if(!row||!row.some(value=>String(value??"").trim()))return;
+        const rowNumber=firstDataRow+index;
+        const add=(column,value,type,action)=>dataQualityIssueRows.push([source,sheet,rowNumber,headers[column]||("عمود "+(column+1)),String(value??"").slice(0,300),type,action]);
+        if(idIndex>=0){const key=String(row[idIndex]??"").trim().toLowerCase();if(key){if(seen.has(key))add(idIndex,key,"معرّف مكرر (ظهر أيضاً في الصف "+seen.get(key)+")","تحقق من السجلين قبل الدمج أو الاعتماد.");else seen.set(key,rowNumber);}}
+        if(dateIndex>=0&&String(row[dateIndex]??"").trim()&&!dateValid(row[dateIndex]))add(dateIndex,row[dateIndex],"تاريخ غير صالح أو ملتبس","راجع تنسيق التاريخ ومصدره؛ لم يتم تخمينه.");
+        for(const column of [qtyIndex,priceIndex])if(column>=0&&String(row[column]??"").trim()&&number(row[column])==null)add(column,row[column],"قيمة رقمية غير صالحة","راجع القيمة والوحدة والفواصل العشرية.");
+        if(qtyIndex>=0&&priceIndex>=0&&totalIndex>=0){
+          const q=number(row[qtyIndex]),p=number(row[priceIndex]),t=number(row[totalIndex]);
+          if(q!=null&&p!=null&&t!=null){const expected=q*p;if(Math.abs(t-expected)>Math.max(.01,Math.abs(expected)*.0001))add(totalIndex,row[totalIndex],"الإجمالي لا يطابق الكمية × السعر","تحقق من الضريبة أو الخصم أو طريقة احتساب الإجمالي.");}
+        }
+      });
+    };
     const assessTableQuality = (headers, rows) => {
       const norm = value => String(value || "").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\s_ـ-]/g,"");
       const names = headers.map(norm);
@@ -3058,6 +3103,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
             } else if (item) seen.set(key, rowIndex + 1);
           }
         }
+        collectQualityIssues(block.name,"جدول "+dataSheetCount,headers,tableRows.slice(1),2);
         const quality = assessTableQuality(headers, tableRows.slice(1));
         if (quality) dataQualityRows.push([block.name,"جدول " + dataSheetCount,quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.invalidDates,quality.outliers,quality.score == null ? "" : quality.score,quality.label,quality.method]);
         const safeRows = tableRows.slice(0, 501).map(row =>
@@ -3110,6 +3156,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
               }
             }
           }
+          collectQualityIssues(block.name,sheetMatch[1].trim().slice(0,80),rows[0].map(value=>String(value||"")),rows.slice(1),2);
           const quality = assessTableQuality(rows[0].map(value => String(value || "")), rows.slice(1));
           if (quality) dataQualityRows.push([block.name,sheetMatch[1].trim().slice(0,80),quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.score == null ? "" : quality.score,quality.label,quality.method]);
           dataSheetCount++;
@@ -3120,6 +3167,14 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       }
     }
 
+
+    if (dataQualityIssueRows.length > 1) {
+      XLSX.utils.book_append_sheet(
+        workbook,
+        XLSX.utils.aoa_to_sheet(dataQualityIssueRows.slice(0,1001)),
+        "تفاصيل ملاحظات الجودة"
+      );
+    }
 
     if (dataQualityRows.length > 1) {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
