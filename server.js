@@ -2297,6 +2297,11 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
 
     let dataSheetCount = 0;
     const invoiceReviewRows = [["الموضع", "البند", "التفاصيل", "الملاحظة"]];
+    const excelSheetsForComparison = [];
+    const normalizeCompareValue = value => String(value == null ? "" : value).trim().toLowerCase()
+      .replace(/[أإآ]/g, "ا").replace(/[\s_ـ-]/g, "");
+    const keyHeaderPattern = /^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|invoiceid|رقمالفاتورة|barcode|باركود)$/;
+
     for (const block of blocks) {
       sourceRows.push([block.name, block.text.slice(0, 30000)]);
 
@@ -2415,6 +2420,15 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           const firstSheet = parsed.Sheets[parsed.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "" });
           if (!rows.length) continue;
+          if (dataSheetCount >= 20) break;
+          const comparisonHeaders = rows[0].map(value => normalizeCompareValue(value));
+          const comparisonKeyIndex = comparisonHeaders.findIndex(value => keyHeaderPattern.test(value));
+          excelSheetsForComparison.push({
+            fileName: block.name,
+            sheetName: sheetMatch[1].trim().slice(0, 80),
+            headers: comparisonHeaders,
+            rows: rows.slice(1, 501).map(row => row.slice(0, 30))
+          });
           const headers = rows[0].map(value => String(value || "").trim());
           const normalized = headers.map(value => value.toLowerCase().replace(/[\s_ـ-]/g, ""));
           const quantityIndex = normalized.findIndex(value => /^(الكمية|quantity|qty)$/.test(value));
@@ -2445,6 +2459,60 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       }
     }
 
+
+    // مقارنة الأوراق التي تشترك في عمود تعريف واضح؛ لا تُدمج البيانات ولا تُعدّل.
+    for (let leftIndex = 0; leftIndex < excelSheetsForComparison.length; leftIndex++) {
+      const left = excelSheetsForComparison[leftIndex];
+      const leftKeyIndex = left.headers.findIndex(value => keyHeaderPattern.test(value));
+      if (leftKeyIndex < 0) continue;
+      const leftSeen = new Map();
+      for (let rowIndex = 0; rowIndex < left.rows.length; rowIndex++) {
+        const key = normalizeCompareValue(left.rows[rowIndex][leftKeyIndex]);
+        if (!key) continue;
+        if (leftSeen.has(key)) {
+          invoiceReviewRows.push([left.sheetName, key, "صفوف " + (leftSeen.get(key) + 2) + " و" + (rowIndex + 2), "معرّف مكرر داخل الورقة"]);
+        } else leftSeen.set(key, rowIndex);
+      }
+      for (let rightIndex = leftIndex + 1; rightIndex < excelSheetsForComparison.length; rightIndex++) {
+        const right = excelSheetsForComparison[rightIndex];
+        const rightKeyIndex = right.headers.findIndex(value => keyHeaderPattern.test(value));
+        if (rightKeyIndex < 0) continue;
+        const sharedColumns = left.headers.map((header, index) => ({
+          header, leftIndex: index, rightIndex: right.headers.indexOf(header)
+        })).filter(column => column.header && column.rightIndex >= 0 && column.leftIndex !== leftKeyIndex);
+        if (!sharedColumns.length) continue;
+        const rightByKey = new Map();
+        for (let rowIndex = 0; rowIndex < right.rows.length; rowIndex++) {
+          const key = normalizeCompareValue(right.rows[rowIndex][rightKeyIndex]);
+          if (!key) continue;
+          if (!rightByKey.has(key)) rightByKey.set(key, []);
+          rightByKey.get(key).push({ row: right.rows[rowIndex], rowNumber: rowIndex + 2 });
+        }
+        for (let rowIndex = 0; rowIndex < left.rows.length; rowIndex++) {
+          const key = normalizeCompareValue(left.rows[rowIndex][leftKeyIndex]);
+          if (!key || !rightByKey.has(key)) continue;
+          for (const match of rightByKey.get(key).slice(0, 3)) {
+            for (const column of sharedColumns.slice(0, 20)) {
+              const leftValue = normalizeCompareValue(left.rows[rowIndex][column.leftIndex]);
+              const rightValue = normalizeCompareValue(match.row[column.rightIndex]);
+              if (leftValue && rightValue && leftValue !== rightValue) {
+                invoiceReviewRows.push([
+                  left.sheetName + " / " + right.sheetName,
+                  key,
+                  column.header + ": " + String(left.rows[rowIndex][column.leftIndex]).slice(0, 120) + " ≠ " + String(match.row[column.rightIndex]).slice(0, 120),
+                  "اختلاف قيمة للمعرّف المشترك (صف " + (rowIndex + 2) + " مقابل " + match.rowNumber + ")"
+                ]);
+                if (invoiceReviewRows.length >= 500) break;
+              }
+            }
+            if (invoiceReviewRows.length >= 500) break;
+          }
+          if (invoiceReviewRows.length >= 500) break;
+        }
+        if (invoiceReviewRows.length >= 500) break;
+      }
+      if (invoiceReviewRows.length >= 500) break;
+    }
     if (invoiceReviewRows.length > 1) {
       const reviewRows = invoiceReviewRows.slice(0, 501).map(row => row.map(value => String(value == null ? "" : value).slice(0, 2000)));
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRows), "مراجعة الفاتورة");
