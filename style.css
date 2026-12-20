@@ -6865,3 +6865,21 @@ button:disabled{
 .message-attachments .attachment-extracted-text summary:hover{color:var(--lime)}
 .message-attachments .attachment-extracted-text pre{max-height:280px;overflow:auto;margin:0;padding:11px 13px;border-top:1px solid var(--line);color:var(--text2);font:inherit;font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;unicode-bidi:plaintext}
 @media(max-width:600px){.message-attachments .attachment-item-footer{gap:7px}.message-attachments .attachment-extracted-text{flex-basis:100%}.message-attachments .attachment-extracted-text summary{min-height:44px;font-size:13px}.message-attachments .attachment-extracted-text pre{max-height:240px;font-size:12px}}
+
+
+/* Structured analysis and report readability — 1.13.34 */
+.message-content{min-width:0;line-height:1.9;overflow-wrap:anywhere}
+.message-content h1,.message-content h2,.message-content h3{line-height:1.55;text-wrap:pretty}
+.message-content h1{margin:24px 0 13px;font-size:1.42em;font-weight:800}
+.message-content h2{margin:21px 0 11px;padding-bottom:7px;border-bottom:1px solid var(--line);font-size:1.22em;font-weight:800}
+.message-content h3{margin:17px 0 8px;font-size:1.08em;font-weight:750}
+.message-content ul,.message-content ol{margin:10px 0 16px;padding-inline-start:1.6em}
+.message-content li{padding-inline-start:3px;margin:5px 0}
+.message-content .answer-table-wrap{margin:16px 0 20px;border:1px solid var(--line);background:var(--panel);box-shadow:0 5px 18px rgba(0,0,0,.08)}
+.message-content table.answer-table{font-variant-numeric:tabular-nums}
+.message-content .answer-table th{font-weight:800;color:var(--text)}
+.message-content .answer-table td{color:var(--text2)}
+.message-content .answer-table tbody tr:hover td{background:color-mix(in srgb,var(--lime) 6%,var(--panel))}
+.message-content blockquote{margin:13px 0;padding:10px 14px;border-inline-start:3px solid var(--lime);border-radius:8px;background:var(--panel2);color:var(--text2)}
+.message-content hr{height:1px;border:0;background:var(--line);margin:20px 0}
+@media(max-width:600px){.message-content h1{font-size:1.3em}.message-content h2{font-size:1.15em}.message-content .answer-table-wrap{box-shadow:none}}
