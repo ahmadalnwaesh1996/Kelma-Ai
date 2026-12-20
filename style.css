@@ -5240,3 +5240,16 @@ button{touch-action:manipulation}
   .sidebar-nav-button{min-height:48px}
 }
 @media(prefers-reduced-motion:reduce){.sidebar-item-menu-popover{transition:none!important}}
+
+
+/* Composer action states while files are being prepared — 1.9.7 */
+.composer-actions button:disabled{
+  opacity:.42;
+  cursor:not-allowed;
+  filter:saturate(.55);
+  transform:none!important;
+}
+.composer-actions button:disabled:hover{
+  background:inherit;
+  border-color:inherit;
+}
