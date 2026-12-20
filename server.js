@@ -333,7 +333,7 @@ app.get("/", (req, res) => {
   res.json({
     name: "Kelma AI Server",
     status: "running",
-    version: "2.0.0"
+    version: "2.0.1"
   });
 });
 
@@ -342,7 +342,7 @@ app.get("/health", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
     status: "ok",
-    version: "2.0.0",
+    version: "2.0.1",
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     aiConfigured: Boolean(GEMINI_API_KEY),
@@ -363,7 +363,7 @@ app.get("/ready", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   return res.status(ready ? 200 : 503).json({
     status: ready ? "ready" : "not_ready",
-    version: "2.0.0",
+    version: "2.0.1",
     checks: { aiProviderConfigured: ready }
   });
 });
@@ -1123,8 +1123,23 @@ function buildContents(
 // أدوات إعادة المحاولة
 // ================================
 
-const sleep = ms =>
-  new Promise(resolve => setTimeout(resolve, ms));
+const sleep = (ms, signal) =>
+  new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("تم إيقاف الطلب", "AbortError"));
+      return;
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", abort);
+      resolve();
+    }, ms);
+    const abort = () => {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", abort);
+      reject(new DOMException("تم إيقاف الطلب", "AbortError"));
+    };
+    signal?.addEventListener("abort", abort, { once: true });
+  });
 function isTemporaryGeminiError(error) {
   return [
     408,
@@ -1142,7 +1157,7 @@ function isTemporaryGeminiError(error) {
 // إرسال الطلب إلى Gemini
 // ================================
 
-async function requestGemini(model, contents) {
+async function requestGemini(model, contents, externalSignal) {
   const endpoint =
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -1151,6 +1166,9 @@ async function requestGemini(model, contents) {
   const timeout = setTimeout(() => {
     controller.abort();
   }, 60000);
+  const abortFromCaller = () => controller.abort();
+  if (externalSignal?.aborted) controller.abort();
+  else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
 
   try {
     const response = await fetch(endpoint, {
@@ -1219,6 +1237,7 @@ async function requestGemini(model, contents) {
 
   } finally {
     clearTimeout(timeout);
+    externalSignal?.removeEventListener("abort", abortFromCaller);
   }
 }
 
@@ -1226,7 +1245,7 @@ async function requestGemini(model, contents) {
 // المحرك الرئيسي مع النموذج الاحتياطي
 // ================================
 
-async function askGemini(contents) {
+async function askGemini(contents, signal) {
   if (!GEMINI_API_KEY) {
     const error = new Error(
       "مفتاح Gemini غير مضبوط على الخادم."
@@ -1246,18 +1265,21 @@ async function askGemini(contents) {
   let lastError = null;
 
   for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
+    if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
     const model = models[modelIndex];
 
     // ثلاث محاولات لكل نموذج
     for (let attempt = 0; attempt < 3; attempt++) {
       try {
+        if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
         console.log(
           `Gemini request: ${model}, attempt ${attempt + 1}/3`
         );
 
         const answer = await requestGemini(
           model,
-          contents
+          contents,
+          signal
         );
 
         console.log(
@@ -1267,6 +1289,7 @@ async function askGemini(contents) {
         return answer;
 
       } catch (error) {
+        if (signal?.aborted || error.name === "AbortError") throw error;
         lastError = error;
 
         console.error(
@@ -1288,7 +1311,7 @@ async function askGemini(contents) {
             `Retrying after ${waitTime}ms`
           );
 
-          await sleep(waitTime);
+          await sleep(waitTime, signal);
         }
       }
     }
@@ -1315,6 +1338,12 @@ async function askGemini(contents) {
 // ================================
 
 app.post("/api/chat", chatLimiter, async (req, res) => {
+  const requestAbortController = new AbortController();
+  const abortIfDisconnected = () => {
+    if (!res.writableEnded) requestAbortController.abort();
+  };
+  req.once("aborted", abortIfDisconnected);
+  res.once("close", abortIfDisconnected);
   try {
     const message =
       typeof req.body.message === "string"
@@ -1337,13 +1366,14 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
       attachmentsText
     );
 
-    const answer = await askGemini(contents);
+    const answer = await askGemini(contents, requestAbortController.signal);
 
     return res.json({
       answer
     });
 
   } catch (error) {
+    if (requestAbortController.signal.aborted || error.name === "AbortError") return;
     console.error(
       "Chat error:",
       error.message
@@ -1373,6 +1403,9 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
         error.message ||
         "تعذر إكمال الطلب."
     });
+  } finally {
+    req.removeListener("aborted", abortIfDisconnected);
+    res.removeListener("close", abortIfDisconnected);
   }
 });
 
