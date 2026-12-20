@@ -5308,3 +5308,45 @@ button{touch-action:manipulation}
 /* Keep the sidebar footer compact: icon-only settings entry. */
 .sidebar-settings-gear { width: 44px; min-width: 44px; justify-content: center; padding-inline: 0; }
 .sidebar-settings-gear .sidebar-settings-label { display: none !important; }
+
+
+/* KELMA AI 1.11 — explicit sidebar close control */
+.sidebar-head-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-inline-start: auto;
+}
+.sidebar .sidebar-close {
+  display: inline-grid !important;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  min-width: 43px;
+  min-height: 43px;
+  padding: 0;
+  border: 1px solid rgba(166,185,215,.15);
+  border-radius: 14px;
+  background: rgba(255,255,255,.035);
+  color: #dce7f2;
+  font-size: 27px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease, color .18s ease;
+}
+.sidebar .sidebar-close:hover {
+  color: #fff;
+  background: rgba(78,220,159,.12);
+  border-color: rgba(78,220,159,.34);
+}
+@media (max-width: 600px) {
+  .sidebar-head-actions { gap: 7px; }
+  .sidebar .sidebar-close,
+  .sidebar .sidebar-search-toggle {
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
