@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.8';
+const APP_VERSION = '1.10.9';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3473,7 +3473,7 @@ function renderSidebar() {
           <span class="sidebar-account-chevron" aria-hidden="true">‹</span>
         </button>
         <div class="sidebar-footer">
-          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span aria-hidden="true">⚙</span><span class="sidebar-settings-label">الإعدادات</span></button>
+          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span aria-hidden="true">⚙</span></button>
         </div>
       </div>
    </aside>
@@ -3494,7 +3494,7 @@ function renderTopbar() {
           onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
           ☰
         </button>
-        <span class="topbar-context" aria-hidden="true"></span>
+        
 
 
 
