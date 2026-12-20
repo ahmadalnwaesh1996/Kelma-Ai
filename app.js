@@ -3992,7 +3992,7 @@ function renderSidebar() {
       <div class="sidebar-header">
         <div class="sidebar-brand" role="button" tabindex="0" aria-label="العودة إلى الصفحة الرئيسية" title="الصفحة الرئيسية" onclick="go('home')" onkeydown="handleSidebarBrandKeydown(event)">
           <img class="kelma-emblem-image kelma-emblem-top sidebar-brand-mark" src="brain.svg" alt="" aria-hidden="true">
-          <span class="sidebar-brand-name">كلمة <b>AI</b></span>
+          <span class="sidebar-brand-name">كــلــمــة <b>AI</b></span>
         </div>
         <div class="sidebar-head-actions">
           <button class="sidebar-close" type="button" onclick="closeSidebar()" aria-label="إغلاق القائمة" title="إغلاق">×</button>
