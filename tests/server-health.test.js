@@ -118,6 +118,19 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
   assert.equal(invalidSession.status, 401);
   assert.ok(invalidSession.headers.get("x-request-id"));
 
+  // Search progress IDs are validated and unknown sessions do not leak state.
+  const invalidSearchProgress = await fetch(
+    configured.baseUrl + "/api/search/progress/invalid"
+  );
+  assert.equal(invalidSearchProgress.status, 400);
+  assert.ok(invalidSearchProgress.headers.get("x-request-id"));
+
+  const unknownSearchProgress = await fetch(
+    configured.baseUrl + "/api/search/progress/search-test-12345678"
+  );
+  assert.equal(unknownSearchProgress.status, 404);
+  assert.ok(unknownSearchProgress.headers.get("x-request-id"));
+
   // Exercise the real upload route with multiple text files and a generated XLSX workbook.
   const uploadForm = new FormData();
   uploadForm.append("files", new Blob(["اختبار ملف أول\nالقيمة: 42"], { type: "text/plain" }), "first-test.txt");
