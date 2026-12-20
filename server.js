@@ -378,6 +378,164 @@ const SYSTEM_INSTRUCTION = `
 // تجهيز الرسائل والصور والملفات
 // ================================
 
+function buildExcelCrossFileComparison(attachmentsText) {
+  if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return "";
+  const blocks = [];
+  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
+  let match, lastIndex = 0, currentName = "المحتوى المستخرج";
+  while ((match = marker.exec(attachmentsText)) !== null) {
+    if (attachmentsText.slice(lastIndex, match.index).trim()) {
+      blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
+    }
+    currentName = String(match[1] || "ملف").trim();
+    lastIndex = marker.lastIndex;
+  }
+  if (attachmentsText.slice(lastIndex).trim()) {
+    blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
+  }
+
+  const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي")
+    .replace(/[\\s_ـ-]/g, "");
+  const keyPattern = /^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|barcode|باركود)$/;
+  const pricePattern = /^(سعر|السعر|سعرالوحدة|سعرالوحده|unitprice|price|rate)$/;
+  const quantityPattern = /^(الكمية|كميه|quantity|qty|count)$/;
+  const itemPattern = /^(الصنف|المنتج|البيان|الوصف|item|description|product|name)$/;
+  const parseNumber = value => {
+    if (value == null || String(value).trim() === "") return null;
+    let text = String(value).trim()
+      .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+      .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+      .replace(/٫/g, ".").replace(/[٬،]/g, ",")
+      .replace(/[\\s\\u00a0]/g, "").replace(/[ر.سدج$€£¥٪%]/g, "");
+    const negative = /^\\(.*\\)$/.test(text);
+    text = text.replace(/[()]/g, "");
+    if (text.includes(",") && text.includes(".")) text = text.replace(/,/g, "");
+    else if (text.includes(",")) {
+      const pieces = text.split(",");
+      text = pieces.length === 2 && pieces[1].length <= 2
+        ? pieces[0] + "." + pieces[1] : pieces.join("");
+    }
+    if (!/^-?\\d+(?:\\.\\d+)?$/.test(text)) return null;
+    const number = Number(text);
+    return Number.isFinite(number) ? (negative ? -Math.abs(number) : number) : null;
+  };
+  const sheets = [];
+  for (const block of blocks) {
+    if (!/\\.(xlsx|xls)$/i.test(block.name)) continue;
+    const sheetPattern = /ورقة العمل:\\s*([^\\n]+)\\n([\\s\\S]*?)(?=\\nورقة العمل:|$)/g;
+    let sheetMatch;
+    while ((sheetMatch = sheetPattern.exec(block.text)) !== null && sheets.length < 20) {
+      const csv = sheetMatch[2].trim();
+      if (!csv) continue;
+      try {
+        const parsed = XLSX.read(csv, { type: "string" });
+        const first = parsed.Sheets[parsed.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(first, { header: 1, defval: "" });
+        if (!rows.length) continue;
+        const headers = rows[0].slice(0, 30).map(normalize);
+        const keyIndex = headers.findIndex(value => keyPattern.test(value));
+        if (keyIndex < 0) continue;
+        sheets.push({
+          fileName: block.name.slice(0, 120),
+          sheetName: String(sheetMatch[1] || "").trim().slice(0, 80),
+          headers,
+          rows: rows.slice(1, 501).map(row => row.slice(0, 30)),
+          keyIndex,
+          priceIndex: headers.findIndex(value => pricePattern.test(value)),
+          quantityIndex: headers.findIndex(value => quantityPattern.test(value)),
+          itemIndex: headers.findIndex(value => itemPattern.test(value)),
+          currencyIndex: headers.findIndex(value => /^(العملة|العمله|currency|currencycode)$/i.test(value))
+        });
+      } catch (_) {
+        // تجاهل الورقة التي لا يمكن تحليلها؛ لا نوقف المحادثة بسبب تقرير مقارن.
+      }
+    }
+  }
+  const findings = [];
+  const add = value => { if (findings.length < 100) findings.push(value); };
+  const display = value => String(value == null ? "" : value).trim().slice(0, 90);
+  for (let leftIndex = 0; leftIndex < sheets.length; leftIndex++) {
+    const left = sheets[leftIndex];
+    for (let rightIndex = leftIndex + 1; rightIndex < sheets.length; rightIndex++) {
+      const right = sheets[rightIndex];
+      if (left.fileName === right.fileName) continue;
+      const rightPriceHeader = right.priceIndex >= 0 ? right.headers[right.priceIndex] : "";
+      const rightQuantityHeader = right.quantityIndex >= 0 ? right.headers[right.quantityIndex] : "";
+      const leftCurrency = left.currencyIndex >= 0 ? left.currencyIndex : -1;
+      const rightCurrency = right.currencyIndex >= 0 ? right.currencyIndex : -1;
+      const rightByKey = new Map();
+      for (const row of right.rows) {
+        const key = normalize(row[right.keyIndex]);
+        if (!key) continue;
+        if (!rightByKey.has(key)) rightByKey.set(key, []);
+        rightByKey.get(key).push(row);
+      }
+      const leftKeys = new Set();
+      for (const row of left.rows) {
+        const key = normalize(row[left.keyIndex]);
+        if (!key) continue;
+        leftKeys.add(key);
+        const matches = rightByKey.get(key) || [];
+        if (!matches.length) continue;
+        if (matches.length > 1) {
+          add("معرّف " + key + " مكرر في " + right.fileName + " / " + right.sheetName + "؛ لم تُحسم المقارنة لهذا المعرّف.");
+          continue;
+        }
+        const other = matches[0];
+        const item = left.itemIndex >= 0 ? display(row[left.itemIndex]) :
+          right.itemIndex >= 0 ? display(other[right.itemIndex]) : "";
+        const label = (item ? item + " (" + key + ")" : key) +
+          " — " + left.fileName + " [" + left.sheetName + "] مقابل " +
+          right.fileName + " [" + right.sheetName + "]";
+        if (left.priceIndex >= 0 && right.priceIndex >= 0) {
+          const currencyMismatch = leftCurrency >= 0 && rightCurrency >= 0 &&
+            normalize(row[leftCurrency]) && normalize(other[rightCurrency]) &&
+            normalize(row[leftCurrency]) !== normalize(other[rightCurrency]);
+          const oldPrice = parseNumber(row[left.priceIndex]);
+          const newPrice = parseNumber(other[right.priceIndex]);
+          if (!currencyMismatch && oldPrice != null && newPrice != null && oldPrice !== newPrice) {
+            const delta = Math.round((newPrice - oldPrice) * 10000) / 10000;
+            const percent = oldPrice !== 0 ? Math.round((delta / Math.abs(oldPrice)) * 10000) / 100 : null;
+            add("تغيّر السعر: " + label + "؛ من " + oldPrice + " إلى " + newPrice +
+              "؛ الفرق " + (delta > 0 ? "+" : "") + delta +
+              (percent == null ? "" : " (" + (percent > 0 ? "+" : "") + percent + "%)") +
+              (currencyMismatch ? "؛ اختلاف عملة، لم تتم المقارنة" : ""));
+          }
+        }
+        if (left.quantityIndex >= 0 && right.quantityIndex >= 0) {
+          const oldQuantity = parseNumber(row[left.quantityIndex]);
+          const newQuantity = parseNumber(other[right.quantityIndex]);
+          if (oldQuantity != null && newQuantity != null && oldQuantity !== newQuantity) {
+            const delta = Math.round((newQuantity - oldQuantity) * 10000) / 10000;
+            add("تغيّرت الكمية: " + label + "؛ من " + oldQuantity + " إلى " + newQuantity +
+              "؛ الفرق " + (delta > 0 ? "+" : "") + delta + ".");
+          }
+        }
+      }
+      for (const [key, matches] of rightByKey) {
+        if (!leftKeys.has(key) && matches.length === 1) {
+          const item = right.itemIndex >= 0 ? display(matches[0][right.itemIndex]) : "";
+          add("صنف جديد في " + right.fileName + " [" + right.sheetName + "]: " +
+            (item ? item + " (" + key + ")" : key) + "؛ غير موجود في " + left.fileName + ".");
+        }
+      }
+      for (const row of left.rows) {
+        const key = normalize(row[left.keyIndex]);
+        if (!key || rightByKey.has(key)) continue;
+        const item = left.itemIndex >= 0 ? display(row[left.itemIndex]) : "";
+        add("صنف غير موجود في " + right.fileName + ": " +
+          (item ? item + " (" + key + ")" : key) + "؛ موجود في " + left.fileName + ".");
+      }
+      if (findings.length >= 100) break;
+    }
+    if (findings.length >= 100) break;
+  }
+  if (!findings.length) return "";
+  return "مقارنة آلية أولية بين ملفات Excel المرفقة (اعتماداً على معرّفات ثابتة متطابقة فقط؛ لا تغيّر هذه النتائج الملفات الأصلية):\\n" +
+    findings.join("\\n").slice(0, 12000);
+}
+
 function buildContents(
   message,
   history,
@@ -419,6 +577,8 @@ function buildContents(
         "محتوى الملفات المرفقة:\n" +
         attachmentsText.slice(0, 50000)
     });
+    const comparisonContext = buildExcelCrossFileComparison(attachmentsText);
+    if (comparisonContext) parts.push({ text: comparisonContext });
   }
 
   if (
