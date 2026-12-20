@@ -2106,8 +2106,11 @@ app.post(
         }
 
         if (!extractedText.trim()) {
+          const isPdf = extension === ".pdf";
           return res.status(400).json({
-            error: "لم يتم العثور على نص داخل الملف: " + file.originalname
+            error: isPdf
+              ? "تعذر استخراج نص من ملف PDF \"" + file.originalname + "\". قد يكون الملف تالفاً أو ممسوحاً ضوئياً دون نص قابل للاستخراج."
+              : "لم يتم العثور على نص داخل الملف: " + file.originalname
           });
         }
 
