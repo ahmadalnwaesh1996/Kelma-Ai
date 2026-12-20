@@ -2089,6 +2089,11 @@ function rememberAttachmentUrl(path, url) {
       (SIGNED_URL_TTL * 1000) - ATTACHMENT_URL_CACHE_MARGIN
     )
   });
+  // حدّ أعلى بسيط يمنع نمو الكاش بلا حدود في الجلسات الطويلة.
+  while (attachmentUrlCache.size > 500) {
+    const oldestPath = attachmentUrlCache.keys().next().value;
+    attachmentUrlCache.delete(oldestPath);
+  }
   cacheAttachmentUrl(path, url);
 }
 
@@ -2132,7 +2137,10 @@ async function createSignedAttachmentUrls(paths) {
     const pending = attachmentUrlInflight.get(path);
     if (pending) {
       waiting.push(
-        pending.then(url => { if (url) map[path] = url; })
+        pending.then(result => {
+          const url = result?.[path] || null;
+          if (url) map[path] = url;
+        })
       );
       return;
     }
