@@ -1856,7 +1856,7 @@ async function setConversationSearch(value) {
     if (ids.length) {
       try {
         const matches = new Set();
-        const pageSize = 1000;
+        const pageSize = 100;
         let offset = 0;
         const safeQuery = query.replace(/[\\%_]/g, '\\$&');
 
