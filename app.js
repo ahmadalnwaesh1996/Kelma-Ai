@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.33';
+const APP_VERSION = '1.13.34';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2880,16 +2880,27 @@ function renderMarkdown(content) {
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
     (_, label, url) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
   );
-  text = text.replace(/(^|\n)(\|[^\n]+\|\n\|[\s:|\-]+\|\n(?:\|[^\n]+\|(?:\n|$))*)/g, (_, prefix, block) => {
+  // جداول Markdown: دعم المحاذاة والأنابيب المهروبة وتوحيد عدد الخلايا.
+  text = text.replace(/(^|\n)(\|[^\n]+\|\n\|[\s:|\-]+\|(?:\n\|[^\n]+\|?)*)/g, (_, prefix, block) => {
     const rows = block.trim().split('\n').filter(Boolean);
-    const cells = row => row.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
+    const cells = row => row.trim().replace(/^\||\|$/g, '')
+      .replace(/\\\|/g, '\uE002')
+      .split('|').map(cell => cell.trim().replace(/\uE002/g, '|'));
     const headers = cells(rows[0]);
-    const bodyRows = rows.slice(2).map(cells);
+    const separators = cells(rows[1]);
+    const alignment = headers.map((_,index) => {
+      const cell = separators[index] || '';
+      return /^:-+:$/.test(cell) ? 'center' : /^-+:$/.test(cell) ? 'end' : /^:-+$/.test(cell) ? 'start' : '';
+    });
+    if (!headers.length || !separators.length || !separators.every(cell => /^:?-{3,}:?$/.test(cell))) return prefix + block;
+    const alignAttr = index => alignment[index] ? ' style="text-align:' + alignment[index] + '"' : '';
+    const headerHtml = headers.map((cell,index) => '<th scope="col"' + alignAttr(index) + '>' + cell + '</th>').join('');
+    const bodyHtml = rows.slice(2).map(row => {
+      const values = cells(row);
+      return '<tr>' + headers.map((_,index) => '<td' + alignAttr(index) + '>' + (values[index] || '') + '</td>').join('') + '</tr>';
+    }).join('');
     return prefix + '<div class="answer-table-wrap" role="region" tabindex="0" aria-label="جدول قابل للتمرير أفقياً"><table class="answer-table"><thead><tr>' +
-      headers.map(cell => '<th>' + cell + '</th>').join('') +
-      '</tr></thead><tbody>' + bodyRows.map(row => '<tr>' +
-        headers.map((_, index) => '<td>' + (row[index] || '') + '</td>').join('') +
-      '</tr>').join('') + '</tbody></table></div>';
+      headerHtml + '</tr></thead><tbody>' + bodyHtml + '</tbody></table></div>';
   });
   text = text.replace(/(^|\n)((?:[-*•]\s+.+(?:\n|$))+)/g, (_, prefix, block) =>
     prefix + '<ul>' + block.trim().split('\n').map(line => '<li>' + line.replace(/^[-*•]\s+/, '') + '</li>').join('') + '</ul>'
