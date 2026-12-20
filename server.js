@@ -2105,6 +2105,14 @@ app.post(
           extractedText = sheetTexts.join("\n\n");
         }
 
+        // سجل بيانات الاستخراج دون تسجيل محتوى الملفات لحماية الخصوصية.
+        console.info("File extraction result:", {
+          name: file.originalname || "unknown",
+          extension,
+          extractedTextLength: extractedText.length,
+          hasNonWhitespaceText: Boolean(extractedText.trim())
+        });
+
         if (!extractedText.trim()) {
           const isPdf = extension === ".pdf";
           return res.status(400).json({
