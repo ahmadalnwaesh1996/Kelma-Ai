@@ -41,8 +41,12 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
+// روابط مؤقتة داخل الذاكرة فقط، وتنتهي صلاحيتها قبل الرابط الفعلي بدقيقة.
+const attachmentUrlCache = new Map();
+const attachmentUrlInflight = new Map();
+const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.12.1';
+const APP_VERSION = '1.12.2';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2043,7 +2047,7 @@ function cacheAttachmentUrl(path, url) {
   });
 }
 
-async function createSignedAttachmentUrl(path) {
+async function requestSignedAttachmentUrl(path) {
   if (!path || !sb) return null;
 
   try {
@@ -2063,20 +2067,88 @@ async function createSignedAttachmentUrl(path) {
   }
 }
 
-/* توليد عدة روابط دفعة واحدة؛ يرجع كائناً { path: url } */
-async function createSignedAttachmentUrls(paths) {
-  const unique = [...new Set(
-    (paths || []).filter(Boolean)
-  )];
+function getCachedAttachmentUrl(path) {
+  if (!path) return null;
+  const entry = attachmentUrlCache.get(path);
+  if (!entry) return null;
 
+  if (entry.expiresAt <= Date.now()) {
+    attachmentUrlCache.delete(path);
+    return null;
+  }
+
+  return entry.url || null;
+}
+
+function rememberAttachmentUrl(path, url) {
+  if (!path || !url) return;
+  attachmentUrlCache.set(path, {
+    url,
+    expiresAt: Date.now() + Math.max(
+      1000,
+      (SIGNED_URL_TTL * 1000) - ATTACHMENT_URL_CACHE_MARGIN
+    )
+  });
+  cacheAttachmentUrl(path, url);
+}
+
+async function createSignedAttachmentUrl(path) {
+  if (!path || !sb) return null;
+
+  const cached = getCachedAttachmentUrl(path);
+  if (cached) return cached;
+
+  const pending = attachmentUrlInflight.get(path);
+  if (pending) return pending;
+
+  const request = requestSignedAttachmentUrl(path)
+    .then(url => {
+      if (url) rememberAttachmentUrl(path, url);
+      return url;
+    })
+    .finally(() => attachmentUrlInflight.delete(path));
+
+  attachmentUrlInflight.set(path, request);
+  return request;
+}
+
+/* توليد عدة روابط دفعة واحدة مع كاش مؤقت ومنع الطلبات المكررة */
+async function createSignedAttachmentUrls(paths) {
+  const unique = [...new Set((paths || []).filter(Boolean))];
   const map = {};
 
   if (!unique.length || !sb) return map;
 
-  // واجهة التخزين تقبل عدة مسارات، لكن تقسيمها يحافظ على حجم الطلب.
+  const waiting = [];
+  const uncached = [];
+
+  unique.forEach(path => {
+    const cached = getCachedAttachmentUrl(path);
+    if (cached) {
+      map[path] = cached;
+      return;
+    }
+
+    const pending = attachmentUrlInflight.get(path);
+    if (pending) {
+      waiting.push(
+        pending.then(url => { if (url) map[path] = url; })
+      );
+      return;
+    }
+
+    uncached.push(path);
+  });
+
   const batchSize = 100;
-  for (let index = 0; index < unique.length; index += batchSize) {
-    const batch = unique.slice(index, index + batchSize);
+  for (let index = 0; index < uncached.length; index += batchSize) {
+    const batch = uncached.slice(index, index + batchSize);
+    let resolveBatch;
+    const batchPromise = new Promise(resolve => { resolveBatch = resolve; });
+
+    batch.forEach(path => attachmentUrlInflight.set(path, batchPromise));
+
+    const batchResult = {};
     try {
       const { data, error } = await sb.storage
         .from(ATTACHMENTS_BUCKET)
@@ -2086,22 +2158,33 @@ async function createSignedAttachmentUrls(paths) {
 
       (data || []).forEach(item => {
         if (item?.path && item.signedUrl && !item.error) {
-          map[item.path] = item.signedUrl;
+          batchResult[item.path] = item.signedUrl;
         }
       });
     } catch (error) {
       console.error('Batch signed URLs error:', error);
     }
-  }
 
-  // محاولة فردية فقط للمسارات التي لم تنجح ضمن دفعاتها.
-  for (const path of unique) {
-    if (!map[path]) {
-      const url = await createSignedAttachmentUrl(path);
-      if (url) map[path] = url;
+    // المسارات التي فشلت في الدفعة تحصل على محاولة فردية.
+    for (const path of batch) {
+      let url = batchResult[path] || null;
+      if (!url) url = await requestSignedAttachmentUrl(path);
+      if (url) {
+        batchResult[path] = url;
+        rememberAttachmentUrl(path, url);
+        map[path] = url;
+      }
     }
+
+    resolveBatch(batchResult);
+    batch.forEach(path => {
+      if (attachmentUrlInflight.get(path) === batchPromise) {
+        attachmentUrlInflight.delete(path);
+      }
+    });
   }
 
+  if (waiting.length) await Promise.all(waiting);
   return map;
 }
 
@@ -2125,7 +2208,7 @@ async function refreshAttachmentImage(img) {
     return;
   }
 
-  cacheAttachmentUrl(path, url);
+  rememberAttachmentUrl(path, url);
 
   img.src = url;
 
@@ -2171,7 +2254,7 @@ async function hydratePendingAttachmentImages() {
       return;
     }
 
-    cacheAttachmentUrl(img.dataset.path, url);
+    rememberAttachmentUrl(img.dataset.path, url);
 
     img.src = url;
 
