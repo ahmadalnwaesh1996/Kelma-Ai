@@ -652,7 +652,7 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
       if (/(الإجمالي|الاجمالي|المجموع|subtotal|grand\\s*total|invoice\\s*total)/i.test(rowItem) || (!rowItem && /(الإجمالي|الاجمالي|المجموع|subtotal|grand\\s*total|invoice\\s*total|vat|tax|ضريبة|خصم|discount)/i.test(rowText))) continue;
       const currency = currencyIndex >= 0 ? String(row[currencyIndex] || "").trim().slice(0, 20) : "";
       const currencyKey = currency || "غير محددة";
-      if (!groups.has(currencyKey)) groups.set(currencyKey, { revenue: 0, cost: 0, tax: 0, discount: 0, quantity: 0, lineCount: 0, marginCount: 0, taxCount: 0, discountCount: 0, items: new Map() });
+      if (!groups.has(currencyKey)) groups.set(currencyKey, { revenue: 0, cost: 0, tax: 0, discount: 0, quantity: 0, lineCount: 0, marginCount: 0, grossProfit: 0, taxCount: 0, discountCount: 0, items: new Map() });
       const group = groups.get(currencyKey);
       const quantity = quantityIndex >= 0 ? parseNumber(row[quantityIndex]) : null;
       const salePrice = salePriceIndex >= 0 ? parseNumber(row[salePriceIndex]) : null;
@@ -673,6 +673,7 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
       }
       if (quantity != null && costPrice != null && salePrice != null) {
         group.cost += quantity * costPrice;
+        group.grossProfit += quantity * (salePrice - costPrice);
         group.marginCount++;
       }
       const item = itemIndex >= 0 ? String(row[itemIndex] || "").trim().slice(0, 100) : "";
@@ -695,7 +696,7 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
       }
       if (group.marginCount) {
         add("إجمالي تكلفة البنود", group.cost, "الكمية × سعر التكلفة");
-        add("هامش الربح الإجمالي التقديري", group.revenue - group.cost,
+        add("هامش الربح الإجمالي التقديري", group.grossProfit,
           "قيمة البيع - التكلفة؛ قبل المصاريف والضرائب والرسوم الأخرى");
       }
       const topItems = Array.from(group.items.entries()).filter(entry => entry[1] > 0).sort((a,b)=>b[1]-a[1]).slice(0,5);
