@@ -8863,3 +8863,112 @@ html[data-app-theme="light"] :where(.primary-button,.auth-submit,.google-login-b
   :where(.primary-button,.auth-submit,.google-login-button,.home-secondary-actions button,
   .settings-card button,.history-card button,.library-item button){transition:none!important}
 }
+
+
+/* KELMA AI 2.0.26 — conversation menus and message action polish */
+.chat-header-menu-wrap{position:relative;display:flex;align-items:center}
+.chat-more-button{
+  width:38px;height:38px;min-width:38px;padding:0;
+  display:grid;place-items:center;border:1px solid var(--line);
+  border-radius:50%;background:transparent;color:var(--text2);
+  font-size:25px;line-height:1;transition:background .16s ease,border-color .16s ease;
+}
+.chat-more-button:hover,.chat-more-button[aria-expanded="true"]{
+  background:var(--panel2);border-color:rgba(255,255,255,.2);color:var(--text);
+}
+.chat-more-menu{
+  position:absolute;top:calc(100% + 8px);inset-inline-end:0;
+  min-width:210px;max-width:min(280px,calc(100vw - 30px));
+  padding:6px;border:1px solid var(--line);
+  border-radius:14px;background:#252525;color:#f4f4f5;
+  box-shadow:0 16px 42px rgba(0,0,0,.28);
+  transform-origin:top right;
+  animation:kelma-menu-in .14s ease-out both;
+}
+.chat-more-menu button{
+  min-height:42px;padding:9px 11px;border-radius:9px;
+  display:flex;align-items:center;gap:9px;
+  color:inherit;text-align:start;line-height:1.5;
+  font:inherit;font-size:12px;
+}
+.chat-more-menu button:hover,.chat-more-menu button:focus-visible{
+  background:rgba(255,255,255,.085);
+}
+.sidebar-item-menu,.history-card-menu{position:relative;flex:none}
+.sidebar-item-menu>summary,.history-card-menu>summary{
+  list-style:none;cursor:pointer;user-select:none;
+  width:34px;height:34px;display:grid;place-items:center;
+  border-radius:9px;color:var(--muted);font-size:20px;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
+.sidebar-item-menu>summary::-webkit-details-marker,
+.history-card-menu>summary::-webkit-details-marker{display:none}
+.sidebar-item-menu[open]>summary,.history-card-menu[open]>summary,
+.sidebar-item-menu>summary:hover,.history-card-menu>summary:hover{
+  color:var(--text);background:var(--panel2);
+}
+.sidebar-item-menu-popover,.history-card-menu-popover{
+  z-index:160;min-width:158px;padding:5px;
+  border:1px solid var(--line);border-radius:12px;
+  background:#252525;color:#f4f4f5;
+  box-shadow:0 14px 38px rgba(0,0,0,.26);
+  animation:kelma-menu-in .12s ease-out both;
+}
+.sidebar-item-menu-popover button,.history-card-menu-popover button{
+  min-height:40px;border-radius:8px;padding:9px 11px;
+  font:inherit;font-size:12px;touch-action:manipulation;
+}
+.sidebar-item-menu-popover button:hover,.history-card-menu-popover button:hover{
+  background:rgba(255,255,255,.08);
+}
+.message-actions,.message-tools,.message-toolbar{
+  opacity:1;gap:4px;
+}
+.message-actions button,.message-tools button,.message-toolbar button{
+  min-width:34px;min-height:34px;padding:6px 9px;
+  border-radius:9px;color:var(--muted);
+}
+.message-actions button:focus-visible,.message-tools button:focus-visible,
+.message-toolbar button:focus-visible{outline:2px solid rgba(220,220,220,.75);outline-offset:2px}
+#attachmentMenu.attachment-menu{
+  position:absolute;bottom:calc(100% + 9px);inset-inline-start:0;
+  width:260px;max-width:calc(100vw - 30px);
+  border:1px solid var(--line);border-radius:16px;
+  background:#252525;color:#f4f4f5;
+  box-shadow:0 16px 42px rgba(0,0,0,.3);
+}
+#attachmentMenu.attachment-menu button{
+  width:100%;display:flex;align-items:center;gap:11px;
+  text-align:start;color:inherit;
+}
+#attachmentMenu.attachment-menu button>span:last-child{
+  display:flex;flex-direction:column;gap:2px;min-width:0;
+}
+#attachmentMenu.attachment-menu button strong{font-size:12px;font-weight:600}
+#attachmentMenu.attachment-menu button small{font-size:10px;color:#a1a1aa}
+[data-app-theme="light"] .chat-more-menu,
+[data-app-theme="light"] .sidebar-item-menu-popover,
+[data-app-theme="light"] .history-card-menu-popover,
+[data-app-theme="light"] #attachmentMenu.attachment-menu{
+  background:#fff;color:#202124;border-color:rgba(15,23,42,.13);
+  box-shadow:0 16px 40px rgba(15,23,42,.14);
+}
+[data-app-theme="light"] .chat-more-menu button:hover,
+[data-app-theme="light"] .sidebar-item-menu-popover button:hover,
+[data-app-theme="light"] .history-card-menu-popover button:hover,
+[data-app-theme="light"] #attachmentMenu.attachment-menu button:hover{
+  background:#f1f2f3;
+}
+[data-app-theme="light"] #attachmentMenu.attachment-menu button small{color:#666}
+@media(max-width:640px){
+  .chat-more-menu{min-width:195px;max-height:min(60dvh,390px);overflow-y:auto}
+  .sidebar-item-menu-popover,.history-card-menu-popover{
+    position:fixed;inset-inline-end:14px;inset-inline-start:auto;
+    top:auto;min-width:174px;max-width:calc(100vw - 28px);
+  }
+  .sidebar-item-menu-popover button,.history-card-menu-popover button{min-height:44px}
+  .message-actions button,.message-tools button,.message-toolbar button{min-width:36px;min-height:36px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-more-menu,.sidebar-item-menu-popover,.history-card-menu-popover{animation:none}
+}
