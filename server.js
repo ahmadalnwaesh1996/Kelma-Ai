@@ -3258,6 +3258,40 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRows), "مراجعة الفاتورة");
     }
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sourceRows), "النصوص المستخرجة");
+    // تحسين قابلية قراءة التقرير داخل Excel على الحاسوب والهاتف.
+    for (const sheetName of workbook.SheetNames) {
+      const sheet = workbook.Sheets[sheetName];
+      if (!sheet || !sheet["!ref"]) continue;
+      const range = XLSX.utils.decode_range(sheet["!ref"]);
+      const columnWidths = [];
+      for (let column = range.s.c; column <= range.e.c; column++) {
+        let maxLength = 10;
+        const sampleEnd = Math.min(range.e.r, range.s.r + 100);
+        for (let row = range.s.r; row <= sampleEnd; row++) {
+          const cell = sheet[XLSX.utils.encode_cell({ r: row, c: column })];
+          if (!cell || cell.v == null) continue;
+          const valueLength = String(cell.v).split(/\r?\n/).reduce((max, line) => Math.max(max, line.length), 0);
+          maxLength = Math.max(maxLength, Math.min(valueLength, 55));
+        }
+        columnWidths.push({ wch: Math.min(Math.max(maxLength + 2, 12), 55) });
+      }
+      sheet["!cols"] = columnWidths;
+      // لا نضيف مرشحاً لورقة الملخص ذات العنوان أحادي الخلية.
+      const firstRowValues = [];
+      for (let column = range.s.c; column <= range.e.c; column++) {
+        const cell = sheet[XLSX.utils.encode_cell({ r: range.s.r, c: column })];
+        if (cell && cell.v != null && String(cell.v).trim()) firstRowValues.push(cell.v);
+      }
+      if (range.e.r > range.s.r && firstRowValues.length > 1) {
+        sheet["!autofilter"] = { ref: XLSX.utils.encode_range({
+          s: { r: range.s.r, c: range.s.c },
+          e: { r: range.e.r, c: range.e.c }
+        }) };
+      }
+      sheet["!rows"] = sheet["!rows"] || [];
+      sheet["!rows"][range.s.r] = { hpt: 26 };
+    }
+
     const output = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
     if (!Buffer.isBuffer(output) || output.length < 4 ||
         output[0] !== 0x50 || output[1] !== 0x4B) {
