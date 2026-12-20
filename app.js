@@ -4631,6 +4631,13 @@ function render() {
 // إغلاق القوائم المنبثقة والنوافذ الجانبية بلوحة المفاتيح أو بالنقر خارجها.
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
+  const attachmentMenu = document.getElementById('attachmentMenu');
+  if (attachmentMenu) {
+    event.preventDefault();
+    closeAttachmentMenu();
+    document.querySelector('.composer-add')?.focus();
+    return;
+  }
   const openItemMenu = document.querySelector('.sidebar-item-menu[open]');
   if (openItemMenu) openItemMenu.open = false;
   if (sidebarOpen || chatMenuOpen) {
@@ -4646,6 +4653,11 @@ document.addEventListener('click', event => {
   document.querySelectorAll('.sidebar-item-menu[open]').forEach(menu => {
     if (!menu.contains(event.target)) menu.open = false;
   });
+  const attachmentMenu = document.getElementById('attachmentMenu');
+  const attachmentHost = document.getElementById('attachmentMenuHost');
+  if (attachmentMenu && attachmentHost && !attachmentHost.contains(event.target)) {
+    closeAttachmentMenu();
+  }
 });
 
 // حذف المرفقات عبر تفويض الحدث: يعمل حتى بعد إعادة رسم واجهة المحادثة.
