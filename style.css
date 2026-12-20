@@ -5304,3 +5304,7 @@ button{touch-action:manipulation}
     font-size: 14px;
   }
 }
+
+/* Keep the sidebar footer compact: icon-only settings entry. */
+.sidebar-settings-gear { width: 44px; min-width: 44px; justify-content: center; padding-inline: 0; }
+.sidebar-settings-gear .sidebar-settings-label { display: none !important; }
