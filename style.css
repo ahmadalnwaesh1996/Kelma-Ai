@@ -7949,3 +7949,78 @@ button:disabled{cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
  .library-item,.library-image-open-hint{transition:none}
 }
+
+
+/* KELMA AI 2.0.15 — consistent menus, popovers and touch interaction */
+.chat-header-menu-wrap,.sidebar-item-menu,.history-card-menu{isolation:isolate}
+.sidebar-item-menu[open],.history-card-menu[open]{z-index:80}
+.sidebar-item-menu-popover,.history-card-menu-popover,.chat-more-menu{
+  overflow:hidden;padding:5px;border:1px solid rgba(255,255,255,.11);
+  border-radius:13px;background:#292929;
+  box-shadow:0 14px 38px rgba(0,0,0,.38);
+  backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)
+}
+.sidebar-item-menu-popover button,.history-card-menu-popover button,
+.chat-more-menu button{
+  display:flex;align-items:center;gap:9px;width:100%;min-height:40px;
+  padding:9px 11px;border:0;border-radius:8px;background:transparent;
+  color:#e5e5e5;font-size:12px;line-height:1.45;text-align:start;
+  cursor:pointer;touch-action:manipulation
+}
+.sidebar-item-menu-popover button:hover,.history-card-menu-popover button:hover,
+.chat-more-menu button:hover{background:#3a3a3a}
+.sidebar-item-menu-popover button:active,.history-card-menu-popover button:active,
+.chat-more-menu button:active{background:#444}
+.sidebar-item-menu-popover button.item-delete,
+.history-card-menu-popover button.item-delete{color:#f0a0a0}
+.sidebar-item-menu>summary,.history-card-menu>summary,
+.chat-more-button,.sidebar-close,.sidebar-search-toggle{
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent
+}
+.sidebar-item-menu>summary:focus-visible,.history-card-menu>summary:focus-visible,
+.chat-more-button:focus-visible,.chat-more-menu button:focus-visible,
+.sidebar-item-menu-popover button:focus-visible,.history-card-menu-popover button:focus-visible{
+  outline:2px solid rgba(220,220,220,.7);outline-offset:2px
+}
+.sidebar-item-menu>summary:hover,.history-card-menu>summary:hover{background:#363636;color:#fff}
+.chat-more-menu{min-width:205px;max-width:min(270px,calc(100vw - 28px))}
+.chat-more-menu button{min-height:42px}
+.attachment-menu{
+  z-index:90;max-height:min(65vh,390px);overflow-y:auto;
+  overscroll-behavior:contain;scrollbar-width:thin
+}
+.attachment-menu button{display:flex;align-items:center;gap:11px;width:100%;padding:9px 11px;text-align:start}
+.sidebar-backdrop{touch-action:manipulation}
+.sidebar{overscroll-behavior:contain}
+.history-card-menu-popover{min-width:164px}
+.sidebar-item-menu-popover{min-width:164px}
+[data-app-theme="light"] .sidebar-item-menu-popover,
+[data-app-theme="light"] .history-card-menu-popover,
+[data-app-theme="light"] .chat-more-menu{
+  background:rgba(255,255,255,.97);border-color:rgba(0,0,0,.1);
+  box-shadow:0 14px 38px rgba(0,0,0,.15)
+}
+[data-app-theme="light"] .sidebar-item-menu-popover button,
+[data-app-theme="light"] .history-card-menu-popover button,
+[data-app-theme="light"] .chat-more-menu button{color:#262626}
+[data-app-theme="light"] .sidebar-item-menu-popover button:hover,
+[data-app-theme="light"] .history-card-menu-popover button:hover,
+[data-app-theme="light"] .chat-more-menu button:hover{background:#eee}
+[data-app-theme="light"] .sidebar-item-menu-popover button.item-delete,
+[data-app-theme="light"] .history-card-menu-popover button.item-delete{color:#b43c3c}
+@media(max-width:640px){
+ .sidebar-item-menu-popover,.history-card-menu-popover{
+   position:fixed;inset-inline-end:14px;top:auto;min-width:178px;
+   max-width:calc(100vw - 28px);z-index:120
+ }
+ .sidebar-item-menu-popover button,.history-card-menu-popover button,
+ .chat-more-menu button{min-height:44px;font-size:13px}
+ .chat-more-menu{
+   position:absolute;inset-inline-end:0;top:calc(100% + 7px);
+   min-width:min(220px,calc(100vw - 28px));max-width:calc(100vw - 28px)
+ }
+ .attachment-menu{max-height:55dvh}
+}
+@media(prefers-reduced-motion:reduce){
+ .sidebar-item-menu-popover,.history-card-menu-popover,.chat-more-menu{scroll-behavior:auto}
+}
