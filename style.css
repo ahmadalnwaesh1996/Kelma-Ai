@@ -8660,3 +8660,50 @@ html[data-theme="light"] .chat-suggestions .suggestion-chip:hover{
 @media(prefers-reduced-motion:reduce){
   .chat-suggestions .suggestion-chip{transform:none!important;transition:none!important}
 }
+
+
+/* KELMA AI 2.0.23 — attachment popover and mobile touch refinement */
+#attachmentMenu.attachment-menu{
+  z-index:140;max-width:min(286px,calc(100vw - 28px));
+  padding:6px;transform-origin:bottom start;
+  animation:kelma-menu-in .14s ease-out both;
+}
+#attachmentMenu.attachment-menu button{
+  min-height:54px;padding:10px 12px;border-radius:10px;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+#attachmentMenu.attachment-menu button:focus-visible{
+  outline:2px solid rgba(220,220,220,.75);outline-offset:-2px;
+  background:#3b3b3b;
+}
+#attachmentMenu .attachment-menu-icon{
+  display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;
+}
+.chat-more-menu{z-index:140;overscroll-behavior:contain}
+.chat-more-menu button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+@keyframes kelma-menu-in{
+  from{opacity:0;transform:translateY(5px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:640px){
+  #attachmentMenu.attachment-menu{
+    inset-inline-start:0;inset-inline-end:auto;
+    width:min(286px,calc(100vw - 28px));
+    max-height:min(55dvh,360px);padding:6px;
+    margin-bottom:env(safe-area-inset-bottom,0px);
+  }
+  #attachmentMenu.attachment-menu button{min-height:58px;padding:11px 12px}
+  .chat-more-menu{
+    max-height:min(60dvh,390px);overflow-y:auto;
+    overscroll-behavior:contain;scrollbar-width:thin;
+  }
+  .selected-attachments{max-width:100%;overflow:hidden}
+  .selected-attachment{width:100%;box-sizing:border-box}
+  .selected-attachment .attachment-info{flex:1;min-width:0}
+  .selected-attachment .attachment-name{
+    display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  #attachmentMenu.attachment-menu{animation:none}
+}
