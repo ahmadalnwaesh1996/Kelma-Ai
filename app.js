@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.6';
+const APP_VERSION = '1.10.7';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2220,29 +2220,31 @@ async function addSelectedFiles(fileList) {
 
   let added = 0;
   let skipped = 0;
+  const rejectionReasons = [];
   try {
     for (const original of incoming) {
       if (selectedFiles.length >= MAX_FILES) {
-        showNotice('يمكنك إرفاق 5 ملفات كحد أقصى. أزل ملفاً لإضافة المزيد.');
+        skipped++;
+        rejectionReasons.push('يمكنك إرفاق 5 ملفات كحد أقصى. أزل ملفاً لإضافة المزيد.');
         break;
       }
 
       const allowed = /\.(jpg|jpeg|png|webp|pdf|docx|txt|xlsx|xls)$/i;
       if (!allowed.test(original.name || '')) {
         skipped++;
-        showNotice('تم تخطي ملف غير مدعوم: ' + (original.name || 'ملف بدون اسم'));
+        rejectionReasons.push('نوع الملف غير مدعوم: ' + (original.name || 'ملف بدون اسم'));
         continue;
       }
 
       if (!original.size) {
         skipped++;
-        showNotice('تم تخطي ملف فارغ: ' + original.name);
+        rejectionReasons.push('الملف فارغ: ' + original.name);
         continue;
       }
 
       if (original.size > MAX_FILE_SIZE) {
         skipped++;
-        showNotice('حجم الملف يتجاوز 15 MB: ' + original.name);
+        rejectionReasons.push('حجم الملف "' + original.name + '" يتجاوز الحد المسموح (15 ميغابايت).');
         continue;
       }
 
@@ -2266,7 +2268,7 @@ async function addSelectedFiles(fileList) {
       } catch (error) {
         skipped++;
         console.error('Attachment preparation failed:', error);
-        showNotice('تعذّر تجهيز الملف: ' + original.name);
+        rejectionReasons.push('تعذّر تجهيز الملف: ' + original.name);
       }
     }
   } finally {
@@ -2274,10 +2276,14 @@ async function addSelectedFiles(fileList) {
     render();
   }
 
-  if (added) showNotice('تم تجهيز ' + added + ' مرفق' + (added > 1 ? 'ات' : '') + ' بنجاح.');
-  else if (skipped && !selectedFiles.length) showNotice('لم تتم إضافة أي مرفق. تحقق من نوع الملفات وحجمها.');
+  const notices = [];
+  if (added) notices.push('تم تجهيز ' + added + ' مرفق' + (added > 1 ? 'ات' : '') + ' بنجاح.');
+  if (rejectionReasons.length) notices.push(...rejectionReasons);
+  if (!added && skipped && !rejectionReasons.length) {
+    notices.push('هذا الملف مرفق مسبقاً.');
+  }
+  if (notices.length) showNotice(notices.join(' '));
 }
-
 function revokeAttachmentPreview(file) {
   if (!file) return;
 
