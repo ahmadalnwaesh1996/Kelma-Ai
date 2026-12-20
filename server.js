@@ -164,7 +164,9 @@ function inspectOfficeArchive(buffer, expectedMainFile) {
   return new Promise((resolve, reject) => {
     yauzl.fromBuffer(buffer, { lazyEntries: true, validateEntrySizes: true }, (openError, zipfile) => {
       if (openError || !zipfile) {
-        return reject(new Error("ملف Office المضغوط غير صالح."));
+        const error = new Error("ملف Office المضغوط غير صالح.");
+        error.statusCode = 400;
+        return reject(error);
       }
 
       let entryCount = 0;
@@ -173,11 +175,13 @@ function inspectOfficeArchive(buffer, expectedMainFile) {
       let hasMainFile = false;
       let settled = false;
 
-      const fail = message => {
+      const fail = (message, statusCode = 400) => {
         if (settled) return;
         settled = true;
         try { zipfile.close(); } catch (_) {}
-        reject(new Error(message));
+        const error = new Error(message);
+        error.statusCode = statusCode;
+        reject(error);
       };
 
       zipfile.on("error", error => fail(error.message || "تعذر فحص أرشيف الملف."));
@@ -189,7 +193,7 @@ function inspectOfficeArchive(buffer, expectedMainFile) {
         if (entryCount > MAX_ZIP_ENTRIES ||
             Number(entry.uncompressedSize || 0) > MAX_ZIP_ENTRY_SIZE ||
             expandedSize > MAX_ZIP_EXPANDED_SIZE) {
-          return fail("محتويات الملف المضغوط تتجاوز حدود الأمان المسموحة.");
+          return fail("محتويات الملف المضغوط تتجاوز حدود الأمان المسموحة.", 413);
         }
 
         if (entry.fileName === "[Content_Types].xml") hasContentTypes = true;
@@ -201,7 +205,9 @@ function inspectOfficeArchive(buffer, expectedMainFile) {
         if (settled) return;
         settled = true;
         if (!hasContentTypes || !hasMainFile) {
-          return reject(new Error("بنية ملف Office غير مكتملة أو غير مطابقة لنوعه."));
+          const error = new Error("بنية ملف Office غير مكتملة أو غير مطابقة لنوعه.");
+          error.statusCode = 400;
+          return reject(error);
         }
         resolve({ entryCount, expandedSize });
       });
@@ -2055,8 +2061,12 @@ app.post(
 
     } catch (error) {
       console.error("File extraction error:", error);
-      return res.status(500).json({
-        error: "تعذر قراءة أحد الملفات. تأكد من سلامة الملف وحاول مرة أخرى."
+      return res.status(error.statusCode || 500).json({
+        error: error.statusCode === 413
+          ? "حجم محتويات الملف يتجاوز الحد الآمن المسموح."
+          : error.statusCode === 400
+            ? "الملف غير صالح أو بنيته لا تطابق نوعه المعلن."
+            : "تعذر قراءة أحد الملفات. تأكد من سلامة الملف وحاول مرة أخرى."
       });
     }
   }
