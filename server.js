@@ -3312,6 +3312,30 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           previous = item;
         }
       }
+      const anomalyRows = [["الملف", "ورقة العمل", "العملة", "الشهر", "صافي التدفق", "وسيط الفترات", "الانحراف المطلق الوسيط", "درجة الشذوذ", "التنبيه", "التفسير"]];
+      const medianOf = values => {
+        const sorted = values.slice().sort((a, b) => a - b);
+        const middle = Math.floor(sorted.length / 2);
+        return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+      };
+      for (const items of monthlyGroups.values()) {
+        const monthCounts = new Map();
+        for (const item of items) monthCounts.set(item.month, (monthCounts.get(item.month) || 0) + 1);
+        if (items.length < 4 || [...monthCounts.values()].some(count => count > 1)) continue;
+        const values = items.filter(item => /^\\d{4}-\\d{2}$/.test(item.month)).map(item => item.value);
+        if (values.length < 4) continue;
+        const median = medianOf(values);
+        const mad = medianOf(values.map(value => Math.abs(value - median)));
+        if (!(mad > 0)) continue;
+        for (const item of items) {
+          const robustScore = 0.6745 * (item.value - median) / mad;
+          if (Math.abs(robustScore) < 3.5) continue;
+          anomalyRows.push([item.file, item.sheet, item.currency, item.month, item.value, median, mad, Math.round(robustScore * 100) / 100, robustScore > 0 ? "قيمة أعلى من النمط المعتاد" : "قيمة أقل من النمط المعتاد", "تنبيه إحصائي مبني على وسيط وانحراف القيم الشهرية في المصدر والعملة نفسيهما؛ لا يثبت وجود خطأ."]);
+        }
+      }
+      if (anomalyRows.length > 1) {
+        XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(anomalyRows.slice(0, 1001)), "تنبيهات الشذوذ");
+      }
       if (monthlyPerformanceRows.length > 1) {
         XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(monthlyPerformanceRows.slice(0, 1001)), "مقارنة الأداء الشهري");
       }
