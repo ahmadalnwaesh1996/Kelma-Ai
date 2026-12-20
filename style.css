@@ -6181,3 +6181,104 @@ button{touch-action:manipulation}
   .message-row,.generation-status .brain-thinking,.send-button{animation:none;transition:none}
   .send-button:hover{transform:none}
 }
+
+
+/* Rich answer presentation — 1.11.7 */
+.message-content{
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:normal;
+  line-height:1.95;
+  text-wrap:pretty;
+}
+.message-content h1,
+.message-content h2,
+.message-content h3{
+  margin:1.35em 0 .55em;
+  color:var(--text);
+  line-height:1.5;
+  letter-spacing:-.25px;
+  text-wrap:balance;
+}
+.message-content h1{font-size:clamp(20px,3.2vw,25px);font-weight:850}
+.message-content h2{font-size:clamp(17px,2.8vw,21px);font-weight:800}
+.message-content h3{font-size:clamp(15px,2.5vw,18px);font-weight:750}
+.message-content h1:first-child,
+.message-content h2:first-child,
+.message-content h3:first-child{margin-top:.15em}
+.message-content p{margin:.55em 0 1em}
+.message-content ul,
+.message-content ol{
+  margin:.65em 0 1.15em;
+  padding-inline-start:1.65em;
+}
+.message-content li{padding-inline-start:.2em;margin:.3em 0}
+.message-content li::marker{color:var(--lime);font-weight:800}
+.message-content a{
+  overflow-wrap:anywhere;
+  text-decoration-thickness:1px;
+  text-underline-offset:3px;
+}
+.message-content hr{
+  height:1px;border:0;background:var(--line);margin:1.4em 0;
+}
+.message-content .answer-table-wrap{
+  scrollbar-width:thin;
+  scrollbar-color:var(--muted) transparent;
+  box-shadow:0 5px 18px rgba(0,0,0,.07);
+}
+.message-content .answer-table th{
+  position:sticky;top:0;z-index:1;
+}
+.message-content .answer-table tbody tr:nth-child(even) td{
+  background:color-mix(in srgb,var(--panel2) 42%,transparent);
+}
+.message-content .answer-table td{
+  overflow-wrap:anywhere;
+  min-width:76px;
+}
+.message-content .code-block{
+  box-shadow:0 8px 24px rgba(0,0,0,.12);
+}
+.message-content .code-block pre{
+  overscroll-behavior-inline:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#607468 #101813;
+}
+.message-content .code-block code{
+  display:block;
+  white-space:pre;
+  overflow-wrap:normal;
+}
+.message-content .inline-code{white-space:normal}
+.message-content .answer-image img{
+  height:auto;
+  background:var(--panel2);
+}
+.answer-sources{min-width:0}
+.answer-source-card{
+  transition:background .16s ease,border-color .16s ease,transform .16s ease;
+}
+.answer-source-card:hover{
+  border-color:color-mix(in srgb,var(--lime) 38%,var(--line));
+  background:var(--panel2);
+  transform:translateY(-1px);
+}
+.answer-source-copy strong{
+  overflow-wrap:anywhere;
+  white-space:normal;
+  line-height:1.55;
+}
+@media(max-width:600px){
+  .message-content{font-size:14px;line-height:1.95}
+  .message-content h1{font-size:20px}
+  .message-content h2{font-size:18px}
+  .message-content h3{font-size:15px}
+  .message-content .answer-table-wrap{margin-inline:-2px;max-width:calc(100% + 4px)}
+  .message-content table.answer-table{min-width:360px}
+  .answer-source-card{align-items:flex-start;padding:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  .answer-source-card{transition:none}
+  .answer-source-card:hover{transform:none}
+}
