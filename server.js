@@ -2473,20 +2473,32 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }
       }
     } else {
-      const seenDomains = new Set();
-      for (const item of validatedResults) {
-        let domain = "";
-        try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
-        if (domain && !seenDomains.has(domain)) {
-          finalResults.push(item);
-          seenDomains.add(domain);
+      // Prefer independent publishers, then allow at most one additional
+      // result per publisher when the candidate pool is too small.
+      const publisherCounts = new Map();
+      const targetCount = requestedDateRange ? 5 : 18;
+      const getPublisherHost = item => {
+        try {
+          return new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, "");
+        } catch {
+          return "";
         }
-        if (finalResults.length >= (requestedDateRange ? 5 : 18)) break;
+      };
+      for (const item of validatedResults) {
+        const domain = getPublisherHost(item);
+        if (!domain || publisherCounts.has(domain)) continue;
+        finalResults.push(item);
+        publisherCounts.set(domain, 1);
+        if (finalResults.length >= targetCount) break;
       }
-      if (finalResults.length < (requestedDateRange ? 5 : 18)) {
+      if (finalResults.length < targetCount) {
         for (const item of validatedResults) {
-          if (!finalResults.includes(item)) finalResults.push(item);
-          if (finalResults.length >= (requestedDateRange ? 5 : 18)) break;
+          if (finalResults.includes(item)) continue;
+          const domain = getPublisherHost(item);
+          if (!domain || (publisherCounts.get(domain) || 0) >= 2) continue;
+          finalResults.push(item);
+          publisherCounts.set(domain, (publisherCounts.get(domain) || 0) + 1);
+          if (finalResults.length >= targetCount) break;
         }
       }
     }
