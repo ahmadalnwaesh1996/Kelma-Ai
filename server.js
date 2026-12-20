@@ -3698,6 +3698,49 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     );
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(qualityDashboardRows), "لوحة متابعة الجودة");
 
+    // توصيات مراجعة مرتبة حسب الخطورة؛ لا نحسب أثراً مالياً دون قيمة موثوقة قابلة للتحقق.
+    const reviewRecommendations = [[
+      "الأولوية", "المصدر", "الورقة/الجدول", "رقم الصف", "العمود", "المشكلة",
+      "التوصية العملية", "الأثر المالي المحتمل", "هل حُسب مبلغ؟"
+    ]];
+    const recommendationPriority = type => {
+      if (/الإجمالي لا يطابق|معرّف مكرر/.test(type)) return "مرتفعة";
+      if (/قيمة رقمية غير صالحة|تاريخ غير صالح|قيمة شاذة|ناقص/.test(type)) return "متوسطة";
+      return "تحتاج مراجعة";
+    };
+    const recommendationAction = type => {
+      if (/الإجمالي لا يطابق/.test(type)) return "طابق الكمية وسعر الوحدة والإجمالي، وتحقق من أثر الضريبة والخصم قبل التصحيح.";
+      if (/معرّف مكرر/.test(type)) return "قارن السجل الحالي بالسجل المشار إليه؛ لا تدمج أو تحذف قبل التأكد.";
+      if (/قيمة رقمية غير صالحة/.test(type)) return "راجع القيمة والفواصل والوحدة ثم أعد استخراج الرقم.";
+      if (/تاريخ غير صالح/.test(type)) return "ارجع إلى المستند الأصلي لتأكيد التاريخ؛ لا تفترض ترتيب اليوم والشهر.";
+      if (/شاذ/.test(type)) return "تحقق من القيمة مقارنة بالسجلات المشابهة؛ الشذوذ الإحصائي ليس خطأ مؤكداً.";
+      return "افحص الخلية في المصدر الأصلي وسجل قرار المراجعة.";
+    };
+    for (const row of dataQualityIssueRows.slice(1,1001)) {
+      const type = String(row[5] || "ملاحظة عامة");
+      const priority = recommendationPriority(type);
+      const financial = /الإجمالي|سعر|كمية|معرّف مكرر/.test(type)
+        ? "قد يؤثر في قيمة الفاتورة أو تكرار الاحتساب؛ يلزم التحقق."
+        : "لا يظهر أثر مالي مباشر من هذه الملاحظة وحدها.";
+      reviewRecommendations.push([
+        priority, row[0], row[1], row[2], row[3], type,
+        recommendationAction(type), financial, "لا؛ لا تتوفر قيمة أثر مؤكدة"
+      ]);
+    }
+    const priorityOrder = { "مرتفعة": 0, "متوسطة": 1, "تحتاج مراجعة": 2 };
+    const recommendationBody = reviewRecommendations.slice(1).sort((a,b) =>
+      (priorityOrder[a[0]] ?? 3) - (priorityOrder[b[0]] ?? 3) ||
+      String(a[1]).localeCompare(String(b[1]),"ar") ||
+      (Number(a[3]) || 0) - (Number(b[3]) || 0)
+    );
+    reviewRecommendations.splice(1, reviewRecommendations.length - 1, ...recommendationBody);
+    reviewRecommendations.push(
+      [],
+      ["ملاحظة منهجية", "الأثر المالي المحتمل وصف نوعي فقط. لم يُحسب مبلغ أو خسارة تقديرية لتجنب التخمين؛ يلزم وجود قيم أصلية مؤكدة وسياق العملة والضريبة والخصم."]
+    );
+    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRecommendations), "توصيات المراجعة");
+
+
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sourceRows), "النصوص المستخرجة");
     // تحسين قابلية قراءة التقرير داخل Excel على الحاسوب والهاتف.
     for (const sheetName of workbook.SheetNames) {
