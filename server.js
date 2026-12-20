@@ -142,12 +142,84 @@ app.use("/api", apiLimiter, verifyOptionalSupabaseSession);
 // إعداد رفع الملفات
 // ================================
 
+const MAX_UPLOAD_FILE_SIZE = 15 * 1024 * 1024;
+const MAX_UPLOAD_REQUEST_SIZE = 76 * 1024 * 1024;
+const MAX_EXTRACTED_FILE_TEXT = 50000;
+const MAX_ZIP_ENTRIES = 2000;
+const MAX_ZIP_EXPANDED_SIZE = 30 * 1024 * 1024;
+const MAX_ZIP_ENTRY_SIZE = 15 * 1024 * 1024;
+const MAX_EXCEL_SHEETS = 10;
+const MAX_EXCEL_ROWS_PER_SHEET = 5000;
+
+function enforceUploadRequestSize(req, res, next) {
+  const contentLength = Number(req.headers["content-length"] || 0);
+  if (Number.isFinite(contentLength) && contentLength > MAX_UPLOAD_REQUEST_SIZE) {
+    return res.status(413).json({ error: "حجم الملفات المرسلة يتجاوز الحد الإجمالي المسموح." });
+  }
+  return next();
+}
+
+function inspectOfficeArchive(buffer, expectedMainFile) {
+  const yauzl = require("yauzl");
+  return new Promise((resolve, reject) => {
+    yauzl.fromBuffer(buffer, { lazyEntries: true, validateEntrySizes: true }, (openError, zipfile) => {
+      if (openError || !zipfile) {
+        return reject(new Error("ملف Office المضغوط غير صالح."));
+      }
+
+      let entryCount = 0;
+      let expandedSize = 0;
+      let hasContentTypes = false;
+      let hasMainFile = false;
+      let settled = false;
+
+      const fail = message => {
+        if (settled) return;
+        settled = true;
+        try { zipfile.close(); } catch (_) {}
+        reject(new Error(message));
+      };
+
+      zipfile.on("error", error => fail(error.message || "تعذر فحص أرشيف الملف."));
+      zipfile.on("entry", entry => {
+        if (settled) return;
+        entryCount += 1;
+        expandedSize += Number(entry.uncompressedSize || 0);
+
+        if (entryCount > MAX_ZIP_ENTRIES ||
+            Number(entry.uncompressedSize || 0) > MAX_ZIP_ENTRY_SIZE ||
+            expandedSize > MAX_ZIP_EXPANDED_SIZE) {
+          return fail("محتويات الملف المضغوط تتجاوز حدود الأمان المسموحة.");
+        }
+
+        if (entry.fileName === "[Content_Types].xml") hasContentTypes = true;
+        if (entry.fileName === expectedMainFile) hasMainFile = true;
+        zipfile.readEntry();
+      });
+
+      zipfile.on("end", () => {
+        if (settled) return;
+        settled = true;
+        if (!hasContentTypes || !hasMainFile) {
+          return reject(new Error("بنية ملف Office غير مكتملة أو غير مطابقة لنوعه."));
+        }
+        resolve({ entryCount, expandedSize });
+      });
+
+      zipfile.readEntry();
+    });
+  });
+}
+
 const upload = multer({
   storage: multer.memoryStorage(),
 
   limits: {
-    fileSize: 15 * 1024 * 1024,
-    files: 5
+    fileSize: MAX_UPLOAD_FILE_SIZE,
+    files: 5,
+    fields: 10,
+    parts: 20,
+    fieldSize: 64 * 1024
   },
 
   fileFilter: (req, file, cb) => {
@@ -1867,6 +1939,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 app.post(
   "/api/files/extract",
   extractLimiter,
+  enforceUploadRequestSize,
   upload.array("files", 5),
 
   async (req, res) => {
@@ -1889,6 +1962,16 @@ app.post(
           return res.status(400).json({
             error: "محتوى الملف لا يطابق نوعه المعلن: " + (file.originalname || "ملف")
           });
+        }
+      }
+
+      // فحص بنية أرشيف DOCX/XLSX وحدود الحجم قبل تمريره إلى محللات Office.
+      for (const file of req.files) {
+        const ext = require("path").extname(file.originalname || "").toLowerCase();
+        if (ext === ".docx") {
+          await inspectOfficeArchive(file.buffer, "word/document.xml");
+        } else if (ext === ".xlsx") {
+          await inspectOfficeArchive(file.buffer, "xl/workbook.xml");
         }
       }
 
@@ -1925,16 +2008,27 @@ app.post(
         } else if (extension === ".xlsx" || extension === ".xls") {
           const workbook = XLSX.read(file.buffer, {
             type: "buffer",
-            cellDates: true
+            cellDates: true,
+            sheetRows: MAX_EXCEL_ROWS_PER_SHEET
           });
 
-          extractedText = workbook.SheetNames.map(sheetName => {
-            const worksheet = workbook.Sheets[sheetName];
-            const csv = XLSX.utils.sheet_to_csv(worksheet, {
-              blankrows: false
+          if (workbook.SheetNames.length > MAX_EXCEL_SHEETS) {
+            return res.status(413).json({
+              error: "يحتوي ملف Excel على عدد أوراق يتجاوز الحد المسموح (10)."
             });
-            return "ورقة العمل: " + sheetName + "\n" + csv;
-          }).join("\n\n");
+          }
+
+          let remainingText = MAX_EXTRACTED_FILE_TEXT;
+          const sheetTexts = [];
+          for (const sheetName of workbook.SheetNames) {
+            if (remainingText <= 0) break;
+            const worksheet = workbook.Sheets[sheetName];
+            const csv = XLSX.utils.sheet_to_csv(worksheet, { blankrows: false });
+            const section = ("ورقة العمل: " + sheetName + "\n" + csv).slice(0, remainingText);
+            sheetTexts.push(section);
+            remainingText -= section.length;
+          }
+          extractedText = sheetTexts.join("\n\n");
         }
 
         if (!extractedText.trim()) {
@@ -1945,7 +2039,7 @@ app.post(
 
         extractedFiles.push({
           name: file.originalname,
-          text: extractedText.slice(0, 50000)
+          text: extractedText.slice(0, MAX_EXTRACTED_FILE_TEXT)
         });
       }
 
@@ -2085,6 +2179,12 @@ app.use((error, req, res, next) => {
   }
 
   if (error instanceof multer.MulterError) {
+    if (error.code === "LIMIT_FILE_SIZE" || error.code === "LIMIT_PART_COUNT" || error.code === "LIMIT_FIELD_COUNT" || error.code === "LIMIT_FIELD_VALUE") {
+      return res.status(413).json({
+        error: "حجم الملفات أو بيانات الإرفاق يتجاوز الحد المسموح."
+      });
+    }
+
     if (error.code === "LIMIT_UNEXPECTED_FILE") {
       return res.status(400).json({
         error: "تعذر استقبال الملف: تحقق من اسم حقل الإرفاق، ولا ترسل أكثر من 5 ملفات في الطلب الواحد."
