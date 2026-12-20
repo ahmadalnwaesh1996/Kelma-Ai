@@ -8972,3 +8972,40 @@ html[data-app-theme="light"] :where(.primary-button,.auth-submit,.google-login-b
 @media(prefers-reduced-motion:reduce){
   .chat-more-menu,.sidebar-item-menu-popover,.history-card-menu-popover{animation:none}
 }
+
+
+/* KELMA AI 2.0.27 — conversation search responsiveness and feedback */
+.sidebar-search-active input,.history-search input{
+  min-width:0;transition:border-color .16s ease,box-shadow .16s ease;
+}
+.sidebar-search-active input:focus,.history-search input:focus{
+  outline:none;border-color:rgba(220,220,220,.38);
+  box-shadow:0 0 0 3px rgba(220,220,220,.055);
+}
+.sidebar-search-status,.history-search-status{
+  display:flex;align-items:center;gap:9px;
+}
+.sidebar-search-status[role="status"],.history-search-status[role="status"]{
+  color:var(--text-muted,#a1a1aa);
+}
+.history-search-spinner{
+  width:16px;height:16px;flex:0 0 16px;border-radius:50%;
+  border:2px solid rgba(161,161,170,.25);
+  border-top-color:currentColor;animation:kelma-search-spin .7s linear infinite;
+}
+@keyframes kelma-search-spin{to{transform:rotate(360deg)}}
+.sidebar-search-empty button{
+  display:inline-flex;margin-inline-start:7px;padding:3px 7px;
+  border-radius:7px;color:var(--text-primary,#f4f4f5);
+  background:rgba(255,255,255,.07);font:inherit;font-size:11px;
+}
+html[data-app-theme="light"] .sidebar-search-empty button{
+  color:#202124;background:#f0f1f2;
+}
+@media(max-width:700px){
+  .sidebar-search-active input,.history-search input{font-size:16px;min-height:44px}
+  .history-search{margin-bottom:13px}
+}
+@media(prefers-reduced-motion:reduce){
+  .history-search-spinner{animation:none;border-top-color:currentColor}
+}
