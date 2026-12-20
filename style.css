@@ -8024,3 +8024,55 @@ button:disabled{cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
  .sidebar-item-menu-popover,.history-card-menu-popover,.chat-more-menu{scroll-behavior:auto}
 }
+
+
+/* KELMA AI 2.0.16 — navigation clarity and keyboard accessibility */
+.sidebar-primary-nav{gap:3px}
+.sidebar-nav-button{
+  position:relative;min-height:46px;border:1px solid transparent;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+}
+.sidebar-nav-button:hover{
+  background:var(--panel2);border-color:var(--line);color:var(--text);
+}
+.sidebar-nav-button.active{
+  background:var(--panel2);border-color:var(--line);color:var(--text);
+  font-weight:650;
+}
+.sidebar-nav-button.active::before{
+  content:"";position:absolute;inset-block:11px;inset-inline-start:0;
+  width:3px;border-radius:4px;background:var(--lime);
+}
+.sidebar-nav-button:focus-visible,.sidebar-new-chat:focus-visible,
+.sidebar-account-card:focus-visible,.sidebar-settings-gear:focus-visible,
+.sidebar-brand:focus-visible,.sidebar-more-button:focus-visible{
+  outline:2px solid var(--lime);outline-offset:3px;
+}
+.sidebar-nav-button .sidebar-nav-icon{flex:0 0 20px}
+.sidebar-account-card{
+  width:100%;min-width:0;transition:background-color .16s ease,border-color .16s ease;
+}
+.sidebar-account-card:hover{background:var(--panel2);border-color:var(--line)}
+.sidebar-settings-gear{border-radius:10px;transition:background-color .16s ease,color .16s ease}
+.sidebar-settings-gear:hover{background:var(--panel2);color:var(--text)}
+.sidebar-item-open:focus-visible,.sidebar-item-menu>summary:focus-visible{
+  outline:2px solid var(--lime);outline-offset:2px;border-radius:8px;
+}
+.sidebar-more-button{min-height:40px;border-radius:10px}
+.sidebar-more-button:hover{background:var(--panel2);color:var(--text)}
+[data-app-theme="light"] .sidebar-nav-button.active::before{background:#547b20}
+[data-app-theme="light"] .sidebar-nav-button:focus-visible,
+[data-app-theme="light"] .sidebar-new-chat:focus-visible,
+[data-app-theme="light"] .sidebar-account-card:focus-visible,
+[data-app-theme="light"] .sidebar-settings-gear:focus-visible,
+[data-app-theme="light"] .sidebar-brand:focus-visible,
+[data-app-theme="light"] .sidebar-more-button:focus-visible{
+  outline-color:#547b20;
+}
+@media(max-width:900px){
+  .sidebar-nav-button{min-height:48px}
+  .sidebar-account-card{min-height:62px}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar-nav-button,.sidebar-account-card,.sidebar-settings-gear{transition:none}
+}
