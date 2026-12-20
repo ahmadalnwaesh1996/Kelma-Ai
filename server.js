@@ -373,6 +373,7 @@ const SYSTEM_INSTRUCTION = `
 19. إذا أرسل المستخدم ملفاً، استخدم محتواه للإجابة.
 20. إذا طلب تعديل صورة، وضّح ما يمكنك فعله ولا تدّع أنك عدّلتها إن لم تُنتج صورة معدلة فعلاً.
 21. عند ظهور قسم بعنوان مقارنة آلية بين ملفات Excel، استخدم نتائجه للإجابة عن تغيّر الأسعار والكميات والأصناف الجديدة أو المفقودة. هذه مقارنة مبنية على المعرّفات المشتركة فقط؛ اذكر حدودها، ولا تستنتج اختلافاً عند غياب المعرّف أو اختلاف العملة، ولا تدّع تعديل الملفات الأصلية.
+22. عند ظهور قسم بعنوان تحليل مالي آلي، استخدم الأرقام كما وردت فيه مع توضيح أنها تقديرية ومقيدة بالأعمدة المتاحة. لا تفترض وجود ضريبة أو خصم أو تكلفة أو ربح إذا لم يظهر عمود صريح مناسب، ولا تخلط العملات، وميّز هامش الربح الإجمالي عن صافي الربح، ولا تدّع تعديل البيانات الأصلية.
 `;
 
 // ================================
@@ -538,6 +539,182 @@ function buildExcelCrossFileComparison(attachmentsText) {
     findings.join("\n").slice(0, 12000);
 }
 
+
+function buildInvoiceFinancialAnalysis(attachmentsText) {
+  const empty = { rows: [], text: "" };
+  if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return empty;
+
+  const blocks = [];
+  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
+  let match, lastIndex = 0, currentName = "ملف";
+  while ((match = marker.exec(attachmentsText)) !== null) {
+    if (attachmentsText.slice(lastIndex, match.index).trim()) {
+      blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
+    }
+    currentName = String(match[1] || "ملف").trim();
+    lastIndex = marker.lastIndex;
+  }
+  if (attachmentsText.slice(lastIndex).trim()) {
+    blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
+  }
+
+  const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/[\s_ـ-]/g, "");
+  const parseNumber = value => {
+    if (value == null || String(value).trim() === "") return null;
+    let text = String(value).trim()
+      .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+      .replace(/٫/g, ".").replace(/[٬،]/g, ",")
+      .replace(/[\s\u00a0]/g, "")
+      .replace(/(?:jod|usd|sar|aed|د\.?\s*ا|دينار|ريال|دولار)/gi, "")
+      .replace(/[$€£¥٪%]/g, "");
+    const negative = /^\(.*\)$/.test(text);
+    text = text.replace(/[()]/g, "");
+    if (text.includes(",") && text.includes(".")) text = text.replace(/,/g, "");
+    else if (text.includes(",")) {
+      const parts = text.split(",");
+      text = parts.length === 2 && parts[1].length <= 2 ? parts[0] + "." + parts[1] : parts.join("");
+    }
+    if (!/^-?\d+(?:\.\d+)?$/.test(text)) return null;
+    const valueNumber = Number(text);
+    return Number.isFinite(valueNumber) ? (negative ? -Math.abs(valueNumber) : valueNumber) : null;
+  };
+  const parseMarkdownTables = source => {
+    const lines = source.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+    const tables = [];
+    let current = [];
+    for (const line of lines) {
+      let cells = null;
+      if (line.includes("|")) cells = line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+      else if (line.includes("\t")) cells = line.split("\t").map(cell => cell.trim());
+      if (!cells || cells.length < 2) {
+        if (current.length >= 2) tables.push(current);
+        current = [];
+        continue;
+      }
+      if (cells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")))) continue;
+      if (current.length && cells.length !== current[0].length) {
+        if (current.length >= 2) tables.push(current);
+        current = [];
+      }
+      current.push(cells);
+    }
+    if (current.length >= 2) tables.push(current);
+    return tables.slice(0, 20);
+  };
+  const tableSources = [];
+  for (const block of blocks) {
+    if (/\.(xlsx|xls)$/i.test(block.name)) {
+      const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
+      let sheetMatch;
+      while ((sheetMatch = sheetPattern.exec(block.text)) !== null && tableSources.length < 20) {
+        try {
+          const parsed = XLSX.read(sheetMatch[2].trim(), { type: "string" });
+          const sheet = parsed.Sheets[parsed.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+          if (rows.length >= 2) tableSources.push({ file: block.name, sheet: sheetMatch[1].trim(), rows: rows.slice(0, 501) });
+        } catch (_) {}
+      }
+    } else {
+      for (const rows of parseMarkdownTables(block.text)) {
+        if (tableSources.length >= 20) break;
+        tableSources.push({ file: block.name, sheet: "جدول مستخرج", rows: rows.slice(0, 501) });
+      }
+    }
+  }
+
+  const output = [["نوع التحليل", "الملف", "ورقة العمل", "العملة", "المؤشر", "القيمة", "ملاحظات"]];
+  const notes = [];
+  for (const source of tableSources) {
+    if (!source.rows || source.rows.length < 2) continue;
+    const headers = source.rows[0].slice(0, 30).map(normalize);
+    const find = patterns => headers.findIndex(header => patterns.some(pattern => pattern.test(header)));
+    const itemIndex = find([/^(الصنف|المنتج|البند|الوصف|البيان|item|description|product|name)$/]);
+    const quantityIndex = find([/^(الكمية|كميه|quantity|qty|count)$/]);
+    const salePriceIndex = find([/^(سعرالبيع|سعرالوحدة|سعرالوحده|unitprice|saleprice|sellingprice|price|rate)$/]);
+    const costPriceIndex = find([/^(سعرالتكلفة|تكلفةالوحدة|تكلفهالوحده|unitcost|costprice|cost)$/]);
+    const lineTotalIndex = find([/^(اجماليالبند|اجماليالصنف|مبلغالبند|lineamount|linetotal|amount|total|الاجمالي|الإجمالي|المبلغ)$/]);
+    const taxIndex = find([/^(قيمةالضريبة|مبلغالضريبة|الضريبة|ضريبة|taxamount|vatamount|vat|tax)$/]);
+    const discountIndex = find([/^(قيمةالخصم|مبلغالخصم|الخصم|discountamount|discount)$/]);
+    const currencyIndex = find([/^(العملة|العمله|currency|currencycode)$/]);
+    const percentHeader = index => index >= 0 && /(%|نسبة|percent|rate)/i.test(String(source.rows[0][index] || ""));
+    const hasLineValue = lineTotalIndex >= 0 || (quantityIndex >= 0 && salePriceIndex >= 0);
+    if (!hasLineValue && !(quantityIndex >= 0 && costPriceIndex >= 0 && salePriceIndex >= 0)) continue;
+
+    const groups = new Map();
+    let skipped = 0;
+    for (const row of source.rows.slice(1, 501)) {
+      if (!row.some(cell => String(cell == null ? "" : cell).trim())) continue;
+      const currency = currencyIndex >= 0 ? String(row[currencyIndex] || "").trim().slice(0, 20) : "";
+      const currencyKey = currency || "غير محددة";
+      if (!groups.has(currencyKey)) groups.set(currencyKey, { revenue: 0, cost: 0, tax: 0, discount: 0, quantity: 0, lineCount: 0, marginCount: 0, taxCount: 0, discountCount: 0, items: new Map() });
+      const group = groups.get(currencyKey);
+      const quantity = quantityIndex >= 0 ? parseNumber(row[quantityIndex]) : null;
+      const salePrice = salePriceIndex >= 0 ? parseNumber(row[salePriceIndex]) : null;
+      const costPrice = costPriceIndex >= 0 ? parseNumber(row[costPriceIndex]) : null;
+      let lineValue = lineTotalIndex >= 0 ? parseNumber(row[lineTotalIndex]) : null;
+      if (lineValue == null && quantity != null && salePrice != null) lineValue = quantity * salePrice;
+      if (lineValue == null) { skipped++; continue; }
+      group.revenue += lineValue;
+      group.lineCount++;
+      if (quantity != null) group.quantity += quantity;
+      if (taxIndex >= 0 && !percentHeader(taxIndex)) {
+        const tax = parseNumber(row[taxIndex]);
+        if (tax != null) { group.tax += tax; group.taxCount++; }
+      }
+      if (discountIndex >= 0 && !percentHeader(discountIndex)) {
+        const discount = parseNumber(row[discountIndex]);
+        if (discount != null) { group.discount += discount; group.discountCount++; }
+      }
+      if (quantity != null && costPrice != null && salePrice != null) {
+        group.cost += quantity * costPrice;
+        group.marginCount++;
+      }
+      const item = itemIndex >= 0 ? String(row[itemIndex] || "").trim().slice(0, 100) : "";
+      if (item) group.items.set(item, (group.items.get(item) || 0) + (quantity == null ? 0 : quantity));
+    }
+
+    for (const [currency, group] of groups) {
+      if (!group.lineCount) continue;
+      const file = String(source.file || "").slice(0, 120);
+      const sheet = String(source.sheet || "").slice(0, 80);
+      const add = (metric, value, detail) => output.push(["ملخص مالي", file, sheet, currency, metric,
+        Math.round((value + Number.EPSILON) * 100) / 100, detail || ""]);
+      add("إجمالي قيمة البنود", group.revenue, "من عمود إجمالي البنود أو الكمية × سعر البيع");
+      if (group.quantity > 0 || group.quantity < 0) add("إجمالي الكميات", group.quantity, "مجموع الكميات الرقمية المتاحة");
+      if (group.taxCount) add("إجمالي الضريبة", group.tax, "مجموع عمود ضريبة نقدي صريح؛ لم تُفسّر نسب الضريبة");
+      if (group.discountCount) add("إجمالي الخصومات", group.discount, "مجموع عمود خصم نقدي صريح؛ لم تُفسّر نسب الخصم");
+      if (group.taxCount || group.discountCount) {
+        add("الصافي بعد الضريبة والخصم", group.revenue + (group.taxCount ? group.tax : 0) - (group.discountCount ? group.discount : 0),
+          "قيمة البنود + الضريبة - الخصومات المتاحة فقط؛ تحقق من طريقة احتساب الضريبة في المصدر");
+      }
+      if (group.marginCount) {
+        add("إجمالي تكلفة البنود", group.cost, "الكمية × سعر التكلفة");
+        add("هامش الربح الإجمالي التقديري", group.revenue - group.cost,
+          "قيمة البيع - التكلفة؛ قبل المصاريف والضرائب والرسوم الأخرى");
+      }
+      const topItems = Array.from(group.items.entries()).filter(entry => entry[1] > 0).sort((a,b)=>b[1]-a[1]).slice(0,5);
+      for (let i=0;i<topItems.length;i++) output.push(["أكثر الأصناف حركة", file, sheet, currency, topItems[i][0],
+        Math.round((topItems[i][1] + Number.EPSILON) * 100) / 100, "مرتبة حسب مجموع الكمية"]);
+      if (skipped) output.push(["تنبيه جودة البيانات", file, sheet, currency, "صفوف مستثناة", skipped,
+        "تعذر احتساب قيمة بند لبعض الصفوف بسبب نقص أو عدم صلاحية البيانات"]);
+      if (group.marginCount && group.marginCount !== group.lineCount) {
+        output.push(["تنبيه جودة البيانات", file, sheet, currency, "صفوف بلا تكلفة مكتملة",
+          group.lineCount - group.marginCount, "لم يُحسب هامش الربح لهذه الصفوف"]);
+      }
+    }
+  }
+
+  if (output.length === 1) return empty;
+  const textLines = ["تحليل مالي آلي مستخرج من الجداول المرفقة. النتائج تقديرية ومقيدة بالأعمدة المتاحة، ولم تُعدّل البيانات الأصلية:"];
+  for (const row of output.slice(1, 201)) {
+    textLines.push([row[0], row[1], row[2], row[3], row[4] + ": " + row[5], row[6]].filter(Boolean).join(" | "));
+  }
+  return { rows: output.slice(0, 301), text: textLines.join("\n").slice(0, 12000) };
+}
+
 function buildExcelStatisticalAnalysis(attachmentsText) {
   if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return [];
   const blocks = [];
@@ -671,6 +848,8 @@ function buildContents(
     });
     const comparisonContext = buildExcelCrossFileComparison(attachmentsText);
     if (comparisonContext) parts.push({ text: comparisonContext });
+    const financialContext = buildInvoiceFinancialAnalysis(attachmentsText);
+    if (financialContext.text) parts.push({ text: financialContext.text });
   }
 
   if (
@@ -2796,6 +2975,15 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           "مقارنة الملفات"
         );
       }
+    }
+
+    const financialAnalysis = buildInvoiceFinancialAnalysis(attachmentsText);
+    if (financialAnalysis.rows.length > 1) {
+      XLSX.utils.book_append_sheet(
+        workbook,
+        XLSX.utils.aoa_to_sheet(financialAnalysis.rows),
+        "التحليل المالي"
+      );
     }
 
     const statisticalAnalysisRows = buildExcelStatisticalAnalysis(attachmentsText);
