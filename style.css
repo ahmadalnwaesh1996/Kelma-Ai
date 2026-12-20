@@ -6412,3 +6412,73 @@ button{touch-action:manipulation}
   color:var(--lime);
   font-weight:700;
 }
+
+
+/* Focused interface refinement — 1.13.27 */
+.home-content-minimal{
+  width:min(100%,680px);
+  gap:18px;
+  padding:clamp(24px,6vh,64px) 18px;
+}
+.home-content-minimal .home-logo{
+  margin-bottom:8px;
+}
+.home-content-minimal h1{
+  max-width:620px;
+  margin:0;
+  font-size:clamp(25px,5vw,36px);
+  line-height:1.45;
+  letter-spacing:-.5px;
+  text-wrap:balance;
+}
+.home-content-minimal p{
+  max-width:520px;
+  margin:0;
+  line-height:1.9;
+  color:var(--muted);
+  font-size:14px;
+}
+.home-content-minimal .home-start-button{
+  min-width:174px;
+  margin-top:8px;
+}
+.user-row .message-content{
+  padding:0!important;
+  border:0!important;
+  border-radius:0!important;
+  background:transparent!important;
+  box-shadow:none!important;
+  color:var(--text)!important;
+}
+.message-row.user-row .message-content-wrap{
+  max-width:min(92%,760px);
+}
+.message-row:focus-within{
+  outline:none;
+}
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+summary:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:3px;
+}
+button:disabled{
+  cursor:not-allowed;
+}
+::selection{
+  background:color-mix(in srgb,var(--lime) 28%,transparent);
+  color:var(--text);
+}
+@media(max-width:600px){
+  .home-content-minimal{gap:14px;padding:28px 16px}
+  .home-content-minimal h1{font-size:25px}
+  .home-content-minimal p{font-size:13px}
+  .home-content-minimal .home-start-button{width:100%;max-width:280px}
+  .message-row.user-row .message-content-wrap{max-width:94%}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
