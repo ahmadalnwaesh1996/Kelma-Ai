@@ -374,6 +374,7 @@ const SYSTEM_INSTRUCTION = `
 20. إذا طلب تعديل صورة، وضّح ما يمكنك فعله ولا تدّع أنك عدّلتها إن لم تُنتج صورة معدلة فعلاً.
 21. عند ظهور قسم بعنوان مقارنة آلية بين ملفات Excel، استخدم نتائجه للإجابة عن تغيّر الأسعار والكميات والأصناف الجديدة أو المفقودة. هذه مقارنة مبنية على المعرّفات المشتركة فقط؛ اذكر حدودها، ولا تستنتج اختلافاً عند غياب المعرّف أو اختلاف العملة، ولا تدّع تعديل الملفات الأصلية.
 22. عند ظهور قسم بعنوان تحليل مالي آلي، استخدم الأرقام كما وردت فيه مع توضيح أنها تقديرية ومقيدة بالأعمدة المتاحة. لا تفترض وجود ضريبة أو خصم أو تكلفة أو ربح إذا لم يظهر عمود صريح مناسب، ولا تخلط العملات، وميّز هامش الربح الإجمالي عن صافي الربح، ولا تدّع تعديل البيانات الأصلية.
+23. عند ظهور قسم بعنوان تحليل آلي للديون والتدفقات النقدية، ميّز الرصيد المتبقي عن المتأخر، ولا تصنّف ديناً على عميل أو مورد إلا عند وجود نوع/جهة واضح، ولا تحسب أعمار التأخير إلا من تاريخ استحقاق قابل للتحقق. لا تستنتج اتجاهاً نقدياً من وصف ملتبس ولا تخلط العملات.
 `;
 
 // ================================
@@ -719,6 +720,144 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
   return { rows: output.slice(0, 301), text: textLines.join("\n").slice(0, 12000) };
 }
 
+
+function buildDebtCashflowAnalysis(attachmentsText) {
+  const empty = { rows: [], text: "" };
+  if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return empty;
+  const blocks = [];
+  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
+  let match, lastIndex = 0, currentName = "ملف";
+  while ((match = marker.exec(attachmentsText)) !== null) {
+    if (attachmentsText.slice(lastIndex, match.index).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
+    currentName = String(match[1] || "ملف").trim();
+    lastIndex = marker.lastIndex;
+  }
+  if (attachmentsText.slice(lastIndex).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
+
+  const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/[\s_ـ-]/g, "");
+  const number = value => {
+    if (value == null || String(value).trim() === "") return null;
+    let v = String(value).trim().replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/٫/g,".")
+      .replace(/[٬،]/g,",").replace(/[\s\u00a0]/g,"")
+      .replace(/(?:jod|usd|sar|aed|د\.?\s*ا|دينار|ريال|دولار)/gi,"").replace(/[$€£¥٪%]/g,"");
+    const neg=/^\(.*\)$/.test(v); v=v.replace(/[()]/g,"");
+    if(v.includes(",")&&v.includes("."))v=v.replace(/,/g,"");
+    else if(v.includes(",")){const p=v.split(",");v=p.length===2&&p[1].length<=2?p[0]+"."+p[1]:p.join("");}
+    if(!/^-?\d+(?:\.\d+)?$/.test(v))return null;
+    const n=Number(v);return Number.isFinite(n)?(neg?-Math.abs(n):n):null;
+  };
+  const parseDate = value => {
+    if (value == null || String(value).trim() === "") return null;
+    if (typeof value === "number" && value > 20000 && value < 80000) {
+      const d = new Date(Date.UTC(1899,11,30) + value*86400000);
+      return Number.isNaN(d.getTime()) ? null : d;
+    }
+    const raw=String(value).trim();
+    let m=raw.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+    if(m){const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return d.getUTCFullYear()===+m[1]&&d.getUTCMonth()===+m[2]-1&&d.getUTCDate()===+m[3]?d:null;}
+    m=raw.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+    if(m){let day=+m[1],month=+m[2];if(day<=12&&month<=12)return null;if(day<=12&&month>12){const t=day;day=month;month=t;}const d=new Date(Date.UTC(+m[3],month-1,day));return d.getUTCFullYear()===+m[3]&&d.getUTCMonth()===month-1&&d.getUTCDate()===day?d:null;}
+    return null;
+  };
+  const tables=[];
+  for(const block of blocks){
+    if(/\.(xlsx|xls)$/i.test(block.name)){
+      const re=/ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;let sm;
+      while((sm=re.exec(block.text))!==null&&tables.length<20){try{const wb=XLSX.read(sm[2].trim(),{type:"string"});const sh=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sh,{header:1,defval:""});if(rows.length>1)tables.push({file:block.name,sheet:sm[1].trim(),rows:rows.slice(0,501)});}catch(_){}}
+    }else{
+      const lines=block.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let rows=[];
+      for(const line of lines){let cells=line.includes("|")?line.replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim()):line.includes("\t")?line.split("\t").map(x=>x.trim()):null;
+        if(!cells||cells.length<2){if(rows.length>1&&tables.length<20)tables.push({file:block.name,sheet:"جدول مستخرج",rows});rows=[];continue;}
+        if(cells.every(x=>/^:?-{3,}:?$/.test(x.replace(/\s/g,""))))continue;rows.push(cells);}
+      if(rows.length>1&&tables.length<20)tables.push({file:block.name,sheet:"جدول مستخرج",rows});
+    }
+  }
+  const out=[["نوع التحليل","الملف","ورقة العمل","العملة","المؤشر","القيمة","ملاحظات"]];
+  const now=new Date();
+  for(const table of tables){
+    const headers=table.rows[0].slice(0,30).map(normalize);
+    const find=patterns=>headers.findIndex(h=>patterns.some(p=>p.test(h)));
+    const amountI=find([/^(المبلغ|القيمة|المبلغالاصلي|اجماليالمبلغ|amount|total|invoiceamount|transactionamount|قيمةالفاتورة)$/]);
+    const paidI=find([/^(المدفوع|المبلغالمدفوع|المسدد|المبلغالمسدد|paid|paidamount|amountpaid)$/]);
+    const balanceI=find([/^(المتبقي|الرصيدالمستحق|المبلغالمتبقي|المستحق|الرصيد|outstanding|balance|remaining|dueamount)$/]);
+    const dueI=find([/^(تاريخالاستحقاق|موعدالاستحقاق|الاستحقاق|duedate|paymentduedate|maturitydate)$/]);
+    const dateI=find([/^(التاريخ|تاريخ|date|transactiondate|paymentdate|تاريخالعملية)$/]);
+    const directionI=find([/^(النوع|نوعالعملية|الحركة|اتجاهالحركة|type|transactiontype|direction|flow)$/]);
+    const currencyI=find([/^(العملة|العمله|currency|currencycode)$/]);
+    const partyI=find([/^(العميل|المورد|الجهة|اسم العميل|اسم المورد|customer|supplier|party|accountname)$/]);
+    const hasDebt=balanceI>=0||(amountI>=0&&paidI>=0);
+    const hasCashflow=dateI>=0&&amountI>=0&&directionI>=0;
+    if(!hasDebt&&!hasCashflow)continue;
+    const currencies=new Map();
+    const getCurrency=currency=>{const key=currency||"غير محددة";if(!currencies.has(key))currencies.set(key,{debt:0,overdue:0,notDue:0,paid:0,receivable:0,payable:0,aging:{"1-30":0,"31-60":0,"61-90":0,"90+":0},cash:new Map(),cashIn:0,cashOut:0,rows:0});return currencies.get(key);};
+    for(const row of table.rows.slice(1,501)){
+      if(!row.some(x=>String(x==null?"":x).trim()))continue;
+      const first=String(row[partyI]||"").trim();
+      const rowText=row.map(x=>String(x==null?"":x)).join(" ");
+      if(/^(الإجمالي|الاجمالي|المجموع|subtotal|grand total|total)$/i.test(first))continue;
+      const currency=currencyI>=0?String(row[currencyI]||"").trim().slice(0,20):"";
+      const g=getCurrency(currency);
+      if(hasDebt){
+        let balance=balanceI>=0?number(row[balanceI]):null;
+        const amount=amountI>=0?number(row[amountI]):null;
+        const paid=paidI>=0?number(row[paidI]):null;
+        if(balance==null&&amount!=null&&paid!=null)balance=amount-paid;
+        if(balance!=null){
+          const due=dueI>=0?parseDate(row[dueI]):null;
+          g.debt+=Math.max(0,balance);g.rows++;
+          if(paid!=null)g.paid+=Math.max(0,paid);
+          if(balance>0&&due){
+            const days=Math.floor((Date.UTC(now.getUTCFullYear(),now.getUTCMonth(),now.getUTCDate())-Date.UTC(due.getUTCFullYear(),due.getUTCMonth(),due.getUTCDate()))/86400000);
+            if(days>0){g.overdue+=balance;const bucket=days<=30?"1-30":days<=60?"31-60":days<=90?"61-90":"90+";g.aging[bucket]+=balance;}
+            else g.notDue+=balance;
+          }else if(balance>0&&!due)g.notDue+=balance;
+          const direction=directionI>=0?normalize(row[directionI]):"";
+          if(/مورد|شراء|دائن|payable|supplier|purchase|outgoing/.test(direction))g.payable+=Math.max(0,balance);
+          else if(/عميل|بيع|مدين|receivable|customer|sales|incoming/.test(direction))g.receivable+=Math.max(0,balance);
+        }
+      }
+      if(hasCashflow){
+        const d=parseDate(row[dateI]),amount=number(row[amountI]),direction=normalize(row[directionI]);
+        if(d&&amount!=null){
+          const incoming=/قبض|وارد|تحصيل|استلام|ايراد|مقبوض|incoming|receipt|received|income|credit/.test(direction);
+          const outgoing=/صرف|صادر|دفع|مدفوع|شراء|مصروف|outgoing|payment|paid|expense|debit/.test(direction);
+          if(incoming!==outgoing){
+            const signed=Math.abs(amount)*(incoming?1:-1),month=d.getUTCFullYear()+"-"+String(d.getUTCMonth()+1).padStart(2,"0");
+            g.cash.set(month,(g.cash.get(month)||0)+signed);
+            if(incoming)g.cashIn+=Math.abs(amount);else g.cashOut+=Math.abs(amount);
+          }
+        }
+      }
+    }
+    for(const [currency,g] of currencies){
+      const base=[String(table.file).slice(0,120),String(table.sheet).slice(0,80),currency];
+      const add=(kind,metric,value,note)=>out.push([kind,...base,metric,Math.round((value+Number.EPSILON)*100)/100,note]);
+      if(hasDebt&&g.rows){
+        add("متابعة الديون","إجمالي الرصيد المتبقي",g.debt,"مجموع الأرصدة الموجبة أو المبلغ ناقص المدفوع؛ لا يمثل بالضرورة ديناً مستحقاً قانونياً");
+        if(g.paid)add("متابعة الديون","إجمالي المدفوع",g.paid,"من عمود المدفوع المتاح");
+        if(g.overdue)add("متابعة الديون","مبالغ متأخرة",g.overdue,"اعتماداً على تاريخ استحقاق واضح ومقارنته بتاريخ اليوم");
+        if(g.notDue)add("متابعة الديون","مبالغ غير متأخرة أو بلا تاريخ",g.notDue,"يشمل المستحق مستقبلاً والسجلات التي لا تحتوي تاريخ استحقاق");
+        if(g.receivable)add("متابعة الديون","مستحقات العملاء",g.receivable,"تصنيف مستند إلى نوع عملية/جهة واضح");
+        if(g.payable)add("متابعة الديون","مستحقات الموردين",g.payable,"تصنيف مستند إلى نوع عملية/جهة واضح");
+        for(const [bucket,value] of Object.entries(g.aging))if(value)add("أعمار الديون",bucket+" يوماً",value,"توزيع الرصيد المتأخر حسب أيام التأخير");
+      }
+      if(hasCashflow&&(g.cashIn||g.cashOut)){
+        add("التدفقات النقدية","إجمالي المقبوضات",g.cashIn,"من الحركات المصنفة بوضوح كقبض/وارد");
+        add("التدفقات النقدية","إجمالي المدفوعات",g.cashOut,"من الحركات المصنفة بوضوح كصرف/صادر");
+        add("التدفقات النقدية","صافي التدفق النقدي",g.cashIn-g.cashOut,"المقبوضات ناقص المدفوعات ضمن الصفوف ذات التاريخ والاتجاه الواضحين");
+        for(const [month,value] of Array.from(g.cash.entries()).sort((a,b)=>a[0].localeCompare(b[0])))add("التدفقات الشهرية",month,value,"صافي الحركة النقدية المسجلة في الشهر");
+      }
+    }
+  }
+  if(out.length===1)return empty;
+  const lines=["تحليل آلي للديون والتدفقات النقدية. النتائج مقتصرة على الأعمدة الواضحة في الجداول، ولا تغيّر البيانات الأصلية:"];
+  for(const row of out.slice(1,201))lines.push([row[0],row[1],row[2],row[3],row[4]+": "+row[5],row[6]].join(" | "));
+  return {rows:out.slice(0,301),text:lines.join("\n").slice(0,12000)};
+}
+
 function buildExcelStatisticalAnalysis(attachmentsText) {
   if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return [];
   const blocks = [];
@@ -854,6 +993,8 @@ function buildContents(
     if (comparisonContext) parts.push({ text: comparisonContext });
     const financialContext = buildInvoiceFinancialAnalysis(attachmentsText);
     if (financialContext.text) parts.push({ text: financialContext.text });
+    const debtCashflowContext = buildDebtCashflowAnalysis(attachmentsText);
+    if (debtCashflowContext.text) parts.push({ text: debtCashflowContext.text });
   }
 
   if (
@@ -2988,6 +3129,11 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         XLSX.utils.aoa_to_sheet(financialAnalysis.rows),
         "التحليل المالي"
       );
+    }
+
+    const debtCashflowAnalysis = buildDebtCashflowAnalysis(attachmentsText);
+    if (debtCashflowAnalysis.rows.length > 1) {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(debtCashflowAnalysis.rows), "الديون والتدفقات");
     }
 
     const statisticalAnalysisRows = buildExcelStatisticalAnalysis(attachmentsText);
