@@ -4144,7 +4144,7 @@ function renderLibraryPage(imagesOnly = false) {
             ? `<img class="library-thumb" src="${escapeHtml(file.url)}" data-path="${escapeHtml(path)}" alt="" loading="lazy" onerror="refreshAttachmentImage(this)">`
             : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : escapeHtml(file.icon || '▤')}</span>`;
           return `
-            <article class="library-item" data-library-name="${escapeHtml(name.toLocaleLowerCase())}" data-library-search="${escapeHtml(getLibrarySearchableText(file))}">
+            <article class="library-item" data-library-index="${libraryItems.indexOf(file)}" data-library-name="${escapeHtml(name.toLocaleLowerCase())}">
               <button class="library-item-open" type="button" onclick="openLibraryConversation('${safeInlineValue(file.conversationId || '')}')" aria-label="فتح المحادثة التي تحتوي على ${escapeHtml(name)}">
                 <span class="library-item-preview">
                   ${preview}
@@ -4176,7 +4176,9 @@ function setLibrarySearch(value) {
   const cards = Array.from(document.querySelectorAll('.library-item'));
   let visibleCount = 0;
   cards.forEach(card => {
-    const searchable = card.dataset.librarySearch || card.dataset.libraryName || '';
+    const itemIndex = Number(card.dataset.libraryIndex);
+    const item = Number.isInteger(itemIndex) ? libraryItems[itemIndex] : null;
+    const searchable = item ? getLibrarySearchableText(item) : (card.dataset.libraryName || '');
     const visible = !query || searchable.includes(query);
     card.hidden = !visible;
     if (visible) visibleCount++;
