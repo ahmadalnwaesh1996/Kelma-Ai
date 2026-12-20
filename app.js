@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.11.7';
+const APP_VERSION = '1.11.8';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -112,6 +112,8 @@ let conversationSearch = '';
 let sidebarSearchOpen = false;
 let sidebarShowAll = false;
 let conversationSearchMatchIds = null;
+let conversationSearchLoading = false;
+let conversationSearchError = false;
 let conversationSearchRequest = 0;
 let openConversationRequest = 0;
 let savedConversationsRequest = 0;
@@ -1631,6 +1633,27 @@ function getFilteredConversations() {
 function renderHistoryItems() {
   const conversations = getFilteredConversations();
 
+  if (conversationSearchLoading) {
+    return `
+      <div class="history-empty-state history-search-status" role="status" aria-live="polite">
+        <span class="history-search-spinner" aria-hidden="true"></span>
+        <strong>جارٍ البحث في محادثاتك...</strong>
+        <p>نبحث في عناوين المحادثات ومحتوى الرسائل المحفوظة.</p>
+      </div>
+    `;
+  }
+
+  if (conversationSearchError && conversationSearch.trim()) {
+    return `
+      <div class="history-empty-state history-search-status" role="alert">
+        <span class="history-empty-icon" aria-hidden="true">!</span>
+        <strong>تعذر إكمال البحث</strong>
+        <p>تحقق من الاتصال ثم حاول مرة أخرى. لم نعتبر تعذر البحث نتيجة فارغة.</p>
+        <button type="button" class="history-empty-action" onclick="setConversationSearch(document.querySelector('.history-search input')?.value || '')">إعادة المحاولة</button>
+      </div>
+    `;
+  }
+
   if (!conversations.length) {
     return `
       <div class="history-empty-state">
@@ -1644,26 +1667,13 @@ function renderHistoryItems() {
 
   return conversations.map(item => `
     <div class="history-card">
-
-      <button class="history-card-main"
-        onclick="openSavedConversation('${escapeHtml(item.id)}')">
-
+      <button class="history-card-main" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="history-icon">▤</span>
-
         <span>
-          <strong>
-            ${escapeHtml(item.title || 'محادثة جديدة')}
-          </strong>
-
-          <small>
-            ${item.updated_at
-              ? new Date(item.updated_at).toLocaleString('ar')
-              : ''}
-          </small>
+          <strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong>
+          <small>${item.updated_at ? new Date(item.updated_at).toLocaleString('ar') : ''}</small>
         </span>
-
       </button>
-
       <details class="history-card-menu">
         <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="history-card-menu-popover">
@@ -1671,9 +1681,33 @@ function renderHistoryItems() {
           <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
         </div>
       </details>
-
     </div>
   `).join('');
+}
+
+function renderSidebarSearchResults() {
+  const all = getFilteredConversations();
+  if (conversationSearchLoading) {
+    return '<div class="sidebar-empty sidebar-search-status" role="status">جارٍ البحث في الرسائل...</div>';
+  }
+  if (conversationSearchError && conversationSearch.trim()) {
+    return '<div class="sidebar-empty sidebar-search-status" role="alert">تعذر البحث. حاول مجدداً.</div>';
+  }
+  const visible = sidebarShowAll ? all : all.slice(0, 8);
+  return visible.length ? visible.map(item => `
+    <div class="sidebar-item">
+      <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+        <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
+        <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
+      </button>
+      <details class="sidebar-item-menu">
+        <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
+        <div class="sidebar-item-menu-popover">
+          <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+          <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+        </div>
+      </details>
+    </div>`).join('') : '<div class="sidebar-empty">لا توجد نتائج مطابقة.</div>';
 }
 
 async function setConversationSearch(value) {
@@ -1681,6 +1715,26 @@ async function setConversationSearch(value) {
   const query = conversationSearch.trim();
   const requestId = ++conversationSearchRequest;
   conversationSearchMatchIds = null;
+  conversationSearchLoading = Boolean(query && currentSession && sb && savedConversations.length);
+  conversationSearchError = false;
+
+  const updateVisibleSearch = () => {
+    const sidebar = document.querySelector('.sidebar-conversations');
+    if (sidebar) {
+      sidebar.innerHTML = renderSidebarSearchResults();
+      const more = document.querySelector('.sidebar-more-button');
+      const count = getFilteredConversations().length;
+      if (more) {
+        more.hidden = conversationSearchLoading || conversationSearchError || count <= 8;
+        more.innerHTML = `${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span aria-hidden="true">⌄</span>`;
+        more.setAttribute('aria-expanded', String(sidebarShowAll));
+      }
+    }
+    const historyList = document.querySelector('.history-list');
+    if (historyList) historyList.innerHTML = renderHistoryItems();
+  };
+
+  updateVisibleSearch();
 
   if (query && currentSession && sb) {
     const ids = savedConversations.map(item => item.id);
@@ -1689,22 +1743,20 @@ async function setConversationSearch(value) {
         const matches = new Set();
         const pageSize = 1000;
         let offset = 0;
+        const safeQuery = query.replace(/[\\%_]/g, '\\$&');
 
-        // اقرأ نتائج البحث على صفحات حتى لا تضيع المطابقات بعد أول 1000 رسالة.
         while (true) {
           const { data, error } = await sb.from('messages')
             .select('conversation_id')
             .in('conversation_id', ids)
-            .ilike('content', '%' + query + '%')
+            .ilike('content', '%' + safeQuery + '%')
             .range(offset, offset + pageSize - 1);
 
           if (error) throw error;
           if (requestId !== conversationSearchRequest) return;
-
           (data || []).forEach(row => {
             if (row.conversation_id) matches.add(row.conversation_id);
           });
-
           if (!data || data.length < pageSize) break;
           offset += data.length;
         }
@@ -1713,41 +1765,14 @@ async function setConversationSearch(value) {
         conversationSearchMatchIds = matches;
       } catch (error) {
         console.warn('Conversation content search error:', error);
-        if (requestId === conversationSearchRequest) {
-          conversationSearchMatchIds = new Set();
-        }
+        if (requestId === conversationSearchRequest) conversationSearchError = true;
       }
     }
   }
-  if (requestId !== conversationSearchRequest) return;
 
-  const sidebar = document.querySelector('.sidebar-conversations');
-  if (sidebar) {
-    const all = getFilteredConversations();
-    const visible = sidebarShowAll ? all : all.slice(0, 8);
-    sidebar.innerHTML = visible.length ? visible.map(item => `
-      <div class="sidebar-item">
-        <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
-          <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
-          <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
-        </button>
-        <details class="sidebar-item-menu">
-          <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
-          <div class="sidebar-item-menu-popover">
-            <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
-            <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
-          </div>
-        </details>
-      </div>`).join('') : '<div class="sidebar-empty">لا توجد نتائج مطابقة.</div>';
-    const more = document.querySelector('.sidebar-more-button');
-    if (more) {
-      more.hidden = all.length <= 8;
-      more.innerHTML = `${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span aria-hidden="true">⌄</span>`;
-      more.setAttribute('aria-expanded', String(sidebarShowAll));
-    }
-  }
-  const historyList = document.querySelector('.history-list');
-  if (historyList) historyList.innerHTML = renderHistoryItems();
+  if (requestId !== conversationSearchRequest) return;
+  conversationSearchLoading = false;
+  updateVisibleSearch();
 }
 
 /* ==========================================
