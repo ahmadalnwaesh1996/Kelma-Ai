@@ -304,7 +304,11 @@ const upload = multer({
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         "application/octet-stream"
       ],
-      ".xls": ["application/vnd.ms-excel", "application/octet-stream"]
+      ".xls": ["application/vnd.ms-excel", "application/octet-stream"],
+      ".jpg": ["image/jpeg", "application/octet-stream"],
+      ".jpeg": ["image/jpeg", "application/octet-stream"],
+      ".png": ["image/png", "application/octet-stream"],
+      ".webp": ["image/webp", "application/octet-stream"]
     };
 
     const acceptedMimeTypes = allowedTypes[extension];
@@ -2024,7 +2028,10 @@ app.post(
         const isLegacyExcel = ext === ".xls" &&
           buffer.subarray(0, 8).equals(Buffer.from([0xD0,0xCF,0x11,0xE0,0xA1,0xB1,0x1A,0xE1]));
         const isText = ext === ".txt" && !buffer.includes(0);
-        if (!(isPdf || isZipOffice || isLegacyExcel || isText)) {
+        const isJpeg = [".jpg", ".jpeg"].includes(ext) && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+        const isPng = ext === ".png" && buffer.subarray(0, 8).equals(Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]));
+        const isWebp = ext === ".webp" && buffer.subarray(0, 4).toString("ascii") === "RIFF" && buffer.subarray(8, 12).toString("ascii") === "WEBP";
+        if (!(isPdf || isZipOffice || isLegacyExcel || isText || isJpeg || isPng || isWebp)) {
           return res.status(400).json({
             error: "محتوى الملف لا يطابق نوعه المعلن: " + (file.originalname || "ملف")
           });
@@ -2049,8 +2056,39 @@ app.post(
           .toLowerCase();
 
         let extractedText = "";
+        const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(extension);
 
-        if (extension === ".pdf") {
+        if (isImage) {
+          const imageMimeType = extension === ".png" ? "image/png" : extension === ".webp" ? "image/webp" : "image/jpeg";
+          if (!GEMINI_API_KEY) {
+            const error = new Error("خدمة OCR للصور غير متاحة حالياً.");
+            error.statusCode = 503;
+            throw error;
+          }
+          try {
+            console.info("Starting image OCR:", { name: file.originalname || "unknown", size: file.size });
+            extractedText = await askGemini([{
+              role: "user",
+              parts: [
+                { text: [
+                  "نفّذ OCR للصورة المرفقة.",
+                  "استخرج النص الظاهر فعلياً كما هو، مع الحفاظ على العربية والإنجليزية والأرقام والتواريخ والجداول وترتيب الأسطر قدر الإمكان.",
+                  "إذا كانت الصورة إيصالاً أو فاتورة أو جدولاً، حافظ على ارتباط القيم بعناوينها وصفوفها.",
+                  "لا تلخّص ولا تشرح ولا تضف معلومات غير موجودة في الصورة.",
+                  "أعد النص المستخرج فقط. إذا لم تتمكن من قراءة نص، أعد العبارة: NO_READABLE_TEXT."
+                ].join("\n") },
+                { inlineData: { mimeType: imageMimeType, data: file.buffer.toString("base64") } }
+              ]
+            }]);
+            if (/^NO_READABLE_TEXT\.?$/i.test(extractedText.trim())) extractedText = "";
+            console.info("Image OCR completed:", { name: file.originalname || "unknown", extractedTextLength: extractedText.length });
+          } catch (ocrError) {
+            console.error("Image OCR failed:", { name: file.originalname || "unknown", message: ocrError.message });
+            const error = new Error("تعذّر استخراج النص من الصورة حالياً. حاول مرة أخرى لاحقاً.");
+            error.statusCode = 503;
+            throw error;
+          }
+        } else if (extension === ".pdf") {
           extractedText = await runFileParser(file, "PDF", async () => {
             const parser = new PDFParse({
               data: new Uint8Array(file.buffer)
@@ -2178,10 +2216,13 @@ app.post(
 
         if (!hasUsableExtractedText) {
           const isPdf = extension === ".pdf";
+          const isImage = [".jpg", ".jpeg", ".png", ".webp"].includes(extension);
           return res.status(400).json({
             error: isPdf
               ? "تعذر استخراج نص قابل للقراءة من ملف PDF \"" + file.originalname + "\". يبدو أن الملف ممسوح ضوئياً أو لا يحتوي على طبقة نصية؛ يلزم استخدام OCR للتعرّف على النص."
-              : "لم يتم العثور على نص داخل الملف: " + file.originalname
+              : isImage
+                ? "لم يتم العثور على نص قابل للقراءة داخل الصورة: " + file.originalname
+                : "لم يتم العثور على نص داخل الملف: " + file.originalname
           });
         }
 
