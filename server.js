@@ -3259,9 +3259,16 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     }
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sourceRows), "النصوص المستخرجة");
     const output = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+    if (!Buffer.isBuffer(output) || output.length < 4 ||
+        output[0] !== 0x50 || output[1] !== 0x4B) {
+      throw new Error("تعذر التحقق من سلامة ملف Excel الناتج.");
+    }
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
     res.setHeader("Content-Disposition", 'attachment; filename="kelma-ai-report.xlsx"');
-    return res.send(output);
+    res.setHeader("Content-Length", String(output.length));
+    res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    return res.status(200).send(output);
   } catch (error) {
     console.error("Excel report error:", error);
     return res.status(500).json({ error: "تعذر إنشاء تقرير Excel. حاول مرة أخرى." });
