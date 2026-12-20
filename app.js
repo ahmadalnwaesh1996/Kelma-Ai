@@ -4870,7 +4870,7 @@ document.addEventListener('click', event => {
     if (!menu.contains(event.target)) menu.open = false;
   });
   const chatMenuWrap = document.querySelector('.chat-header-menu-wrap');
-  if (chatMenuOpen && chatMenuWrap && !chatMenuWrap.contains(event.target)) {
+  if (chatMenuOpen && event.target.isConnected && chatMenuWrap && !chatMenuWrap.contains(event.target)) {
     chatMenuOpen = false;
     render();
   }
