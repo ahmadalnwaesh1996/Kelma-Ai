@@ -3011,18 +3011,42 @@ function renderMarkdown(content) {
 
 function renderSourceCards(sources) {
   if (!Array.isArray(sources) || !sources.length) return '';
-  const safeSources = sources.slice(0, 8).map(source => {
+  const seen = new Set();
+  const safeSources = sources.map(source => {
     const rawUrl = String(source?.uri || source?.url || '').trim();
     let parsed;
     try { parsed = new URL(rawUrl); } catch { return null; }
-    if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') return null;
-    const title = String(source?.title || source?.name || parsed.hostname).trim().slice(0, 180);
-    const publishedDate = String(source?.publishedDate || '').trim().slice(0, 10);
-    return { title, url: parsed.href, domain: parsed.hostname.replace(/^www\./, ''), publishedDate };
-  }).filter(Boolean);
+    if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+        parsed.username || parsed.password) return null;
+
+    parsed.hash = '';
+    parsed.hostname = parsed.hostname.toLowerCase().replace(/^www\./, '');
+    for (const key of [...parsed.searchParams.keys()]) {
+      if (/^(utm_|fbclid$|gclid$|ref$|srsltid$)/i.test(key)) {
+        parsed.searchParams.delete(key);
+      }
+    }
+    parsed.searchParams.sort();
+    parsed.pathname = parsed.pathname.replace(/\/{2,}/g, '/');
+    const canonicalUrl = parsed.href.replace(/\/$/, '');
+    if (seen.has(canonicalUrl)) return null;
+    seen.add(canonicalUrl);
+
+    const title = String(source?.title || source?.name || parsed.hostname)
+      .replace(/\s+/g, ' ').trim().slice(0, 180);
+    const rawDate = String(source?.publishedDate || '').trim();
+    const publishedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) &&
+      !Number.isNaN(Date.parse(rawDate)) ? rawDate : '';
+    return {
+      title: title || parsed.hostname,
+      url: parsed.href,
+      domain: parsed.hostname,
+      publishedDate
+    };
+  }).filter(Boolean).slice(0, 8);
   if (!safeSources.length) return '';
   return '<section class="answer-sources" aria-label="مصادر الإجابة">' +
-    '<div class="answer-sources-heading"><span aria-hidden="true">↗</span><strong>المصادر</strong><small>' + safeSources.length + ' روابط</small></div>' +
+    '<div class="answer-sources-heading"><span aria-hidden="true">↗</span><strong>المصادر</strong><small>' + safeSources.length + ' مصادر فريدة</small></div>' +
     '<div class="answer-sources-list">' + safeSources.map((source, index) =>
       '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' +
       '<span class="answer-source-number">' + (index + 1) + '</span>' +
