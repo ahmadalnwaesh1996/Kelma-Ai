@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.12.3';
+const APP_VERSION = '1.12.4';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2324,51 +2324,114 @@ async function hydratePendingAttachmentImages() {
   });
 }
 
+function formatAttachmentSize(bytes) {
+  const size = Number(bytes);
+  if (!Number.isFinite(size) || size <= 0) return '';
+  if (size < 1024) return size + ' B';
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB';
+  return (size / (1024 * 1024)).toFixed(1) + ' MB';
+}
+
 function renderMessageAttachments(attachments) {
   const list = normalizeAttachments(attachments);
-
   if (!list.length) return '';
 
   return `
     <div class="message-attachments">
       ${list.map(item => {
-        const imageUrl = item.url || item.previewUrl || '';
+        const path = item.path || '';
+        const name = item.name || 'ملف مرفق';
+        const size = formatAttachmentSize(item.size);
+        const downloadAction = path
+          ? `<button type="button" class="attachment-download-button" onclick="downloadStoredAttachment(decodeURIComponent('${safeInlineValue(path)}'),decodeURIComponent('${safeInlineValue(name)}'))" aria-label="تنزيل ${escapeHtml(name)}">تنزيل</button>`
+          : '';
+        const meta = size ? `<small class="attachment-file-size">${escapeHtml(size)}</small>` : '';
 
-        if (isImageAttachment(item) && (imageUrl || item.path)) {
+        if (isImageAttachment(item) && (item.url || item.previewUrl || path)) {
+          const imageUrl = item.url || item.previewUrl || '';
           return `
-            <a class="message-attachment-image"
-              href="${escapeHtml(imageUrl || '#')}"
-              target="_blank" rel="noopener noreferrer">
-              <img
-                ${imageUrl ? `src="${escapeHtml(imageUrl)}"` : ''}
-                data-path="${escapeHtml(item.path || '')}"
-                alt="${escapeHtml(item.name || 'صورة مرفقة')}"
-                loading="lazy"
-                onerror="refreshAttachmentImage(this)">
-            </a>
+            <div class="attachment-item attachment-image-item">
+              <a class="message-attachment-image"
+                href="${escapeHtml(imageUrl || '#')}"
+                target="_blank" rel="noopener noreferrer">
+                <img
+                  ${imageUrl ? `src="${escapeHtml(imageUrl)}"` : ''}
+                  data-path="${escapeHtml(path)}"
+                  alt="${escapeHtml(name)}"
+                  loading="lazy"
+                  onerror="refreshAttachmentImage(this)">
+              </a>
+              <div class="attachment-item-footer">
+                <span class="attachment-item-name">${escapeHtml(name)}</span>
+                ${meta}
+                ${downloadAction}
+              </div>
+            </div>
           `;
         }
 
-        if (item.url) {
-          return `
-            <a class="message-attachment-file"
-              href="${escapeHtml(item.url)}"
-              target="_blank" rel="noopener noreferrer">
-              <span>${escapeHtml(item.icon || '📄')}</span>
-              <span>${escapeHtml(item.name || 'ملف مرفق')}</span>
-            </a>
-          `;
-        }
+        const fileCard = item.url
+          ? `<a class="message-attachment-file" href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer"><span>${escapeHtml(item.icon || '📄')}</span><span>${escapeHtml(name)}</span></a>`
+          : `<div class="message-attachment-file attachment-unavailable"><span>${escapeHtml(item.icon || '📄')}</span><span>${escapeHtml(name)}</span><small>الرابط غير جاهز</small></div>`;
 
         return `
-          <div class="message-attachment-file">
-            <span>${escapeHtml(item.icon || '📄')}</span>
-            <span>${escapeHtml(item.name || 'ملف مرفق')}</span>
+          <div class="attachment-item attachment-document-item">
+            ${fileCard}
+            <div class="attachment-item-footer">
+              ${meta}
+              ${downloadAction}
+            </div>
           </div>
         `;
       }).join('')}
     </div>
   `;
+}
+
+/* تنزيل آمن للمرفقات الخاصة مع تجديد الرابط عند انتهاء صلاحيته */
+async function downloadStoredAttachment(path, fileName) {
+  if (!path) {
+    showNotice('مسار الملف غير متوفر.');
+    return;
+  }
+
+  let lastError = null;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      if (attempt > 0) attachmentUrlCache.delete(path);
+      const url = await createSignedAttachmentUrl(path);
+      if (!url) throw new Error('تعذر إنشاء رابط آمن للملف.');
+
+      const response = await fetch(url);
+      if (!response.ok) {
+        if (response.status === 401 || response.status === 403 || response.status === 404) {
+          attachmentUrlCache.delete(path);
+          throw new Error('انتهت صلاحية الرابط أو تعذر الوصول إلى الملف.');
+        }
+        throw new Error('فشل تنزيل الملف (' + response.status + ').');
+      }
+
+      const blob = await response.blob();
+      if (!blob.size) throw new Error('الملف الذي تم استلامه فارغ.');
+
+      const objectUrl = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.download = String(fileName || 'attachment').replace(/[\\/]/g, '_');
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 30000);
+      showNotice('بدأ تنزيل الملف.');
+      return;
+    } catch (error) {
+      lastError = error;
+      if (attempt === 0) await sleep(500);
+    }
+  }
+
+  console.error('Attachment download error:', lastError);
+  showNotice(lastError?.message || 'تعذر تنزيل الملف. حاول مرة أخرى.');
 }
 
 function getAttachmentIcon(file) {
