@@ -6854,3 +6854,14 @@ button:disabled{
 @media(prefers-reduced-motion:reduce){
   .message-attachments img{transition:none}
 }
+
+
+/* Extracted text and storage status in attachment cards — 1.13.33 */
+.message-attachments .attachment-status{display:inline-flex;align-items:center;min-height:24px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:10px;line-height:1.5}
+.message-attachments .attachment-status-success{border-color:rgba(83,190,133,.24);color:#7bd6a4;background:rgba(83,190,133,.07)}
+.message-attachments .attachment-status-error{border-color:rgba(245,110,110,.28);color:#ffaaaa;background:rgba(245,110,110,.07)}
+.message-attachments .attachment-extracted-text{flex:1 1 100%;min-width:0;margin-top:5px;border:1px solid var(--line);border-radius:11px;background:var(--panel);overflow:hidden}
+.message-attachments .attachment-extracted-text summary{min-height:40px;display:flex;align-items:center;padding:7px 11px;color:var(--text);font-size:12px;cursor:pointer;list-style-position:inside;touch-action:manipulation}
+.message-attachments .attachment-extracted-text summary:hover{color:var(--lime)}
+.message-attachments .attachment-extracted-text pre{max-height:280px;overflow:auto;margin:0;padding:11px 13px;border-top:1px solid var(--line);color:var(--text2);font:inherit;font-size:12px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere;direction:auto;unicode-bidi:plaintext}
+@media(max-width:600px){.message-attachments .attachment-item-footer{gap:7px}.message-attachments .attachment-extracted-text{flex-basis:100%}.message-attachments .attachment-extracted-text summary{min-height:44px;font-size:13px}.message-attachments .attachment-extracted-text pre{max-height:240px;font-size:12px}}
