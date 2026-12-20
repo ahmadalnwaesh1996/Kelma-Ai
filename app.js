@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.27';
+const APP_VERSION = '1.13.28';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3846,14 +3846,16 @@ function renderLoginPage() {
         <p>سجّل الدخول لمتابعة محادثاتك.</p>
         <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
-        <label for="loginEmail">البريد الإلكتروني</label>
-        <input id="loginEmail" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="name@example.com">
-        <label for="loginPassword">كلمة المرور</label>
-        <div class="auth-password-wrap">
-          <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
-          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('loginPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
-        </div>
-        <button id="loginSubmit" class="primary-button auth-submit" type="button" onclick="signInWithEmail()">تسجيل الدخول</button>
+        <form class="auth-form" onsubmit="event.preventDefault();signInWithEmail()">
+          <label for="loginEmail">البريد الإلكتروني</label>
+          <input id="loginEmail" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="name@example.com">
+          <label for="loginPassword">كلمة المرور</label>
+          <div class="auth-password-wrap">
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
+            <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('loginPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+          </div>
+          <button id="loginSubmit" class="primary-button auth-submit" type="submit">تسجيل الدخول</button>
+        </form>
         <p class="auth-switch"><button type="button" onclick="sendPasswordReset()">نسيت كلمة المرور؟</button></p>
         <p class="auth-switch">ليس لديك حساب؟ <button type="button" onclick="go('register')">إنشاء حساب</button></p>
         <div class="auth-security-note"><span aria-hidden="true">◇</span><span>بيانات الدخول تُستخدم للوصول إلى حسابك ومحادثاتك المحفوظة.</span></div>
@@ -3876,19 +3878,21 @@ function renderRegisterPage() {
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
         <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
-        <label for="registerEmail">البريد الإلكتروني</label>
-        <input id="registerEmail" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="name@example.com">
-        <label for="registerPassword">كلمة المرور</label>
-        <div class="auth-password-wrap">
-          <input id="registerPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="6 أحرف على الأقل">
-          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('registerPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
-        </div>
-        <label for="registerConfirmPassword">تأكيد كلمة المرور</label>
-        <div class="auth-password-wrap">
-          <input id="registerConfirmPassword" type="password" autocomplete="new-password" required minlength="6" placeholder="أعد كتابة كلمة المرور">
-          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('registerConfirmPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
-        </div>
-        <button class="primary-button auth-submit" type="button" onclick="signUpWithEmail()">إنشاء الحساب</button>
+        <form class="auth-form" onsubmit="event.preventDefault();signUpWithEmail()">
+          <label for="registerEmail">البريد الإلكتروني</label>
+          <input id="registerEmail" type="email" autocomplete="email" inputmode="email" required maxlength="254" placeholder="name@example.com">
+          <label for="registerPassword">كلمة المرور</label>
+          <div class="auth-password-wrap">
+            <input id="registerPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="8 أحرف على الأقل">
+            <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('registerPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+          </div>
+          <label for="registerConfirmPassword">تأكيد كلمة المرور</label>
+          <div class="auth-password-wrap">
+            <input id="registerConfirmPassword" type="password" autocomplete="new-password" required minlength="8" placeholder="أعد كتابة كلمة المرور">
+            <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('registerConfirmPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+          </div>
+          <button class="primary-button auth-submit" type="submit">إنشاء الحساب</button>
+        </form>
         <p class="auth-switch">لديك حساب بالفعل؟ <button type="button" onclick="go('login')">تسجيل الدخول</button></p>
         <div class="auth-security-note"><span aria-hidden="true">◇</span><span>أنشئ حساباً لحفظ محادثاتك والعودة إليها لاحقاً.</span></div>
       </div>
