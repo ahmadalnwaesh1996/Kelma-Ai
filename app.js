@@ -4733,8 +4733,54 @@ function render() {
    28. ربط الأحداث
 ========================================== */
 
+// إبقاء التنقل بلوحة المفاتيح داخل القائمة الجانبية المفتوحة على الشاشات الصغيرة.
+function trapSidebarFocus(event) {
+  const sidebar = document.getElementById('kelmaSidebar');
+  if (!sidebar) return;
+
+  const focusable = Array.from(sidebar.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  )).filter(element =>
+    !element.hidden &&
+    element.getAttribute('aria-hidden') !== 'true' &&
+    element.getClientRects().length > 0
+  );
+
+  if (!focusable.length) {
+    event.preventDefault();
+    return;
+  }
+
+  const first = focusable[0];
+  const last = focusable[focusable.length - 1];
+  const active = document.activeElement;
+
+  if (!sidebar.contains(active)) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+    return;
+  }
+
+  if (event.shiftKey && active === first) {
+    event.preventDefault();
+    last.focus();
+  } else if (!event.shiftKey && active === last) {
+    event.preventDefault();
+    first.focus();
+  }
+}
+
 // إغلاق القوائم المنبثقة والنوافذ الجانبية بلوحة المفاتيح أو بالنقر خارجها.
 document.addEventListener('keydown', event => {
+  if (
+    event.key === 'Tab' &&
+    sidebarOpen &&
+    window.matchMedia?.('(max-width: 900px)').matches
+  ) {
+    trapSidebarFocus(event);
+    return;
+  }
+
   if (event.key !== 'Escape') return;
   const attachmentMenu = document.getElementById('attachmentMenu');
   if (attachmentMenu) {
