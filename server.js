@@ -596,7 +596,7 @@ function buildExcelStatisticalAnalysis(attachmentsText) {
       const keyIndex = headers.findIndex(h => /^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|barcode|باركود)$/.test(h));
       const itemIndex = headers.findIndex(h => /^(الصنف|المنتج|البيان|الوصف|item|description|product|name)$/.test(h));
       const quantityIndex = headers.findIndex(h => /^(الكمية|كميه|quantity|qty|count|الرصيد|المخزون|stock)$/.test(h));
-      const salesIndex = headers.findIndex(h => /^(المبيعات|كميةالمبيعات|الوحداتالمباعة|عددالمبيعات|unitsold|soldquantity|salesqty|salesvolume)$/.test(h));
+      const salesIndex = headers.findIndex(h => /^(المبيعات|كميةالمبيعات|الوحداتالمباعة|عددالمبيعات|sales|unitsold|soldquantity|salesqty|salesvolume)$/.test(h));
       const priceIndex = headers.findIndex(h => /^(سعر|السعر|سعرالوحدة|سعرالوحده|unitprice|price|rate)$/.test(h));
       const records = rows.slice(1,501).map(row => ({
         key: keyIndex >= 0 ? String(row[keyIndex] || "").trim().slice(0,80) : "",
