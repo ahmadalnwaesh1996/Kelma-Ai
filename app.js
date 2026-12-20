@@ -3096,16 +3096,15 @@ async function sendPrompt(customPrompt) {
       console.error('Chat error:', error);
 
       const isFileValidationError = error.isFileValidationError === true;
+      const errorDetails = String(error.message || 'سبب غير محدد').slice(0, 350);
       const visibleError = isFileValidationError
-        ? 'تعذر معالجة الملف المرفق: ' + (error.message || 'الملف غير صالح أو يتجاوز الحدود المسموحة.')
-        : 'عذراً، تعذر إكمال الطلب هذه المرة. تحقق من اتصالك ثم حاول مرة أخرى.\n\nيمكنك الضغط على «إعادة المحاولة».';
+        ? 'تعذر معالجة الملف المرفق: ' + errorDetails
+        : 'عذراً، تعذر إكمال الطلب هذه المرة.\\n\\nالتفاصيل: ' + errorDetails + '\\n\\nيمكنك الضغط على «إعادة المحاولة».';
 
       messages.push({
         role: 'assistant',
         isError: true,
-        content: isFileValidationError
-          ? visibleError
-          : visibleError
+        content: visibleError
       });
 
       showNotice(
