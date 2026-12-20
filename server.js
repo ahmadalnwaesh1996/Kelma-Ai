@@ -3322,7 +3322,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         const monthCounts = new Map();
         for (const item of items) monthCounts.set(item.month, (monthCounts.get(item.month) || 0) + 1);
         if (items.length < 4 || [...monthCounts.values()].some(count => count > 1)) continue;
-        const values = items.filter(item => /^\\d{4}-\\d{2}$/.test(item.month)).map(item => item.value);
+        const values = items.filter(item => /^\d{4}-\d{2}$/.test(item.month)).map(item => item.value);
         if (values.length < 4) continue;
         const median = medianOf(values);
         const mad = medianOf(values.map(value => Math.abs(value - median)));
