@@ -124,12 +124,30 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
   );
   assert.equal(invalidSearchProgress.status, 400);
   assert.ok(invalidSearchProgress.headers.get("x-request-id"));
+  assert.equal(invalidSearchProgress.headers.get("cache-control"), "no-store");
 
   const unknownSearchProgress = await fetch(
     configured.baseUrl + "/api/search/progress/search-test-12345678"
   );
   assert.equal(unknownSearchProgress.status, 404);
   assert.ok(unknownSearchProgress.headers.get("x-request-id"));
+  assert.equal(unknownSearchProgress.headers.get("cache-control"), "no-store");
+
+  const missingSearchId = await fetch(configured.baseUrl + "/api/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "اختبار معرّف البحث" })
+  });
+  assert.equal(missingSearchId.status, 400);
+  assert.match((await missingSearchId.json()).error, /معرّف جلسة البحث/);
+
+  const malformedSearchId = await fetch(configured.baseUrl + "/api/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ searchId: "bad id", message: "اختبار معرّف البحث" })
+  });
+  assert.equal(malformedSearchId.status, 400);
+  assert.match((await malformedSearchId.json()).error, /معرّف جلسة البحث/);
 
   // Exercise the real upload route with multiple text files and a generated XLSX workbook.
   const uploadForm = new FormData();
