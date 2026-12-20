@@ -2329,8 +2329,71 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       for (const tableRows of parsedTables) {
         if (dataSheetCount >= 20) break;
         dataSheetCount++;
+
+        const normalizedHeaders = tableRows[0].map(value =>
+          String(value || "").toLowerCase().replace(/[\\s_ـ-]/g, "")
+        );
+        const quantityIndex = normalizedHeaders.findIndex(value =>
+          /^(الكمية|كميه|quantity|qty|count)$/.test(value)
+        );
+        const priceIndex = normalizedHeaders.findIndex(value =>
+          /^(سعرالوحدة|سعرالوحده|سعر|unitprice|price|rate)$/.test(value)
+        );
+        let totalIndex = normalizedHeaders.findIndex(value =>
+          /^(الإجمالي|الاجمالي|المجموع|المبلغ|total|amount|lineamount)$/.test(value)
+        );
+        let validationIndex = -1;
+
+        const parseLocalizedNumber = value => {
+          if (value == null || String(value).trim() === "") return null;
+          let normalized = String(value)
+            .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+            .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+            .replace(/[٫]/g, ".")
+            .replace(/[٬،]/g, ",")
+            .replace(/[\\s\\u00a0]/g, "")
+            .replace(/[ر.سدج\$€£¥٪%]/g, "")
+            .replace(/,/g, "");
+          const negative = /^\\(.*\\)$/.test(normalized);
+          normalized = normalized.replace(/[()]/g, "");
+          if (!/^-?\\d+(?:\\.\\d+)?$/.test(normalized)) return null;
+          const number = Number(normalized);
+          return Number.isFinite(number) ? (negative ? -Math.abs(number) : number) : null;
+        };
+
+        if (quantityIndex >= 0 && priceIndex >= 0) {
+          if (totalIndex < 0) {
+            totalIndex = tableRows[0].length;
+            tableRows[0].push("الإجمالي المحسوب");
+          }
+          validationIndex = tableRows[0].length;
+          tableRows[0].push("التحقق الحسابي");
+
+          for (let rowIndex = 1; rowIndex < tableRows.length; rowIndex++) {
+            const row = tableRows[rowIndex];
+            while (row.length < tableRows[0].length - 1) row.push("");
+            const quantity = parseLocalizedNumber(row[quantityIndex]);
+            const price = parseLocalizedNumber(row[priceIndex]);
+            if (quantity == null || price == null) {
+              row[validationIndex] = "تعذر التحقق: قيمة غير رقمية";
+              continue;
+            }
+            const calculated = Math.round((quantity * price + Number.EPSILON) * 100) / 100;
+            const supplied = parseLocalizedNumber(row[totalIndex]);
+            if (supplied == null) {
+              row[totalIndex] = calculated;
+              row[validationIndex] = "تم حساب الإجمالي";
+            } else {
+              const difference = Math.abs(supplied - calculated);
+              row[validationIndex] = difference <= Math.max(0.01, Math.abs(calculated) * 0.0001)
+                ? "مطابق"
+                : "مراجعة: الإجمالي لا يطابق الكمية × السعر";
+            }
+          }
+        }
+
         const safeRows = tableRows.slice(0, 501).map(row =>
-          row.slice(0, 30).map(value => String(value || "").slice(0, 2000))
+          row.slice(0, 30).map(value => typeof value === "number" ? value : String(value || "").slice(0, 2000))
         );
         XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(safeRows), ("جدول " + dataSheetCount).slice(0, 31));
       }
