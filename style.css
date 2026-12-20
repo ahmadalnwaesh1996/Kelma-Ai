@@ -6377,3 +6377,18 @@ button{touch-action:manipulation}
 .attachment-download-button:hover{border-color:var(--lime);color:var(--lime)}
 .attachment-unavailable{opacity:.8}
 .attachment-unavailable small{font-size:10px;color:var(--muted)}
+
+
+/* Library actions and responsive cards — 1.12.5 */
+.library-item{min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.library-item-open{display:block;width:100%;padding:0;border:0;background:transparent;color:inherit;text-align:inherit;cursor:pointer}
+.library-item-open:focus-visible,.library-download-button:focus-visible,.library-open-chat-button:focus-visible{outline:2px solid var(--lime);outline-offset:3px}
+.library-item-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.library-download-button,.library-open-chat-button{min-height:32px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel2);color:var(--text);font:inherit;font-size:10px;cursor:pointer}
+.library-download-button:hover:not(:disabled),.library-open-chat-button:hover{border-color:var(--lime);color:var(--lime)}
+.library-download-button:disabled{opacity:.45;cursor:not-allowed}
+.library-item>strong{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.library-item>small{display:block;color:var(--muted);font-size:10px}
+.library-item-preview{display:grid;place-items:center;overflow:hidden;width:100%;aspect-ratio:4/3;border-radius:11px;background:var(--panel2)}
+.library-item-preview .library-thumb{width:100%;height:100%;object-fit:cover}
+@media(max-width:600px){.library-item-actions{gap:5px}.library-download-button,.library-open-chat-button{flex:1;padding-inline:6px;font-size:10px}}
