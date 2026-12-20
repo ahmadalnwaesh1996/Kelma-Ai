@@ -808,6 +808,10 @@ async function signInWithEmail() {
     showNotice('أدخل البريد الإلكتروني وكلمة المرور.');
     return;
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showNotice('أدخل بريداً إلكترونياً صحيحاً.');
+    return;
+  }
 
   try {
     const { data, error } =
@@ -852,9 +856,13 @@ async function signUpWithEmail() {
     showNotice('أدخل البريد وكلمة المرور.');
     return;
   }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showNotice('أدخل بريداً إلكترونياً صحيحاً.');
+    return;
+  }
 
-  if (password.length < 6) {
-    showNotice('كلمة المرور يجب أن تكون 6 أحرف على الأقل.');
+  if (password.length < 8) {
+    showNotice('كلمة المرور يجب أن تكون 8 أحرف على الأقل.');
     return;
   }
 
@@ -3608,7 +3616,11 @@ function getAuthErrorMessage(error, action) {
   if (/expired|invalid.*(token|otp)|token.*(expired|invalid)|otp_expired/.test(message)) return 'رابط الاستعادة غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.';
   if (/password.*(weak|short)|weak password/.test(message)) return 'كلمة المرور ضعيفة. استخدم كلمة مرور أطول وأكثر أماناً.';
   if (/redirect|provider is not enabled|unsupported provider/.test(message)) return 'تسجيل الدخول عبر Google غير مهيأ حالياً. جرّب البريد الإلكتروني أو تواصل مع الدعم.';
-  return action === 'login' ? 'تعذر تسجيل الدخول حالياً. تحقق من البيانات وحاول مجدداً.' : action === 'register' ? 'تعذر إنشاء الحساب حالياً. تحقق من البيانات وحاول مجدداً.' : 'تعذر إكمال تسجيل الدخول باستخدام Google حالياً.';
+  if (action === 'login') return 'تعذر تسجيل الدخول حالياً. تحقق من البيانات وحاول مجدداً.';
+  if (action === 'register') return 'تعذر إنشاء الحساب حالياً. تحقق من البيانات وحاول مجدداً.';
+  if (action === 'reset') return 'تعذر إرسال رابط الاستعادة حالياً. حاول مجدداً بعد قليل.';
+  if (action === 'update-password') return 'تعذر تحديث كلمة المرور. اطلب رابط استعادة جديداً وحاول مجدداً.';
+  return 'تعذر إكمال تسجيل الدخول باستخدام Google حالياً.';
 }
 
 /* ==========================================
