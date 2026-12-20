@@ -8787,3 +8787,79 @@ html[data-theme="light"] .chat-suggestions .suggestion-chip:hover{
 @media(prefers-reduced-motion:reduce){
   .sidebar,.sidebar-backdrop,.standard-page *,.auth-page *{scroll-behavior:auto!important}
 }
+
+
+/* KELMA AI 2.0.25 — shared controls and surface consistency */
+:where(.primary-button,.auth-submit,.google-login-button,.home-secondary-actions button,
+.account-signout-button,.danger-button,.settings-card button,.history-card button,
+.library-item button,.image-modal button,#imagePreview button){
+  font-family:inherit;
+  -webkit-tap-highlight-color:transparent;
+}
+:where(.primary-button,.auth-submit,.google-login-button){
+  min-height:44px;
+  border-radius:999px;
+  box-shadow:none;
+  font-weight:650;
+  letter-spacing:0;
+}
+:where(.primary-button,.auth-submit,.google-login-button):focus-visible,
+:where(.home-secondary-actions button,.settings-card button,.history-card button,
+.library-item button,.sidebar-item-menu-popover button):focus-visible{
+  outline:2px solid rgba(220,220,220,.85);
+  outline-offset:3px;
+}
+:where(.field,.auth-card input,.settings-card input,.settings-card select,
+.settings-card textarea){
+  border-radius:12px;
+  border-color:var(--line,rgba(255,255,255,.12));
+  box-shadow:none;
+}
+:where(.field,.auth-card input,.settings-card input,.settings-card select,
+.settings-card textarea):focus{
+  border-color:rgba(220,220,220,.42);
+  box-shadow:0 0 0 3px rgba(220,220,220,.055);
+}
+:where(.settings-card,.panel,.account-profile-panel,.account-actions-panel,
+.customize-section,.developer-info-card,.developer-links,.history-card,.library-item){
+  box-shadow:none;
+}
+:where(.settings-card,.panel,.account-profile-panel,.account-actions-panel,
+.customize-section,.developer-info-card,.developer-links){
+  border-color:var(--line,rgba(255,255,255,.11));
+}
+:where(.home-secondary-actions button,.settings-card button:not(.primary-button):not(.danger-button),
+.history-card button,.library-item button){
+  border-radius:10px;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+:where(.home-secondary-actions button,.settings-card button:not(.primary-button):not(.danger-button),
+.history-card button,.library-item button):hover{
+  filter:none;
+}
+#kelma-notice{
+  border-radius:14px;
+  border-color:rgba(255,255,255,.13);
+  background:#252525;
+  color:#f4f4f5;
+  box-shadow:0 12px 34px rgba(0,0,0,.22);
+}
+html[data-app-theme="light"] :where(.field,.auth-card input,.settings-card input,
+.settings-card select,.settings-card textarea){
+  background:#fff;color:#202124;border-color:rgba(15,23,42,.14);
+}
+html[data-app-theme="light"] #kelma-notice{
+  background:#fff;color:#202124;border-color:rgba(15,23,42,.13);
+}
+html[data-app-theme="light"] :where(.primary-button,.auth-submit,.google-login-button){
+  color:#171717;
+}
+@media(max-width:700px){
+  :where(.primary-button,.auth-submit,.google-login-button){min-height:44px}
+  :where(.settings-card,.panel,.account-profile-panel,.account-actions-panel,
+  .customize-section,.developer-info-card,.developer-links){border-radius:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  :where(.primary-button,.auth-submit,.google-login-button,.home-secondary-actions button,
+  .settings-card button,.history-card button,.library-item button){transition:none!important}
+}
