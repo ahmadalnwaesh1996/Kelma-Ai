@@ -2464,9 +2464,11 @@ async function extractDocumentText(files, signal) {
   const result = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    throw new Error(
+    const uploadError = new Error(
       result.error || 'تعذر قراءة الملفات.'
     );
+    uploadError.isFileValidationError = [400, 413, 415, 422].includes(response.status);
+    throw uploadError;
   }
 
   if (typeof result.text === 'string') {
@@ -3087,16 +3089,23 @@ async function sendPrompt(customPrompt) {
     } else {
       console.error('Chat error:', error);
 
+      const isFileValidationError = error.isFileValidationError === true;
+      const visibleError = isFileValidationError
+        ? 'تعذر معالجة الملف المرفق: ' + (error.message || 'الملف غير صالح أو يتجاوز الحدود المسموحة.')
+        : 'عذراً، تعذر إكمال الطلب هذه المرة. تحقق من اتصالك ثم حاول مرة أخرى.\n\nيمكنك الضغط على «إعادة المحاولة».';
+
       messages.push({
         role: 'assistant',
         isError: true,
-        content:
-          'عذراً، تعذر إكمال الطلب هذه المرة. تحقق من اتصالك ثم حاول مرة أخرى.\n\nيمكنك الضغط على «إعادة المحاولة».'
+        content: isFileValidationError
+          ? visibleError
+          : visibleError
       });
 
       showNotice(
-        error.message ||
-        'تعذر الاتصال بالمساعد.'
+        isFileValidationError
+          ? visibleError
+          : (error.message || 'تعذر الاتصال بالمساعد.')
       );
     }
 
