@@ -201,6 +201,24 @@ const aggregateLimitedMemoryStorage = {
   }
 };
 
+// يحوّل أخطاء محللات الملفات فقط إلى أخطاء تحقق واضحة، دون إخفاء أعطال الخادم.
+async function runFileParser(file, parserName, operation) {
+  try {
+    return await operation();
+  } catch (cause) {
+    console.error(`${parserName} parser rejected file:`, {
+      name: file.originalname || "ملف",
+      message: cause?.message || String(cause)
+    });
+    const error = new Error(
+      `تعذر قراءة الملف "${file.originalname || "ملف"}". قد يكون تالفاً أو غير متوافق مع الصيغة المعلنة.`
+    );
+    error.statusCode = 400;
+    error.cause = cause;
+    throw error;
+  }
+}
+
 function inspectOfficeArchive(buffer, expectedMainFile) {
   const yauzl = require("yauzl");
   return new Promise((resolve, reject) => {
@@ -2033,32 +2051,40 @@ app.post(
         let extractedText = "";
 
         if (extension === ".pdf") {
-          const parser = new PDFParse({
-            data: new Uint8Array(file.buffer)
+          extractedText = await runFileParser(file, "PDF", async () => {
+            const parser = new PDFParse({
+              data: new Uint8Array(file.buffer)
+            });
+            try {
+              const result = await parser.getText();
+              return result.text || "";
+            } finally {
+              // فشل التنظيف لا ينبغي أن يحوّل قراءة ناجحة إلى خطأ ملف.
+              try {
+                await parser.destroy();
+              } catch (cleanupError) {
+                console.warn("PDF parser cleanup warning:", cleanupError.message);
+              }
+            }
           });
-
-          try {
-            const result = await parser.getText();
-            extractedText = result.text || "";
-          } finally {
-            await parser.destroy();
-          }
 
         } else if (extension === ".docx") {
-          const result = await mammoth.extractRawText({
-            buffer: file.buffer
-          });
+          const result = await runFileParser(file, "DOCX", () =>
+            mammoth.extractRawText({ buffer: file.buffer })
+          );
           extractedText = result.value || "";
 
         } else if (extension === ".txt") {
           extractedText = file.buffer.toString("utf8");
 
         } else if (extension === ".xlsx" || extension === ".xls") {
-          const workbook = XLSX.read(file.buffer, {
-            type: "buffer",
-            cellDates: true,
-            sheetRows: MAX_EXCEL_ROWS_PER_SHEET
-          });
+          const workbook = await runFileParser(file, "Excel", () =>
+            XLSX.read(file.buffer, {
+              type: "buffer",
+              cellDates: true,
+              sheetRows: MAX_EXCEL_ROWS_PER_SHEET
+            })
+          );
 
           if (workbook.SheetNames.length > MAX_EXCEL_SHEETS) {
             return res.status(413).json({
@@ -2107,7 +2133,7 @@ app.post(
         error: error.statusCode === 413
           ? "حجم محتويات الملف يتجاوز الحد الآمن المسموح."
           : error.statusCode === 400
-            ? "الملف غير صالح أو بنيته لا تطابق نوعه المعلن."
+            ? (error.message || "الملف غير صالح أو بنيته لا تطابق نوعه المعلن.")
             : "تعذر قراءة أحد الملفات. تأكد من سلامة الملف وحاول مرة أخرى."
       });
     }
