@@ -6633,3 +6633,41 @@ button:disabled{
 @media(prefers-reduced-motion:reduce){
   .composer-send-actions .send-button{transition:none}
 }
+
+
+/* Message actions — 1.13.30 */
+.message-actions{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:5px;
+  margin-top:12px;
+}
+.message-actions button{
+  min-height:32px;
+  padding:5px 10px;
+  border:1px solid transparent;
+  border-radius:9px;
+  background:transparent;
+  color:var(--muted);
+  font:inherit;
+  font-size:11px;
+  cursor:pointer;
+  transition:color .16s ease,background .16s ease,border-color .16s ease;
+}
+.message-actions button:hover{
+  color:var(--text);
+  background:var(--panel2);
+  border-color:var(--line);
+}
+.message-actions button:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:2px;
+}
+@media(max-width:600px){
+  .message-actions{gap:3px;margin-top:10px}
+  .message-actions button{min-height:36px;padding-inline:9px}
+}
+@media(prefers-reduced-motion:reduce){
+  .message-actions button{transition:none}
+}
