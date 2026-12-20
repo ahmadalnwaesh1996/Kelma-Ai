@@ -1,4 +1,5 @@
 
+const { randomUUID } = require("node:crypto");
 const express = require("express");
 const helmet = require("helmet");
 const multer = require("multer");
@@ -29,6 +30,14 @@ const GEMINI_FALLBACK_MODEL =
 app.use(helmet({
   crossOriginResourcePolicy: false
 }));
+
+// Give every request a server-generated correlation ID for support and diagnostics.
+// Never log request bodies, prompts, uploaded content, or authorization headers.
+app.use((req, res, next) => {
+  req.requestId = randomUUID();
+  res.setHeader("X-Request-ID", req.requestId);
+  next();
+});
 
 // السماح للنطاقات المعتمدة فقط، مع إمكانية إضافة نطاقات من إعدادات Render.
 const allowedOrigins = new Set([
@@ -132,7 +141,7 @@ async function verifyOptionalSupabaseSession(req, res, next) {
     req.authenticatedUser = await response.json();
     return next();
   } catch (error) {
-    console.error("Supabase session verification failed:", error.message);
+    console.error("Supabase session verification failed:", { requestId: req.requestId, message: error.message });
     return res.status(503).json({ error: "تعذر التحقق من جلسة المستخدم حالياً." });
   }
 }
@@ -1376,13 +1385,13 @@ app.post("/api/chat", chatLimiter, async (req, res) => {
     if (requestAbortController.signal.aborted || error.name === "AbortError") return;
     console.error(
       "Chat error:",
-      error.message
+      { requestId: req.requestId, message: error.message }
     );
 
     if (error.originalError) {
       console.error(
         "Last Gemini error:",
-        error.originalError
+        { requestId: req.requestId, message: error.originalError }
       );
     }
 
@@ -4070,6 +4079,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
 app.use((error, req, res, next) => {
   if (error instanceof multer.MulterError) {
     console.error("File upload error:", {
+      requestId: req.requestId,
       code: error.code,
       field: error.field || null,
       message: error.message,
@@ -4077,7 +4087,7 @@ app.use((error, req, res, next) => {
       path: req.path
     });
   } else {
-    console.error("Server error:", error.message);
+    console.error("Server error:", { requestId: req.requestId, message: error.message });
   }
 
   if (res.headersSent) {
@@ -4121,7 +4131,8 @@ app.use((error, req, res, next) => {
   }
 
   return res.status(500).json({
-    error: "حدث خطأ في الخادم."
+    error: "حدث خطأ في الخادم.",
+    requestId: req.requestId
   });
 });
 
