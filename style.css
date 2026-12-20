@@ -8076,3 +8076,87 @@ button:disabled{cursor:not-allowed}
 @media(prefers-reduced-motion:reduce){
   .sidebar-nav-button,.sidebar-account-card,.sidebar-settings-gear{transition:none}
 }
+
+
+/* KELMA AI 2.0.17 — account, settings and customization consistency */
+.account-profile-panel,.account-actions-panel,.settings-card,.customize-option{
+  border:1px solid var(--line);
+  background:var(--panel);
+  border-radius:16px;
+}
+.account-profile-panel{padding:clamp(16px,3vw,24px);gap:18px}
+.account-profile-top{display:flex;align-items:center;gap:14px;min-width:0}
+.account-avatar{flex:0 0 54px;width:54px;height:54px;border-radius:16px;overflow:hidden}
+.account-avatar img{width:100%;height:100%;object-fit:cover}
+.account-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:4px}
+.account-email,.account-display-name{overflow-wrap:anywhere}
+.account-status-dot{flex:0 0 9px;width:9px;height:9px;border-radius:50%;background:#70c69a;box-shadow:0 0 0 4px color-mix(in srgb,#70c69a 14%,transparent)}
+.account-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.account-meta>div{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.account-meta span,.account-meta strong{display:block;overflow-wrap:anywhere}
+.account-actions-panel{overflow:hidden;padding:4px}
+.account-action-row{
+  display:flex;align-items:center;gap:13px;width:100%;min-height:64px;
+  padding:12px 14px;text-align:start;border:0;border-radius:12px;
+  background:transparent;color:var(--text);transition:background-color .16s ease;
+}
+.account-action-row+.account-action-row{border-top:1px solid var(--line)}
+.account-action-row:hover{background:var(--panel2)}
+.account-action-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.account-action-copy strong,.account-action-copy small{overflow-wrap:anywhere}
+.account-action-arrow{font-size:22px;color:var(--muted)}
+.account-signout-button{margin-top:14px}
+.settings-page,.customize-page{width:min(100%,820px);margin-inline:auto}
+.settings-hub{display:grid;gap:9px}
+.settings-hub-row,.settings-choice-row{
+  width:100%;min-height:68px;display:flex;align-items:center;gap:14px;
+  text-align:start;padding:14px 16px;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel);color:var(--text);
+  transition:background-color .16s ease,border-color .16s ease,transform .16s ease;
+}
+.settings-hub-row:hover,.settings-choice-row:hover{
+  background:var(--panel2);border-color:var(--line-strong,var(--line));
+}
+.settings-row-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
+.settings-row-copy strong,.settings-row-copy small{overflow-wrap:anywhere}
+.settings-link-icon{flex:0 0 36px;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;background:var(--panel2);font-size:18px}
+.settings-link-arrow{font-size:22px;color:var(--muted)}
+.settings-card{padding:16px;margin-top:12px}
+.settings-card>p{color:var(--muted);line-height:1.7}
+.settings-preference-row{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.settings-preference-row>div{min-width:0;flex:1}
+.settings-preference-row p{margin-bottom:0}
+.settings-back-button{min-height:40px;margin:8px 0 14px}
+.customize-section{margin-top:24px}
+.customize-section-heading{margin-bottom:12px}
+.customize-section-heading h2{font-size:1.05rem;margin:0 0 5px}
+.customize-section-heading p{color:var(--muted);margin:0}
+.customize-option{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:15px;margin:9px 0;transition:border-color .16s ease,background-color .16s ease}
+.customize-option.is-active{border-color:color-mix(in srgb,var(--lime) 55%,var(--line));background:var(--panel2)}
+.customize-option-copy{min-width:0;flex:1}
+.customize-option-copy p{margin:5px 0 0;color:var(--muted);line-height:1.6}
+.customize-select{flex:0 0 auto;min-width:88px;min-height:38px;border:1px solid var(--line);border-radius:10px;padding:7px 12px;background:var(--panel2);color:var(--text)}
+.customize-select.active{border-color:var(--lime);color:var(--text)}
+.settings-choice-row>div{flex:1;min-width:0}
+.settings-choice-row p{margin:4px 0 0;color:var(--muted)}
+.settings-version{white-space:nowrap;color:var(--muted)}
+.account-action-row:focus-visible,.settings-hub-row:focus-visible,
+.settings-choice-row:focus-visible,.customize-select:focus-visible,
+.settings-back-button:focus-visible{
+  outline:2px solid var(--lime);outline-offset:3px;
+}
+[data-app-theme="light"] .account-profile-panel,
+[data-app-theme="light"] .account-actions-panel,
+[data-app-theme="light"] .settings-card,
+[data-app-theme="light"] .customize-option{background:var(--panel)}
+@media(max-width:600px){
+  .account-profile-panel{padding:15px}
+  .account-meta{grid-template-columns:1fr 1fr}
+  .account-action-row{min-height:60px;padding:11px}
+  .settings-hub-row,.settings-choice-row{min-height:64px;padding:12px}
+  .customize-option{align-items:flex-start;flex-direction:column}
+  .customize-select{align-self:flex-end}
+}
+@media(prefers-reduced-motion:reduce){
+  .account-action-row,.settings-hub-row,.settings-choice-row,.customize-option{transition:none}
+}
