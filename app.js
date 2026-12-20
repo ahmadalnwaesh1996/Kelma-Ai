@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.10';
+const APP_VERSION = '1.13.11';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3490,21 +3490,36 @@ async function downloadAnalysisReport(index) {
       const error = await response.json().catch(() => ({}));
       throw new Error(error.error || 'تعذر إنشاء التقرير.');
     }
-    const blob = await response.blob();
-    if (!blob.size) {
-      throw new Error('وصل رد فارغ من الخادم؛ لم يتم إنشاء ملف Excel.');
+    const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+    const expectedType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    if (contentType && !contentType.includes(expectedType) && !contentType.includes('application/octet-stream')) {
+      const errorBody = await response.clone().json().catch(() => ({}));
+      throw new Error(errorBody.error || 'استجابة الخادم ليست ملف Excel صالحاً.');
     }
-    const url = URL.createObjectURL(blob);
+    const blob = await response.blob();
+    if (blob.size < 4) {
+      throw new Error('الملف الناتج فارغ أو غير مكتمل؛ لم يتم تنزيل التقرير.');
+    }
+    // ملف XLSX هو أرشيف ZIP؛ افحص توقيعه لمنع تنزيل صفحة خطأ باسم Excel.
+    const signature = new Uint8Array(await blob.slice(0, 4).arrayBuffer());
+    if (signature[0] !== 0x50 || signature[1] !== 0x4B ||
+        !([0x03, 0x05, 0x07].includes(signature[2])) ||
+        !([0x04, 0x06, 0x08].includes(signature[3]))) {
+      throw new Error('استلم التطبيق ملفاً غير صالح بصيغة Excel. أعد المحاولة، وإذا تكرر الخطأ أرسل تفاصيله.');
+    }
+    const reportBlob = new Blob([blob], { type: expectedType });
+    const url = URL.createObjectURL(reportBlob);
     const link = document.createElement('a');
     link.href = url;
     link.download = 'kelma-ai-report.xlsx';
+    link.rel = 'noopener';
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
-    link.remove();
-    // بعض متصفحات الهواتف تبدأ التنزيل بشكل غير متزامن؛ لا تُلغِ الرابط فوراً.
-    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
-    showNotice('تم تجهيز تقرير Excel للتنزيل. إذا لم يبدأ التنزيل، تحقق من إشعارات المتصفح.');
+    // إبقاء العنصر والرابط مدة أطول يساعد بعض متصفحات Android على إكمال التنزيل.
+    window.setTimeout(() => link.remove(), 10000);
+    window.setTimeout(() => URL.revokeObjectURL(url), 120000);
+    showNotice('تم تجهيز تقرير Excel. إذا لم يبدأ التنزيل، تحقق من إشعارات المتصفح ومجلد التنزيلات.');
   } catch (error) {
     console.error('Report download error:', error);
     showNotice(error.message || 'تعذر تنزيل التقرير.');
