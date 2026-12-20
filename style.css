@@ -9156,3 +9156,32 @@ html[data-app-theme="light"] .voice-recording-panel button:focus-visible{
 @media(prefers-reduced-motion:reduce){
   .voice-recording-overlay,.voice-recording-panel{animation:none!important;transition:none!important}
 }
+
+/* KELMA AI 2.0.35 — consistent popover keyboard and touch behavior */
+.chat-more-menu,.sidebar-item-menu-popover,.history-card-menu-popover{
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+}
+.chat-more-menu button:focus-visible,
+.sidebar-item-menu-popover button:focus-visible,
+.history-card-menu-popover button:focus-visible{
+  outline:2px solid rgba(220,220,220,.88);outline-offset:-2px;
+  background:rgba(255,255,255,.09);
+}
+.sidebar-item-menu>summary:focus-visible,
+.history-card-menu>summary:focus-visible,
+.chat-more-button:focus-visible{
+  outline:2px solid rgba(220,220,220,.88);outline-offset:3px;
+}
+html[data-app-theme="light"] .chat-more-menu button:focus-visible,
+html[data-app-theme="light"] .sidebar-item-menu-popover button:focus-visible,
+html[data-app-theme="light"] .history-card-menu-popover button:focus-visible{
+  outline-color:#525252;background:#f1f2f3;
+}
+@media(max-width:640px){
+  .chat-more-menu{max-width:calc(100vw - 28px)}
+  .chat-more-menu button,.sidebar-item-menu-popover button,
+  .history-card-menu-popover button{min-height:46px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-more-menu,.sidebar-item-menu-popover,.history-card-menu-popover{scroll-behavior:auto}
+}
