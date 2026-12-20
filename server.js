@@ -2296,6 +2296,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     }
 
     let dataSheetCount = 0;
+    const invoiceReviewRows = [["الموضع", "البند", "التفاصيل", "الملاحظة"]];
     for (const block of blocks) {
       sourceRows.push([block.name, block.text.slice(0, 30000)]);
 
@@ -2329,69 +2330,73 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       for (const tableRows of parsedTables) {
         if (dataSheetCount >= 20) break;
         dataSheetCount++;
-
-        const normalizedHeaders = tableRows[0].map(value =>
-          String(value || "").toLowerCase().replace(/[\\s_ـ-]/g, "")
-        );
-        const quantityIndex = normalizedHeaders.findIndex(value =>
-          /^(الكمية|كميه|quantity|qty|count)$/.test(value)
-        );
-        const priceIndex = normalizedHeaders.findIndex(value =>
-          /^(سعرالوحدة|سعرالوحده|سعر|unitprice|price|rate)$/.test(value)
-        );
-        let totalIndex = normalizedHeaders.findIndex(value =>
-          /^(الإجمالي|الاجمالي|المجموع|المبلغ|total|amount|lineamount)$/.test(value)
-        );
-        let validationIndex = -1;
-
-        const parseLocalizedNumber = value => {
+        const normalizeHeader = value => String(value || "").toLowerCase().replace(/\s|_|ـ|-/g, "").replace(/[أإآ]/g, "ا");
+        const headers = tableRows[0].map(value => String(value || "").trim());
+        const normalized = headers.map(normalizeHeader);
+        const quantityIndex = normalized.findIndex(value => /^(الكمية|كميه|quantity|qty|count)$/.test(value));
+        const priceIndex = normalized.findIndex(value => /^(سعرالوحدة|سعرالوحده|سعر|unitprice|price|rate)$/.test(value));
+        const totalIndex = normalized.findIndex(value => /^(الإجمالي|الاجمالي|المجموع|المبلغ|total|amount|lineamount)$/.test(value));
+        const itemIndex = normalized.findIndex(value => /^(الصنف|المنتج|البيان|الوصف|item|description|product|name)$/.test(value));
+        const parseNumber = value => {
           if (value == null || String(value).trim() === "") return null;
-          let normalized = String(value)
+          let textValue = String(value).trim()
             .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
             .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-            .replace(/[٫]/g, ".")
-            .replace(/[٬،]/g, ",")
-            .replace(/[\\s\\u00a0]/g, "")
-            .replace(/[ر.سدج\$€£¥٪%]/g, "")
-            .replace(/,/g, "");
-          const negative = /^\\(.*\\)$/.test(normalized);
-          normalized = normalized.replace(/[()]/g, "");
-          if (!/^-?\\d+(?:\\.\\d+)?$/.test(normalized)) return null;
-          const number = Number(normalized);
+            .replace(/٫/g, ".").replace(/[٬،]/g, ",").replace(/[\s\u00a0]/g, "")
+            .replace(/[ر.سدج$€£¥٪%]/g, "");
+          const negative = /^\(.*\)$/.test(textValue);
+          textValue = textValue.replace(/[()]/g, "");
+          if (textValue.includes(",") && textValue.includes(".")) textValue = textValue.replace(/,/g, "");
+          else if (textValue.includes(",")) {
+            const parts = textValue.split(",");
+            textValue = parts.length === 2 && parts[1].length <= 2 ? parts[0] + "." + parts[1] : parts.join("");
+          }
+          if (!/^-?\d+(?:\.\d+)?$/.test(textValue)) return null;
+          const number = Number(textValue);
           return Number.isFinite(number) ? (negative ? -Math.abs(number) : number) : null;
         };
-
         if (quantityIndex >= 0 && priceIndex >= 0) {
-          if (totalIndex < 0) {
-            totalIndex = tableRows[0].length;
-            tableRows[0].push("الإجمالي المحسوب");
-          }
-          validationIndex = tableRows[0].length;
-          tableRows[0].push("التحقق الحسابي");
-
+          const effectiveTotalIndex = totalIndex >= 0 ? totalIndex : tableRows[0].length;
+          if (totalIndex < 0) tableRows[0].push("الإجمالي المحسوب");
+          const statusIndex = tableRows[0].length;
+          tableRows[0].push("حالة التحقق");
+          const seen = new Map();
           for (let rowIndex = 1; rowIndex < tableRows.length; rowIndex++) {
             const row = tableRows[rowIndex];
-            while (row.length < tableRows[0].length - 1) row.push("");
-            const quantity = parseLocalizedNumber(row[quantityIndex]);
-            const price = parseLocalizedNumber(row[priceIndex]);
+            while (row.length < statusIndex) row.push("");
+            const item = itemIndex >= 0 ? String(row[itemIndex] || "").trim() : "";
+            const rowText = row.map(value => String(value || "")).join(" ");
+            if (/(الإجمالي|الاجمالي|المجموع|subtotal|grandtotal|vat|tax|ضريبة|خصم|discount)/i.test(rowText) && !item) {
+              row[statusIndex] = "صف إجمالي/ضريبة/خصم - مستثنى من الحساب";
+              invoiceReviewRows.push(["صف " + (rowIndex + 1), item || "صف إجمالي", rowText.slice(0, 400), row[statusIndex]]);
+              continue;
+            }
+            const quantity = parseNumber(row[quantityIndex]);
+            const price = parseNumber(row[priceIndex]);
             if (quantity == null || price == null) {
-              row[validationIndex] = "تعذر التحقق: قيمة غير رقمية";
+              row[statusIndex] = "مراجعة: كمية أو سعر ناقص/غير رقمي";
+              if (item || rowText.trim()) invoiceReviewRows.push(["صف " + (rowIndex + 1), item || "بند غير مسمى", rowText.slice(0, 400), row[statusIndex]]);
               continue;
             }
             const calculated = Math.round((quantity * price + Number.EPSILON) * 100) / 100;
-            const supplied = parseLocalizedNumber(row[totalIndex]);
+            const supplied = parseNumber(row[effectiveTotalIndex]);
             if (supplied == null) {
-              row[totalIndex] = calculated;
-              row[validationIndex] = "تم حساب الإجمالي";
+              row[effectiveTotalIndex] = calculated;
+              row[statusIndex] = "تم حساب الإجمالي";
+            } else if (Math.abs(supplied - calculated) <= Math.max(0.01, Math.abs(calculated) * 0.0001)) {
+              row[statusIndex] = "مطابق";
             } else {
-              const difference = Math.abs(supplied - calculated);
-              row[validationIndex] = difference <= Math.max(0.01, Math.abs(calculated) * 0.0001)
-                ? "مطابق"
-                : "مراجعة: الإجمالي لا يطابق الكمية × السعر";
+              row[statusIndex] = "مراجعة: اختلاف الإجمالي";
+              invoiceReviewRows.push(["صف " + (rowIndex + 1), item || "بند غير مسمى",
+                "المسجل: " + supplied + "؛ المحسوب: " + calculated, "احتُفظ بالإجمالي المسجل"]);
             }
+            const key = [normalizeHeader(item), quantity, price].join("|");
+            if (item && seen.has(key)) {
+              row[statusIndex] += "؛ احتمال تكرار";
+              invoiceReviewRows.push(["صف " + (rowIndex + 1), item, "يشبه الصف " + seen.get(key), "احتمال بند مكرر؛ لم يُحذف"]);
+            } else if (item) seen.set(key, rowIndex + 1);
           }
         }
-
         const safeRows = tableRows.slice(0, 501).map(row =>
           row.slice(0, 30).map(value => typeof value === "number" ? value : String(value || "").slice(0, 2000))
         );
@@ -2440,6 +2445,10 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       }
     }
 
+    if (invoiceReviewRows.length > 1) {
+      const reviewRows = invoiceReviewRows.slice(0, 501).map(row => row.map(value => String(value == null ? "" : value).slice(0, 2000)));
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRows), "مراجعة الفاتورة");
+    }
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sourceRows), "النصوص المستخرجة");
     const output = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
