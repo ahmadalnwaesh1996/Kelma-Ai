@@ -2675,6 +2675,39 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       }
       if (invoiceReviewRows.length >= 500) break;
     }
+    // ورقة مستقلة تلخّص المقارنة بين ملفات Excel، مع الاحتفاظ بمصدر كل اختلاف.
+    const comparisonReportText = buildExcelCrossFileComparison(attachmentsText);
+    if (comparisonReportText) {
+      const comparisonRows = [[
+        "نوع التغيير", "الصنف / المعرّف", "القيمة السابقة", "القيمة الحالية",
+        "الفرق", "مصدر المقارنة", "ملاحظات"
+      ]];
+      const comparisonLines = comparisonReportText.split(/\r?\n/).slice(1, 101);
+      for (const line of comparisonLines) {
+        let parsed;
+        if ((parsed = line.match(/^تغيّر السعر:\s*(.*?)\s*—\s*(.*?)؛\s*من\s*(.*?)\s*إلى\s*(.*?)؛\s*الفرق\s*(.*?)(?:\s*\((.*?)\))?$/))) {
+          comparisonRows.push(["تغيّر السعر", parsed[1], parsed[3], parsed[4],
+            parsed[5] + (parsed[6] ? " (" + parsed[6] + ")" : ""), parsed[2], "مقارنة بمعرّف مشترك"]);
+        } else if ((parsed = line.match(/^تغيّرت الكمية:\s*(.*?)\s*—\s*(.*?)؛\s*من\s*(.*?)\s*إلى\s*(.*?)؛\s*الفرق\s*(.*?)\.?$/))) {
+          comparisonRows.push(["تغيّر الكمية", parsed[1], parsed[3], parsed[4],
+            parsed[5], parsed[2], "مقارنة بمعرّف مشترك"]);
+        } else if ((parsed = line.match(/^صنف جديد في\s*(.*?)\s*\[(.*?)\]:\s*(.*?)؛\s*غير موجود في\s*(.*?)\.?$/))) {
+          comparisonRows.push(["صنف جديد", parsed[3], "", "", "", parsed[1] + " [" + parsed[2] + "]", "غير موجود في " + parsed[4]]);
+        } else if ((parsed = line.match(/^صنف غير موجود في\s*(.*?):\s*(.*?)؛\s*موجود في\s*(.*?)\.?$/))) {
+          comparisonRows.push(["صنف مفقود", parsed[2], "", "", "", parsed[3], "غير موجود في " + parsed[1]]);
+        } else if (line.trim()) {
+          comparisonRows.push(["مراجعة", "", "", "", "", "", line.slice(0, 500)]);
+        }
+      }
+      if (comparisonRows.length > 1) {
+        XLSX.utils.book_append_sheet(
+          workbook,
+          XLSX.utils.aoa_to_sheet(comparisonRows.slice(0, 101)),
+          "مقارنة الملفات"
+        );
+      }
+    }
+
     if (invoiceReviewRows.length > 1) {
       const reviewRows = invoiceReviewRows.slice(0, 501).map(row => row.map(value => String(value == null ? "" : value).slice(0, 2000)));
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRows), "مراجعة الفاتورة");
