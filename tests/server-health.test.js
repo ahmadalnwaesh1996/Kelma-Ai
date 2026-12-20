@@ -106,7 +106,7 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
 
   // Exercise the real upload route with multiple text files and a generated XLSX workbook.
   const uploadForm = new FormData();
-  uploadForm.append("files", new Blob(["اختبار ملف أول\\nالقيمة: 42"], { type: "text/plain" }), "first-test.txt");
+  uploadForm.append("files", new Blob(["اختبار ملف أول\nالقيمة: 42"], { type: "text/plain" }), "first-test.txt");
   uploadForm.append("files", new Blob(["Second file content"], { type: "text/plain" }), "second-test.txt");
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(
@@ -151,8 +151,8 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      summary: "ملخص اختبار التقرير\\nتم تحليل ملفين بنجاح.",
-      attachmentsText: "\\n\\n--- first-test.txt ---\\nالقيمة: 42"
+      summary: "ملخص اختبار التقرير\nتم تحليل ملفين بنجاح.",
+      attachmentsText: "\n\n--- first-test.txt ---\nالقيمة: 42"
     })
   });
   assert.equal(reportResponse.status, 200);
