@@ -3792,11 +3792,12 @@ function startVoiceInput() {
   recognition.interimResults = true;
   recognition.maxAlternatives = 1;
 
+  const returnFocusTarget = document.activeElement;
   const overlay = document.createElement('div');
   overlay.className = 'voice-recording-overlay';
   overlay.id = 'voiceRecordingOverlay';
   overlay.innerHTML = `
-    <section class="voice-recording-panel" role="dialog" aria-modal="true" aria-label="التسجيل الصوتي">
+    <section class="voice-recording-panel" role="dialog" aria-modal="true" aria-label="التسجيل الصوتي" aria-describedby="voiceLiveTranscript" tabindex="-1">
       <div class="voice-recording-top">
         <span class="voice-recording-dot"></span>
         <span id="voiceRecordingStatus">جارٍ الاستماع...</span>
@@ -3816,6 +3817,8 @@ function startVoiceInput() {
   document.body.appendChild(overlay);
 
   const transcriptBox = overlay.querySelector('#voiceLiveTranscript');
+  transcriptBox?.setAttribute('aria-live', 'polite');
+  overlay.querySelector('#voiceCancelButton')?.focus({ preventScroll: true });
   const status = overlay.querySelector('#voiceRecordingStatus');
   const cancelButton = overlay.querySelector('#voiceCancelButton');
   const doneButton = overlay.querySelector('#voiceDoneButton');
@@ -3826,9 +3829,13 @@ function startVoiceInput() {
   };
 
   const closeOverlay = () => {
+    if (!overlay.isConnected) return;
     overlay.remove();
     if (activeVoiceRecognition === recognition) {
       activeVoiceRecognition = null;
+    }
+    if (returnFocusTarget?.isConnected && typeof returnFocusTarget.focus === 'function') {
+      returnFocusTarget.focus({ preventScroll: true });
     }
   };
 
@@ -3858,6 +3865,34 @@ function startVoiceInput() {
   });
 
   doneButton.addEventListener('click', stopAndInsert);
+
+  overlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      voiceWasCancelled = true;
+      try { recognition.abort(); } catch {}
+      closeOverlay();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    const focusable = [cancelButton, doneButton].filter(button =>
+      button.isConnected && !button.disabled && button.getClientRects().length
+    );
+    if (!focusable.length) {
+      event.preventDefault();
+      overlay.querySelector('.voice-recording-panel')?.focus();
+      return;
+    }
+    const first = focusable[0];
+    const last = focusable[focusable.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === overlay.querySelector('.voice-recording-panel'))) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  });
 
   overlay.addEventListener('click', event => {
     if (event.target === overlay) {
