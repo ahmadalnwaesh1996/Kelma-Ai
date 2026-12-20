@@ -3320,7 +3320,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       "الأثر المحتمل للتكرار المؤكد", "التوصية"
     ]];
     const duplicateHeader = {
-      item: /^(itemid|productid|itemcode|productcode|sku|barcode|رقمالصنف|رقمالمنتج|كودالصنف|كودالمنتج|باركود|id)$/ ,
+      item: /^(itemid|productid|itemcode|productcode|sku|barcode|رقمالصنف|رقمالمنتج|كودالصنف|كودالمنتج|باركود)$/ ,
       invoice: /^(invoiceid|invoicenumber|invoiceno|رقمالفاتورة|رقمالفاتوره|رقمالفاتورةالضريبية|رقمالفاتورهالضريبيه)$/,
       date: /^(invoicedate|تاريخالفاتورة|تاريخالفاتوره)$/,
       currency: /^(العملة|العمله|currency|currencycode|curr)$/,
