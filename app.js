@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.7';
+const APP_VERSION = '1.9.8';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2794,13 +2794,6 @@ async function sendPrompt(customPrompt) {
           publishedDate: String(source.publishedDate || '').slice(0, 10)
         }))
       : [];
-
-    if (responseSources.length) {
-      const sourceLines = responseSources.map((source, index) =>
-        (index + 1) + '. [' + source.title.replace(/[\[\]]/g, '') + '](' + source.uri + ')'
-      );
-      answer += '\n\nالمصادر التي استند إليها البحث:\n' + sourceLines.join('\n');
-    }
 
     if (!answer) {
       throw new Error('لم يصل رد من المساعد.');
