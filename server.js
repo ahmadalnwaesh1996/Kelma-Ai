@@ -2105,10 +2105,10 @@ app.post(
           extractedText = sheetTexts.join("\n\n");
         }
 
-        // إذا لم يحتوِ PDF على طبقة نصية قابلة للاستخراج، نمرره إلى Gemini
-        // كملف PDF مرئي ليقرأ الصفحات المصوّرة (OCR) بدلاً من رفضه مباشرة.
+        // قد يعيد محلل PDF أرقام صفحات أو محارف قليلة رغم غياب طبقة النص الفعلية.
+        // نستخدم OCR عندما يقل المحتوى المستخرج عن 12 حرفاً/رقماً ذا معنى.
         if (extension === ".pdf" &&
-            (extractedText.match(/[\p{L}\p{N}]/gu) || []).length < 2) {
+            (extractedText.match(/[\p{L}\p{N}]/gu) || []).length < 12) {
           if (!GEMINI_API_KEY) {
             const error = new Error("خدمة OCR غير متاحة حالياً؛ مفتاح Gemini غير مضبوط على الخادم.");
             error.statusCode = 503;
