@@ -3494,7 +3494,7 @@ function renderTopbar() {
           onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
           ☰
         </button>
-        <div class="topbar-brand" aria-label="كلمة AI"><span class="kelma-emblem kelma-emblem-top"><span>گ</span></span><strong>كلمة <b>AI</b></strong></div>
+        <span class="topbar-context" aria-hidden="true"></span>
 
 
 
