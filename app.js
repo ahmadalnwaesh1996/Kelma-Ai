@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.12.6';
+const APP_VERSION = '1.12.7';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1259,13 +1259,17 @@ async function saveConversation(
     }
 
     // لا نحفظ روابط المعاينة المؤقتة أو روابط التوقيع داخل قاعدة البيانات.
-    const dbAttachments = attachmentMetadata.map(item => ({
-      name: item.name,
-      type: item.type,
-      size: item.size,
-      icon: item.icon,
-      ...(item.path ? { path: item.path } : {})
-    }));
+    const dbAttachments = attachmentMetadata.map((item, index) => {
+      const extractedText = String(userMessage?.attachments?.[index]?.extractedText || '').slice(0, 50000);
+      return {
+        name: item.name,
+        type: item.type,
+        size: item.size,
+        icon: item.icon,
+        ...(item.path ? { path: item.path } : {}),
+        ...(extractedText ? { extractedText } : {})
+      };
+    });
 
     await insertMessageRow({
       conversation_id: conversationId,
@@ -1300,7 +1304,10 @@ async function saveConversation(
           userMessage.attachments?.find(
             old => old.name === item.name && old.size === item.size
           )?.previewUrl ||
-          null
+          null,
+        extractedText: userMessage.attachments?.find(
+          old => old.name === item.name && old.size === item.size
+        )?.extractedText || ''
       }));
     }
 
@@ -2715,7 +2722,7 @@ async function extractDocumentText(files, signal) {
     !isImageFile(file)
   );
 
-  if (!documents.length) return '';
+  if (!documents.length) return { text: '', files: [] };
 
   const formData = new FormData();
 
@@ -2743,17 +2750,16 @@ async function extractDocumentText(files, signal) {
     throw uploadError;
   }
 
-  if (typeof result.text === 'string') {
-    return result.text;
-  }
-
-  if (Array.isArray(result.files)) {
-    return result.files.map(file =>
-      `\n\n--- ${file.name || 'ملف'} ---\n${file.text || ''}`
-    ).join('');
-  }
-
-  return '';
+  const extractedFiles = Array.isArray(result.files)
+    ? result.files.map(file => ({
+        name: String(file.name || 'ملف'),
+        text: String(file.text || '').slice(0, 50000)
+      }))
+    : [];
+  const combinedText = typeof result.text === 'string'
+    ? result.text
+    : extractedFiles.map(file => `\n\n--- ${file.name} ---\n${file.text}`).join('');
+  return { text: combinedText, files: extractedFiles };
 }
 
 /* ==========================================
@@ -3239,11 +3245,19 @@ async function sendPrompt(customPrompt) {
       );
     }
 
-    const attachmentsText =
-      await extractDocumentText(
-        files,
-        controller.signal
-      );
+    const extractionResult = await extractDocumentText(files, controller.signal);
+    const attachmentsText = extractionResult.text;
+
+    // اربط النص المستخرج بكل مستند حسب ترتيب الإرسال، ليُحفظ مع بيانات المرفق.
+    const documentFiles = files.filter(file => !isImageFile(file));
+    extractionResult.files.forEach((extracted, index) => {
+      const originalFile = documentFiles[index];
+      const attachmentIndex = originalFile ? files.indexOf(originalFile) : -1;
+      if (attachmentIndex >= 0 && userMessage.attachments[attachmentIndex]) {
+        userMessage.attachments[attachmentIndex].extractedText =
+          String(extracted.text || '').slice(0, 50000);
+      }
+    });
 
     if (controller.signal.aborted) {
       throw new DOMException(
