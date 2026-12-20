@@ -3145,6 +3145,63 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       }
     }
 
+    // اتجاهات زمنية محافظة: لا تُنشأ إلا من تواريخ صريحة وثلاث نقاط مستقلة على الأقل.
+    const trendPoints = new Map();
+    const parseTrendDate = value => {
+      const match = String(value == null ? "" : value).trim().match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      if (!match) return null;
+      const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+      const time = Date.UTC(year, month - 1, day);
+      const date = new Date(time);
+      return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day ? time : null;
+    };
+    const parseTrendNumber = value => {
+      if (value == null || String(value).trim() === "") return null;
+      let text = String(value).trim().replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/٫/g, ".").replace(/[٬،]/g, ",").replace(/[\s\u00a0]/g, "").replace(/[ر.سدج$€£¥٪%]/g, "");
+      if (text.includes(",") && text.includes(".")) text = text.replace(/,/g, "");
+      else if (text.includes(",")) { const parts = text.split(","); text = parts.length === 2 && parts[1].length <= 2 ? parts[0] + "." + parts[1] : parts.join(""); }
+      const number = Number(text);
+      return Number.isFinite(number) ? number : null;
+    };
+    for (const sheet of excelSheetsForComparison) {
+      const keyIndex = sheet.headers.findIndex(value => keyHeaderPattern.test(value));
+      const dateIndex = sheet.headers.findIndex(value => /^(date|تاريخ|التاريخ|تاريخالفاتورة|تاريخالحركة|period|الفترة|الشهر)$/.test(value));
+      const priceIndex = sheet.headers.findIndex(value => /^(unitprice|price|سعرالوحدة|سعر|السعر)$/.test(value));
+      const quantityIndex = sheet.headers.findIndex(value => /^(quantity|qty|الكمية|كميه)$/.test(value));
+      const currencyIndex = sheet.headers.findIndex(value => /^(currency|العملة|العمله|العملةالمستخدمة)$/.test(value));
+      if (keyIndex < 0 || dateIndex < 0 || (priceIndex < 0 && quantityIndex < 0)) continue;
+      const seenKeys = new Set();
+      for (const row of sheet.rows) {
+        const key = normalizeCompareValue(row[keyIndex]);
+        const date = parseTrendDate(row[dateIndex]);
+        if (!key || date == null) continue;
+        if (seenKeys.has(key)) { trendPoints.set("duplicate:" + sheet.fileName + ":" + sheet.sheetName + ":" + key, { duplicate: true, key, file: sheet.fileName, sheet: sheet.sheetName }); continue; }
+        seenKeys.add(key);
+        const currency = currencyIndex >= 0 ? normalizeCompareValue(row[currencyIndex]) : "";
+        const price = priceIndex >= 0 ? parseTrendNumber(row[priceIndex]) : null;
+        const quantity = quantityIndex >= 0 ? parseTrendNumber(row[quantityIndex]) : null;
+        if (price == null && quantity == null) continue;
+        const groupKey = key + "|" + currency;
+        if (!trendPoints.has(groupKey)) trendPoints.set(groupKey, []);
+        trendPoints.get(groupKey).push({ key, date, price, quantity, currency, file: sheet.fileName, sheet: sheet.sheetName });
+      }
+    }
+    const trendRows = [["المعرّف", "التاريخ", "السعر", "تغيّر السعر", "الكمية", "تغيّر الكمية", "العملة", "المصدر", "ملاحظات"]];
+    for (const [groupKey, points] of trendPoints) {
+      if (!Array.isArray(points)) continue;
+      points.sort((a, b) => a.date - b.date);
+      const uniqueDates = new Set(points.map(point => point.date));
+      if (uniqueDates.size < 3) continue;
+      let previous = null;
+      for (const point of points) {
+        const priceChange = previous && point.price != null && previous.price != null ? Math.round((point.price - previous.price) * 10000) / 10000 : "";
+        const quantityChange = previous && point.quantity != null && previous.quantity != null ? Math.round((point.quantity - previous.quantity) * 10000) / 10000 : "";
+        trendRows.push([point.key, new Date(point.date).toISOString().slice(0, 10), point.price == null ? "" : point.price, priceChange, point.quantity == null ? "" : point.quantity, quantityChange, point.currency || "غير محددة", point.file + " / " + point.sheet, previous ? "مقارنة بالنقطة الزمنية السابقة" : "أول نقطة زمنية"]);
+        previous = point;
+      }
+    }
+    if (trendRows.length > 1) XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(trendRows.slice(0, 1001)), "اتجاهات الأصناف");
+
     const financialAnalysis = buildInvoiceFinancialAnalysis(attachmentsText);
     if (financialAnalysis.rows.length > 1) {
       XLSX.utils.book_append_sheet(
