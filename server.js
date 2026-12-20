@@ -2892,7 +2892,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     const invoiceReviewRows = [["الموضع", "البند", "التفاصيل", "الملاحظة", "الأولوية"]];
 
     const excelSheetsForComparison = [];
-    const dataQualityRows = [["المصدر","الورقة/الجدول","عدد الصفوف","أعمدة مفحوصة","قيم ناقصة","أرقام غير صالحة","معرّفات مكررة","إجماليات غير متطابقة","الدرجة / 100","التقييم","طريقة الحساب"]];
+    const dataQualityRows = [["المصدر","الورقة/الجدول","عدد الصفوف","أعمدة مفحوصة","قيم ناقصة","أرقام غير صالحة","معرّفات مكررة","إجماليات غير متطابقة","تواريخ غير صالحة","قيم شاذة (إحصائياً)","الدرجة / 100","التقييم","طريقة الحساب"]];
     const assessTableQuality = (headers, rows) => {
       const norm = value => String(value || "").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\\s_ـ-]/g,"");
       const names = headers.map(norm);
@@ -2904,13 +2904,13 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       const total = find(/^(الإجمالي|الاجمالي|المجموع|المبلغ|total|amount|lineamount)$/);
       const data = rows.filter(row => row.some(value => String(value == null ? "" : value).trim()));
       if (!data.length) return null;
-      let missing=0, invalid=0, duplicates=0, mismatches=0;
+      let missing=0, invalid=0, duplicates=0, mismatches=0, invalidDates=0, outliers=0;
       const checks=[];
       const required=[id,date,qty,price].filter(index=>index>=0);
       if(required.length){
         let cells=0;
         for(const row of data) for(const index of required){cells++;if(!String(row[index]??"").trim())missing++;}
-        checks.push({weight:30,rate:missing/cells});
+        checks.push({weight:25,rate:missing/cells});
       }
       const number=value=>{
         if(value==null||String(value).trim()==="")return null;
@@ -2921,14 +2921,38 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         const n=Number(v);return Number.isFinite(n)?n:null;
       };
       const numeric=[qty,price].filter(index=>index>=0);
-      if(numeric.length){let count=0;for(const row of data)for(const index of numeric){const v=String(row[index]??"").trim();if(!v)continue;count++;if(number(v)==null)invalid++;}if(count)checks.push({weight:25,rate:invalid/count});}
-      if(id>=0){const seen=new Set();let count=0;for(const row of data){const key=String(row[id]??"").trim().toLowerCase();if(!key)continue;count++;if(seen.has(key))duplicates++;else seen.add(key);}if(count)checks.push({weight:25,rate:duplicates/count});}
-      if(qty>=0&&price>=0&&total>=0){let count=0;for(const row of data){const q=number(row[qty]),p=number(row[price]),t=number(row[total]);if(q==null||p==null||t==null)continue;count++;const expected=q*p;if(Math.abs(t-expected)>Math.max(.01,Math.abs(expected)*.0001))mismatches++;}if(count)checks.push({weight:20,rate:mismatches/count});}
-      if(!checks.length)return {rows:data.length,columns:0,missing,invalid,duplicates,mismatches,score:null,label:"غير كافٍ",method:"لم تُكتشف أعمدة معيارية كافية."};
+      if(numeric.length){let count=0;for(const row of data)for(const index of numeric){const v=String(row[index]??"").trim();if(!v)continue;count++;if(number(v)==null)invalid++;}if(count)checks.push({weight:20,rate:invalid/count});}
+      if(id>=0){const seen=new Set();let count=0;for(const row of data){const key=String(row[id]??"").trim().toLowerCase();if(!key)continue;count++;if(seen.has(key))duplicates++;else seen.add(key);}if(count)checks.push({weight:20,rate:duplicates/count});}
+      if(qty>=0&&price>=0&&total>=0){let count=0;for(const row of data){const q=number(row[qty]),p=number(row[price]),t=number(row[total]);if(q==null||p==null||t==null)continue;count++;const expected=q*p;if(Math.abs(t-expected)>Math.max(.01,Math.abs(expected)*.0001))mismatches++;}if(count)checks.push({weight:15,rate:mismatches/count});}
+      const parseDate=value=>{
+        if(value instanceof Date) return Number.isNaN(value.getTime())?null:value;
+        const text=String(value??"").trim();
+        let match=text.match(/^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$/);
+        if(match){const y=+match[1],m=+match[2],d=+match[3];const dateValue=new Date(Date.UTC(y,m-1,d));return dateValue.getUTCFullYear()===y&&dateValue.getUTCMonth()===m-1&&dateValue.getUTCDate()===d?dateValue:null;}
+        match=text.match(/^(\\d{1,2})[-/.](\\d{1,2})[-/.](\\d{4})$/);
+        if(match){const first=+match[1],second=+match[2],y=+match[3];if(first<=12&&second<=12)return null;const d=first>12?first:second,m=first>12?second:first;const dateValue=new Date(Date.UTC(y,m-1,d));return dateValue.getUTCFullYear()===y&&dateValue.getUTCMonth()===m-1&&dateValue.getUTCDate()===d?dateValue:null;}
+        return null;
+      };
+      if(date>=0){let count=0;for(const row of data){const value=String(row[date]??"").trim();if(!value)continue;count++;if(!parseDate(row[date]))invalidDates++;}if(count)checks.push({weight:10,rate:invalidDates/count});}
+      const median=values=>{const sorted=[...values].sort((a,b)=>a-b);const mid=Math.floor(sorted.length/2);return sorted.length%2?sorted[mid]:(sorted[mid-1]+sorted[mid])/2;};
+      const outlierIndexes=[qty,price].filter(index=>index>=0);
+      if(outlierIndexes.length){
+        let examined=0;
+        for(const index of outlierIndexes){
+          const values=data.map(row=>number(row[index])).filter(value=>value!=null);
+          if(values.length<5)continue;
+          const center=median(values),mad=median(values.map(value=>Math.abs(value-center)));
+          if(mad===0)continue;
+          examined+=values.length;
+          for(const value of values)if(Math.abs(0.6745*(value-center)/mad)>=3.5)outliers++;
+        }
+        if(examined)checks.push({weight:10,rate:outliers/examined});
+      }
+      if(!checks.length)return {rows:data.length,columns:0,missing,invalid,duplicates,mismatches,invalidDates,outliers,score:null,label:"غير كافٍ",method:"لم تُكتشف أعمدة معيارية كافية."};
       const weights=checks.reduce((sum,c)=>sum+c.weight,0);
       const penalty=checks.reduce((sum,c)=>sum+c.weight*Math.min(1,c.rate),0);
       const score=Math.max(0,Math.round((100-penalty/weights*100)*10)/10);
-      return {rows:data.length,columns:new Set([...required,...numeric,...(id>=0?[id]:[]),...(qty>=0&&price>=0&&total>=0?[total]:[])]).size,missing,invalid,duplicates,mismatches,score,label:score>=90?"جيدة جداً":score>=75?"جيدة":score>=60?"تحتاج تحسيناً":"تحتاج مراجعة",method:"مؤشرات قابلة للفحص فقط؛ المؤشر غير المتاح لا يُحسب صفراً."};
+      return {rows:data.length,columns:new Set([...required,...numeric,...(id>=0?[id]:[]),...(qty>=0&&price>=0&&total>=0?[total]:[])]).size,missing,invalid,duplicates,mismatches,invalidDates,outliers,score,label:score>=90?"جيدة جداً":score>=75?"جيدة":score>=60?"تحتاج تحسيناً":"تحتاج مراجعة",method:"اكتمال 25، أرقام 20، تكرار 20، إجماليات 15، تواريخ 10، شذوذ 10؛ المؤشرات غير المتاحة لا تدخل الحساب. الشذوذ إشارة إحصائية لا يثبت خطأ."};
     };
     const normalizeCompareValue = value => String(value == null ? "" : value).trim().toLowerCase()
       .replace(/[أإآ]/g, "ا").replace(/[\s_ـ-]/g, "");
@@ -3035,7 +3059,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           }
         }
         const quality = assessTableQuality(headers, tableRows.slice(1));
-        if (quality) dataQualityRows.push([block.name,"جدول " + dataSheetCount,quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.score == null ? "" : quality.score,quality.label,quality.method]);
+        if (quality) dataQualityRows.push([block.name,"جدول " + dataSheetCount,quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.invalidDates,quality.outliers,quality.score == null ? "" : quality.score,quality.label,quality.method]);
         const safeRows = tableRows.slice(0, 501).map(row =>
           row.slice(0, 30).map(value => typeof value === "number" ? value : String(value || "").slice(0, 2000))
         );
@@ -3100,7 +3124,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
         ["تقييم جودة البيانات - KELMA AI"],
         ["درجة تشخيصية من 100؛ لا تُعدّل بيانات المصدر ولا تُحذف الصفوف."],
-        ["الأوزان", "اكتمال الحقول 30، سلامة الأرقام 25، تكرار المعرّفات 25، اتساق الإجماليات 20. يعاد توزيع الأوزان على المؤشرات المتاحة فقط."],
+        ["الأوزان", "اكتمال 25، سلامة الأرقام 20، تكرار المعرّفات 20، اتساق الإجماليات 15، صلاحية التواريخ 10، القيم الشاذة 10. يعاد توزيع الأوزان على المؤشرات المتاحة فقط. القيم الشاذة إشارات إحصائية وليست أخطاء مؤكدة."],
         [],
         ...dataQualityRows
       ]), "جودة البيانات");
