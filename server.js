@@ -2449,7 +2449,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
             return domain && !seenDomains.has(domain);
           });
           if (!candidate) continue;
-          const domain = new URL(getResultFields(candidate).url).hostname.toLowerCase().replace(/^www\\./, "");
+          const domain = new URL(getResultFields(candidate).url).hostname.toLowerCase().replace(/^www\./, "");
           selectedItems.add(candidate);
           seenDomains.add(domain);
           finalResults.push(candidate);
@@ -2463,7 +2463,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         for (const item of validatedResults) {
           if (selectedItems.has(item)) continue;
           let domain = "";
-          try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+          try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
           if (!domain || seenDomains.has(domain)) continue;
           selectedItems.add(item);
           seenDomains.add(domain);
@@ -2475,7 +2475,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const seenDomains = new Set();
       for (const item of validatedResults) {
         let domain = "";
-        try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, ""); } catch {}
+        try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
         if (domain && !seenDomains.has(domain)) {
           finalResults.push(item);
           seenDomains.add(domain);
@@ -2627,7 +2627,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // If enough independently hosted candidates exist, ask Gemini once to repair a
     // single-source summary rather than silently presenting it as broadly corroborated.
     const getSourceHost = source => {
-      try { return new URL(source.uri).hostname.toLowerCase().replace(/^www\\./, ""); }
+      try { return new URL(source.uri).hostname.toLowerCase().replace(/^www\./, ""); }
       catch { return ""; }
     };
     const citedDomainCount = numbers => new Set(allSources
