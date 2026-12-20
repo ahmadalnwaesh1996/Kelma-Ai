@@ -80,11 +80,12 @@ const searchProgressLimiter = rateLimit({
 
 const chatLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
-  // الزائر: 5 رسائل يومياً من جهة الخادم؛ المستخدم المسجل: 120 رسالة يومياً.
-  limit: req => req.authenticatedUser ? 120 : 5,
+  // يطابق حد الواجهة للزائر (10 رسائل يومياً)، ولا يفرض حصة يومية عملية على الحساب المسجل.
+  // تبقى حماية معدل الطلبات العامة مفعّلة لتقليل إساءة الاستخدام.
+  limit: req => req.authenticatedUser ? Number.MAX_SAFE_INTEGER : 10,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { error: "وصلت إلى الحد المسموح من الرسائل مؤقتاً. حاول لاحقاً." }
+  message: { error: "وصلت إلى حد رسائل الزائر اليومي. سجّل الدخول للمتابعة." }
 });
 
 const extractLimiter = rateLimit({
