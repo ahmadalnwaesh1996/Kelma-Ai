@@ -342,7 +342,7 @@ app.get("/", (req, res) => {
   res.json({
     name: "Kelma AI Server",
     status: "running",
-    version: "2.0.3"
+    version: "2.0.4"
   });
 });
 
@@ -351,7 +351,7 @@ app.get("/health", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   res.json({
     status: "ok",
-    version: "2.0.3",
+    version: "2.0.4",
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
     aiConfigured: Boolean(GEMINI_API_KEY),
@@ -372,7 +372,7 @@ app.get("/ready", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   return res.status(ready ? 200 : 503).json({
     status: ready ? "ready" : "not_ready",
-    version: "2.0.3",
+    version: "2.0.4",
     checks: { aiProviderConfigured: ready }
   });
 });
