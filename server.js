@@ -2105,6 +2105,59 @@ app.post(
           extractedText = sheetTexts.join("\n\n");
         }
 
+        // إذا لم يحتوِ PDF على طبقة نصية قابلة للاستخراج، نمرره إلى Gemini
+        // كملف PDF مرئي ليقرأ الصفحات المصوّرة (OCR) بدلاً من رفضه مباشرة.
+        if (extension === ".pdf" &&
+            (extractedText.match(/[\\p{L}\\p{N}]/gu) || []).length < 2) {
+          if (!GEMINI_API_KEY) {
+            const error = new Error("خدمة OCR غير متاحة حالياً؛ مفتاح Gemini غير مضبوط على الخادم.");
+            error.statusCode = 503;
+            throw error;
+          }
+
+          try {
+            console.info("Starting scanned PDF OCR:", {
+              name: file.originalname || "unknown",
+              size: file.size
+            });
+            extractedText = await askGemini([{
+              role: "user",
+              parts: [
+                {
+                  text: [
+                    "نفّذ OCR لهذا المستند PDF صفحةً صفحة.",
+                    "استخرج النص الظاهر فعلياً كما هو، مع الحفاظ على العربية والإنجليزية والأرقام والتواريخ والجداول قدر الإمكان.",
+                    "لا تلخّص ولا تشرح ولا تضف أي معلومات غير موجودة في الصفحات.",
+                    "أعد النص المستخرج فقط. إذا لم تتمكن من قراءة أي نص، أعد العبارة: NO_READABLE_TEXT."
+                  ].join("\\n")
+                },
+                {
+                  inlineData: {
+                    mimeType: "application/pdf",
+                    data: file.buffer.toString("base64")
+                  }
+                }
+              ]
+            }]);
+
+            if (/^NO_READABLE_TEXT\\.?$/i.test(extractedText.trim())) {
+              extractedText = "";
+            }
+            console.info("Scanned PDF OCR completed:", {
+              name: file.originalname || "unknown",
+              extractedTextLength: extractedText.length
+            });
+          } catch (ocrError) {
+            console.error("Scanned PDF OCR failed:", {
+              name: file.originalname || "unknown",
+              message: ocrError.message
+            });
+            const error = new Error("تعذّر التعرّف الضوئي على نص ملف PDF حالياً. حاول مرة أخرى لاحقاً.");
+            error.statusCode = 503;
+            throw error;
+          }
+        }
+
         // لا نعتبر محارف التحكم أو علامات الصفحات وحدها نصاً مستخرجاً صالحاً من PDF.
         // يشترط وجود محرفين على الأقل من الحروف أو الأرقام، مع دعم العربية واللغات الأخرى.
         const meaningfulPdfCharacterCount = extension === ".pdf"
