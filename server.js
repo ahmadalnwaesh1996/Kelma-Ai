@@ -2949,14 +2949,14 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
             const rowText = row.map(value => String(value || "")).join(" ");
             if (/(الإجمالي|الاجمالي|المجموع|subtotal|grandtotal|vat|tax|ضريبة|خصم|discount)/i.test(rowText) && !item) {
               row[statusIndex] = "صف إجمالي/ضريبة/خصم - مستثنى من الحساب";
-              invoiceReviewRows.push(["صف " + (rowIndex + 1), item || "صف إجمالي", rowText.slice(0, 400), row[statusIndex]]);
+              invoiceReviewRows.push([block.name + " / صف " + (rowIndex + 1), item || "صف إجمالي", rowText.slice(0, 400), row[statusIndex]]);
               continue;
             }
             const quantity = parseNumber(row[quantityIndex]);
             const price = parseNumber(row[priceIndex]);
             if (quantity == null || price == null) {
               row[statusIndex] = "مراجعة: كمية أو سعر ناقص/غير رقمي";
-              if (item || rowText.trim()) invoiceReviewRows.push(["صف " + (rowIndex + 1), item || "بند غير مسمى", rowText.slice(0, 400), row[statusIndex]]);
+              if (item || rowText.trim()) invoiceReviewRows.push([block.name + " / صف " + (rowIndex + 1), item || "بند غير مسمى", rowText.slice(0, 400), row[statusIndex]]);
               continue;
             }
             const calculated = Math.round((quantity * price + Number.EPSILON) * 100) / 100;
@@ -2968,13 +2968,13 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
               row[statusIndex] = "مطابق";
             } else {
               row[statusIndex] = "مراجعة: اختلاف الإجمالي";
-              invoiceReviewRows.push(["صف " + (rowIndex + 1), item || "بند غير مسمى",
+              invoiceReviewRows.push([block.name + " / صف " + (rowIndex + 1), item || "بند غير مسمى",
                 "المسجل: " + supplied + "؛ المحسوب: " + calculated, "احتُفظ بالإجمالي المسجل"]);
             }
             const key = [normalizeHeader(item), quantity, price].join("|");
             if (item && seen.has(key)) {
               row[statusIndex] += "؛ احتمال تكرار";
-              invoiceReviewRows.push(["صف " + (rowIndex + 1), item, "يشبه الصف " + seen.get(key), "احتمال بند مكرر؛ لم يُحذف"]);
+              invoiceReviewRows.push([block.name + " / صف " + (rowIndex + 1), item, "يشبه الصف " + seen.get(key), "احتمال بند مكرر؛ لم يُحذف"]);
             } else if (item) seen.set(key, rowIndex + 1);
           }
         }
@@ -3219,6 +3219,41 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     }
 
     if (invoiceReviewRows.length > 1) {
+      const reviewEntries = invoiceReviewRows.slice(1);
+      const reviewText = row => row.map(value => String(value == null ? "" : value)).join(" ");
+      const excludedRows = reviewEntries.filter(row => /مستثنى من الحساب/.test(reviewText(row)));
+      const actionableRows = reviewEntries.filter(row => !/مستثنى من الحساب/.test(reviewText(row)));
+      const reviewCategories = [
+        ["اختلاف الإجمالي المسجل عن المحسوب", /اختلاف الإجمالي/],
+        ["تكرار محتمل أو معرّف مكرر", /احتمال بند مكرر|معرّف مكرر/],
+        ["كمية أو سعر ناقص/غير رقمي", /ناقص\/غير رقمي/],
+        ["اختلاف بين الملفات أو الأوراق", /اختلاف قيمة للمعرّف المشترك/],
+        ["ملاحظات أخرى", null]
+      ];
+      const reviewSummaryRows = [
+        ["ملخص مراجعة البيانات - KELMA AI"],
+        ["هذا الملخص يرصد الملاحظات ولا يغيّر بيانات المصدر أو يحذف الصفوف تلقائياً."],
+        [],
+        ["المؤشر", "العدد"],
+        ["إجمالي الملاحظات التي تحتاج مراجعة", actionableRows.length],
+        ["صفوف مستثناة من الحساب", excludedRows.length]
+      ];
+      let categorizedCount = 0;
+      for (const [label, pattern] of reviewCategories) {
+        const count = pattern
+          ? actionableRows.filter(row => pattern.test(reviewText(row))).length
+          : Math.max(0, actionableRows.length - categorizedCount);
+        reviewSummaryRows.push([label, count]);
+        if (pattern) categorizedCount += count;
+      }
+      reviewSummaryRows.push(
+        [],
+        ["النتيجة", actionableRows.length
+          ? "توجد ملاحظات تستحق المراجعة اليدوية قبل اعتماد النتائج."
+          : "لم تُسجل ملاحظات مراجعة قابلة للتصنيف ضمن البيانات المستخرجة."],
+        ["تنبيه", "التصنيف آلي استناداً إلى وصف الملاحظة؛ راجع ورقة «مراجعة الفاتورة» لمعرفة التفاصيل والمصدر."]
+      );
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewSummaryRows), "ملخص المراجعة");
       const reviewRows = invoiceReviewRows.slice(0, 501).map(row => row.map(value => String(value == null ? "" : value).slice(0, 2000)));
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRows), "مراجعة الفاتورة");
     }
