@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.29';
+const APP_VERSION = '1.13.30';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3031,24 +3031,25 @@ function renderMessages() {
             </div>
             ${message.role === 'assistant' ? renderSourceCards(message.sources) : ''}
 
-            <div class="message-actions">
+            <div class="message-actions" aria-label="إجراءات الرسالة">
 
-              <button
-                type="button" aria-label="نسخ الرسالة" onclick="copyText(decodeURIComponent('${safeInlineValue(message.content || '')}'))">
-                نسخ
-              </button>
+              ${message.content
+                ? `<button type="button" aria-label="نسخ الرسالة" title="نسخ الرسالة" onclick="copyMessage(${index})">نسخ</button>`
+                : ''}
+
+              ${message.role === 'assistant' && message.content && !message.isError && !message.isCancelled
+                ? `<button type="button" aria-label="الاستماع إلى الإجابة" title="قراءة الإجابة صوتياً" onclick="readMessageAloud(${index})">استماع</button>`
+                : ''}
 
               ${message.role === 'assistant' && (message.isError || message.isCancelled)
                 ? `<button type="button" onclick="retryMessage(${index})">إعادة المحاولة</button>`
                 : ''}
 
-              ${message.role === 'assistant'
+              ${message.role === 'assistant' && message.content
                 ? `
-                  <button type="button" aria-label="مشاركة الإجابة" onclick="shareMessage(${index})">
-                    مشاركة
-                  </button>
+                  <button type="button" aria-label="مشاركة الإجابة" onclick="shareMessage(${index})">مشاركة</button>
                   ${message.reportData
-                    ? `<button onclick="downloadAnalysisReport(${index})">تنزيل تقرير Excel</button>`
+                    ? `<button type="button" onclick="downloadAnalysisReport(${index})">تنزيل تقرير Excel</button>`
                     : ''}
                 `
                 : ''}
@@ -3548,6 +3549,36 @@ async function shareMessage(index) {
     if (error.name !== 'AbortError') {
       copyText(message.content);
     }
+  }
+}
+
+function copyMessage(index) {
+  const message = messages[index];
+  if (!message?.content) {
+    showNotice('لا يوجد نص في هذه الرسالة لنسخه.');
+    return;
+  }
+  copyText(message.content);
+}
+
+function readMessageAloud(index) {
+  const message = messages[index];
+  if (!message?.content) return;
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    showNotice('قراءة النص صوتياً غير مدعومة في هذا المتصفح.');
+    return;
+  }
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance(String(message.content).slice(0, 12000));
+    utterance.lang = 'ar-JO';
+    utterance.rate = 1;
+    utterance.onstart = () => showNotice('تتم قراءة الإجابة صوتياً.');
+    utterance.onerror = () => showNotice('تعذرت قراءة الإجابة صوتياً.');
+    window.speechSynthesis.speak(utterance);
+  } catch (error) {
+    console.warn('Speech playback error:', error);
+    showNotice('تعذرت قراءة الإجابة صوتياً.');
   }
 }
 
