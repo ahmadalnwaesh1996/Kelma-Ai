@@ -156,9 +156,10 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
     })
   });
   assert.equal(reportResponse.status, 200);
-  assert.match(
-    reportResponse.headers.get("content-type") || "",
-    /application\\/vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet/
+  assert.ok(
+    (reportResponse.headers.get("content-type") || "").includes(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    )
   );
   const reportBytes = Buffer.from(await reportResponse.arrayBuffer());
   assert.equal(reportBytes.subarray(0, 2).toString("ascii"), "PK");
