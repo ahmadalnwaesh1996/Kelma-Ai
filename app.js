@@ -3019,28 +3019,32 @@ function renderSourceCards(sources) {
     if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
         parsed.username || parsed.password) return null;
 
-    parsed.hash = '';
-    parsed.hostname = parsed.hostname.toLowerCase().replace(/^www\./, '');
-    for (const key of [...parsed.searchParams.keys()]) {
-      if (/^(utm_|fbclid$|gclid$|ref$|srsltid$)/i.test(key)) {
-        parsed.searchParams.delete(key);
+    // احتفظ بالرابط الأصلي للفتح، واستخدم نسخة منفصلة للمقارنة فقط.
+    const originalUrl = parsed.href;
+    const canonical = new URL(originalUrl);
+    canonical.hash = '';
+    canonical.hostname = canonical.hostname.toLowerCase().replace(/^www\./, '');
+    for (const key of [...canonical.searchParams.keys()]) {
+      if (/^(utm_|fbclid$|gclid$|srsltid$)/i.test(key)) {
+        canonical.searchParams.delete(key);
       }
     }
-    parsed.searchParams.sort();
-    parsed.pathname = parsed.pathname.replace(/\/{2,}/g, '/');
-    const canonicalUrl = parsed.href.replace(/\/$/, '');
+    canonical.searchParams.sort();
+    canonical.pathname = canonical.pathname.replace(/\/{2,}/g, '/');
+    const canonicalUrl = canonical.href.replace(/\/$/, '');
     if (seen.has(canonicalUrl)) return null;
     seen.add(canonicalUrl);
 
-    const title = String(source?.title || source?.name || parsed.hostname)
+    const displayHost = canonical.hostname;
+    const title = String(source?.title || source?.name || displayHost)
       .replace(/\s+/g, ' ').trim().slice(0, 180);
     const rawDate = String(source?.publishedDate || '').trim();
     const publishedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) &&
       !Number.isNaN(Date.parse(rawDate)) ? rawDate : '';
     return {
-      title: title || parsed.hostname,
-      url: parsed.href,
-      domain: parsed.hostname,
+      title: title || displayHost,
+      url: originalUrl,
+      domain: displayHost,
       publishedDate
     };
   }).filter(Boolean).slice(0, 8);
