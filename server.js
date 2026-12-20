@@ -2889,7 +2889,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     }
 
     let dataSheetCount = 0;
-    const invoiceReviewRows = [["الموضع", "البند", "التفاصيل", "الملاحظة"]];
+    const invoiceReviewRows = [["الموضع", "البند", "التفاصيل", "الملاحظة", "الأولوية"]];
     const excelSheetsForComparison = [];
     const normalizeCompareValue = value => String(value == null ? "" : value).trim().toLowerCase()
       .replace(/[أإآ]/g, "ا").replace(/[\s_ـ-]/g, "");
@@ -3242,6 +3242,16 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     }
 
     if (invoiceReviewRows.length > 1) {
+      const reviewPriority = row => {
+        const note = row.map(value => String(value == null ? "" : value)).join(" ");
+        if (/اختلاف الإجمالي|اختلاف العملة|مكرر في الملف|مقارنة غير محسومة/.test(note)) return "مرتفعة";
+        if (/ناقص|غير رقمي|احتمال بند مكرر|تغيّر السعر|تغيّرت الكمية|صنف جديد|صنف غير موجود/.test(note)) return "متوسطة";
+        if (/مستثنى من الحساب|تم حساب الإجمالي|مطابق/.test(note)) return "معلوماتية";
+        return "تحتاج مراجعة";
+      };
+      for (let index = 1; index < invoiceReviewRows.length; index++) {
+        invoiceReviewRows[index][4] = reviewPriority(invoiceReviewRows[index]);
+      }
       const reviewEntries = invoiceReviewRows.slice(1);
       const reviewText = row => row.map(value => String(value == null ? "" : value)).join(" ");
       const excludedRows = reviewEntries.filter(row => /مستثنى من الحساب/.test(reviewText(row)));
@@ -3259,7 +3269,11 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         [],
         ["المؤشر", "العدد"],
         ["إجمالي الملاحظات التي تحتاج مراجعة", actionableRows.length],
-        ["صفوف مستثناة من الحساب", excludedRows.length]
+        ["صفوف مستثناة من الحساب", excludedRows.length],
+        ["ملاحظات مرتفعة الأولوية", reviewEntries.filter(row => row[4] === "مرتفعة").length],
+        ["ملاحظات متوسطة الأولوية", reviewEntries.filter(row => row[4] === "متوسطة").length],
+        ["ملاحظات معلوماتية", reviewEntries.filter(row => row[4] === "معلوماتية").length],
+        ["ملاحظات تحتاج تصنيفاً يدوياً", reviewEntries.filter(row => row[4] === "تحتاج مراجعة").length]
       ];
       let categorizedCount = 0;
       for (const [label, pattern] of reviewCategories) {
