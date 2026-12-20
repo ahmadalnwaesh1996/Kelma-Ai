@@ -57,7 +57,8 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.0.4';
+const CHAT_REQUEST_TIMEOUT_MS = 120000;
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3288,6 +3289,11 @@ async function sendPrompt(customPrompt) {
   searchProgress = webSearchEnabled ? { stage: 'searching', validated: 0 } : null;
 
   const controller = new AbortController();
+  let requestTimedOut = false;
+  const requestTimeout = setTimeout(() => {
+    requestTimedOut = true;
+    controller.abort();
+  }, CHAT_REQUEST_TIMEOUT_MS);
 
   requestController = controller;
 
@@ -3424,7 +3430,14 @@ async function sendPrompt(customPrompt) {
     }
 
   } catch (error) {
-    if (error.name === 'AbortError') {
+    if (error.name === 'AbortError' && requestTimedOut) {
+      messages.push({
+        role: 'assistant',
+        content: 'استغرق الطلب وقتاً أطول من المتوقع وانتهت مهلة الانتظار. تحقق من الاتصال ثم أعد المحاولة.',
+        isError: true
+      });
+      showNotice('انتهت مهلة الطلب بعد دقيقتين. يمكنك إعادة المحاولة.');
+    } else if (error.name === 'AbortError') {
       messages.push({
         role: 'assistant',
         content: 'تم إيقاف الرد قبل اكتماله. يمكنك إعادة المحاولة.',
@@ -3454,6 +3467,7 @@ async function sendPrompt(customPrompt) {
     }
 
   } finally {
+    clearTimeout(requestTimeout);
     if (requestController === controller) {
       stopSearchProgressPolling();
       requestController = null;
