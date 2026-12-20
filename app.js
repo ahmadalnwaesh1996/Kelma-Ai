@@ -792,7 +792,7 @@ async function initAuth() {
   render();
 }
 
-async async function signInWithEmail() {
+async function signInWithEmail() {
   if (!sb) {
     showNotice('خدمة تسجيل الدخول غير متاحة.');
     return;
@@ -837,7 +837,7 @@ async async function signInWithEmail() {
   }
 }
 
-async async function signUpWithEmail() {
+async function signUpWithEmail() {
   if (!sb) {
     showNotice('خدمة التسجيل غير متاحة.');
     return;
@@ -986,7 +986,7 @@ function renderResetPasswordPage() {
   `;
 }
 
-function signInWithGoogle() {
+async function signInWithGoogle() {
   if (!sb) {
     showNotice('خدمة تسجيل الدخول غير متاحة.');
     return;
