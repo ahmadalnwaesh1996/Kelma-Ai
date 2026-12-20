@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.12.5';
+const APP_VERSION = '1.12.6';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -589,7 +589,9 @@ async function loadLibraryItems() {
       normalizeAttachments(row.attachments).map(file => ({
         ...file,
         conversationId: row.conversation_id,
-        createdAt: row.created_at
+        createdAt: row.created_at,
+        // نص رسالة المستخدم المحفوظة هو سياق المرفق، وليس بديلاً عن محتوى الملف نفسه.
+        messageContent: String(row.content || '')
       }))
     );
     const urlMap = await createSignedAttachmentUrls(
@@ -4054,6 +4056,30 @@ function renderHistoryPage() {
   `;
 }
 
+function getLibrarySearchableText(item) {
+  const parts = [item?.name, item?.messageContent];
+  // بعض الإصدارات أو أنواع المرفقات قد تحفظ نصاً مستخرجاً ضمن بيانات JSONB.
+  // نقرأ حقول النص الموجودة فقط، ولا نفترض وجود عمود أو مخطط جديد.
+  if (item && typeof item === 'object') {
+    Object.entries(item).forEach(([key, value]) => {
+      if (/(text|content|ocr)/i.test(key) && typeof value === 'string') parts.push(value);
+    });
+  }
+  return parts.filter(Boolean).join(' ').slice(0, 50000).toLocaleLowerCase();
+}
+
+function getLibraryMatchExcerpt(item, query) {
+  if (!query) return '';
+  const name = String(item?.name || '').toLocaleLowerCase();
+  if (name.includes(query)) return '';
+  const searchable = getLibrarySearchableText(item);
+  const index = searchable.indexOf(query);
+  if (index < 0) return '';
+  const start = Math.max(0, index - 55);
+  const end = Math.min(searchable.length, index + query.length + 85);
+  return (start > 0 ? '…' : '') + searchable.slice(start, end).trim() + (end < searchable.length ? '…' : '');
+}
+
 function renderLibraryPage(imagesOnly = false) {
   const allFiles = libraryItems.filter(item => !imagesOnly || isImageAttachment(item));
   const query = librarySearch.trim().toLocaleLowerCase();
@@ -4062,7 +4088,7 @@ function renderLibraryPage(imagesOnly = false) {
     const matchesType = imagesOnly || libraryFilter === 'all' ||
       (libraryFilter === 'images' && image) ||
       (libraryFilter === 'files' && !image);
-    const matchesText = !query || String(item.name || '').toLocaleLowerCase().includes(query);
+    const matchesText = !query || getLibrarySearchableText(item).includes(query);
     return matchesType && matchesText;
   });
   const imageCount = allFiles.filter(isImageAttachment).length;
@@ -4099,11 +4125,12 @@ function renderLibraryPage(imagesOnly = false) {
           const name = file.name || 'مرفق';
           const size = formatAttachmentSize(file.size);
           const path = file.path || '';
+          const matchExcerpt = getLibraryMatchExcerpt(file, query);
           const preview = isImageAttachment(file) && file.url
             ? `<img class="library-thumb" src="${escapeHtml(file.url)}" data-path="${escapeHtml(path)}" alt="" loading="lazy" onerror="refreshAttachmentImage(this)">`
             : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : escapeHtml(file.icon || '▤')}</span>`;
           return `
-            <article class="library-item" data-library-name="${escapeHtml(name.toLocaleLowerCase())}">
+            <article class="library-item" data-library-name="${escapeHtml(name.toLocaleLowerCase())}" data-library-search="${escapeHtml(getLibrarySearchableText(file))}">
               <button class="library-item-open" type="button" onclick="openLibraryConversation('${safeInlineValue(file.conversationId || '')}')" aria-label="فتح المحادثة التي تحتوي على ${escapeHtml(name)}">
                 <span class="library-item-preview">
                   ${preview}
@@ -4112,6 +4139,7 @@ function renderLibraryPage(imagesOnly = false) {
               </button>
               <strong title="${escapeHtml(name)}">${escapeHtml(name)}</strong>
               <small>${file.createdAt ? new Date(file.createdAt).toLocaleDateString('ar') : 'ملف محفوظ'}${size ? ' · ' + escapeHtml(size) : ''}</small>
+              ${matchExcerpt ? `<p class="library-match-context"><span>مطابقة في سياق المحادثة</span> ${escapeHtml(matchExcerpt)}</p>` : ''}
               <div class="library-item-actions">
                 <button type="button" class="library-download-button" ${path ? '' : 'disabled'} onclick="downloadStoredAttachment(decodeURIComponent('${safeInlineValue(path)}'),decodeURIComponent('${safeInlineValue(name)}'))">تنزيل</button>
                 <button type="button" class="library-open-chat-button" onclick="openLibraryConversation('${safeInlineValue(file.conversationId || '')}')">فتح المحادثة</button>
@@ -4134,8 +4162,8 @@ function setLibrarySearch(value) {
   const cards = Array.from(document.querySelectorAll('.library-item'));
   let visibleCount = 0;
   cards.forEach(card => {
-    const name = card.dataset.libraryName || card.querySelector('strong')?.textContent?.toLocaleLowerCase() || '';
-    const visible = !query || name.includes(query);
+    const searchable = card.dataset.librarySearch || card.dataset.libraryName || '';
+    const visible = !query || searchable.includes(query);
     card.hidden = !visible;
     if (visible) visibleCount++;
   });
