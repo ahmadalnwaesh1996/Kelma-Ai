@@ -3401,22 +3401,27 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           const invoiceB=right.invoiceIndex>=0?duplicateNormalize(other[right.invoiceIndex]):"";
           const dateA=left.dateIndex>=0?duplicateDate(row[left.dateIndex]):"";
           const dateB=right.dateIndex>=0?duplicateDate(other[right.dateIndex]):"";
-          if (invoiceA && invoiceB && invoiceA!==invoiceB) continue;
-          if (dateA && dateB && dateA!==dateB) continue;
+          const invoiceConflict=Boolean(invoiceA && invoiceB && invoiceA!==invoiceB);
+          const dateConflict=Boolean(dateA && dateB && dateA!==dateB);
           const sameInvoice=Boolean(invoiceA && invoiceB && invoiceA===invoiceB);
           const sameDate=Boolean(dateA && dateB && dateA===dateB);
-          const confirmed=sameInvoice || sameDate;
-          // إذا غابت هوية الفاتورة والتاريخ معاً، نسجل اشتباهاً فقط ولا نستبعده من أي إجمالي.
+          // أي تعارض صريح في رقم الفاتورة أو التاريخ يمنع التأكيد، لكنه يبقى حالة تستحق المراجعة.
+          const confirmed=!invoiceConflict && !dateConflict && (sameInvoice || sameDate);
+          // عند نقص الهوية أو تعارضها نسجل اشتباهاً فقط ولا نستبعده من أي إجمالي.
           const status=confirmed?"مطابقة مؤكدة":"اشتباه تكرار يحتاج مراجعة";
           const invoiceDisplay=invoiceA&&invoiceB?String(row[left.invoiceIndex]).trim():
             invoiceA?String(row[left.invoiceIndex]).trim():
             invoiceB?String(other[right.invoiceIndex]).trim():"غير متوفر";
           const dateDisplay=dateA&&dateB?dateA:dateA||dateB||"غير متوفر";
-          const criterion= sameInvoice
-            ? "تطابق معرّف البند + رقم الفاتورة + القيمة + العملة"
-            : sameDate
-              ? "تطابق معرّف البند + تاريخ فاتورة واضح + القيمة + العملة"
-              : "تطابق معرّف البند + القيمة + العملة؛ رقم الفاتورة/التاريخ غير مكتمل";
+          const criterion= invoiceConflict
+            ? "تطابق معرّف البند + القيمة + العملة مع اختلاف رقم الفاتورة"
+            : dateConflict
+              ? "تطابق معرّف البند + القيمة + العملة مع اختلاف التاريخ"
+              : sameInvoice
+                ? "تطابق معرّف البند + رقم الفاتورة + القيمة + العملة"
+                : sameDate
+                  ? "تطابق معرّف البند + تاريخ فاتورة واضح + القيمة + العملة"
+                  : "تطابق معرّف البند + القيمة + العملة؛ رقم الفاتورة/التاريخ غير مكتمل";
           const recommendation=confirmed
             ? "راجع المستندين؛ قد يكون الصف مكرراً. الأثر المحتمل معروض منفصلاً ولا يُخصم تلقائياً من الإجماليات."
             : "تحقق من رقم الفاتورة والتاريخ في المصدرين؛ لم يُعتبر تكراراً مؤكداً ولم يُستبعد من الحساب.";
