@@ -3134,24 +3134,25 @@ function renderMessages() {
 
 
 function renderSearchProgressMarkup() {
-  const stages = [
-    ['searching','تحليل السؤال والبحث في الويب','البحث عن صفحات مرتبطة بسؤالك'],
-    ['discovering','توسيع البحث وتنويع المصادر','العثور على مواقع مستقلة وذات صلة'],
-    ['reading','قراءة محتوى الصفحات','استخراج النصوص والمعلومات المفيدة'],
-    ['verifying','التحقق ومقارنة الأدلة','استبعاد النتائج الضعيفة والمتكررة'],
-    ['answering','صياغة الإجابة والتوثيق','ربط المعلومات بالمصادر التي تدعمها']
-  ];
-  const current = Math.max(0, stages.findIndex(item => item[0] === searchProgress?.stage));
-  const complete = searchProgress?.stage === 'complete';
-  return '<section class="search-progress-panel" id="search-progress-panel" aria-live="polite">' +
-    '<div class="search-progress-heading"><strong>البحث المباشر</strong><span>' +
-    (complete ? 'اكتمل البحث' : 'جارٍ التنفيذ') + '</span></div><ol class="search-progress-list">' +
-    stages.map((item,index) => '<li class="' + (complete || index < current ? 'is-done' : index === current ? 'is-current' : '') +
-    '"><span class="search-progress-dot">' + (complete || index < current ? '✓' : index + 1) +
-    '</span><span class="search-progress-copy"><strong>' + item[1] + '</strong><small>' + item[2] +
-    '</small></span></li>').join('') + '</ol>' +
-    (Number.isFinite(searchProgress?.validated) ? '<small class="search-progress-count">مصادر اجتازت الفحص: ' + searchProgress.validated + '</small>' : '') +
-    '</section>';
+  const stageLabels = {
+    searching: 'جارٍ البحث عن مصادر مناسبة',
+    discovering: 'جارٍ توسيع نطاق المصادر',
+    reading: 'جارٍ قراءة المعلومات',
+    verifying: 'جارٍ التحقق من المصادر',
+    answering: 'جارٍ إعداد الإجابة وتوثيقها',
+    complete: 'اكتمل البحث',
+    failed: 'تعذر إكمال البحث'
+  };
+  const stage = typeof searchProgress?.stage === 'string'
+    ? searchProgress.stage
+    : 'searching';
+  const label = stageLabels[stage] || 'جارٍ تنفيذ البحث المباشر';
+  const isFinished = stage === 'complete' || stage === 'failed';
+  return '<section class="search-progress-panel search-progress-compact" id="search-progress-panel" role="status" aria-live="polite">' +
+    '<span class="search-progress-dot' + (isFinished ? ' is-finished' : '') + '" aria-hidden="true">' +
+    (stage === 'complete' ? '✓' : stage === 'failed' ? '!' : '') +
+    '</span><span class="search-progress-copy"><strong>البحث المباشر</strong>' +
+    '<small>' + label + '</small></span></section>';
 }
 function updateSearchProgressView() {
   const panel = document.getElementById('search-progress-panel');
