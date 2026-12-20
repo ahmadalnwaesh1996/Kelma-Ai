@@ -476,14 +476,27 @@ function buildExcelCrossFileComparison(attachmentsText) {
         rightByKey.get(key).push(row);
       }
       const leftKeys = new Set();
+      const leftCounts = new Map();
+      for (const row of left.rows) {
+        const key = normalize(row[left.keyIndex]);
+        if (key) leftCounts.set(key, (leftCounts.get(key) || 0) + 1);
+      }
+      const reportedLeftDuplicates = new Set();
       for (const row of left.rows) {
         const key = normalize(row[left.keyIndex]);
         if (!key) continue;
         leftKeys.add(key);
         const matches = rightByKey.get(key) || [];
+        if ((leftCounts.get(key) || 0) > 1) {
+          if (!reportedLeftDuplicates.has(key)) {
+            add("معرّف مكرر في الملف السابق: " + key + "؛ " + left.fileName + " / " + left.sheetName + "؛ تم استبعاد هذا المعرّف من المقارنة.");
+            reportedLeftDuplicates.add(key);
+          }
+          continue;
+        }
         if (!matches.length) continue;
         if (matches.length > 1) {
-          add("معرّف " + key + " مكرر في " + right.fileName + " / " + right.sheetName + "؛ لم تُحسم المقارنة لهذا المعرّف.");
+          add("معرّف مكرر في الملف الحالي: " + key + "؛ " + right.fileName + " / " + right.sheetName + "؛ تم استبعاد هذا المعرّف من المقارنة.");
           continue;
         }
         const other = matches[0];
@@ -493,18 +506,22 @@ function buildExcelCrossFileComparison(attachmentsText) {
           " — " + left.fileName + " [" + left.sheetName + "] مقابل " +
           right.fileName + " [" + right.sheetName + "]";
         if (left.priceIndex >= 0 && right.priceIndex >= 0) {
-          const currencyMismatch = leftCurrency >= 0 && rightCurrency >= 0 &&
-            normalize(row[leftCurrency]) && normalize(other[rightCurrency]) &&
-            normalize(row[leftCurrency]) !== normalize(other[rightCurrency]);
+          const oldCurrencyValue = leftCurrency >= 0 ? normalize(row[leftCurrency]) : "";
+          const newCurrencyValue = rightCurrency >= 0 ? normalize(other[rightCurrency]) : "";
+          const currencyMismatch = Boolean(oldCurrencyValue && newCurrencyValue &&
+            oldCurrencyValue !== newCurrencyValue);
           const oldPrice = parseNumber(row[left.priceIndex]);
           const newPrice = parseNumber(other[right.priceIndex]);
-          if (!currencyMismatch && oldPrice != null && newPrice != null && oldPrice !== newPrice) {
+          if (currencyMismatch) {
+            add("اختلاف العملة: " + label + "؛ العملة السابقة " +
+              display(row[leftCurrency]) + "؛ العملة الحالية " + display(other[rightCurrency]) +
+              "؛ لم تتم مقارنة السعر.");
+          } else if (oldPrice != null && newPrice != null && oldPrice !== newPrice) {
             const delta = Math.round((newPrice - oldPrice) * 10000) / 10000;
             const percent = oldPrice !== 0 ? Math.round((delta / Math.abs(oldPrice)) * 10000) / 100 : null;
             add("تغيّر السعر: " + label + "؛ من " + oldPrice + " إلى " + newPrice +
               "؛ الفرق " + (delta > 0 ? "+" : "") + delta +
-              (percent == null ? "" : " (" + (percent > 0 ? "+" : "") + percent + "%)") +
-              (currencyMismatch ? "؛ اختلاف عملة، لم تتم المقارنة" : ""));
+              (percent == null ? "" : " (" + (percent > 0 ? "+" : "") + percent + "%)"));
           }
         }
         if (left.quantityIndex >= 0 && right.quantityIndex >= 0) {
@@ -3109,6 +3126,12 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           comparisonRows.push(["صنف جديد", parsed[3], "", "", "", parsed[1] + " [" + parsed[2] + "]", "غير موجود في " + parsed[4]]);
         } else if ((parsed = line.match(/^صنف غير موجود في\s*(.*?):\s*(.*?)؛\s*موجود في\s*(.*?)\.?$/))) {
           comparisonRows.push(["صنف مفقود", parsed[2], "", "", "", parsed[3], "غير موجود في " + parsed[1]]);
+        } else if (line.startsWith("اختلاف العملة:")) {
+          comparisonRows.push(["اختلاف العملة", "", "", "", "", "", line.slice(0, 500)]);
+        } else if (line.startsWith("معرّف مكرر في الملف السابق:")) {
+          comparisonRows.push(["معرّف مكرر سابقاً", "", "", "", "", "", line.slice(0, 500)]);
+        } else if (line.startsWith("معرّف مكرر في الملف الحالي:")) {
+          comparisonRows.push(["معرّف مكرر حالياً", "", "", "", "", "", line.slice(0, 500)]);
         } else if (line.trim()) {
           comparisonRows.push(["مراجعة", "", "", "", "", "", line.slice(0, 500)]);
         }
