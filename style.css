@@ -6891,3 +6891,9 @@ button:disabled{
 .message-content blockquote{margin:13px 0;padding:10px 14px;border-inline-start:3px solid var(--lime);border-radius:8px;background:var(--panel2);color:var(--text2)}
 .message-content hr{height:1px;border:0;background:var(--line);margin:20px 0}
 @media(max-width:600px){.message-content h1{font-size:1.3em}.message-content h2{font-size:1.15em}.message-content .answer-table-wrap{box-shadow:none}}
+
+/* Accessible keyboard and touch states for source links */
+.answer-source-card:focus-visible{outline:2px solid var(--lime);outline-offset:3px;border-color:var(--lime)}
+.answer-source-card:active{background:rgba(154,210,77,.12)}
+@media(prefers-reduced-motion:reduce){.answer-source-card{transition:none}}
+@media(forced-colors:active){.answer-source-card:focus-visible{outline:2px solid Highlight}}
