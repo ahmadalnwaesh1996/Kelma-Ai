@@ -2479,7 +2479,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const targetCount = requestedDateRange ? 5 : 18;
       const getPublisherHost = item => {
         try {
-          return new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\\./, "");
+          return new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, "");
         } catch {
           return "";
         }
