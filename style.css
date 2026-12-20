@@ -7426,3 +7426,100 @@ button:disabled{cursor:not-allowed}
 @media(min-width:701px){
   .sidebar{width:280px;max-width:280px}
 }
+
+
+/* Third screen pass: account, settings, customization and library */
+.page-heading{max-width:760px;margin:0 auto 22px}
+.page-heading h1{font-size:clamp(23px,3vw,29px);font-weight:600;letter-spacing:-.4px;margin:0 0 6px}
+.page-heading p{font-size:13px;color:#999;margin:0;line-height:1.8}
+.standard-page{width:min(100%,850px);margin-inline:auto}
+.account-page,.customize-page,.settings-page,.developer-page,.library-page,.history-page{padding-top:18px;padding-bottom:60px}
+.account-profile-panel,.account-actions-panel,.customize-section,.settings-card,.developer-identity,.developer-info-card,.developer-links,.images-library-intro{background:#252525;border:1px solid rgba(255,255,255,.075);border-radius:16px;box-shadow:0 8px 28px rgba(0,0,0,.1)}
+.account-profile-panel{padding:22px;margin-bottom:14px}
+.account-profile-top{display:flex;align-items:center;gap:15px;min-width:0}
+.account-avatar{width:58px;height:58px;flex:0 0 58px;display:grid;place-items:center;overflow:hidden;border-radius:50%;background:#454545;color:#fff;font-size:21px}
+.account-avatar img{width:100%;height:100%;object-fit:cover}
+.account-info{display:flex;flex:1;min-width:0;flex-direction:column;gap:4px}
+.account-info strong,.account-info small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.account-info .account-display-name{font-size:15px;font-weight:600;color:#f4f4f4}
+.account-info .account-email{font-size:13px;font-weight:500;color:#ddd}
+.account-info small,.account-meta span{font-size:11px;color:#999}
+.account-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#67c99a}
+.account-meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin-top:20px;padding-top:17px;border-top:1px solid rgba(255,255,255,.08)}
+.account-meta>div{display:flex;flex-direction:column;gap:5px}
+.account-meta strong{font-size:12px;color:#e2e2e2;font-weight:550}
+.account-profile-note{margin:14px 0 0;font-size:11px}
+.account-actions-panel{padding:5px 16px;margin-bottom:14px}
+.account-action-row{min-height:65px}
+.account-action-icon{display:grid;place-items:center;font-size:17px}
+.account-signout-button{min-height:42px;padding:9px 16px;background:transparent;border:1px solid rgba(240,120,120,.3);color:#e99b9b}
+.account-signout-button:hover{background:rgba(240,120,120,.08)}
+.account-login-cta{max-width:220px;margin-top:18px}
+.customize-section{padding:18px;margin:0 0 15px}
+.customize-section-heading{margin-bottom:12px}
+.customize-section-heading h2{font-size:15px;font-weight:600;margin:0 0 4px}
+.customize-section-heading p,.customize-option-copy p{font-size:11px;margin:0;line-height:1.7}
+.customize-option{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:14px 15px;margin:8px 0;background:#2b2b2b;border:1px solid rgba(255,255,255,.07);border-radius:12px}
+.customize-option.is-active{border-color:rgba(255,255,255,.23);background:#303030}
+.customize-option-copy{min-width:0}
+.customize-option-copy strong{display:block;color:#eee;font-size:13px;font-weight:550}
+.customize-select{min-width:78px;min-height:34px;padding:6px 10px;flex:0 0 auto;border:1px solid rgba(255,255,255,.12);border-radius:999px;background:#393939;color:#ddd;font-size:11px}
+.customize-select.active{background:#e7e7e7;color:#222;border-color:#e7e7e7}
+.settings-page .settings-hub{padding:5px 16px;background:#252525;border:1px solid rgba(255,255,255,.07);border-radius:16px}
+.settings-page .settings-card{margin-top:14px;padding:18px}
+.settings-page .settings-card .primary-button,.settings-page .settings-card .danger-button,.settings-page .settings-card .settings-signout-button{width:auto;min-height:38px;margin:7px 6px 0 0;padding:8px 14px;font-size:12px}
+.settings-preference-row{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.settings-preference-row>div{min-width:0}
+.settings-preference-row p{margin:4px 0 0}
+.kelma-memory-input{display:block;width:100%;min-height:115px;margin:12px 0 8px;padding:12px;resize:vertical;background:#1e1e1e;border:1px solid rgba(255,255,255,.12);border-radius:11px;color:#eee;font-size:13px;line-height:1.7}
+.settings-choice-row{width:100%;text-align:start;color:#eee}
+.settings-choice-row>div{flex:1;min-width:0}
+.settings-choice-row strong{font-size:13px;font-weight:550}
+.settings-choice-row p{margin:3px 0 0;font-size:11px}
+.settings-about-card{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.developer-identity{display:flex;align-items:center;gap:14px;padding:18px}
+.developer-identity>div:nth-child(2){flex:1;min-width:0}
+.developer-mark{width:44px;height:44px;display:grid;place-items:center;flex:0 0 44px;border-radius:13px;background:#383838;color:#eee;font-size:25px}
+.developer-info-card,.developer-links{padding:18px;margin-top:14px}
+.developer-info-card ul{padding-inline-start:20px;color:#c6c6c6;font-size:12px;line-height:2}
+.images-library-intro{display:flex;align-items:center;gap:14px;padding:16px;margin-bottom:17px}
+.images-library-intro-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:#383838;color:#ddd;font-size:20px}
+.images-library-intro-copy{flex:1;min-width:0}
+.images-library-intro-copy strong{font-size:13px;color:#eee;font-weight:550}
+.images-library-intro-copy p{margin:3px 0 0;font-size:11px;line-height:1.65}
+.images-library-add{min-height:36px;padding:7px 12px;flex:0 0 auto;border:1px solid rgba(255,255,255,.13);border-radius:999px;background:#353535;color:#eee;font-size:11px}
+.library-search-wrap{background:#252525;border:1px solid rgba(255,255,255,.08);border-radius:12px}
+.library-search-wrap input{background:transparent;border:0;outline:none}
+.library-filters{display:flex;gap:6px;flex-wrap:wrap}
+.library-filter{min-height:34px;padding:6px 11px;border:1px solid rgba(255,255,255,.08);border-radius:999px;background:#252525;color:#aaa;font-size:11px}
+.library-filter.active{background:#e8e8e8;color:#222;border-color:#e8e8e8}
+.library-item{padding:10px;background:#252525;border:1px solid rgba(255,255,255,.07);border-radius:14px}
+.library-item>strong{display:block;margin:9px 3px 3px;color:#e5e5e5;font-size:12px;font-weight:550;overflow-wrap:anywhere}
+.library-item>small{display:block;margin:0 3px 8px;font-size:10px}
+.library-item-actions{display:flex;gap:7px;flex-wrap:wrap}
+.library-item-actions button{min-height:32px;padding:6px 10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:#333;color:#ddd;font-size:10px}
+.library-item-actions button:hover{background:#414141}
+.library-search-empty{grid-column:1/-1}
+.auth-card{background:#252525;border:1px solid rgba(255,255,255,.08);border-radius:20px;box-shadow:0 18px 55px rgba(0,0,0,.22)}
+.auth-form input,.auth-page input{min-height:46px;background:#1e1e1e;border:1px solid rgba(255,255,255,.11);border-radius:11px;padding:10px 13px;color:#f2f2f2}
+.auth-form input:focus,.auth-page input:focus{border-color:rgba(255,255,255,.35);outline:none}
+.google-login-button{min-height:43px;border:1px solid rgba(255,255,255,.13);border-radius:11px;background:#303030;color:#eee}
+.google-login-button:hover{background:#383838}
+.auth-switch{font-size:11px}
+.auth-switch button{color:#eee;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:640px){
+ .page-heading{margin-bottom:18px}
+ .account-profile-panel{padding:17px}
+ .account-actions-panel{padding-inline:10px}
+ .customize-section{padding:14px}
+ .customize-option{padding:12px 11px;gap:9px}
+ .customize-option-copy strong{font-size:12px}
+ .customize-select{min-width:70px;padding-inline:8px}
+ .settings-page .settings-hub{padding-inline:10px}
+ .settings-page .settings-card{padding:15px}
+ .images-library-intro{align-items:flex-start;flex-wrap:wrap}
+ .images-library-intro-copy{flex-basis:calc(100% - 60px)}
+ .images-library-add{margin-inline-start:56px}
+ .developer-identity{align-items:flex-start;flex-wrap:wrap}
+ .library-item-actions button{flex:1}
+}
