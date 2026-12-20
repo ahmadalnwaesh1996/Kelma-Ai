@@ -2894,6 +2894,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     const excelSheetsForComparison = [];
     const dataQualityRows = [["المصدر","الورقة/الجدول","عدد الصفوف","أعمدة مفحوصة","قيم ناقصة","أرقام غير صالحة","معرّفات مكررة","إجماليات غير متطابقة","تواريخ غير صالحة","قيم شاذة (إحصائياً)","الدرجة / 100","التقييم","طريقة الحساب"]];
     const dataQualityIssueRows = [["المصدر","الورقة/الجدول","رقم الصف","العمود","القيمة","نوع الملاحظة","الإجراء المقترح"]];
+    const financialImpactRows = [["المصدر","الورقة/الجدول","رقم الصف","العملة","الكمية","سعر الوحدة","الإجمالي المسجل","الإجمالي المحسوب","الفرق (المسجل - المحسوب)","ملاحظة"]];
     const collectQualityIssues = (source, sheet, headers, rows, firstDataRow = 2) => {
       const norm = value => String(value || "").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\s_ـ-]/g,"");
       const names = headers.map(norm);
@@ -2903,6 +2904,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       const qtyIndex = find(/^(الكمية|كميه|quantity|qty|count)$/);
       const priceIndex = find(/^(سعرالوحدة|سعرالوحده|سعر|unitprice|price|rate)$/);
       const totalIndex = find(/^(الإجمالي|الاجمالي|المجموع|المبلغ|total|amount|lineamount)$/);
+      const currencyIndex = find(/^(العملة|العمله|currency|curr|رمزالعملة|رمزالعمله)$/);
       const number = value => {
         if (value == null || String(value).trim() === "") return null;
         let valueText = String(value).trim()
@@ -2934,7 +2936,18 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         for(const column of [qtyIndex,priceIndex])if(column>=0&&String(row[column]??"").trim()&&number(row[column])==null)add(column,row[column],"قيمة رقمية غير صالحة","راجع القيمة والوحدة والفواصل العشرية.");
         if(qtyIndex>=0&&priceIndex>=0&&totalIndex>=0){
           const q=number(row[qtyIndex]),p=number(row[priceIndex]),t=number(row[totalIndex]);
-          if(q!=null&&p!=null&&t!=null){const expected=q*p;if(Math.abs(t-expected)>Math.max(.01,Math.abs(expected)*.0001))add(totalIndex,row[totalIndex],"الإجمالي لا يطابق الكمية × السعر","تحقق من الضريبة أو الخصم أو طريقة احتساب الإجمالي.");}
+          if(q!=null&&p!=null&&t!=null){
+            const expected=Math.round((q*p+Number.EPSILON)*100)/100;
+            if(Math.abs(t-expected)>Math.max(.01,Math.abs(expected)*.0001)){
+              add(totalIndex,row[totalIndex],"الإجمالي لا يطابق الكمية × السعر","تحقق من الضريبة أو الخصم أو طريقة احتساب الإجمالي.");
+              financialImpactRows.push([
+                source,sheet,rowNumber,
+                currencyIndex>=0?String(row[currencyIndex]??"").trim():"غير محددة",
+                q,p,t,expected,Math.round((t-expected+Number.EPSILON)*100)/100,
+                currencyIndex>=0&&String(row[currencyIndex]??"").trim()?"فرق حسابي مباشر؛ لا يشمل الضرائب أو الخصومات غير الممثلة في الأعمدة.":"فرق حسابي بوحدة غير محددة؛ لا يمكن اعتباره مبلغاً نقدياً قبل تأكيد العملة."
+              ]);
+            }
+          }
         }
       });
     };
@@ -3739,6 +3752,34 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       ["ملاحظة منهجية", "الأثر المالي المحتمل وصف نوعي فقط. لم يُحسب مبلغ أو خسارة تقديرية لتجنب التخمين؛ يلزم وجود قيم أصلية مؤكدة وسياق العملة والضريبة والخصم."]
     );
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(reviewRecommendations), "توصيات المراجعة");
+
+    if (financialImpactRows.length > 1) {
+      const financialSummaryRows = [
+        ["ملخص الفروقات الحسابية القابلة للتحقق"],
+        ["الفرق = الإجمالي المسجل - (الكمية × سعر الوحدة). لا يشمل ضرائب أو خصومات ما لم تكن ممثلة في البيانات."],
+        ["هذه فروقات حسابية وليست إثباتاً لخسارة أو خطأ محاسبي."],
+        [],
+        ["العملة", "عدد الحالات", "مجموع الفروقات الموقعة", "مجموع القيم المطلقة للفروقات"]
+      ];
+      const totalsByCurrency = new Map();
+      for (const row of financialImpactRows.slice(1)) {
+        const currency = String(row[3] || "غير محددة");
+        const difference = Number(row[8]);
+        if (!Number.isFinite(difference)) continue;
+        if (!totalsByCurrency.has(currency)) totalsByCurrency.set(currency,{count:0,net:0,absolute:0});
+        const entry=totalsByCurrency.get(currency);
+        entry.count++;
+        entry.net=Math.round((entry.net+difference+Number.EPSILON)*100)/100;
+        entry.absolute=Math.round((entry.absolute+Math.abs(difference)+Number.EPSILON)*100)/100;
+      }
+      for (const [currency,entry] of totalsByCurrency) {
+        financialSummaryRows.push([currency,entry.count,entry.net,entry.absolute]);
+      }
+      financialSummaryRows.push([],["تفاصيل الحالات"]);
+      financialSummaryRows.push(...financialImpactRows);
+      XLSX.utils.book_append_sheet(workbook,XLSX.utils.aoa_to_sheet(financialSummaryRows),"الفروقات الحسابية");
+    }
+
 
 
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(sourceRows), "النصوص المستخرجة");
