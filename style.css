@@ -8223,3 +8223,81 @@ html[data-theme="light"] .developer-page > .settings-card { background:#fff; bor
 @media (prefers-reduced-motion:reduce) {
   .settings-page *, .developer-page * { scroll-behavior:auto !important; transition:none !important; animation:none !important; }
 }
+
+
+/* 2.0.19 — refined secondary settings and information pages */
+.settings-page > .page-heading,
+.customize-page > .page-heading,
+.account-page > .page-heading,
+.developer-page > .page-heading {
+  max-width: 760px;
+  margin-inline: auto;
+}
+.settings-page > .settings-card,
+.settings-page > .settings-choice-row,
+.developer-page > .settings-card {
+  width: min(100%, 760px);
+  margin-inline: auto;
+  text-align: start;
+}
+.settings-page > .settings-card + .settings-card,
+.developer-page > .settings-card + .settings-card {
+  margin-top: 14px;
+}
+.settings-page > .settings-card > strong,
+.developer-page > .settings-card > strong,
+.settings-page .settings-about-card strong {
+  display: block;
+  color: var(--text-primary, #f3f4f6);
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.6;
+}
+.settings-page > .settings-card > p,
+.developer-page > .settings-card > p,
+.settings-page .settings-about-card p {
+  margin-top: 7px;
+  color: var(--text-muted, #9ca3af);
+  font-size: .9rem;
+  line-height: 1.85;
+}
+.settings-page > .settings-card .primary-button,
+.settings-page > .settings-card .danger-button,
+.settings-page > .settings-card .settings-signout-button {
+  min-height: 42px;
+  margin-top: 14px;
+}
+.settings-page .settings-about-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.settings-page .settings-about-card > div { min-width: 0; }
+.settings-page .settings-about-card .settings-version { flex: 0 0 auto; }
+.settings-page .settings-choice-row {
+  min-height: 76px;
+  padding: 17px 19px;
+  border: 1px solid var(--border-color, rgba(255,255,255,.1));
+  border-radius: 15px;
+  cursor: pointer;
+}
+.settings-page .settings-choice-row > div { min-width: 0; }
+.settings-page .settings-choice-row p { color: var(--text-muted, #9ca3af); line-height: 1.7; }
+.settings-page .settings-preference-row { width: min(100%, 760px); margin-inline: auto; }
+.settings-page .settings-back-button { display: inline-flex; align-items: center; gap: 8px; }
+.settings-page .settings-back-button:hover,
+.developer-page .settings-hub-row:hover { border-color: var(--border-hover, rgba(52,211,153,.3)); }
+html[data-theme="light"] .settings-page > .settings-card > strong,
+html[data-theme="light"] .developer-page > .settings-card > strong,
+html[data-theme="light"] .settings-page .settings-about-card strong { color: #172033; }
+@media (max-width: 640px) {
+  .settings-page > .settings-card,
+  .settings-page > .settings-choice-row,
+  .developer-page > .settings-card { width: 100%; }
+  .settings-page .settings-about-card { align-items: flex-start; }
+  .settings-page .settings-choice-row { gap: 12px; padding: 15px; }
+  .settings-page > .settings-card .primary-button,
+  .settings-page > .settings-card .danger-button,
+  .settings-page > .settings-card .settings-signout-button { width: 100%; }
+}
