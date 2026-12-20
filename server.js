@@ -2305,7 +2305,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       let activeTable = [];
       const splitTableLine = line => {
         if (line.includes("|")) return line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
-        if (line.includes("\\t")) return line.split("\\t").map(cell => cell.trim());
+        if (line.includes("\t")) return line.split("\t").map(cell => cell.trim());
         return null;
       };
       const isMarkdownSeparator = cells =>
