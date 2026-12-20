@@ -538,6 +538,96 @@ function buildExcelCrossFileComparison(attachmentsText) {
     findings.join("\n").slice(0, 12000);
 }
 
+function buildExcelStatisticalAnalysis(attachmentsText) {
+  if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return [];
+  const blocks = [];
+  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
+  let match, lastIndex = 0, currentName = "ملف";
+  while ((match = marker.exec(attachmentsText)) !== null) {
+    if (attachmentsText.slice(lastIndex, match.index).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
+    currentName = String(match[1] || "ملف").trim();
+    lastIndex = marker.lastIndex;
+  }
+  if (attachmentsText.slice(lastIndex).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
+  const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
+    .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[\s_ـ-]/g, "");
+  const number = value => {
+    if (value == null || String(value).trim() === "") return null;
+    let valueText = String(value).trim()
+      .replace(/[٠-٩]/g, d => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)))
+      .replace(/[۰-۹]/g, d => String("۰۱۲۳۴۵۶۷۸۹".indexOf(d)))
+      .replace(/٫/g, ".").replace(/[٬،]/g, ",")
+      .replace(/[\s\u00a0]/g, "")
+      .replace(/(?:jod|usd|sar|aed|د\.?\s*ا|دينار|ريال|دولار)/gi, "")
+      .replace(/[$€£¥٪%]/g, "");
+    const negative = /^\(.*\)$/.test(valueText);
+    valueText = valueText.replace(/[()]/g, "");
+    if (valueText.includes(",") && valueText.includes(".")) valueText = valueText.replace(/,/g, "");
+    else if (valueText.includes(",")) {
+      const parts = valueText.split(",");
+      valueText = parts.length === 2 && parts[1].length <= 2 ? parts[0] + "." + parts[1] : parts.join("");
+    }
+    if (!/^-?\d+(?:\.\d+)?$/.test(valueText)) return null;
+    const result = Number(valueText);
+    return Number.isFinite(result) ? (negative ? -Math.abs(result) : result) : null;
+  };
+  const median = values => {
+    const sorted = values.slice().sort((a,b)=>a-b);
+    if (!sorted.length) return null;
+    const middle = Math.floor(sorted.length/2);
+    return sorted.length%2 ? sorted[middle] : (sorted[middle-1]+sorted[middle])/2;
+  };
+  const output = [["نوع التحليل","الصنف / المعرّف","القيمة","الترتيب / المؤشر","الملف","ورقة العمل","ملاحظات"]];
+  let sheetCount = 0;
+  for (const block of blocks) {
+    if (!/\.(xlsx|xls)$/i.test(block.name)) continue;
+    const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
+    let sheetMatch;
+    while ((sheetMatch = sheetPattern.exec(block.text)) !== null && sheetCount < 20) {
+      let rows;
+      try {
+        const parsed = XLSX.read(sheetMatch[2].trim(), { type: "string" });
+        const first = parsed.Sheets[parsed.SheetNames[0]];
+        rows = XLSX.utils.sheet_to_json(first, { header: 1, defval: "" });
+      } catch (_) { continue; }
+      if (!rows || rows.length < 3) continue;
+      sheetCount++;
+      const headers = rows[0].slice(0,30).map(normalize);
+      const keyIndex = headers.findIndex(h => /^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|barcode|باركود)$/.test(h));
+      const itemIndex = headers.findIndex(h => /^(الصنف|المنتج|البيان|الوصف|item|description|product|name)$/.test(h));
+      const quantityIndex = headers.findIndex(h => /^(الكمية|كميه|quantity|qty|count|الرصيد|المخزون|stock)$/.test(h));
+      const salesIndex = headers.findIndex(h => /^(المبيعات|كميةالمبيعات|الوحداتالمباعة|عددالمبيعات|unitsold|soldquantity|salesqty|salesvolume)$/.test(h));
+      const priceIndex = headers.findIndex(h => /^(سعر|السعر|سعرالوحدة|سعرالوحده|unitprice|price|rate)$/.test(h));
+      const records = rows.slice(1,501).map(row => ({
+        key: keyIndex >= 0 ? String(row[keyIndex] || "").trim().slice(0,80) : "",
+        name: itemIndex >= 0 ? String(row[itemIndex] || "").trim().slice(0,100) : "",
+        quantity: quantityIndex >= 0 ? number(row[quantityIndex]) : null,
+        sales: salesIndex >= 0 ? number(row[salesIndex]) : null,
+        price: priceIndex >= 0 ? number(row[priceIndex]) : null
+      })).filter(row => row.key || row.name);
+      const sourceFile = block.name.slice(0,120), sourceSheet = String(sheetMatch[1] || "").trim().slice(0,80);
+      const label = row => (row.name || "صنف") + (row.key ? " (" + row.key + ")" : "");
+      for (const metric of [{key:"sales",title:"أعلى المبيعات",note:"ترتيب حسب عمود مبيعات صريح"},{key:"quantity",title:"أعلى الكميات المسجلة",note:"هذه كميات مسجلة وليست دليلاً وحدها على المبيعات"}]) {
+        const ranked = records.filter(row => row[metric.key] != null).sort((a,b)=>b[metric.key]-a[metric.key]).slice(0,10);
+        ranked.forEach((row,index)=>output.push([metric.title,label(row),row[metric.key],index+1,sourceFile,sourceSheet,metric.note]));
+      }
+      for (const metric of [{key:"price",title:"قيمة سعر شاذة"},{key:"quantity",title:"قيمة كمية شاذة"}]) {
+        const values = records.map(row=>row[metric.key]).filter(value=>value!=null);
+        if (values.length < 5) continue;
+        const center = median(values);
+        const deviations = values.map(value=>Math.abs(value-center));
+        const mad = median(deviations);
+        if (mad == null || mad === 0) continue;
+        const threshold = 3 * 1.4826 * mad;
+        records.filter(row=>row[metric.key]!=null && Math.abs(row[metric.key]-center)>threshold).slice(0,30)
+          .forEach(row=>output.push([metric.title,label(row),row[metric.key],"بعيد عن وسيط " + center,sourceFile,sourceSheet,"إشارة إحصائية للمراجعة وليست حكماً بوجود خطأ"]));
+      }
+    }
+  }
+  if (output.length === 1) return [];
+  return output.slice(0,301);
+}
+
 function buildContents(
   message,
   history,
@@ -2706,6 +2796,15 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           "مقارنة الملفات"
         );
       }
+    }
+
+    const statisticalAnalysisRows = buildExcelStatisticalAnalysis(attachmentsText);
+    if (statisticalAnalysisRows.length > 1) {
+      XLSX.utils.book_append_sheet(
+        workbook,
+        XLSX.utils.aoa_to_sheet(statisticalAnalysisRows),
+        "تحليل الأصناف"
+      );
     }
 
     if (invoiceReviewRows.length > 1) {
