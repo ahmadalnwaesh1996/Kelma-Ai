@@ -159,6 +159,40 @@ function enforceUploadRequestSize(req, res, next) {
   return next();
 }
 
+// يفرض سقفاً إجمالياً على تدفق الملفات نفسه حتى عند غياب Content-Length.
+const aggregateLimitedMemoryStorage = {
+  _handleFile(req, file, cb) {
+    let chunks = [];
+    let size = 0;
+    req.uploadBytesReceived = req.uploadBytesReceived || 0;
+
+    file.stream.on("data", chunk => {
+      size += chunk.length;
+      req.uploadBytesReceived += chunk.length;
+      if (req.uploadBytesReceived > MAX_UPLOAD_REQUEST_SIZE) {
+        const error = new multer.MulterError("LIMIT_FILE_SIZE", file.fieldname);
+        error.statusCode = 413;
+        file.stream.destroy(error);
+      } else {
+        chunks.push(chunk);
+      }
+    });
+
+    file.stream.on("error", error => {
+      chunks = [];
+      cb(error);
+    });
+    file.stream.on("end", () => {
+      cb(null, { buffer: Buffer.concat(chunks), size });
+      chunks = [];
+    });
+  },
+  _removeFile(req, file, cb) {
+    delete file.buffer;
+    cb(null);
+  }
+};
+
 function inspectOfficeArchive(buffer, expectedMainFile) {
   const yauzl = require("yauzl");
   return new Promise((resolve, reject) => {
@@ -218,7 +252,7 @@ function inspectOfficeArchive(buffer, expectedMainFile) {
 }
 
 const upload = multer({
-  storage: multer.memoryStorage(),
+  storage: aggregateLimitedMemoryStorage,
 
   limits: {
     fileSize: MAX_UPLOAD_FILE_SIZE,
