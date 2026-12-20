@@ -3136,6 +3136,79 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(debtCashflowAnalysis.rows), "الديون والتدفقات");
     }
 
+    // لوحة مؤشرات مرئية: تجميع المؤشرات ضمن مصدر/ورقة/عملة واحدة فقط.
+    const dashboardGroups = new Map();
+    const monthlyDashboardRows = [["الملف", "ورقة العمل", "العملة", "الشهر", "صافي التدفق", "تمثيل مرئي"]];
+    const dashboardMetricMap = new Map([
+      ["إجمالي قيمة البنود", "revenue"],
+      ["إجمالي تكلفة البنود", "cost"],
+      ["هامش الربح الإجمالي التقديري", "grossProfit"],
+      ["إجمالي الضريبة", "tax"],
+      ["إجمالي الخصومات", "discount"],
+      ["الصافي بعد الضريبة والخصم", "net"],
+      ["إجمالي الرصيد المتبقي", "balance"],
+      ["مبالغ متأخرة", "overdue"],
+      ["إجمالي المدفوع", "paid"],
+      ["إجمالي المقبوضات", "cashIn"],
+      ["إجمالي المدفوعات", "cashOut"],
+      ["صافي التدفق النقدي", "netCash"]
+    ]);
+    const dashboardSources = [financialAnalysis.rows, debtCashflowAnalysis.rows];
+    const dashboardBars = value => {
+      const amount = Number(value);
+      if (!Number.isFinite(amount) || amount === 0) return "—";
+      const count = Math.min(20, Math.max(1, Math.round(Math.abs(amount) / dashboardScale)));
+      return (amount < 0 ? "−" : "") + "▇".repeat(count);
+    };
+    let dashboardScale = 1;
+    const monthlyValues = [];
+    for (const rows of dashboardSources) {
+      for (const row of rows.slice(1)) {
+        const file = String(row[1] || "");
+        const sheet = String(row[2] || "");
+        const currency = String(row[3] || "غير محددة");
+        const metric = String(row[4] || "");
+        const value = Number(row[5]);
+        const key = [file, sheet, currency].join("\u001f");
+        if (!dashboardGroups.has(key)) dashboardGroups.set(key, {
+          file, sheet, currency, revenue: null, cost: null, grossProfit: null,
+          tax: null, discount: null, net: null, balance: null, overdue: null,
+          paid: null, cashIn: null, cashOut: null, netCash: null
+        });
+        const group = dashboardGroups.get(key);
+        const property = dashboardMetricMap.get(metric);
+        if (property && Number.isFinite(value)) group[property] = value;
+        if (row[0] === "التدفقات الشهرية" && /^\d{4}-\d{2}$/.test(metric) && Number.isFinite(value)) {
+          monthlyValues.push({ file, sheet, currency, month: metric, value });
+        }
+      }
+    }
+    if (dashboardGroups.size || monthlyValues.length) {
+      const dashboardRows = [
+        ["لوحة المؤشرات المالية - KELMA AI"],
+        ["تعرض المؤشرات المتاحة فقط، وتبقى كل ورقة وعملة منفصلة. الأشرطة تمثيل بصري نسبي وليست مقياساً موحداً بين العملات."],
+        [],
+        ["الملف", "ورقة العمل", "العملة", "قيمة البنود", "التكلفة", "هامش الربح الإجمالي", "الضريبة", "الخصومات", "الرصيد المتبقي", "المتأخر", "المدفوع", "المقبوضات", "المدفوعات", "صافي التدفق"]
+      ];
+      for (const group of dashboardGroups.values()) {
+        dashboardRows.push([
+          group.file, group.sheet, group.currency,
+          group.revenue, group.cost, group.grossProfit, group.tax, group.discount,
+          group.balance, group.overdue, group.paid, group.cashIn, group.cashOut, group.netCash
+        ]);
+      }
+      if (monthlyValues.length) {
+        const maximum = Math.max(1, ...monthlyValues.map(item => Math.abs(item.value)));
+        dashboardScale = maximum / 20;
+        dashboardRows.push([], ["حركة التدفق النقدي الشهرية"], ["الملف", "ورقة العمل", "العملة", "الشهر", "صافي التدفق", "مؤشر مرئي"]);
+        for (const item of monthlyValues.sort((a, b) =>
+          (a.file + a.sheet + a.currency + a.month).localeCompare(b.file + b.sheet + b.currency + b.month))) {
+          dashboardRows.push([item.file, item.sheet, item.currency, item.month, item.value, dashboardBars(item.value)]);
+        }
+      }
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(dashboardRows), "لوحة المؤشرات");
+    }
+
     const statisticalAnalysisRows = buildExcelStatisticalAnalysis(attachmentsText);
     if (statisticalAnalysisRows.length > 1) {
       XLSX.utils.book_append_sheet(
