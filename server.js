@@ -3409,10 +3409,16 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           const confirmed=!invoiceConflict && !dateConflict && (sameInvoice || sameDate);
           // عند نقص الهوية أو تعارضها نسجل اشتباهاً فقط ولا نستبعده من أي إجمالي.
           const status=confirmed?"مطابقة مؤكدة":"اشتباه تكرار يحتاج مراجعة";
-          const invoiceDisplay=invoiceA&&invoiceB?String(row[left.invoiceIndex]).trim():
-            invoiceA?String(row[left.invoiceIndex]).trim():
-            invoiceB?String(other[right.invoiceIndex]).trim():"غير متوفر";
-          const dateDisplay=dateA&&dateB?dateA:dateA||dateB||"غير متوفر";
+          const invoiceValueA=left.invoiceIndex>=0?String(row[left.invoiceIndex]??"").trim():"";
+          const invoiceValueB=right.invoiceIndex>=0?String(other[right.invoiceIndex]??"").trim():"";
+          const dateValueA=left.dateIndex>=0?String(row[left.dateIndex]??"").trim():"";
+          const dateValueB=right.dateIndex>=0?String(other[right.dateIndex]??"").trim():"";
+          const invoiceDisplay=invoiceValueA&&invoiceValueB
+            ? (invoiceA===invoiceB?invoiceValueA:"الأول: "+invoiceValueA+" | الثاني: "+invoiceValueB)
+            : invoiceValueA||invoiceValueB||"غير متوفر";
+          const dateDisplay=dateValueA&&dateValueB
+            ? (dateA&&dateA===dateB?dateA:"الأول: "+(dateA||dateValueA)+" | الثاني: "+(dateB||dateValueB))
+            : dateA||dateB||dateValueA||dateValueB||"غير متوفر";
           const criterion= invoiceConflict
             ? "تطابق معرّف البند + القيمة + العملة مع اختلاف رقم الفاتورة"
             : dateConflict
@@ -3450,7 +3456,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         ["الكشف بين ملفات مختلفة فقط وبالاعتماد على معرّف بند وقيمة وعملة؛ لا تُعدّل بيانات المصدر ولا تُستبعد الصفوف تلقائياً."],
         ["المؤشر","العدد"],
         ["مطابقات مؤكدة وفق رقم فاتورة متطابق أو تاريخ فاتورة واضح متطابق",confirmedDuplicateCount],
-        ["اشتباه تكرار يحتاج مراجعة بسبب نقص هوية الفاتورة/التاريخ",suspectedDuplicateCount],
+        ["اشتباه تكرار يحتاج مراجعة بسبب نقص أو تعارض رقم الفاتورة/التاريخ",suspectedDuplicateCount],
         ["الحالات المعروضة",financialDuplicateRows.length-1],
         [],
         ["العملة","عدد المطابقات المؤكدة","الأثر المحتمل للتكرار المؤكد (قيمة البنود المطابقة)"]
