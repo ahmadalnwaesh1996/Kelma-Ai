@@ -2108,7 +2108,7 @@ app.post(
         // إذا لم يحتوِ PDF على طبقة نصية قابلة للاستخراج، نمرره إلى Gemini
         // كملف PDF مرئي ليقرأ الصفحات المصوّرة (OCR) بدلاً من رفضه مباشرة.
         if (extension === ".pdf" &&
-            (extractedText.match(/[\\p{L}\\p{N}]/gu) || []).length < 2) {
+            (extractedText.match(/[\p{L}\p{N}]/gu) || []).length < 2) {
           if (!GEMINI_API_KEY) {
             const error = new Error("خدمة OCR غير متاحة حالياً؛ مفتاح Gemini غير مضبوط على الخادم.");
             error.statusCode = 503;
@@ -2129,7 +2129,7 @@ app.post(
                     "استخرج النص الظاهر فعلياً كما هو، مع الحفاظ على العربية والإنجليزية والأرقام والتواريخ والجداول قدر الإمكان.",
                     "لا تلخّص ولا تشرح ولا تضف أي معلومات غير موجودة في الصفحات.",
                     "أعد النص المستخرج فقط. إذا لم تتمكن من قراءة أي نص، أعد العبارة: NO_READABLE_TEXT."
-                  ].join("\\n")
+                  ].join("\n")
                 },
                 {
                   inlineData: {
@@ -2140,7 +2140,7 @@ app.post(
               ]
             }]);
 
-            if (/^NO_READABLE_TEXT\\.?$/i.test(extractedText.trim())) {
+            if (/^NO_READABLE_TEXT\.?$/i.test(extractedText.trim())) {
               extractedText = "";
             }
             console.info("Scanned PDF OCR completed:", {
@@ -2161,7 +2161,7 @@ app.post(
         // لا نعتبر محارف التحكم أو علامات الصفحات وحدها نصاً مستخرجاً صالحاً من PDF.
         // يشترط وجود محرفين على الأقل من الحروف أو الأرقام، مع دعم العربية واللغات الأخرى.
         const meaningfulPdfCharacterCount = extension === ".pdf"
-          ? (extractedText.match(/[\\p{L}\\p{N}]/gu) || []).length
+          ? (extractedText.match(/[\p{L}\p{N}]/gu) || []).length
           : null;
         const hasUsableExtractedText = extension === ".pdf"
           ? meaningfulPdfCharacterCount >= 2
