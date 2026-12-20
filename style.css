@@ -9185,3 +9185,158 @@ html[data-app-theme="light"] .history-card-menu-popover button:focus-visible{
 @media(prefers-reduced-motion:reduce){
   .chat-more-menu,.sidebar-item-menu-popover,.history-card-menu-popover{scroll-behavior:auto}
 }
+
+/* KELMA AI 2.0.36 — unified secondary-screen hierarchy */
+:where(.account-page,.settings-page,.history-page,.library-page,.images-page,.developer-page,.customize-page){
+  width:min(100% - 32px,820px);
+  margin-inline:auto;
+  padding-block:clamp(22px,4vw,38px) 42px;
+}
+:where(.account-page,.settings-page,.history-page,.library-page,.images-page,.developer-page,.customize-page) .page-heading{
+  margin-bottom:22px;
+  text-align:start;
+}
+:where(.account-page,.settings-page,.history-page,.library-page,.images-page,.developer-page,.customize-page) .page-heading h1{
+  font-size:clamp(22px,3vw,28px);
+  line-height:1.35;
+  letter-spacing:-.035em;
+  font-weight:650;
+}
+:where(.account-page,.settings-page,.history-page,.library-page,.images-page,.developer-page,.customize-page) .page-heading p{
+  max-width:62ch;
+  margin-top:7px;
+  color:var(--muted,#a1a1aa);
+  font-size:13px;
+  line-height:1.8;
+}
+:where(.account-profile-panel,.account-actions-panel,.settings-card,.settings-hub-row,
+.history-card,.library-item,.images-library-intro,.customize-section,
+.developer-identity,.developer-info-card,.developer-links){
+  border:1px solid var(--line,rgba(255,255,255,.1));
+  background:var(--panel,rgba(255,255,255,.035));
+  box-shadow:none;
+}
+:where(.account-profile-panel,.settings-card,.customize-section,.developer-identity,
+.developer-info-card,.developer-links){
+  border-radius:18px;
+}
+.account-profile-panel{
+  padding:20px;
+  margin-bottom:14px;
+}
+.account-profile-top{gap:15px}
+.account-avatar{
+  width:54px;height:54px;flex:0 0 54px;
+  border:1px solid var(--line,rgba(255,255,255,.12));
+  background:var(--panel2,rgba(255,255,255,.07));
+}
+.account-info{min-width:0}
+.account-info .account-email{overflow-wrap:anywhere}
+.account-meta{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));
+  gap:10px;margin-top:18px;padding-top:16px;
+  border-top:1px solid var(--line,rgba(255,255,255,.1));
+}
+.account-meta>div{
+  min-width:0;padding:10px 12px;border-radius:12px;
+  background:var(--panel2,rgba(255,255,255,.035));
+}
+.account-meta span{display:block;color:var(--muted);font-size:11px;margin-bottom:5px}
+.account-meta strong{font-size:13px;overflow-wrap:anywhere}
+.account-actions-panel{
+  display:flex;flex-direction:column;gap:0;
+  padding:4px 14px;border-radius:18px;margin-top:14px;
+}
+.account-action-row,.settings-hub-row{
+  min-width:0;width:100%;text-align:start;
+  border:0;border-bottom:1px solid var(--line,rgba(255,255,255,.08));
+  border-radius:0;background:transparent;
+  transition:background .16s ease;
+}
+.account-action-row:last-child,.settings-hub-row:last-child{border-bottom:0}
+.account-action-row:hover,.settings-hub-row:hover{background:var(--panel2,rgba(255,255,255,.045))}
+.account-action-icon,.settings-link-icon{
+  display:grid;place-items:center;flex:0 0 38px;
+  width:38px;height:38px;border-radius:12px;
+  background:var(--panel2,rgba(255,255,255,.07));
+}
+.account-action-copy,.settings-row-copy{min-width:0}
+.account-action-copy strong,.settings-row-copy strong{font-size:13px;font-weight:600}
+.account-action-copy small,.settings-row-copy small{
+  display:block;margin-top:3px;color:var(--muted);font-size:11px;line-height:1.6;
+}
+.settings-hub{
+  display:flex;flex-direction:column;gap:0;
+  padding:4px 14px;border:1px solid var(--line,rgba(255,255,255,.1));
+  border-radius:18px;background:var(--panel,rgba(255,255,255,.025));
+}
+.settings-card{
+  padding:18px;margin-top:14px;
+}
+.settings-card>strong,.settings-card label>strong{font-size:14px;font-weight:650}
+.settings-card p{color:var(--muted);font-size:12px;line-height:1.8}
+.settings-choice-row{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  gap:14px;text-align:start;cursor:pointer;
+}
+.settings-choice-row:hover{border-color:rgba(255,255,255,.2)}
+.settings-back-button{
+  min-height:38px;padding:7px 11px;margin:0 0 12px;
+  border:1px solid var(--line,rgba(255,255,255,.1));
+  border-radius:999px;background:transparent;color:var(--muted);
+  font:inherit;font-size:12px;
+}
+:where(.history-card,.library-item){
+  border-radius:14px;padding:12px 14px;margin-bottom:9px;
+  transition:border-color .16s ease,background .16s ease;
+}
+:where(.history-card,.library-item):hover{
+  border-color:rgba(255,255,255,.2);
+  background:var(--panel2,rgba(255,255,255,.045));
+}
+:where(.history-card-main,.library-item-main){min-width:0}
+:where(.history-card-main strong,.library-item strong){font-size:13px;line-height:1.6}
+:where(.history-card-main small,.library-item small){font-size:11px;color:var(--muted)}
+:where(.history-empty-state,.library-empty-state,.images-empty-state){
+  border:1px dashed var(--line,rgba(255,255,255,.16));
+  border-radius:18px;padding:30px 18px;
+  background:transparent;text-align:center;
+}
+:where(.primary-button,.auth-submit,.account-login-cta,.account-signout-button,.danger-button){
+  min-height:43px;border-radius:999px;padding-inline:18px;
+}
+:where(.account-page,.settings-page,.history-page,.library-page,.images-page) :is(button,a,input,textarea,select):focus-visible{
+  outline:2px solid rgba(220,220,220,.82);outline-offset:3px;
+}
+html[data-app-theme="light"] :where(.account-profile-panel,.account-actions-panel,.settings-card,
+.settings-hub,.history-card,.library-item,.images-library-intro,.customize-section,
+.developer-identity,.developer-info-card,.developer-links){
+  background:#fff;border-color:rgba(15,23,42,.11);
+}
+html[data-app-theme="light"] :where(.account-meta>div,.account-action-icon,.settings-link-icon){
+  background:#f4f4f5;
+}
+html[data-app-theme="light"] .account-action-row:hover,
+html[data-app-theme="light"] .settings-hub-row:hover,
+html[data-app-theme="light"] :where(.history-card,.library-item):hover{
+  background:#f7f7f8;
+}
+@media(max-width:700px){
+  :where(.account-page,.settings-page,.history-page,.library-page,.images-page,.developer-page,.customize-page){
+    width:calc(100% - 24px);padding-top:18px;padding-bottom:calc(30px + env(safe-area-inset-bottom));
+  }
+  :where(.account-page,.settings-page,.history-page,.library-page,.images-page,.developer-page,.customize-page) .page-heading{
+    margin-bottom:17px;
+  }
+  .account-profile-panel{padding:16px}
+  .account-actions-panel,.settings-hub{padding-inline:10px}
+  .account-action-row,.settings-hub-row{min-height:64px;padding-block:10px}
+  .settings-card{padding:15px}
+  .account-meta{grid-template-columns:1fr 1fr}
+}
+@media(max-width:380px){
+  .account-meta{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){
+  :where(.account-action-row,.settings-hub-row,.history-card,.library-item){transition:none}
+}
