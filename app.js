@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.5';
+const APP_VERSION = '1.10.6';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -116,6 +116,7 @@ let conversationSearchRequest = 0;
 let openConversationRequest = 0;
 let savedConversationsRequest = 0;
 let libraryItems = [];
+let libraryItemsRequest = 0;
 let libraryFilter = 'all';
 let librarySearch = '';
 let chatMenuOpen = false;
@@ -559,19 +560,25 @@ function toggleSidebarShowAll() {
 }
 
 async function loadLibraryItems() {
-  if (!currentSession || !sb) {
+  const userId = getCurrentUserId();
+  const requestId = ++libraryItemsRequest;
+  if (!userId || !sb) {
     libraryItems = [];
     return;
   }
   try {
     const ids = savedConversations.map(item => item.id);
-    if (!ids.length) { libraryItems = []; return; }
+    if (!ids.length) {
+      if (requestId === libraryItemsRequest && getCurrentUserId() === userId) libraryItems = [];
+      return;
+    }
     const { data, error } = await sb.from('messages')
       .select('id,conversation_id,role,content,attachments,created_at')
       .in('conversation_id', ids)
       .eq('role', 'user')
       .order('created_at', { ascending: false });
     if (error) throw error;
+    if (requestId !== libraryItemsRequest || getCurrentUserId() !== userId) return;
     const items = (data || []).flatMap(row =>
       normalizeAttachments(row.attachments).map(file => ({
         ...file,
@@ -582,23 +589,28 @@ async function loadLibraryItems() {
     const urlMap = await createSignedAttachmentUrls(
       items.map(item => item.path).filter(Boolean)
     );
+    // لا تسمح لروابط موقعة من طلب حساب سابق بالظهور بعد تبديل الحساب.
+    if (requestId !== libraryItemsRequest || getCurrentUserId() !== userId) return;
     libraryItems = items.map(item => ({
       ...item,
       url: item.path ? (urlMap[item.path] || null) : null
     }));
   } catch (error) {
+    if (requestId !== libraryItemsRequest || getCurrentUserId() !== userId) return;
     console.error('Library load error:', error);
     showNotice('تعذر تحميل عناصر المكتبة.');
   }
 }
 
 async function openLibraryPage(kind = 'library') {
-  if (!currentSession) {
+  const userId = getCurrentUserId();
+  if (!userId) {
     showNotice('سجّل الدخول لعرض مكتبتك.');
     go('login');
     return;
   }
   await loadLibraryItems();
+  if (getCurrentUserId() !== userId) return;
   librarySearch = '';
   libraryFilter = 'all';
   go(kind);
@@ -696,6 +708,7 @@ async function initAuth() {
         savedConversationsRequest++;
         openConversationRequest++;
         conversationSearchRequest++;
+        libraryItemsRequest++;
 
         if (previousUserId !== nextUserId) {
           savedConversations = [];
@@ -1025,6 +1038,7 @@ async function signOut() {
     savedConversationsRequest++;
     openConversationRequest++;
     conversationSearchRequest++;
+    libraryItemsRequest++;
 
     savedConversations = [];
     messages = [];
