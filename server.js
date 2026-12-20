@@ -333,16 +333,38 @@ app.get("/", (req, res) => {
   res.json({
     name: "Kelma AI Server",
     status: "running",
-    version: "2.2.0"
+    version: "2.0.0"
   });
 });
 
+// Liveness: confirms that the HTTP process is responding without exposing secrets.
 app.get("/health", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   res.json({
     status: "ok",
+    version: "2.0.0",
+    uptimeSeconds: Math.floor(process.uptime()),
+    timestamp: new Date().toISOString(),
     aiConfigured: Boolean(GEMINI_API_KEY),
     model: GEMINI_MODEL,
-    fallbackModel: GEMINI_FALLBACK_MODEL
+    fallbackModel: GEMINI_FALLBACK_MODEL,
+    limits: {
+      guestMessagesPerDay: 10,
+      filesPerRequest: 5,
+      maxFileSizeMB: 15,
+      maxRequestSizeMB: 76
+    }
+  });
+});
+
+// Readiness: reports whether the service has the minimum configuration to serve AI requests.
+app.get("/ready", (req, res) => {
+  const ready = Boolean(GEMINI_API_KEY);
+  res.setHeader("Cache-Control", "no-store");
+  return res.status(ready ? 200 : 503).json({
+    status: ready ? "ready" : "not_ready",
+    version: "2.0.0",
+    checks: { aiProviderConfigured: ready }
   });
 });
 
