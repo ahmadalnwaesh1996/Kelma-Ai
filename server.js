@@ -2890,7 +2890,46 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
 
     let dataSheetCount = 0;
     const invoiceReviewRows = [["الموضع", "البند", "التفاصيل", "الملاحظة", "الأولوية"]];
+
     const excelSheetsForComparison = [];
+    const dataQualityRows = [["المصدر","الورقة/الجدول","عدد الصفوف","أعمدة مفحوصة","قيم ناقصة","أرقام غير صالحة","معرّفات مكررة","إجماليات غير متطابقة","الدرجة / 100","التقييم","طريقة الحساب"]];
+    const assessTableQuality = (headers, rows) => {
+      const norm = value => String(value || "").toLowerCase().replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/[\\s_ـ-]/g,"");
+      const names = headers.map(norm);
+      const find = pattern => names.findIndex(name => pattern.test(name));
+      const id = find(/^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|barcode|باركود)$/);
+      const date = find(/^(date|التاريخ|تاريخ|invoicedate|duedate|تاريخالفاتورة|تاريخالاستحقاق)$/);
+      const qty = find(/^(الكمية|كميه|quantity|qty|count)$/);
+      const price = find(/^(سعرالوحدة|سعرالوحده|سعر|unitprice|price|rate)$/);
+      const total = find(/^(الإجمالي|الاجمالي|المجموع|المبلغ|total|amount|lineamount)$/);
+      const data = rows.filter(row => row.some(value => String(value == null ? "" : value).trim()));
+      if (!data.length) return null;
+      let missing=0, invalid=0, duplicates=0, mismatches=0;
+      const checks=[];
+      const required=[id,date,qty,price].filter(index=>index>=0);
+      if(required.length){
+        let cells=0;
+        for(const row of data) for(const index of required){cells++;if(!String(row[index]??"").trim())missing++;}
+        checks.push({weight:30,rate:missing/cells});
+      }
+      const number=value=>{
+        if(value==null||String(value).trim()==="")return null;
+        let v=String(value).trim().replace(/[٠-٩]/g,d=>String("٠١٢٣٤٥٦٧٨٩".indexOf(d))).replace(/[۰-۹]/g,d=>String("۰۱۲۳۴۵۶۷۸۹".indexOf(d))).replace(/٫/g,".").replace(/[٬،]/g,",").replace(/[\\s\\u00a0]/g,"").replace(/[ر.سدج$€£¥٪%]/g,"");
+        if(v.includes(",")&&v.includes("."))v=v.replace(/,/g,"");
+        else if(v.includes(",")){const p=v.split(",");v=p.length===2&&p[1].length<=2?p[0]+"."+p[1]:p.join("");}
+        if(!/^-?\\d+(?:\\.\\d+)?$/.test(v))return null;
+        const n=Number(v);return Number.isFinite(n)?n:null;
+      };
+      const numeric=[qty,price].filter(index=>index>=0);
+      if(numeric.length){let count=0;for(const row of data)for(const index of numeric){const v=String(row[index]??"").trim();if(!v)continue;count++;if(number(v)==null)invalid++;}if(count)checks.push({weight:25,rate:invalid/count});}
+      if(id>=0){const seen=new Set();let count=0;for(const row of data){const key=String(row[id]??"").trim().toLowerCase();if(!key)continue;count++;if(seen.has(key))duplicates++;else seen.add(key);}if(count)checks.push({weight:25,rate:duplicates/count});}
+      if(qty>=0&&price>=0&&total>=0){let count=0;for(const row of data){const q=number(row[qty]),p=number(row[price]),t=number(row[total]);if(q==null||p==null||t==null)continue;count++;const expected=q*p;if(Math.abs(t-expected)>Math.max(.01,Math.abs(expected)*.0001))mismatches++;}if(count)checks.push({weight:20,rate:mismatches/count});}
+      if(!checks.length)return {rows:data.length,columns:0,missing,invalid,duplicates,mismatches,score:null,label:"غير كافٍ",method:"لم تُكتشف أعمدة معيارية كافية."};
+      const weights=checks.reduce((sum,c)=>sum+c.weight,0);
+      const penalty=checks.reduce((sum,c)=>sum+c.weight*Math.min(1,c.rate),0);
+      const score=Math.max(0,Math.round((100-penalty/weights*100)*10)/10);
+      return {rows:data.length,columns:new Set([...required,...numeric,...(id>=0?[id]:[]),...(qty>=0&&price>=0&&total>=0?[total]:[])]).size,missing,invalid,duplicates,mismatches,score,label:score>=90?"جيدة جداً":score>=75?"جيدة":score>=60?"تحتاج تحسيناً":"تحتاج مراجعة",method:"مؤشرات قابلة للفحص فقط؛ المؤشر غير المتاح لا يُحسب صفراً."};
+    };
     const normalizeCompareValue = value => String(value == null ? "" : value).trim().toLowerCase()
       .replace(/[أإآ]/g, "ا").replace(/[\s_ـ-]/g, "");
     const keyHeaderPattern = /^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|invoiceid|رقمالفاتورة|barcode|باركود)$/;
@@ -2995,6 +3034,8 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
             } else if (item) seen.set(key, rowIndex + 1);
           }
         }
+        const quality = assessTableQuality(headers, tableRows.slice(1));
+        if (quality) dataQualityRows.push([block.name,"جدول " + dataSheetCount,quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.score == null ? "" : quality.score,quality.label,quality.method]);
         const safeRows = tableRows.slice(0, 501).map(row =>
           row.slice(0, 30).map(value => typeof value === "number" ? value : String(value || "").slice(0, 2000))
         );
@@ -3044,6 +3085,8 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
               }
             }
           }
+          const quality = assessTableQuality(rows[0].map(value => String(value || "")), rows.slice(1));
+          if (quality) dataQualityRows.push([block.name,sheetMatch[1].trim().slice(0,80),quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.score == null ? "" : quality.score,quality.label,quality.method]);
           dataSheetCount++;
           XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), ("بيانات " + dataSheetCount).slice(0, 31));
         } catch (parseError) {
@@ -3052,6 +3095,16 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       }
     }
 
+
+    if (dataQualityRows.length > 1) {
+      XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet([
+        ["تقييم جودة البيانات - KELMA AI"],
+        ["درجة تشخيصية من 100؛ لا تُعدّل بيانات المصدر ولا تُحذف الصفوف."],
+        ["الأوزان", "اكتمال الحقول 30، سلامة الأرقام 25، تكرار المعرّفات 25، اتساق الإجماليات 20. يعاد توزيع الأوزان على المؤشرات المتاحة فقط."],
+        [],
+        ...dataQualityRows
+      ]), "جودة البيانات");
+    }
 
     // مقارنة الأوراق التي تشترك في عمود تعريف واضح؛ لا تُدمج البيانات ولا تُعدّل.
     for (let leftIndex = 0; leftIndex < excelSheetsForComparison.length; leftIndex++) {
