@@ -146,6 +146,28 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
   assert.equal(invalidPdf.status, 400);
   assert.match((await invalidPdf.json()).error, /لا يطابق نوعه المعلن/);
 
+  // Validate the generated Excel report as a real ZIP-based XLSX workbook.
+  const reportResponse = await fetch(configured.baseUrl + "/api/files/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      summary: "ملخص اختبار التقرير\\nتم تحليل ملفين بنجاح.",
+      attachmentsText: "\\n\\n--- first-test.txt ---\\nالقيمة: 42"
+    })
+  });
+  assert.equal(reportResponse.status, 200);
+  assert.match(
+    reportResponse.headers.get("content-type") || "",
+    /application\\/vnd\\.openxmlformats-officedocument\\.spreadsheetml\\.sheet/
+  );
+  const reportBytes = Buffer.from(await reportResponse.arrayBuffer());
+  assert.equal(reportBytes.subarray(0, 2).toString("ascii"), "PK");
+  const reportWorkbook = XLSX.read(reportBytes, { type: "buffer" });
+  assert.ok(reportWorkbook.SheetNames.includes("ملخص التحليل"));
+  assert.ok(reportWorkbook.SheetNames.includes("النصوص المستخرجة"));
+  const reportSummary = XLSX.utils.sheet_to_csv(reportWorkbook.Sheets["ملخص التحليل"]);
+  assert.match(reportSummary, /ملخص اختبار التقرير/);
+
   configured.stop();
   const unconfigured = await launchServer(false);
   t.after(() => unconfigured.stop());
