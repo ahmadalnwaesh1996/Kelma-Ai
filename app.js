@@ -1714,6 +1714,18 @@ function getConversationSearchExcerpt(conversationId) {
   return excerpt ? String(excerpt).slice(0, 190) : '';
 }
 
+function renderConversationSearchExcerpt(conversationId, className) {
+  const excerpt = getConversationSearchExcerpt(conversationId);
+  const query = conversationSearch.trim();
+  if (!excerpt || !query) return '';
+  const index = excerpt.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
+  if (index < 0) return '<span class="' + className + '">' + escapeHtml(excerpt) + '</span>';
+  const before = escapeHtml(excerpt.slice(0, index));
+  const match = escapeHtml(excerpt.slice(index, index + query.length));
+  const after = escapeHtml(excerpt.slice(index + query.length));
+  return '<span class="' + className + '">' + before + '<mark class="search-match-highlight">' + match + '</mark>' + after + '</span>';
+}
+
 function buildConversationSearchExcerpt(content, query) {
   const source = String(content || '').replace(/\\s+/g, ' ').trim();
   if (!source || !query) return '';
@@ -1768,7 +1780,7 @@ function renderHistoryItems() {
         <span>
           <strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong>
           <small>${item.updated_at ? new Date(item.updated_at).toLocaleString('ar') : ''}</small>
-        ${getConversationSearchExcerpt(item.id) ? `<span class="history-search-excerpt">${escapeHtml(getConversationSearchExcerpt(item.id))}</span>` : ''}
+        ${getConversationSearchExcerpt(item.id) ? renderConversationSearchExcerpt(item.id, 'history-search-excerpt') : ''}
         </span>
       </button>
       <details class="history-card-menu">
@@ -1797,7 +1809,7 @@ function renderSidebarSearchResults() {
         <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
         <span class="sidebar-item-copy">
           <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
-          ${getConversationSearchExcerpt(item.id) ? `<span class="sidebar-search-excerpt">${escapeHtml(getConversationSearchExcerpt(item.id))}</span>` : ''}
+          ${getConversationSearchExcerpt(item.id) ? renderConversationSearchExcerpt(item.id, 'sidebar-search-excerpt') : ''}
         </span>
       </button>
       <details class="sidebar-item-menu">
