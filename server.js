@@ -3085,6 +3085,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
             fileName: block.name,
             sheetName: sheetMatch[1].trim().slice(0, 80),
             headers: comparisonHeaders,
+            displayHeaders: rows[0].map(value => String(value == null ? "" : value).trim().slice(0, 120)),
             rows: rows.slice(1, 501).map(row => row.slice(0, 30))
           });
           const headers = rows[0].map(value => String(value || "").trim());
@@ -3128,6 +3129,118 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
         [],
         ...dataQualityRows
       ]), "جودة البيانات");
+    }
+
+    // كشف اختلافات السجلات بين الملفات مع التحقق من تطابق المعرّف والعملة والفترة.
+    const crossFileContradictionRows = [[
+      "الملف الأول", "الورقة الأولى", "رقم الصف الأول", "الملف المقارن", "الورقة المقارنة",
+      "رقم الصف المقارن", "المعرّف", "العمود", "القيمة الأولى", "القيمة المقارنة",
+      "الفرق العددي", "سبب التنبيه", "الحالة"
+    ]];
+    const crossNumber = value => {
+      if (value == null || String(value).trim() === "") return null;
+      let text = String(value).trim()
+        .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
+        .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+        .replace(/٫/g, ".").replace(/[٬،]/g, ",")
+        .replace(/[\s\u00a0]/g, "")
+        .replace(/(?:jod|usd|sar|aed|د\.?\s*ا|دينار|ريال|دولار)/gi, "")
+        .replace(/[$€£¥٪%]/g, "");
+      const negative = /^\(.*\)$/.test(text);
+      text = text.replace(/[()]/g, "");
+      if (text.includes(",") && text.includes(".")) text = text.replace(/,/g, "");
+      else if (text.includes(",")) {
+        const parts = text.split(",");
+        text = parts.length === 2 && parts[1].length <= 2 ? parts[0] + "." + parts[1] : parts.join("");
+      }
+      if (!/^-?\d+(?:\.\d+)?$/.test(text)) return null;
+      const number = Number(text);
+      return Number.isFinite(number) ? (negative ? -Math.abs(number) : number) : null;
+    };
+    const currencyHeader = /^(العملة|العمله|currency|curr|رمزالعملة|رمزالعمله)$/;
+    const dateHeader = /^(date|التاريخ|تاريخ|invoicedate|تاريخالفاتورة|تاريخالمعاملة|transactiondate)$/;
+    const keyHeader = /^(id|رقم|رقمالصنف|رقمالمنتج|كود|الكود|sku|code|itemcode|productid|invoiceid|رقمالفاتورة|barcode|باركود)$/;
+    for (let leftIndex = 0; leftIndex < excelSheetsForComparison.length; leftIndex++) {
+      const left = excelSheetsForComparison[leftIndex];
+      const leftKeyIndex = left.headers.findIndex(value => keyHeader.test(value));
+      if (leftKeyIndex < 0) continue;
+      for (let rightIndex = leftIndex + 1; rightIndex < excelSheetsForComparison.length; rightIndex++) {
+        const right = excelSheetsForComparison[rightIndex];
+        if (left.fileName === right.fileName) continue;
+        const rightKeyIndex = right.headers.findIndex(value => keyHeader.test(value));
+        if (rightKeyIndex < 0) continue;
+        const leftCurrencyIndex = left.headers.findIndex(value => currencyHeader.test(value));
+        const rightCurrencyIndex = right.headers.findIndex(value => currencyHeader.test(value));
+        const leftDateIndex = left.headers.findIndex(value => dateHeader.test(value));
+        const rightDateIndex = right.headers.findIndex(value => dateHeader.test(value));
+        // لا نقارن إذا كانت بيانات العملة أو الفترة غير متاحة بشكل متناظر.
+        if ((leftCurrencyIndex >= 0) !== (rightCurrencyIndex >= 0) ||
+            (leftDateIndex >= 0) !== (rightDateIndex >= 0)) continue;
+        const rightByKey = new Map();
+        for (let rowIndex = 0; rowIndex < right.rows.length; rowIndex++) {
+          const key = normalizeCompareValue(right.rows[rowIndex][rightKeyIndex]);
+          if (!key) continue;
+          if (!rightByKey.has(key)) rightByKey.set(key, []);
+          rightByKey.get(key).push({ row: right.rows[rowIndex], rowNumber: rowIndex + 2 });
+        }
+        const leftCounts = new Map();
+        for (const row of left.rows) {
+          const key = normalizeCompareValue(row[leftKeyIndex]);
+          if (key) leftCounts.set(key, (leftCounts.get(key) || 0) + 1);
+        }
+        for (let rowIndex = 0; rowIndex < left.rows.length && crossFileContradictionRows.length < 1001; rowIndex++) {
+          const leftRow = left.rows[rowIndex];
+          const key = normalizeCompareValue(leftRow[leftKeyIndex]);
+          const matches = key && rightByKey.get(key);
+          // لا نختار صفاً عشوائياً عند تكرار المعرّف في أي مصدر.
+          if (!matches || matches.length !== 1 || leftCounts.get(key) !== 1) continue;
+          const match = matches[0];
+          if (leftCurrencyIndex >= 0) {
+            const leftCurrency = normalizeCompareValue(leftRow[leftCurrencyIndex]);
+            const rightCurrency = normalizeCompareValue(match.row[rightCurrencyIndex]);
+            if (!leftCurrency || !rightCurrency || leftCurrency !== rightCurrency) continue;
+          }
+          if (leftDateIndex >= 0) {
+            const leftDate = normalizeCompareValue(leftRow[leftDateIndex]);
+            const rightDate = normalizeCompareValue(match.row[rightDateIndex]);
+            if (!leftDate || !rightDate || leftDate !== rightDate) continue;
+          }
+          const shared = left.headers.map((header, columnIndex) => ({
+            header, leftIndex: columnIndex, rightIndex: right.headers.indexOf(header)
+          })).filter(column => column.header && column.rightIndex >= 0 &&
+            column.leftIndex !== leftKeyIndex && column.rightIndex !== rightKeyIndex &&
+            column.leftIndex !== leftCurrencyIndex && column.rightIndex !== rightCurrencyIndex &&
+            column.leftIndex !== leftDateIndex && column.rightIndex !== rightDateIndex);
+          for (const column of shared) {
+            if (crossFileContradictionRows.length >= 1001) break;
+            const first = leftRow[column.leftIndex];
+            const second = match.row[column.rightIndex];
+            if (first == null || second == null || String(first).trim() === "" || String(second).trim() === "") continue;
+            const firstText = String(first).trim();
+            const secondText = String(second).trim();
+            if (normalizeCompareValue(firstText) === normalizeCompareValue(secondText)) continue;
+            const firstNumber = crossNumber(firstText);
+            const secondNumber = crossNumber(secondText);
+            const numeric = firstNumber != null && secondNumber != null;
+            const difference = numeric ? Math.round((secondNumber - firstNumber + Number.EPSILON) * 10000) / 10000 : "";
+            const displayHeader = left.displayHeaders[column.leftIndex] || column.header;
+            crossFileContradictionRows.push([
+              left.fileName, left.sheetName, rowIndex + 2,
+              right.fileName, right.sheetName, match.rowNumber, key,
+              displayHeader, firstText.slice(0, 300), secondText.slice(0, 300),
+              difference, numeric ? "اختلاف رقمي للمعرّف نفسه ضمن العملة والفترة المتطابقتين" : "اختلاف نصي للمعرّف نفسه ضمن العملة والفترة المتطابقتين",
+              "يتطلب مراجعة؛ لم يُعدّل أي مصدر"
+            ]);
+          }
+        }
+      }
+    }
+    if (crossFileContradictionRows.length > 1) {
+      XLSX.utils.book_append_sheet(
+        workbook,
+        XLSX.utils.aoa_to_sheet(crossFileContradictionRows),
+        "التناقضات بين الملفات"
+      );
     }
 
     // مقارنة الأوراق التي تشترك في عمود تعريف واضح؛ لا تُدمج البيانات ولا تُعدّل.
