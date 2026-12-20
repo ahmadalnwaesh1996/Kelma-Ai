@@ -9723,3 +9723,23 @@ html[data-app-theme="light"] .composer-send-actions .send-button { color: #07101
   .logo, .home-logo, .auth-logo, .welcome-symbol, .chat-brand-logo,
   .primary-button, .btn, .chat-composer { transition: none; }
 }
+
+
+/* KELMA AI — signature book & conversation emblem */
+.kelma-emblem-image{display:block;object-fit:contain;flex:0 0 auto}
+.sidebar-brand-mark{width:34px;height:34px}
+.message-row .kelma-emblem-message{width:27px;height:27px}
+.brain-logo{display:grid;place-items:center}
+.brain-logo img{width:100%;height:100%;object-fit:contain}
+.generation-status .brain-thinking{
+  width:29px;height:29px;object-fit:contain;
+  filter:drop-shadow(0 0 7px rgba(66,232,244,.55)) drop-shadow(0 0 13px rgba(167,139,250,.28));
+  animation:kelma-thinking-pulse 1.8s ease-in-out infinite,kelma-thinking-turn 8s linear infinite;
+  transform-origin:center;
+}
+@keyframes kelma-thinking-pulse{
+  0%,100%{filter:drop-shadow(0 0 5px rgba(66,232,244,.38)) drop-shadow(0 0 10px rgba(167,139,250,.18));transform:scale(.96)}
+  50%{filter:drop-shadow(0 0 11px rgba(66,232,244,.8)) drop-shadow(0 0 19px rgba(167,139,250,.48));transform:scale(1.07)}
+}
+@keyframes kelma-thinking-turn{to{rotate:360deg}}
+@media(prefers-reduced-motion:reduce){.generation-status .brain-thinking{animation:none}}
