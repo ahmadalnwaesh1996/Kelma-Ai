@@ -9044,3 +9044,14 @@ html[data-app-theme="light"] .sidebar-search-empty button{
 @media(prefers-reduced-motion:reduce){
   .message-row.message-search-highlight .message-content-wrap{transition:none}
 }
+
+
+/* KELMA AI 2.0.30 — emphasize the exact phrase in search excerpts */
+.search-match-highlight{
+  padding:0 .12em;
+  border-radius:4px;
+  color:var(--text-primary,inherit);
+  background:rgba(16,185,129,.24);
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+}
