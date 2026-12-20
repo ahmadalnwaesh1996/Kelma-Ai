@@ -3322,7 +3322,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     const duplicateHeader = {
       item: /^(itemid|productid|itemcode|productcode|sku|barcode|رقمالصنف|رقمالمنتج|كودالصنف|كودالمنتج|باركود)$/ ,
       invoice: /^(invoiceid|invoicenumber|invoiceno|رقمالفاتورة|رقمالفاتوره|رقمالفاتورةالضريبية|رقمالفاتورهالضريبيه)$/,
-      date: /^(invoicedate|date|تاريخ|تاريخالفاتورة|تاريخالفاتوره|تاريخالاصدار|تاريخالإصدار)$/,
+      date: /^(invoicedate|issuedate|تاريخالفاتورة|تاريخالفاتوره|تاريخالاصدار|تاريخالإصدار)$/,
       currency: /^(العملة|العمله|رمزالعملة|رمزالعمله|currency|currencycode|curr)$/,
       amount: /^(lineamount|linetotal|itemamount|itemtotal|الإجمالي|الاجمالي|اجماليالبند|اجماليالصنف|مجموعالبند|المجموع|مبلغالبند|قيمةالبند|قيمةالصنف|قيمةالمنتج|amount|total)$/ 
     };
