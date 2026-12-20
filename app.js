@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.6';
+const APP_VERSION = '1.9.7';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3007,7 +3007,7 @@ let voiceInterimTranscript = '';
 let voiceWasCancelled = false;
 
 function startVoiceInput() {
-  if (isSending || activeVoiceRecognition) return;
+  if (isSending || isPreparingAttachments || activeVoiceRecognition) return;
 
   const SpeechRecognition =
     window.SpeechRecognition ||
@@ -3454,7 +3454,8 @@ function renderChatPage() {
                 title="إضافة صورة أو ملف"
                 aria-label="إضافة صورة أو ملف"
                 aria-haspopup="menu"
-                aria-expanded="false">
+                aria-expanded="false"
+                ${isSending || isPreparingAttachments ? "disabled" : ""}>
                 ＋
               </button>
 
@@ -3463,7 +3464,8 @@ function renderChatPage() {
                 class="composer-mic"
                 onclick="startVoiceInput()"
                 title="التسجيل الصوتي"
-                aria-label="التسجيل الصوتي">
+                aria-label="التسجيل الصوتي"
+                ${isSending || isPreparingAttachments ? "disabled" : ""}>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
                   <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
@@ -3475,7 +3477,7 @@ function renderChatPage() {
             <button
               class="send-button"
               onclick="sendPrompt()"
-              ${isSending ? 'disabled' : ''}>
+              ${isSending || isPreparingAttachments ? 'disabled' : ''}>
               <span>إرسال</span><span aria-hidden="true">↑</span>
             </button>
 
