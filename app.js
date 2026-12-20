@@ -133,6 +133,7 @@ let conversationSearchLoading = false;
 let conversationSearchError = false;
 let conversationSearchRequest = 0;
 let conversationSearchDebounceTimer = null;
+let pendingConversationSearchJump = null;
 let openConversationRequest = 0;
 let savedConversationsRequest = 0;
 let libraryItems = [];
@@ -1390,6 +1391,7 @@ async function openSavedConversation(id) {
 
   const requestId = ++openConversationRequest;
   const userId = getCurrentUserId();
+  const searchJumpQuery = getConversationSearchExcerpt(id) ? conversationSearch.trim() : '';
 
   try {
     // تحقق من ملكية المحادثة قبل تحميل الرسائل أو إنشاء روابط المرفقات.
@@ -1453,6 +1455,9 @@ async function openSavedConversation(id) {
     if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
     currentConversationId = id;
+    pendingConversationSearchJump = searchJumpQuery
+      ? { conversationId: id, query: searchJumpQuery }
+      : null;
     chatMenuOpen = false;
 
     messages = rows.map(item => ({
@@ -3144,7 +3149,7 @@ function renderMessages() {
         <article class="message-row
           ${message.role === 'user'
             ? 'user-row'
-            : 'assistant-row'}">
+            : 'assistant-row'}" data-message-index="${index}" data-message-id="${escapeHtml(message.id || '')}">
 
           ${message.role === 'assistant'
             ? '<div class="assistant-mark"><span class="kelma-emblem kelma-emblem-message" aria-hidden="true"><span>گ</span></span></div>'
@@ -4627,18 +4632,37 @@ function renderApp() {
       document.getElementById('messageInput')
     );
 
-    requestAnimationFrame(() => {
-      const area = document.getElementById('chatMessages');
-      if (!area) return;
+    const searchJump = pendingConversationSearchJump;
+    if (searchJump && searchJump.conversationId === currentConversationId) {
+      pendingConversationSearchJump = null;
+      requestAnimationFrame(() => {
+        const targetIndex = messages.findIndex(message =>
+          String(message.content || '').toLocaleLowerCase().includes(searchJump.query.toLocaleLowerCase())
+        );
+        const target = targetIndex >= 0
+          ? document.querySelector(`[data-message-index="${targetIndex}"]`)
+          : null;
+        const area = document.getElementById('chatMessages');
+        if (!target || !area) return;
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('message-search-highlight');
+        window.setTimeout(() => target.classList.remove('message-search-highlight'), 2600);
+        updateChatScrollButton(area);
+      });
+    } else {
+      requestAnimationFrame(() => {
+        const area = document.getElementById('chatMessages');
+        if (!area) return;
 
-      if (shouldStickToBottom) {
-        area.scrollTop = area.scrollHeight;
-      } else {
-        area.scrollTop = previousChatScrollTop;
-      }
-      updateChatScrollButton(area);
-      area.addEventListener('scroll', () => updateChatScrollButton(area), { passive: true });
-    });
+        if (shouldStickToBottom) {
+          area.scrollTop = area.scrollHeight;
+        } else {
+          area.scrollTop = previousChatScrollTop;
+        }
+        updateChatScrollButton(area);
+        area.addEventListener('scroll', () => updateChatScrollButton(area), { passive: true });
+      });
+    }
 
     // تحميل الصور التي ليس لها رابط جاهز
     hydratePendingAttachmentImages().catch(error => {
