@@ -570,9 +570,16 @@ function startNewChat() {
 }
 
 function toggleSidebar() {
-  sidebarOpen = !sidebarOpen;
+  const opening = !sidebarOpen;
+  sidebarOpen = opening;
   sidebarSearchOpen = false;
   render();
+  requestAnimationFrame(() => {
+    const target = opening
+      ? document.querySelector('#kelmaSidebar .sidebar-close')
+      : document.querySelector('.menu-toggle');
+    target?.focus();
+  });
 }
 
 function closeSidebar() {
@@ -580,6 +587,7 @@ function closeSidebar() {
   sidebarOpen = false;
   sidebarSearchOpen = false;
   render();
+  requestAnimationFrame(() => document.querySelector('.menu-toggle')?.focus());
 }
 
 function toggleSidebarSearch() {
@@ -4743,6 +4751,7 @@ document.addEventListener('keydown', event => {
     sidebarSearchOpen = false;
     chatMenuOpen = false;
     render();
+    requestAnimationFrame(() => document.querySelector('.menu-toggle')?.focus());
   }
 });
 
