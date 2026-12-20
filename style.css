@@ -7687,3 +7687,141 @@ button:disabled{cursor:not-allowed}
  .answer-source-copy strong{font-size:11px}
  .search-progress-panel.search-progress-compact{margin-block:7px 13px}
 }
+
+
+/* KELMA AI 2.0.14 — library, images and help/privacy screens */
+.library-page{max-width:980px}
+.library-toolbar{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  flex-wrap:wrap;margin:18px 0 20px
+}
+.library-search-wrap{
+  display:flex;align-items:center;gap:10px;flex:1 1 250px;min-width:0;
+  min-height:44px;padding:0 14px;border:1px solid rgba(255,255,255,.12);
+  border-radius:14px;background:#303030;color:#aaa
+}
+.library-search-wrap input{
+  width:100%;min-width:0;border:0!important;outline:0!important;
+  background:transparent!important;color:var(--text)!important;box-shadow:none!important
+}
+.library-filters{display:flex;align-items:center;gap:5px;padding:4px;border-radius:13px;background:rgba(255,255,255,.045)}
+.library-filter{
+  display:inline-flex;align-items:center;gap:6px;padding:8px 11px;
+  border:0;border-radius:10px;background:transparent;color:#aaa;font-size:11px
+}
+.library-filter.active{background:#444;color:#fff}
+.library-filter span{font-size:10px;opacity:.7}
+.library-result-count{color:#999;font-size:11px}
+.library-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));
+  gap:12px;align-items:start
+}
+.library-item{
+  min-width:0;padding:11px;border:1px solid rgba(255,255,255,.085);
+  border-radius:16px;background:rgba(255,255,255,.025);
+  transition:border-color .15s,background .15s
+}
+.library-item:hover{border-color:rgba(255,255,255,.2);background:rgba(255,255,255,.045)}
+.library-item-open{display:block;width:100%;padding:0;border:0;background:transparent;text-align:inherit}
+.library-item-preview{
+  display:grid;place-items:center;position:relative;overflow:hidden;
+  min-height:130px;margin-bottom:10px;border-radius:11px;background:#292929
+}
+.library-thumb{width:100%;height:150px;object-fit:cover}
+.library-file-icon{font-size:34px;color:#aaa}
+.library-item>strong{
+  display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  color:#eee;font-size:12px;font-weight:600
+}
+.library-item>small{display:block;margin-top:5px;color:#929292;font-size:10px}
+.library-item-actions{display:flex;gap:7px;margin-top:12px}
+.library-item-actions button{
+  min-height:34px;padding:7px 10px;border:1px solid rgba(255,255,255,.1);
+  border-radius:10px;background:rgba(255,255,255,.045);color:#ddd;font-size:10px
+}
+.library-item-actions .library-open-chat-button{flex:1}
+.library-item-actions button:disabled{opacity:.4;cursor:not-allowed}
+.library-match-context{
+  display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+  margin:8px 0 0;color:#aaa;font-size:10px;line-height:1.7
+}
+.library-match-context span{color:#ddd}
+.library-empty,.library-search-empty{
+  grid-column:1/-1;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;min-height:210px;padding:28px 18px;text-align:center;
+  border:1px dashed rgba(255,255,255,.13);border-radius:17px;background:rgba(255,255,255,.02)
+}
+.library-empty>span{margin-bottom:12px;color:#aaa;font-size:27px}
+.library-empty strong,.library-search-empty strong{color:#eee;font-size:14px}
+.library-empty p,.library-search-empty p{max-width:440px;color:#999;font-size:11px;line-height:1.8}
+.images-library-intro{
+  border:1px solid rgba(255,255,255,.1);border-radius:16px;
+  background:rgba(255,255,255,.035)
+}
+.images-library-intro-icon{background:rgba(255,255,255,.08);color:#ddd}
+.images-library-add{border-color:rgba(255,255,255,.14);background:#383838;color:#eee}
+.settings-page{max-width:850px}
+.settings-page .settings-card{
+  margin-top:12px;padding:18px;border:1px solid rgba(255,255,255,.09);
+  border-radius:16px;background:rgba(255,255,255,.025);box-shadow:none
+}
+.settings-page .settings-card strong{color:#eee;font-size:13px}
+.settings-page .settings-card p{color:#999;font-size:11px;line-height:1.9}
+.settings-page .settings-back-button{
+  margin:0 0 16px;padding:8px 0;border:0;background:transparent;
+  color:#aaa;font-size:11px
+}
+.settings-page .settings-choice-row{
+  display:flex;align-items:center;justify-content:space-between;gap:15px;
+  width:100%;text-align:start;color:inherit
+}
+.settings-page .settings-choice-row:hover,.settings-page .settings-back-button:hover{color:#fff}
+.settings-page .settings-version{
+  flex:0 0 auto;padding:5px 9px;border-radius:999px;
+  background:rgba(255,255,255,.07);color:#ddd;font-size:10px
+}
+.settings-page .settings-note{color:#929292;font-size:10px}
+.settings-page .kelma-memory-input{
+  width:100%;min-height:120px;margin-top:10px;padding:12px;
+  border:1px solid rgba(255,255,255,.12);border-radius:12px;
+  background:#292929;color:#eee;line-height:1.8
+}
+.settings-page .settings-preference-row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px
+}
+.settings-page .settings-preference-row>div{min-width:0}
+.settings-page .danger-button,.settings-page .primary-button{
+  margin:8px 6px 0 0;border-radius:11px
+}
+.settings-page .settings-about-card{display:flex;align-items:center;justify-content:space-between;gap:15px}
+[data-app-theme="light"] .library-search-wrap{background:#fff;border-color:#ddd;color:#666}
+[data-app-theme="light"] .library-filters{background:#eee}
+[data-app-theme="light"] .library-filter{color:#666}
+[data-app-theme="light"] .library-filter.active{background:#fff;color:#222;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+[data-app-theme="light"] .library-item{background:#fff;border-color:#e5e5e5}
+[data-app-theme="light"] .library-item>strong,[data-app-theme="light"] .library-empty strong,
+[data-app-theme="light"] .library-search-empty strong{color:#222}
+[data-app-theme="light"] .library-item-actions button{background:#f7f7f7;border-color:#e5e5e5;color:#333}
+[data-app-theme="light"] .library-item-preview{background:#f1f1f1}
+[data-app-theme="light"] .library-empty,[data-app-theme="light"] .library-search-empty{border-color:#ddd;background:#fff}
+[data-app-theme="light"] .settings-page .settings-card{background:#fff;border-color:#e5e5e5}
+[data-app-theme="light"] .settings-page .settings-card strong{color:#222}
+[data-app-theme="light"] .settings-page .kelma-memory-input{background:#fafafa;color:#222;border-color:#ddd}
+@media(max-width:640px){
+ .library-toolbar{align-items:stretch;gap:9px}
+ .library-search-wrap{flex-basis:100%}
+ .library-filters{width:100%;justify-content:space-between}
+ .library-filter{flex:1;justify-content:center}
+ .library-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .library-item{padding:8px;border-radius:13px}
+ .library-item-preview{min-height:105px}
+ .library-thumb{height:115px}
+ .library-item-actions{flex-direction:column;gap:6px}
+ .library-item-actions button{width:100%}
+ .library-page .page-heading p{font-size:11px}
+ .images-library-intro{align-items:flex-start;flex-wrap:wrap}
+ .images-library-intro-copy{flex-basis:calc(100% - 64px)}
+ .images-library-add{margin-inline-start:56px}
+ .settings-page .settings-card{padding:15px}
+ .settings-page .settings-preference-row{align-items:flex-start}
+}
