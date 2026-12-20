@@ -2248,9 +2248,18 @@ app.use((error, req, res, next) => {
     });
   }
 
+  // Preserve explicit client-side validation and upload-limit errors.
+  if (Number.isInteger(error.statusCode) && [400, 413, 415, 422].includes(error.statusCode)) {
+    return res.status(error.statusCode).json({
+      error: error.message || (error.statusCode === 413
+        ? "حجم الملف أو الطلب يتجاوز الحد المسموح."
+        : "تعذر التحقق من الملف المرفق.")
+    });
+  }
+
   if (
     error.message &&
-    error.message.includes("نوع الملف")
+    /محتوى الملف|نوع الملف|بنية ملف Office|أرشيف الملف|ملف PDF/i.test(error.message)
   ) {
     return res.status(400).json({
       error: error.message
