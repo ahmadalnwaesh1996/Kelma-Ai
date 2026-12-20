@@ -9106,3 +9106,53 @@ html[data-app-theme="light"] .sidebar-search-empty button{
     transition:none;
   }
 }
+
+
+/* KELMA AI 2.0.34 — accessible voice dialog surface */
+.voice-recording-overlay{
+  padding: max(18px,env(safe-area-inset-top))
+           max(18px,env(safe-area-inset-right))
+           max(18px,env(safe-area-inset-bottom))
+           max(18px,env(safe-area-inset-left));
+  overflow-y:auto;
+}
+.voice-recording-panel{
+  max-height:calc(100dvh - 36px);
+  overflow-y:auto;
+  border-radius:22px;
+  background:#252525;
+  border-color:rgba(255,255,255,.12);
+  box-shadow:0 20px 64px rgba(0,0,0,.38);
+}
+.voice-recording-panel:focus{outline:none}
+.voice-recording-panel button:focus-visible{
+  outline:2px solid rgba(230,230,230,.9);
+  outline-offset:3px;
+}
+.voice-recording-panel .voice-live-transcript{
+  overflow-wrap:anywhere;
+}
+html[data-app-theme="light"] .voice-recording-panel{
+  background:#fff;
+  color:#202124;
+  border-color:rgba(15,23,42,.13);
+  box-shadow:0 20px 64px rgba(15,23,42,.18);
+}
+html[data-app-theme="light"] .voice-recording-top{
+  color:#343434;
+}
+html[data-app-theme="light"] .voice-recording-panel button:focus-visible{
+  outline-color:#525252;
+}
+@media(max-width:640px){
+  .voice-recording-overlay{align-items:flex-end;padding:12px}
+  .voice-recording-panel{
+    width:100%;
+    max-height:min(82dvh,620px);
+    padding:22px 16px calc(16px + env(safe-area-inset-bottom));
+    border-radius:22px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .voice-recording-overlay,.voice-recording-panel{animation:none!important;transition:none!important}
+}
