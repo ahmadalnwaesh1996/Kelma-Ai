@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.28';
+const APP_VERSION = '1.13.29';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2632,7 +2632,7 @@ function toggleAttachmentMenu() {
   if (!requireSignedInForAttachments()) return;
   const menu = document.getElementById('attachmentMenu');
   if (menu) {
-    menu.remove();
+    closeAttachmentMenu();
     return;
   }
 
@@ -2655,10 +2655,13 @@ function toggleAttachmentMenu() {
       </div>
     `
   );
+  document.querySelector('.composer-add')?.setAttribute('aria-expanded', 'true');
+  document.querySelector('#attachmentMenu button')?.focus();
 }
 
 function closeAttachmentMenu() {
   document.getElementById('attachmentMenu')?.remove();
+  document.querySelector('.composer-add')?.setAttribute('aria-expanded', 'false');
 }
 
 function openFilePicker() {
@@ -3990,32 +3993,36 @@ function renderChatPage() {
                 title="إضافة صورة أو ملف"
                 aria-label="إضافة صورة أو ملف"
                 aria-haspopup="menu"
+                aria-controls="attachmentMenu"
                 aria-expanded="false"
                 ${isSending || isPreparingAttachments ? "disabled" : ""}>
                 ＋
               </button>
 
+            </div>
+
+            <div class="composer-send-actions">
               <button
                 type="button"
                 class="composer-mic"
                 onclick="startVoiceInput()"
-                title="التسجيل الصوتي"
-                aria-label="التسجيل الصوتي"
+                title="الإملاء الصوتي"
+                aria-label="الإملاء الصوتي"
                 ${isSending || isPreparingAttachments ? "disabled" : ""}>
                 <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
                   <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
                   <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
                 </svg>
               </button>
-
+              <button
+                type="button"
+                class="send-button"
+                onclick="sendPrompt()"
+                aria-label="إرسال الرسالة"
+                ${isSending || isPreparingAttachments ? 'disabled' : ''}>
+                <span>إرسال</span><span aria-hidden="true">↑</span>
+              </button>
             </div>
-
-            <button
-              class="send-button"
-              onclick="sendPrompt()"
-              ${isSending || isPreparingAttachments ? 'disabled' : ''}>
-              <span>إرسال</span><span aria-hidden="true">↑</span>
-            </button>
 
           </div>
 
