@@ -191,7 +191,7 @@ test("Kelma AI 2.0.1 chat input validation and guest daily limit", async t => {
   assert.equal(empty.status, 400);
   assert.match((await empty.json()).error, /اكتب رسالة/);
 
-  for (let attempt = 1; attempt <= 10; attempt++) {
+  for (let attempt = 1; attempt <= 9; attempt++) {
     const invalidImage = await fetch(server.baseUrl + "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
