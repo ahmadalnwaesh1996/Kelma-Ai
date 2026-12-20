@@ -407,7 +407,8 @@ function buildExcelCrossFileComparison(attachmentsText) {
       .replace(/[٠-٩]/g, digit => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
       .replace(/[۰-۹]/g, digit => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
       .replace(/٫/g, ".").replace(/[٬،]/g, ",")
-      .replace(/[\s\u00a0]/g, "").replace(/[ر.سدج$€£¥٪%]/g, "");
+      .replace(/[\s\u00a0]/g, "").replace(/(?:jod|usd|sar|aed|د\.?\s*ا|دينار|ريال|دولار)/gi, "")
+      .replace(/[$€£¥٪%]/g, "");
     const negative = /^\(.*\)$/.test(text);
     text = text.replace(/[()]/g, "");
     if (text.includes(",") && text.includes(".")) text = text.replace(/,/g, "");
