@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.12.7';
+const APP_VERSION = '1.12.8';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2718,9 +2718,8 @@ async function prepareImageAttachments(files) {
 }
 
 async function extractDocumentText(files, signal) {
-  const documents = files.filter(file =>
-    !isImageFile(file)
-  );
+  // تمرير جميع المرفقات؛ يتولى الخادم OCR للصور واستخراج المستندات.
+  const documents = files;
 
   if (!documents.length) return { text: '', files: [] };
 
@@ -3249,7 +3248,7 @@ async function sendPrompt(customPrompt) {
     const attachmentsText = extractionResult.text;
 
     // اربط النص المستخرج بكل مستند حسب ترتيب الإرسال، ليُحفظ مع بيانات المرفق.
-    const documentFiles = files.filter(file => !isImageFile(file));
+    const documentFiles = files;
     extractionResult.files.forEach((extracted, index) => {
       const originalFile = documentFiles[index];
       const attachmentIndex = originalFile ? files.indexOf(originalFile) : -1;
