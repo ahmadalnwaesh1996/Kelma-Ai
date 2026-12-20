@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.11.8';
+const APP_VERSION = '1.11.9';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -1475,12 +1475,25 @@ async function removeConversationFiles(conversationId) {
 }
 
 async function deleteSavedConversation(id) {
-  if (!currentSession || !sb) return;
-  if (currentConversationId === id) openConversationRequest++;
+  if (!currentSession || !sb || !id) return;
 
-  if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟')) {
+  if (isSending) {
+    showNotice('انتظر انتهاء الرد الحالي قبل حذف المحادثة.');
     return;
   }
+
+  const conversation = savedConversations.find(item => item.id === id);
+  if (!conversation) {
+    showNotice('تعذر العثور على المحادثة. حدّث القائمة وحاول مجدداً.');
+    return;
+  }
+
+  if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟ لا يمكن التراجع عن الحذف.')) {
+    return;
+  }
+
+  // ألغِ أي تحميل جارٍ للمحادثة بعد تأكيد الحذف فقط.
+  if (currentConversationId === id) openConversationRequest++;
 
   try {
     const { error } = await sb
@@ -1515,50 +1528,47 @@ async function deleteSavedConversation(id) {
 }
 
 async function renameConversation(id) {
-  if (!currentSession || !sb) return;
+  if (!currentSession || !sb || !id) return;
 
-  const conversation = savedConversations.find(
-    item => item.id === id
-  );
+  const conversation = savedConversations.find(item => item.id === id);
+  if (!conversation) {
+    showNotice('تعذر العثور على المحادثة. حدّث القائمة وحاول مجدداً.');
+    return;
+  }
 
-  if (!conversation) return;
-
-  const value = prompt(
-    'اكتب الاسم الجديد:',
-    conversation.title || ''
-  );
-
+  const value = prompt('اكتب الاسم الجديد (حتى 80 حرفاً):', conversation.title || '');
   if (value === null) return;
 
-  const title = value.trim();
-
+  const title = value.trim().slice(0, 80);
   if (!title) {
     showNotice('اكتب اسماً صحيحاً.');
     return;
   }
+  if (title === String(conversation.title || '').trim()) return;
 
+  const userId = getCurrentUserId();
   try {
-    const { error } = await sb
+    const { data, error } = await sb
       .from('conversations')
       .update({
-        title: title.slice(0, 80),
+        title,
         updated_at: new Date().toISOString()
       })
       .eq('id', id)
-      .eq('user_id', getCurrentUserId());
+      .eq('user_id', userId)
+      .select('id,title,created_at,updated_at')
+      .maybeSingle();
 
     if (error) throw error;
+    if (!data) throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية تعديلها.');
 
-    await loadSavedConversations(false);
-
+    if (getCurrentUserId() !== userId) return;
+    savedConversations = savedConversations.map(item => item.id === id ? data : item);
     render();
-
     showNotice('تم تغيير اسم المحادثة.');
-
   } catch (error) {
-    showNotice(
-      'تعذرت إعادة التسمية: ' + error.message
-    );
+    console.error('Rename conversation:', error);
+    showNotice('تعذرت إعادة التسمية: ' + (error.message || 'خطأ غير معروف'));
   }
 }
 
