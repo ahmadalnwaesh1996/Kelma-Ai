@@ -537,6 +537,14 @@ function go(target) {
 
   render();
 
+  // انقل قارئ الشاشة ولوحة المفاتيح إلى محتوى الصفحة الجديدة بعد التنقل.
+  requestAnimationFrame(() => {
+    const main = document.querySelector('#view main');
+    if (!main) return;
+    main.setAttribute('tabindex', '-1');
+    main.focus({ preventScroll: true });
+  });
+
   if (
     target === 'history' &&
     currentSession
@@ -567,6 +575,9 @@ function startNewChat() {
   persistNavigationState();
 
   render();
+  requestAnimationFrame(() => {
+    document.getElementById('messageInput')?.focus({ preventScroll: true });
+  });
 }
 
 function toggleSidebar() {
