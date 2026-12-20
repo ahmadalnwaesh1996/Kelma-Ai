@@ -3191,7 +3191,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
       if (!Array.isArray(points)) continue;
       points.sort((a, b) => a.date - b.date);
       const uniqueDates = new Set(points.map(point => point.date));
-      if (uniqueDates.size < 3) continue;
+      if (uniqueDates.size < 3 || uniqueDates.size !== points.length) continue;
       let previous = null;
       for (const point of points) {
         const priceChange = previous && point.price != null && previous.price != null ? Math.round((point.price - previous.price) * 10000) / 10000 : "";
