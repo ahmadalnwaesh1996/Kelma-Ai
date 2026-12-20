@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.26';
+const APP_VERSION = '1.13.27';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -3817,44 +3817,17 @@ function renderTopbar() {
 function renderHomePage() {
   return `
     <main class="home-page">
-
-      <div class="home-content">
-
+      <div class="home-content home-content-minimal">
         <div class="home-logo brain-logo" aria-label="كلمة AI">
           <img src="brain.svg" alt="" aria-hidden="true">
         </div>
-
-        <div class="home-eyebrow">
-          <span class="home-eyebrow-dot"></span>
-          مساعدك الذكي — دائماً معك
-        </div>
-
-        <h1>
-          مرحباً بك في
-          <span>كلمة AI</span>
-        </h1>
-
-        <p>
-          مساحة واحدة لأفكارك وأسئلتك وإنجاز أعمالك،
-          بمساعدة ذكاء اصطناعي يفهمك.
-        </p>
-
-        <button class="primary-button home-start-button" type="button"
-          onclick="startNewChat()">
-          <span>ابدأ محادثة جديدة</span>
+        <h1>كيف يمكنني مساعدتك اليوم؟</h1>
+        <p>اكتب سؤالك أو ابدأ محادثة جديدة، وسأساعدك في التفكير والكتابة وتحليل ملفاتك.</p>
+        <button class="primary-button home-start-button" type="button" onclick="startNewChat()">
+          <span>ابدأ محادثة</span>
           <span aria-hidden="true">←</span>
         </button>
-
-        <div class="home-capabilities" aria-label="قدرات كلمة AI">
-          <div class="home-capability"><span aria-hidden="true">✦</span><strong>إجابات ذكية</strong><small>لأسئلتك وأفكارك</small></div>
-          <div class="home-capability"><span aria-hidden="true">▤</span><strong>تحليل الملفات</strong><small>اعمل على مستنداتك</small></div>
-          <div class="home-capability"><span aria-hidden="true">⌕</span><strong>بحث ومعلومات</strong><small>اكتشف موضوعات جديدة</small></div>
-        </div>
-
-
-
       </div>
-
     </main>
   `;
 }
