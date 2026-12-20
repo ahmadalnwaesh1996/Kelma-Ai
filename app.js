@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.2';
+const APP_VERSION = '1.10.3';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -114,6 +114,7 @@ let sidebarShowAll = false;
 let conversationSearchMatchIds = null;
 let conversationSearchRequest = 0;
 let openConversationRequest = 0;
+let savedConversationsRequest = 0;
 let libraryItems = [];
 let libraryFilter = 'all';
 let librarySearch = '';
@@ -679,6 +680,28 @@ async function initAuth() {
           return;
         }
 
+        const nextUserId = session?.user?.id || null;
+
+        // عند تبديل الحساب أو تسجيل الخروج، امسح بيانات الحساب السابق
+        // وألغِ أي تحميل أو بحث ما زال قيد التنفيذ.
+        savedConversationsRequest++;
+        openConversationRequest++;
+        conversationSearchRequest++;
+
+        if (previousUserId !== nextUserId) {
+          savedConversations = [];
+          messages = [];
+          conversationHistory = [];
+          currentConversationId = null;
+          libraryItems = [];
+          conversationSearch = '';
+          conversationSearchMatchIds = null;
+          sidebarSearchOpen = false;
+          sidebarOpen = false;
+          sidebarShowAll = false;
+          chatMenuOpen = false;
+        }
+
         currentSession = session || null;
 
         if (currentSession) {
@@ -901,12 +924,21 @@ async function signOut() {
 
     currentSession = null;
 
-    savedConversations = [];
+    savedConversationsRequest++;
+    openConversationRequest++;
+    conversationSearchRequest++;
 
+    savedConversations = [];
     messages = [];
     conversationHistory = [];
-
     currentConversationId = null;
+    libraryItems = [];
+    conversationSearch = '';
+    conversationSearchMatchIds = null;
+    sidebarSearchOpen = false;
+    sidebarOpen = false;
+    sidebarShowAll = false;
+    chatMenuOpen = false;
 
     clearSelectedFiles();
 
@@ -932,14 +964,23 @@ async function signOut() {
 async function loadSavedConversations(shouldRender = true) {
   if (!currentSession || !sb) return;
 
+  const userId = getCurrentUserId();
+  const requestId = ++savedConversationsRequest;
+
   try {
     const { data, error } = await sb
       .from('conversations')
       .select('id,title,created_at,updated_at')
-      .eq('user_id', getCurrentUserId())
+      .eq('user_id', userId)
       .order('updated_at', { ascending: false });
 
     if (error) throw error;
+
+    // لا تسمح لطلب قديم أو تابع لحساب سابق باستبدال القائمة الحالية.
+    if (
+      requestId !== savedConversationsRequest ||
+      getCurrentUserId() !== userId
+    ) return;
 
     savedConversations = data || [];
 
@@ -951,6 +992,11 @@ async function loadSavedConversations(shouldRender = true) {
     }
 
   } catch (error) {
+    if (
+      requestId !== savedConversationsRequest ||
+      getCurrentUserId() !== userId
+    ) return;
+
     console.error('Load conversations:', error);
     showNotice('تعذر تحميل المحادثات.');
   }
