@@ -6392,3 +6392,23 @@ button{touch-action:manipulation}
 .library-item-preview{display:grid;place-items:center;overflow:hidden;width:100%;aspect-ratio:4/3;border-radius:11px;background:var(--panel2)}
 .library-item-preview .library-thumb{width:100%;height:100%;object-fit:cover}
 @media(max-width:600px){.library-item-actions{gap:5px}.library-download-button,.library-open-chat-button{flex:1;padding-inline:6px;font-size:10px}}
+
+
+/* Library content-aware search — 1.12.6 */
+.library-match-context{
+  margin:0;
+  padding:8px 9px;
+  border-inline-start:2px solid var(--lime);
+  border-radius:7px;
+  background:var(--panel2);
+  color:var(--text2);
+  font-size:10px;
+  line-height:1.65;
+  overflow-wrap:anywhere;
+}
+.library-match-context span{
+  display:block;
+  margin-bottom:3px;
+  color:var(--lime);
+  font-weight:700;
+}
