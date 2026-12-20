@@ -131,6 +131,7 @@ let conversationSearchMatchIds = null;
 let conversationSearchLoading = false;
 let conversationSearchError = false;
 let conversationSearchRequest = 0;
+let conversationSearchDebounceTimer = null;
 let openConversationRequest = 0;
 let savedConversationsRequest = 0;
 let libraryItems = [];
@@ -1779,6 +1780,25 @@ function renderSidebarSearchResults() {
         </div>
       </details>
     </div>`).join('') : '<div class="sidebar-empty">لا توجد نتائج مطابقة.</div>';
+}
+
+function scheduleConversationSearch(value) {
+  conversationSearch = value || '';
+  if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
+  // Debounce keystrokes so a quick phrase does not create a request per character.
+  conversationSearchDebounceTimer = setTimeout(() => {
+    conversationSearchDebounceTimer = null;
+    setConversationSearch(conversationSearch);
+  }, 240);
+}
+
+function handleConversationSearchKeydown(event) {
+  if (event.key !== 'Escape') return;
+  event.preventDefault();
+  if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
+  conversationSearchDebounceTimer = null;
+  setConversationSearch('');
+  event.currentTarget.value = '';
 }
 
 async function setConversationSearch(value) {
@@ -3877,7 +3897,7 @@ function renderSidebar() {
         <div class="sidebar-search sidebar-search-active">
           <input id="conversationSearch" type="search" aria-label="البحث في المحادثات"
             placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}"
-            oninput="setConversationSearch(this.value)">
+            oninput="scheduleConversationSearch(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off">
         </div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
         <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()"><span class="sidebar-nav-icon" aria-hidden="true">＋</span><span>محادثة جديدة</span></button>
