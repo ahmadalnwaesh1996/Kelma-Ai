@@ -4656,9 +4656,21 @@ function renderApp() {
           : null;
         const area = document.getElementById('chatMessages');
         if (!target || !area) return;
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        // اجعل الرسالة المستهدفة قابلة للوصول بلوحة المفاتيح أيضاً.
+        target.setAttribute('tabindex', '-1');
+        target.setAttribute('aria-label', 'الرسالة التي تطابق عبارة البحث');
+        target.focus({ preventScroll: true });
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        target.scrollIntoView({
+          behavior: reduceMotion ? 'auto' : 'smooth',
+          block: 'center'
+        });
         target.classList.add('message-search-highlight');
-        window.setTimeout(() => target.classList.remove('message-search-highlight'), 2600);
+        window.setTimeout(() => {
+          target.classList.remove('message-search-highlight');
+          target.removeAttribute('aria-label');
+          target.removeAttribute('tabindex');
+        }, 2600);
         updateChatScrollButton(area);
       });
     } else {
