@@ -649,7 +649,7 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
       if (!row.some(cell => String(cell == null ? "" : cell).trim())) continue;
       const rowItem = itemIndex >= 0 ? String(row[itemIndex] || "").trim() : "";
       const rowText = row.map(cell => String(cell == null ? "" : cell)).join(" ");
-      if (!rowItem && /(الإجمالي|الاجمالي|المجموع|subtotal|grand\\s*total|invoice\\s*total|vat|tax|ضريبة|خصم|discount)/i.test(rowText)) continue;
+      if (/(الإجمالي|الاجمالي|المجموع|subtotal|grand\\s*total|invoice\\s*total)/i.test(rowItem) || (!rowItem && /(الإجمالي|الاجمالي|المجموع|subtotal|grand\\s*total|invoice\\s*total|vat|tax|ضريبة|خصم|discount)/i.test(rowText))) continue;
       const currency = currencyIndex >= 0 ? String(row[currencyIndex] || "").trim().slice(0, 20) : "";
       const currencyKey = currency || "غير محددة";
       if (!groups.has(currencyKey)) groups.set(currencyKey, { revenue: 0, cost: 0, tax: 0, discount: 0, quantity: 0, lineCount: 0, marginCount: 0, taxCount: 0, discountCount: 0, items: new Map() });
