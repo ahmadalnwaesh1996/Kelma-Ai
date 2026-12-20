@@ -2105,19 +2105,29 @@ app.post(
           extractedText = sheetTexts.join("\n\n");
         }
 
+        // لا نعتبر محارف التحكم أو علامات الصفحات وحدها نصاً مستخرجاً صالحاً من PDF.
+        // يشترط وجود محرفين على الأقل من الحروف أو الأرقام، مع دعم العربية واللغات الأخرى.
+        const meaningfulPdfCharacterCount = extension === ".pdf"
+          ? (extractedText.match(/[\\p{L}\\p{N}]/gu) || []).length
+          : null;
+        const hasUsableExtractedText = extension === ".pdf"
+          ? meaningfulPdfCharacterCount >= 2
+          : Boolean(extractedText.trim());
+
         // سجل بيانات الاستخراج دون تسجيل محتوى الملفات لحماية الخصوصية.
         console.info("File extraction result:", {
           name: file.originalname || "unknown",
           extension,
           extractedTextLength: extractedText.length,
-          hasNonWhitespaceText: Boolean(extractedText.trim())
+          hasNonWhitespaceText: Boolean(extractedText.trim()),
+          meaningfulPdfCharacterCount
         });
 
-        if (!extractedText.trim()) {
+        if (!hasUsableExtractedText) {
           const isPdf = extension === ".pdf";
           return res.status(400).json({
             error: isPdf
-              ? "تعذر استخراج نص من ملف PDF \"" + file.originalname + "\". قد يكون الملف تالفاً أو ممسوحاً ضوئياً دون نص قابل للاستخراج."
+              ? "تعذر استخراج نص قابل للقراءة من ملف PDF \"" + file.originalname + "\". يبدو أن الملف ممسوح ضوئياً أو لا يحتوي على طبقة نصية؛ يلزم استخدام OCR للتعرّف على النص."
               : "لم يتم العثور على نص داخل الملف: " + file.originalname
           });
         }
