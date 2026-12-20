@@ -3491,15 +3491,20 @@ async function downloadAnalysisReport(index) {
       throw new Error(error.error || 'تعذر إنشاء التقرير.');
     }
     const blob = await response.blob();
+    if (!blob.size) {
+      throw new Error('وصل رد فارغ من الخادم؛ لم يتم إنشاء ملف Excel.');
+    }
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
     link.download = 'kelma-ai-report.xlsx';
+    link.style.display = 'none';
     document.body.appendChild(link);
     link.click();
     link.remove();
-    URL.revokeObjectURL(url);
-    showNotice('تم تجهيز تقرير Excel للتنزيل.');
+    // بعض متصفحات الهواتف تبدأ التنزيل بشكل غير متزامن؛ لا تُلغِ الرابط فوراً.
+    window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+    showNotice('تم تجهيز تقرير Excel للتنزيل. إذا لم يبدأ التنزيل، تحقق من إشعارات المتصفح.');
   } catch (error) {
     console.error('Report download error:', error);
     showNotice(error.message || 'تعذر تنزيل التقرير.');
