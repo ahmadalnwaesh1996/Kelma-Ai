@@ -6355,3 +6355,12 @@ button{touch-action:manipulation}
   .history-card-menu summary,
   .sidebar-item-menu summary{min-width:40px;min-height:40px}
 }
+
+
+/* Attachment recovery controls — 1.12.3 */
+.attachment-recovery{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.attachment-retry-button{min-height:34px;padding:6px 12px;border:1px solid var(--line-hover);border-radius:999px;background:var(--panel2);color:var(--text);font:inherit;font-size:11px;cursor:pointer}
+.attachment-retry-button:hover:not(:disabled){border-color:var(--lime);color:var(--lime)}
+.attachment-retry-button:disabled{opacity:.55;cursor:wait}
+[data-app-theme="light"] .attachment-retry-button{background:#f4f8f5;color:#26372d}
+@media(prefers-reduced-motion:reduce){.attachment-retry-button{transition:none}}
