@@ -9431,3 +9431,97 @@ html[data-app-theme="light"] :where(.history-card,.library-item):hover{
   .library-item-actions{flex-direction:column}
   .library-item-actions button{width:100%}
 }
+
+/* KELMA AI 2.0.38 — composer ergonomics and attachment menu polish */
+.chat-composer{
+  width:min(100%,780px);
+  max-width:780px;
+  margin-inline:auto;
+  padding:12px 12px max(12px,env(safe-area-inset-bottom));
+  box-sizing:border-box;
+}
+.composer-box{
+  width:100%;
+  min-width:0;
+  gap:8px;
+  border-color:rgba(255,255,255,.13);
+  transition:border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.composer-box:focus-within{
+  border-color:rgba(255,255,255,.28);
+  box-shadow:0 0 0 2px rgba(255,255,255,.045),0 8px 28px rgba(0,0,0,.16);
+}
+.composer-box textarea{
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  font-size:15px;
+  line-height:1.8;
+  overflow-wrap:anywhere;
+}
+.composer-box textarea:focus{outline:none}
+.composer-box textarea::placeholder{opacity:.82}
+.composer-tools,.composer-send-actions{flex-shrink:0}
+.composer-tools .composer-add,.composer-send-actions .composer-mic,.composer-send-actions .send-button{
+  flex:0 0 38px;
+  width:38px;
+  height:38px;
+  min-width:38px;
+  min-height:38px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  -webkit-tap-highlight-color:transparent;
+  touch-action:manipulation;
+}
+.composer-send-actions .send-button{background:#f4f4f4;color:#202020}
+.composer-send-actions .send-button:hover:not(:disabled){background:#fff;transform:translateY(-1px)}
+.composer-add:focus-visible,.composer-mic:focus-visible,.send-button:focus-visible{
+  outline:2px solid #d4d4d4;
+  outline-offset:3px;
+}
+#attachmentMenu.attachment-menu{
+  z-index:150;
+  width:min(290px,calc(100vw - 28px));
+  padding:7px;
+  border-color:rgba(255,255,255,.14);
+  box-shadow:0 18px 48px rgba(0,0,0,.42);
+  backdrop-filter:blur(16px);
+  -webkit-backdrop-filter:blur(16px);
+}
+#attachmentMenu.attachment-menu button{
+  min-height:56px;
+  gap:11px;
+  padding:10px 12px;
+  text-align:start;
+  touch-action:manipulation;
+}
+#attachmentMenu.attachment-menu button strong{font-size:13px;font-weight:600}
+#attachmentMenu.attachment-menu button small{font-size:11px;line-height:1.5;color:#a3a3a3}
+.selected-attachments{min-width:0}
+.selected-attachment{max-width:100%;min-width:0}
+@media(max-width:640px){
+  .chat-composer{padding:8px 8px max(10px,env(safe-area-inset-bottom))}
+  .composer-box{padding:8px 10px;border-radius:23px}
+  .composer-box textarea{font-size:16px;min-height:38px;max-height:160px}
+  .composer-actions{gap:6px;min-height:38px}
+  .composer-send-actions{gap:5px}
+  .composer-tools .composer-add,.composer-send-actions .composer-mic,.composer-send-actions .send-button{
+    width:38px;height:38px;min-width:38px;min-height:38px;flex-basis:38px
+  }
+  #attachmentMenu.attachment-menu{width:min(280px,calc(100vw - 24px))}
+}
+@media(max-width:360px){
+  .composer-box{padding-inline:8px}
+  .composer-actions{gap:3px}
+  .composer-send-actions{gap:3px}
+}
+html[data-app-theme="light"] .composer-box{background:#fff;border-color:rgba(15,23,42,.15)}
+html[data-app-theme="light"] .composer-box:focus-within{border-color:rgba(15,23,42,.3);box-shadow:0 0 0 2px rgba(15,23,42,.045),0 8px 28px rgba(15,23,42,.08)}
+html[data-app-theme="light"] .composer-box textarea{color:#202124}
+html[data-app-theme="light"] .composer-box textarea::placeholder{color:#737780}
+html[data-app-theme="light"] #attachmentMenu.attachment-menu{background:rgba(255,255,255,.97);border-color:#e1e4e8;box-shadow:0 18px 48px rgba(15,23,42,.16)}
+html[data-app-theme="light"] #attachmentMenu.attachment-menu button{color:#202124}
+html[data-app-theme="light"] #attachmentMenu.attachment-menu button small{color:#6b7280}
+html[data-app-theme="light"] #attachmentMenu.attachment-menu button:hover{background:#f1f2f4}
+@media(prefers-reduced-motion:reduce){.composer-box{transition:none}}
