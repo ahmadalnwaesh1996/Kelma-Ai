@@ -9031,3 +9031,16 @@ html[data-app-theme="light"] .sidebar-search-empty button{
   .history-search-excerpt{font-size:11.5px;-webkit-line-clamp:3}
   .sidebar-search-excerpt{font-size:10px}
 }
+
+
+/* KELMA AI 2.0.29 — temporary search result focus */
+.message-row.message-search-highlight .message-content-wrap{
+  border-radius:16px;
+  outline:2px solid rgba(16,185,129,.72);
+  outline-offset:7px;
+  background:rgba(16,185,129,.075);
+  transition:outline-color .25s ease,background-color .25s ease;
+}
+@media(prefers-reduced-motion:reduce){
+  .message-row.message-search-highlight .message-content-wrap{transition:none}
+}
