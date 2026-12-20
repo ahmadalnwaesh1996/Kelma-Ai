@@ -5764,3 +5764,95 @@ button{touch-action:manipulation}
   .auth-card .google-login-button,.auth-card .auth-submit{transition:none}
   .auth-card .google-login-button:hover,.auth-card .auth-submit:hover{transform:none}
 }
+
+
+/* Settings and internal pages refinement — 1.11.4 */
+.settings-page{
+  width:min(100% - 32px,780px);
+  gap:14px;
+  padding-top:clamp(18px,4vh,34px);
+  padding-bottom:48px;
+}
+.settings-page .page-heading{margin:8px 0 20px}
+.settings-page .page-heading h1{
+  font-size:clamp(23px,4vw,30px);
+  line-height:1.4;letter-spacing:-.35px;
+}
+.settings-page .page-heading p{
+  margin-top:7px;font-size:13px;line-height:1.9;
+}
+.settings-hub{gap:11px;margin:18px 0 22px}
+.settings-hub-row{
+  min-height:78px;padding:14px 16px;
+  border-radius:18px;
+  transition:transform .16s ease,border-color .16s ease,background .16s ease,box-shadow .16s ease;
+}
+.settings-hub-row:hover{
+  transform:translateY(-1px);
+  box-shadow:0 8px 24px rgba(0,0,0,.1);
+}
+.settings-hub-row .settings-link-icon{
+  width:42px;height:42px;flex:0 0 42px;
+  display:grid;place-items:center;border-radius:13px;font-size:19px;
+}
+.settings-hub-row .settings-row-copy{min-width:0;gap:5px}
+.settings-hub-row .settings-row-copy strong{font-size:13px;line-height:1.5}
+.settings-hub-row .settings-row-copy small{font-size:11px;line-height:1.7}
+.settings-hub-row .settings-link-arrow{font-size:23px;opacity:.7}
+.settings-page>.settings-card{
+  margin-top:12px;padding:18px;border-radius:19px;
+}
+.settings-page .settings-card>strong,
+.settings-page .settings-card label>strong{font-size:13px;line-height:1.7}
+.settings-page .settings-card p{font-size:12px;line-height:1.9}
+.settings-page .settings-card button.primary-button,
+.settings-page .settings-card button.danger-button,
+.settings-page .settings-card button.settings-signout-button{
+  min-height:44px;border-radius:12px;margin-top:12px;
+}
+.settings-choice-row{
+  min-height:76px;gap:15px;padding:16px 18px;
+  border-radius:17px;margin:10px 0;
+  transition:border-color .16s ease,transform .16s ease;
+}
+.settings-choice-row:hover{transform:translateY(-1px);border-color:var(--line-hover)}
+.settings-choice-row strong{font-size:13px}
+.settings-choice-row p{margin-top:4px;font-size:11px;line-height:1.7}
+.settings-back-button{display:none!important}
+.kelma-memory-input{
+  width:100%;min-height:120px;box-sizing:border-box;
+  margin-top:12px;padding:13px;border:1px solid var(--line);
+  border-radius:14px;background:var(--panel2);color:var(--text);
+  font:inherit;font-size:13px;line-height:1.9;resize:vertical;
+}
+.kelma-memory-input:focus-visible{
+  outline:2px solid var(--lime);outline-offset:2px;
+}
+.settings-preference-row{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+}
+.settings-preference-row>div{min-width:0;flex:1}
+.settings-about-card{gap:16px;align-items:center}
+.developer-page{width:min(100% - 32px,820px);padding-top:clamp(18px,4vh,34px)}
+.developer-page .settings-card{border-radius:19px;padding:18px}
+.developer-links .settings-hub-row{margin-top:10px}
+@media(max-width:600px){
+  .settings-page{width:calc(100% - 24px);padding-top:12px;padding-bottom:36px}
+  .settings-hub-row{min-height:72px;padding:12px}
+  .settings-hub-row .settings-link-icon{width:38px;height:38px;flex-basis:38px}
+  .settings-page>.settings-card{padding:15px}
+  .settings-choice-row{padding:14px;gap:10px}
+  .settings-preference-row{align-items:flex-start}
+  .developer-page{width:calc(100% - 24px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .settings-hub-row,.settings-choice-row{transition:none}
+  .settings-hub-row:hover,.settings-choice-row:hover{transform:none}
+}
+[data-app-theme="light"] .settings-hub-row{
+  background:linear-gradient(120deg,#fff,#f2faf5);
+  border-color:rgba(27,112,73,.13);
+}
+[data-app-theme="light"] .settings-hub-row:hover{
+  background:#fff;border-color:rgba(12,158,104,.35);
+}
