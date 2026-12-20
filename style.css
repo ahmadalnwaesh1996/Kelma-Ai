@@ -6704,3 +6704,153 @@ button:disabled{
 @media(prefers-reduced-motion:reduce){
   .chat-scroll-latest{scroll-behavior:auto}
 }
+
+
+/* Mobile tables and attachment cards — 1.13.32 */
+.message-content .answer-table-wrap{
+  display:block;
+  width:100%;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  -webkit-overflow-scrolling:touch;
+  overscroll-behavior-inline:contain;
+  touch-action:pan-x pan-y;
+  scrollbar-width:thin;
+  scrollbar-color:var(--muted) transparent;
+  border-radius:12px;
+}
+.message-content .answer-table-wrap:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:3px;
+}
+.message-content table.answer-table{
+  width:max-content;
+  min-width:100%;
+  max-width:none;
+  border-collapse:separate;
+  border-spacing:0;
+  table-layout:auto;
+}
+.message-content .answer-table th,
+.message-content .answer-table td{
+  min-width:92px;
+  max-width:280px;
+  padding:10px 12px;
+  white-space:normal;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.message-content .answer-table th{
+  position:sticky;
+  top:0;
+  z-index:2;
+  background:var(--panel2);
+}
+.message-content .answer-table tbody tr:last-child td{border-bottom:0}
+.message-content .answer-table tbody tr:nth-child(even) td{
+  background:color-mix(in srgb,var(--panel2) 48%,transparent);
+}
+.message-attachments{
+  display:flex;
+  align-items:flex-start;
+  flex-wrap:wrap;
+  gap:10px;
+  width:100%;
+  max-width:100%;
+  min-width:0;
+}
+.message-attachments .attachment-item{
+  flex:0 1 320px;
+  min-width:0;
+  max-width:min(100%,320px);
+  box-sizing:border-box;
+}
+.message-attachments .attachment-document-item{
+  padding:0;
+  overflow:visible;
+  border:0;
+  background:transparent;
+}
+.message-attachments .message-attachment-file{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  max-width:100%;
+  min-height:54px;
+  box-sizing:border-box;
+  padding:11px 12px;
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--panel);
+  color:var(--text);
+  text-decoration:none;
+}
+.message-attachments .attachment-file-icon{
+  flex:0 0 auto;
+  font-size:22px;
+}
+.message-attachments .attachment-file-name-text{
+  flex:1 1 auto;
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+  line-height:1.6;
+}
+.message-attachments .attachment-file-open{
+  flex:0 0 auto;
+  color:var(--muted);
+}
+.message-attachments .attachment-item-footer{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:7px;
+  min-width:0;
+  margin-top:7px;
+}
+.message-attachments .attachment-item-name{
+  flex:1 1 120px;
+  min-width:0;
+  overflow-wrap:anywhere;
+  white-space:normal;
+}
+.message-attachments .attachment-download-button{
+  flex:0 0 auto;
+  min-height:36px;
+  touch-action:manipulation;
+}
+@media(max-width:600px){
+  .message-content .answer-table-wrap{
+    width:100%;
+    max-width:calc(100vw - 34px);
+    margin:14px 0 18px;
+    border-radius:10px;
+  }
+  .message-content table.answer-table{min-width:360px}
+  .message-content .answer-table th,
+  .message-content .answer-table td{
+    min-width:96px;
+    max-width:210px;
+    padding:9px 10px;
+    font-size:12px;
+    line-height:1.75;
+  }
+  .message-attachments{gap:8px}
+  .message-attachments .attachment-item{
+    flex-basis:100%;
+    max-width:100%;
+  }
+  .message-attachments .message-attachment-image{
+    max-width:min(100%,280px);
+  }
+  .message-attachments .message-attachment-image img{
+    max-height:240px;
+    object-fit:contain;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .message-attachments img{transition:none}
+}
