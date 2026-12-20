@@ -6305,3 +6305,53 @@ button{touch-action:manipulation}
 .sidebar-search-status{padding:12px 10px;line-height:1.7}
 @keyframes kelma-search-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.history-search-spinner{animation:none;border-color:var(--lime)}}
+
+
+/* Conversation actions polish — 1.11.9 */
+.history-card,
+.sidebar-item{min-width:0}
+.history-card-main,
+.sidebar-item-open{min-width:0}
+.history-card-main>span:last-child,
+.sidebar-item-title{min-width:0;overflow-wrap:anywhere}
+.history-card-main strong,
+.sidebar-item-title{
+  display:block;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+.history-card-menu summary,
+.sidebar-item-menu summary{
+  display:grid;
+  place-items:center;
+  min-width:36px;
+  min-height:36px;
+  border-radius:10px;
+  cursor:pointer;
+  list-style:none;
+}
+.history-card-menu summary::-webkit-details-marker,
+.sidebar-item-menu summary::-webkit-details-marker{display:none}
+.history-card-menu summary:focus-visible,
+.sidebar-item-menu summary:focus-visible,
+.history-card-main:focus-visible,
+.sidebar-item-open:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:2px;
+}
+.history-card-menu-popover,
+.sidebar-item-menu-popover{z-index:30}
+.history-card-menu-popover button,
+.sidebar-item-menu-popover button{
+  width:100%;
+  min-height:40px;
+  text-align:start;
+  border-radius:8px;
+}
+@media(max-width:600px){
+  .history-card{gap:6px}
+  .history-card-main{flex:1;min-width:0}
+  .history-card-menu summary,
+  .sidebar-item-menu summary{min-width:40px;min-height:40px}
+}
