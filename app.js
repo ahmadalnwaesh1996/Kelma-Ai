@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.3';
+const APP_VERSION = '1.10.4';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -464,6 +464,7 @@ function go(target) {
     'welcome',
     'login',
     'register',
+    'reset-password',
     'settings',
     'developer',
     'chat',
@@ -668,6 +669,14 @@ async function initAuth() {
 
       sb.auth.onAuthStateChange((event, session) => {
         const previousUserId = currentSession?.user?.id || null;
+
+        if (event === 'PASSWORD_RECOVERY') {
+          currentSession = session || currentSession;
+          page = 'reset-password';
+          sidebarOpen = false;
+          render();
+          return;
+        }
 
         // نفس المستخدم (تجديد توكن أو إعادة تركيز التبويب):
         // نحدّث الجلسة فقط دون إعادة رسم الواجهة وفقدان الحالة
@@ -888,7 +897,88 @@ async function signUpWithEmail() {
   }
 }
 
-async function signInWithGoogle() {
+async async function sendPasswordReset() {
+  if (!sb) {
+    showNotice('خدمة استعادة كلمة المرور غير متاحة.');
+    return;
+  }
+
+  const email = document.getElementById('loginEmail')?.value.trim();
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    showNotice('أدخل بريداً إلكترونياً صحيحاً أولاً.');
+    document.getElementById('loginEmail')?.focus();
+    return;
+  }
+
+  try {
+    const { error } = await sb.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin
+    });
+    if (error) throw error;
+    showNotice('إذا كان البريد مسجلاً، فستصلك رسالة تتضمن رابط استعادة كلمة المرور.');
+  } catch (error) {
+    showNotice(getAuthErrorMessage(error, 'reset'));
+  }
+}
+
+async function updateRecoveredPassword() {
+  if (!sb || !currentSession) {
+    showNotice('افتح رابط الاستعادة الذي وصلك عبر البريد أولاً.');
+    return;
+  }
+
+  const password = document.getElementById('newPassword')?.value || '';
+  const confirmation = document.getElementById('confirmNewPassword')?.value || '';
+
+  if (password.length < 8) {
+    showNotice('استخدم كلمة مرور من 8 أحرف على الأقل.');
+    return;
+  }
+  if (password !== confirmation) {
+    showNotice('كلمتا المرور غير متطابقتين.');
+    return;
+  }
+
+  try {
+    const { error } = await sb.auth.updateUser({ password });
+    if (error) throw error;
+    page = 'home';
+    pageHistory = [];
+    await loadSavedConversations(false);
+    render();
+    showNotice('تم تحديث كلمة المرور بنجاح.');
+  } catch (error) {
+    showNotice(getAuthErrorMessage(error, 'update-password'));
+  }
+}
+
+function renderResetPasswordPage() {
+  return `
+    <main class="auth-page">
+      <div class="auth-card">
+        <div class="auth-brand-kicker"><span class="auth-brand-dot"></span> كلمة AI · حماية حسابك</div>
+        <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
+        <h1>إنشاء كلمة مرور جديدة</h1>
+        <p>اختر كلمة مرور جديدة لحسابك.</p>
+        <label for="newPassword">كلمة المرور الجديدة</label>
+        <div class="auth-password-wrap">
+          <input id="newPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="8 أحرف على الأقل">
+          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('newPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+        </div>
+        <label for="confirmNewPassword">تأكيد كلمة المرور</label>
+        <div class="auth-password-wrap">
+          <input id="confirmNewPassword" type="password" autocomplete="new-password" minlength="8" required placeholder="أعد كتابة كلمة المرور">
+          <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('confirmNewPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
+        </div>
+        <button class="primary-button auth-submit" type="button" onclick="updateRecoveredPassword()">حفظ كلمة المرور الجديدة</button>
+        <p class="auth-switch"><button type="button" onclick="signOut()">إلغاء والعودة لتسجيل الدخول</button></p>
+        <div class="auth-security-note"><span aria-hidden="true">◇</span><span>لا تشارك رابط الاستعادة أو كلمة المرور مع أي شخص.</span></div>
+      </div>
+    </main>
+  `;
+}
+
+function signInWithGoogle() {
   if (!sb) {
     showNotice('خدمة تسجيل الدخول غير متاحة.');
     return;
@@ -3455,6 +3545,7 @@ function renderLoginPage() {
           <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('loginPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
         </div>
         <button id="loginSubmit" class="primary-button auth-submit" type="button" onclick="signInWithEmail()">تسجيل الدخول</button>
+        <p class="auth-switch"><button type="button" onclick="sendPasswordReset()">نسيت كلمة المرور؟</button></p>
         <p class="auth-switch">ليس لديك حساب؟ <button type="button" onclick="go('register')">إنشاء حساب</button></p>
         <div class="auth-security-note"><span aria-hidden="true">◇</span><span>بيانات الدخول تُستخدم للوصول إلى حسابك ومحادثاتك المحفوظة.</span></div>
       </div>
@@ -3514,6 +3605,8 @@ function getAuthErrorMessage(error, action) {
   if (/password.*(weak|short)|weak password/.test(message)) return 'كلمة المرور ضعيفة. استخدم كلمة مرور أطول وأكثر أماناً.';
   if (/rate limit|too many requests/.test(message)) return 'تم إجراء محاولات كثيرة. انتظر قليلاً ثم أعد المحاولة.';
   if (/network|fetch failed|failed to fetch/.test(message)) return 'تعذر الاتصال بالخدمة. تحقق من اتصال الإنترنت وحاول مجدداً.';
+  if (/expired|invalid.*(token|otp)|token.*(expired|invalid)|otp_expired/.test(message)) return 'رابط الاستعادة غير صالح أو انتهت صلاحيته. اطلب رابطاً جديداً.';
+  if (/password.*(weak|short)|weak password/.test(message)) return 'كلمة المرور ضعيفة. استخدم كلمة مرور أطول وأكثر أماناً.';
   if (/redirect|provider is not enabled|unsupported provider/.test(message)) return 'تسجيل الدخول عبر Google غير مهيأ حالياً. جرّب البريد الإلكتروني أو تواصل مع الدعم.';
   return action === 'login' ? 'تعذر تسجيل الدخول حالياً. تحقق من البيانات وحاول مجدداً.' : action === 'register' ? 'تعذر إنشاء الحساب حالياً. تحقق من البيانات وحاول مجدداً.' : 'تعذر إكمال تسجيل الدخول باستخدام Google حالياً.';
 }
@@ -3888,6 +3981,10 @@ function renderApp() {
 
     case 'register':
       content = renderRegisterPage();
+      break;
+
+    case 'reset-password':
+      content = renderResetPasswordPage();
       break;
 
     case 'chat':
