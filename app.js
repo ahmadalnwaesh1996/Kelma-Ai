@@ -46,7 +46,7 @@ const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
-const APP_VERSION = '1.13.30';
+const APP_VERSION = '1.13.31';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -4000,6 +4000,11 @@ function renderChatPage() {
 
       </section>
 
+      <button type="button" class="chat-scroll-latest" id="chatScrollLatest"
+        onclick="scrollChatToLatest()" aria-label="الانتقال إلى أحدث رسالة" title="الانتقال إلى أحدث رسالة" hidden>
+        ↓ <span>أحدث رسالة</span>
+      </button>
+
       <section class="chat-composer">
 
         ${renderSelectedAttachments()}
@@ -4377,6 +4382,20 @@ function renderDeveloperPage() {
    27. عرض التطبيق
 ========================================== */
 
+function updateChatScrollButton(area) {
+  const button = document.getElementById('chatScrollLatest');
+  if (!area || !button) return;
+  const distance = area.scrollHeight - area.scrollTop - area.clientHeight;
+  button.hidden = distance <= 180;
+}
+
+function scrollChatToLatest() {
+  const area = document.getElementById('chatMessages');
+  if (!area) return;
+  area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
+  requestAnimationFrame(() => updateChatScrollButton(area));
+}
+
 function renderApp() {
   if (!view) return;
 
@@ -4475,6 +4494,8 @@ function renderApp() {
       } else {
         area.scrollTop = previousChatScrollTop;
       }
+      updateChatScrollButton(area);
+      area.addEventListener('scroll', () => updateChatScrollButton(area), { passive: true });
     });
 
     // تحميل الصور التي ليس لها رابط جاهز
