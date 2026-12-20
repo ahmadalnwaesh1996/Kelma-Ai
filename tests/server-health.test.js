@@ -64,7 +64,7 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
 
   const root = await fetch(configured.baseUrl + "/");
   assert.equal(root.status, 200);
-  assert.equal((await root.json()).version, "2.0.2");
+  assert.equal((await root.json()).version, "2.0.3");
 
   const healthResponse = await fetch(configured.baseUrl + "/health");
   assert.equal(healthResponse.status, 200);
@@ -73,7 +73,7 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
   assert.equal(healthResponse.headers.get("cache-control"), "no-store");
   const health = await healthResponse.json();
   assert.equal(health.status, "ok");
-  assert.equal(health.version, "2.0.2");
+  assert.equal(health.version, "2.0.3");
   assert.equal(health.aiConfigured, true);
   assert.equal(health.limits.guestMessagesPerDay, 10);
   assert.equal(health.limits.filesPerRequest, 5);
@@ -193,7 +193,7 @@ test("Kelma AI 2.0 HTTP health, readiness and CORS contracts", async t => {
 });
 
 
-test("Kelma AI 2.0.2 chat input validation and guest daily limit", async t => {
+test("Kelma AI 2.0.3 chat input validation and guest daily limit", async t => {
   const server = await launchServer(true);
   t.after(() => server.stop());
 
