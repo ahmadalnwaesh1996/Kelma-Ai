@@ -10136,3 +10136,31 @@ html[data-app-theme="light"] .composer-box textarea::placeholder{color:#687694 !
 @media(prefers-reduced-motion:reduce){
   .sidebar,.topbar,.home-page,.chat-page,.chat-suggestions *{transition:none !important;animation:none !important}
 }
+
+
+/* KELMA AI — enlarged signature wordmark */
+.sidebar-brand-name{
+  display:inline-flex !important;
+  align-items:baseline !important;
+  gap:7px !important;
+  font-size:28px !important;
+  line-height:1.15 !important;
+  font-weight:900 !important;
+  letter-spacing:.35px !important;
+  color:#f5f8ff !important;
+  text-shadow:0 0 12px rgba(66,232,244,.22),0 0 24px rgba(167,139,250,.16) !important;
+}
+.sidebar-brand-name b{
+  font-size:31px !important;
+  font-weight:900 !important;
+  letter-spacing:.8px !important;
+  background:linear-gradient(105deg,#42e8f4 0%,#69b7ff 48%,#b49aff 100%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent !important;
+  text-shadow:0 0 16px rgba(66,232,244,.25) !important;
+}
+@media(max-width:420px){
+  .sidebar-brand-name{font-size:25px !important;gap:6px !important}
+  .sidebar-brand-name b{font-size:28px !important}
+}
