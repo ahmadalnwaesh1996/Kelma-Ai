@@ -6482,3 +6482,17 @@ button:disabled{
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Accessible authentication forms — 1.13.28 */
+.auth-form{display:block;width:100%;margin:0;text-align:inherit}
+.auth-form label{display:block}
+.auth-form input{width:100%;box-sizing:border-box}
+.auth-form input:focus{border-color:rgba(91,214,145,.72);box-shadow:0 0 0 3px rgba(91,214,145,.1)}
+.auth-form .auth-submit{width:100%;margin-top:18px}
+.auth-form .auth-password-wrap{width:100%}
+.auth-form button[type="submit"]{cursor:pointer}
+@media(max-width:480px){
+  .auth-card{padding:20px 16px;border-radius:20px}
+  .auth-form input{font-size:16px}
+}
