@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.10.0';
+const APP_VERSION = '1.10.1';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -113,6 +113,7 @@ let sidebarSearchOpen = false;
 let sidebarShowAll = false;
 let conversationSearchMatchIds = null;
 let conversationSearchRequest = 0;
+let openConversationRequest = 0;
 let libraryItems = [];
 let libraryFilter = 'all';
 let librarySearch = '';
@@ -505,6 +506,7 @@ function go(target) {
 }
 
 function startNewChat() {
+  openConversationRequest++;
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي أولاً.');
     return;
@@ -1176,14 +1178,33 @@ async function saveConversation(
 }
 
 async function openSavedConversation(id) {
-  if (!currentSession || !sb) return;
+  if (!currentSession || !sb || !id) return;
 
   if (isSending) {
     showNotice('انتظر انتهاء الرد الحالي أولاً.');
     return;
   }
 
+  const requestId = ++openConversationRequest;
+  const userId = getCurrentUserId();
+
   try {
+    // تحقق من ملكية المحادثة قبل تحميل الرسائل أو إنشاء روابط المرفقات.
+    const { data: ownedConversation, error: ownerError } = await sb
+      .from('conversations')
+      .select('id')
+      .eq('id', id)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (ownerError) throw ownerError;
+    if (!ownedConversation) {
+      if (requestId === openConversationRequest) {
+        showNotice('المحادثة غير موجودة أو لا تملك صلاحية الوصول إليها.');
+      }
+      return;
+    }
+
     const { data, error } = await sb
       .from('messages')
       .select('id,role,content,attachments,created_at')
@@ -1191,6 +1212,7 @@ async function openSavedConversation(id) {
       .order('created_at', { ascending: true });
 
     if (error) throw error;
+    if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
     const rows = (data || []).map(item => ({
       ...item,
@@ -1203,6 +1225,9 @@ async function openSavedConversation(id) {
         row.attachments.map(attachment => attachment.path)
       )
     );
+
+    // تجاهل نتيجة تحميل قديمة إذا اختار المستخدم محادثة أخرى أثناء الانتظار.
+    if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
     currentConversationId = id;
     chatMenuOpen = false;
@@ -1291,6 +1316,7 @@ async function removeConversationFiles(conversationId) {
 
 async function deleteSavedConversation(id) {
   if (!currentSession || !sb) return;
+  if (currentConversationId === id) openConversationRequest++;
 
   if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟')) {
     return;
@@ -1378,6 +1404,7 @@ async function renameConversation(id) {
 
 async function deleteAllConversations() {
   if (!currentSession || !sb) return;
+  openConversationRequest++;
 
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي أولاً.');
