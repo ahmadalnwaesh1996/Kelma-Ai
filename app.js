@@ -42,7 +42,7 @@ const MAX_FILE_SIZE = 15 * 1024 * 1024;
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
 const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
 
-const APP_VERSION = '1.9.8';
+const APP_VERSION = '1.9.9';
 
 const DEFAULT_ATTACHMENT_PROMPT =
   'يرجى مراجعة الملفات المرفقة والإجابة عنها.';
@@ -2820,9 +2820,14 @@ async function sendPrompt(customPrompt) {
 
     if (currentSession) {
       // احفظ النص الذي كتبه المستخدم فقط؛ تبقى تعليمات المرفقات داخلية للخادم.
+      const savedAnswer = responseSources.length
+        ? answer + '\\n\\nروابط المصادر:\\n' + responseSources.map((source, index) =>
+            (index + 1) + '. [' + source.title.replace(/[\\[\\]]/g, '') + '](' + source.uri + ')'
+          ).join('\\n')
+        : answer;
       await saveConversation(
         promptText,
-        answer,
+        savedAnswer,
         files,
         userMessage
       );
