@@ -1639,30 +1639,50 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
     const send = payload => {
       if (!res.writableEnded && !controller.signal.aborted) res.write("data: " + JSON.stringify(payload) + "\n\n");
     };
-    if (getGeminiKeys().length) {
+    const streamStartedAt = Date.now();
+    let firstTokenAt = null;
+    let streamModel = null;
+    const streamModels = getGeminiKeys().length
+      ? [...new Set([GEMINI_MODEL, GEMINI_FALLBACK_MODEL].filter(Boolean))]
+      : [];
+
+    for (const model of streamModels) {
       try {
-        await requestGeminiStream(GEMINI_MODEL, contents, controller.signal, delta => {
+        await requestGeminiStream(model, contents, controller.signal, delta => {
+          if (firstTokenAt === null) firstTokenAt = Date.now();
           streamStarted = true;
+          streamModel = model;
           send({ text: delta });
         }, streamInstruction);
+        break;
       } catch (streamError) {
         if (controller.signal.aborted || streamError.name === "AbortError") throw streamError;
         if (streamStarted) throw streamError;
-        console.warn("Gemini stream failed before first token; using standard provider fallback.", {
-          requestId: req.requestId, message: streamError.message
+        console.warn("Gemini streaming model failed before first token; trying the next available route.", {
+          requestId: req.requestId,
+          model,
+          message: streamError.message
         });
-        const fallbackAnswer = await askGemini(contents, controller.signal);
-        if (fallbackAnswer) {
-          streamStarted = true;
-          send({ text: fallbackAnswer });
-        }
       }
-    } else {
-      const fallbackAnswer = await askGemini(contents, controller.signal);
-      streamStarted = true;
-      send({ text: fallbackAnswer });
     }
+
+    if (!streamStarted) {
+      const fallbackAnswer = await askGemini(contents, controller.signal);
+      if (fallbackAnswer) {
+        firstTokenAt = Date.now();
+        streamStarted = true;
+        streamModel = "provider-fallback";
+        send({ text: fallbackAnswer });
+      }
+    }
+
     if (!controller.signal.aborted) {
+      console.info("Chat stream timing:", {
+        requestId: req.requestId,
+        model: streamModel || "none",
+        firstTokenMs: firstTokenAt === null ? null : firstTokenAt - streamStartedAt,
+        totalMs: Date.now() - streamStartedAt
+      });
       send({ done: true });
       res.end();
     }
