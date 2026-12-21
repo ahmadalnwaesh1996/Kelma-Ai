@@ -2157,16 +2157,6 @@ function handleConversationSearchKeydown(event) {
   conversationSearchLoading = false;
   updateVisibleSearch();
 }
-conversationSearchRequest) conversationSearchError = true;
-      }
-    }
-  }
-
-  if (requestId !== conversationSearchRequest) return;
-  conversationSearchLoading = false;
-  updateVisibleSearch();
-}
-
 /* ==========================================
    11. الملفات والمرفقات
 ========================================== */
