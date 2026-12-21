@@ -3139,7 +3139,7 @@ app.post(
 
         if (isImage) {
           const imageMimeType = extension === ".png" ? "image/png" : extension === ".webp" ? "image/webp" : "image/jpeg";
-          if (!GEMINI_API_KEY) {
+          if (!getGeminiKeys().length && !getOpenRouterKeys().length) {
             const error = new Error("خدمة OCR للصور غير متاحة حالياً.");
             error.statusCode = 503;
             throw error;
@@ -3227,7 +3227,7 @@ app.post(
         // نستخدم OCR عندما يقل المحتوى المستخرج عن 12 حرفاً/رقماً ذا معنى.
         if (extension === ".pdf" &&
             (extractedText.match(/[\p{L}\p{N}]/gu) || []).length < 12) {
-          if (!GEMINI_API_KEY) {
+          if (!getGeminiKeys().length && !getOpenRouterKeys().length) {
             const error = new Error("خدمة OCR غير متاحة حالياً؛ مفتاح Gemini غير مضبوط على الخادم.");
             error.statusCode = 503;
             throw error;
