@@ -1592,9 +1592,13 @@ async function openSavedConversation(id) {
       attachments: normalizeAttachments(item.attachments)
     }));
 
-    // إنشاء الروابط الموقعة على دفعات صغيرة لتجنب الطلبات الكبيرة.
+    // إنشاء الروابط الموقعة للمرفقات المحفوظة على دفعات صغيرة.
+    const attachmentPaths = rows.flatMap(row =>
+      row.attachments.map(attachment => attachment.path).filter(Boolean)
+    );
+    const urlMap = await createSignedAttachmentUrls(attachmentPaths);
 
-    // تجاهل نتيجة تحميل قديمة إذا اختار المستخدم محادثة أخرى أثناء الانتظار.
+    // تجاهل نتيجة تحميل قديمة إذا اختار المستخدم محادثة أخرى أو تبدّل الحساب أثناء الانتظار.
     if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
     rememberCurrentConversationScroll();
