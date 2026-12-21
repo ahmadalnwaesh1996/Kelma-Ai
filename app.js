@@ -579,6 +579,9 @@ function go(target) {
 
   stopVoiceChat();
 
+  // عند فتح الإعدادات من أي شاشة، ابدأ دائماً من صفحة الإعدادات الرئيسية.
+  if (target === 'settings') settingsSection = 'main';
+
   if (target !== page) pageHistory.push(page);
   sidebarOpen = false;
   chatMenuOpen = false;
@@ -4888,6 +4891,7 @@ function renderCustomizePage() {
     </div>`;
   return `
     <main class="standard-page customize-page">
+      <button type="button" class="settings-back-button customize-back-button" onclick="go('settings')">← العودة إلى الإعدادات</button>
       <div class="page-heading"><h1>تخصيص التجربة</h1><p>اضبط مظهر التطبيق وطريقة عرض المحادثات بما يناسبك.</p></div>
       <section class="customize-section" aria-labelledby="customize-theme-title">
         <div class="customize-section-heading"><h2 id="customize-theme-title">مظهر التطبيق</h2><p>يتغير شكل الواجهة بالكامل عند اختيارك.</p></div>
@@ -4899,7 +4903,7 @@ function renderCustomizePage() {
         ${choice('العرض المريح','مسافات أوسع وقراءة هادئة.',mode === 'comfortable',"applyChatAppearance('comfortable')",'اختيار')}
         ${choice('العرض المدمج','يعرض محتوى أكثر في مساحة أقل.',mode === 'compact',"applyChatAppearance('compact')",'اختيار')}
       </section>
-      <div class="settings-card customize-note"><strong>إعداداتك محفوظة على هذا الجهاز</strong><p>يمكنك تغيير المظهر وكثافة المحادثة في أي وقت من هذه الصفحة أو من الإعدادات.</p><button type="button" class="settings-back-button" onclick="go('settings')">العودة إلى الإعدادات</button></div>
+      <div class="settings-card customize-note"><strong>إعداداتك محفوظة على هذا الجهاز</strong><p>يمكنك تغيير المظهر وكثافة المحادثة في أي وقت من هذه الصفحة أو من الإعدادات.</p></div>
     </main>`;
 }
 
@@ -4953,7 +4957,7 @@ function renderAccountPage(backToSettings = false) {
     </button>`;
   return `
     <main class="standard-page account-page">
-      <button type="button" class="settings-back-button account-back-button" onclick="${backToSettings ? 'openSettingsSection(&quot;main&quot;)' : 'goBack()'}" aria-label="العودة إلى الصفحة السابقة">${backToSettings ? "← العودة إلى الإعدادات" : "← العودة إلى الصفحة السابقة"}</button>
+      <button type="button" class="settings-back-button account-back-button" onclick="${backToSettings ? 'go(\'settings\')' : 'goBack()'}" aria-label="العودة إلى الصفحة السابقة">${backToSettings ? "← العودة إلى الإعدادات" : "← العودة إلى الصفحة السابقة"}</button>
       <div class="page-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
