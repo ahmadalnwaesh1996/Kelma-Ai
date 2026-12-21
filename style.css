@@ -18645,3 +18645,58 @@ html[data-app-theme="light"] .sidebar .sidebar-settings-gear {
   color:currentColor !important;
 }
 .sidebar .sidebar-settings-gear > .sidebar-settings-symbol svg { display:none !important; }
+
+
+/* KELMA AI 2.6.44 — original animated icon family for sidebar navigation. */
+.sidebar .kelma-icon { overflow:visible !important; }
+.sidebar .kelma-icon svg {
+  display:block !important;
+  width:25px !important;
+  height:25px !important;
+  overflow:visible !important;
+  fill:none !important;
+  stroke:currentColor !important;
+  stroke-width:1.65 !important;
+  stroke-linecap:round !important;
+  stroke-linejoin:round !important;
+  filter:drop-shadow(0 0 4px rgba(121,223,189,.13));
+  transform-origin:50% 50%;
+}
+.sidebar .kelma-icon .icon-detail { opacity:.72; stroke-width:1.35 !important; }
+.sidebar .kelma-icon .icon-spark { fill:currentColor !important; stroke:none !important; opacity:.9; }
+.sidebar .kelma-icon .icon-knob { fill:#101b20 !important; stroke:currentColor !important; stroke-width:1.5 !important; }
+.sidebar .kelma-icon-core svg { width:27px !important; height:27px !important; }
+.sidebar .kelma-icon-core .icon-orbit {
+  stroke:currentColor !important; stroke-width:1.35 !important; opacity:.9;
+  stroke-dasharray:4 2; transform-origin:16px 16px;
+}
+.sidebar .kelma-icon-core .icon-core { fill:currentColor !important; stroke:none !important; }
+.sidebar .kelma-icon-core .icon-dot { fill:#c7ff8a !important; stroke:none !important; }
+.sidebar .sidebar-nav-button:hover .kelma-icon svg,
+.sidebar .sidebar-nav-button:focus-visible .kelma-icon svg,
+.sidebar .sidebar-nav-button.active .kelma-icon svg,
+.sidebar .sidebar-item-open:hover .kelma-icon svg {
+  animation:kelma-icon-arrive .62s cubic-bezier(.2,.8,.2,1) both;
+}
+.sidebar .sidebar-nav-button:hover .kelma-icon-history svg,
+.sidebar .sidebar-nav-button:focus-visible .kelma-icon-history svg { animation-name:kelma-icon-history; }
+.sidebar .sidebar-nav-button:hover .kelma-icon-images svg,
+.sidebar .sidebar-nav-button:focus-visible .kelma-icon-images svg { animation-name:kelma-icon-images; }
+.sidebar .sidebar-nav-button:hover .kelma-icon-library svg,
+.sidebar .sidebar-nav-button:focus-visible .kelma-icon-library svg { animation-name:kelma-icon-library; }
+.sidebar .sidebar-nav-button:hover .kelma-icon-custom svg,
+.sidebar .sidebar-nav-button:focus-visible .kelma-icon-custom svg { animation-name:kelma-icon-custom; }
+.sidebar .sidebar-settings-gear:hover .kelma-icon-core svg { animation:kelma-core-orbit 1.5s ease-in-out infinite; }
+.sidebar .sidebar-item-open:hover .kelma-icon-chat svg { animation:kelma-icon-chat .55s ease-out; }
+@keyframes kelma-icon-arrive { 0%{transform:scale(.82) rotate(-9deg)} 55%{transform:scale(1.12) rotate(5deg)} 100%{transform:scale(1) rotate(0)} }
+@keyframes kelma-icon-history { 0%{transform:rotate(-24deg)} 70%{transform:rotate(10deg)} 100%{transform:rotate(0)} }
+@keyframes kelma-icon-images { 0%{transform:scale(.9)} 45%{transform:scale(1.1) rotate(5deg)} 100%{transform:scale(1)} }
+@keyframes kelma-icon-library { 0%{transform:translateY(2px) scale(.92)} 55%{transform:translateY(-2px) scale(1.06)} 100%{transform:none} }
+@keyframes kelma-icon-custom { 0%{transform:rotate(-8deg)} 50%{transform:rotate(8deg)} 100%{transform:rotate(0)} }
+@keyframes kelma-icon-chat { 0%{transform:scale(.9)} 50%{transform:scale(1.1)} 100%{transform:scale(1)} }
+@keyframes kelma-core-orbit { to{transform:rotate(360deg)} }
+@media(prefers-reduced-motion:reduce) {
+  .sidebar .kelma-icon svg,
+  .sidebar .sidebar-settings-gear:hover .kelma-icon-core svg { animation:none !important; transition:none !important; }
+}
+html[data-app-theme="light"] .sidebar .kelma-icon .icon-knob { fill:#f4fbf8 !important; }
