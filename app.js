@@ -4700,7 +4700,7 @@ function renderChatPage() {
                 onclick="sendPrompt()"
                 aria-label="إرسال الرسالة"
                 ${isSending || isPreparingAttachments ? 'disabled' : ''}>
-                <svg class="kelma-send-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M16 25V7"/><path d="m8.5 14.5 7.5-7.5 7.5 7.5"/></svg><span>إرسال</span>
+                <svg class="kelma-send-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M4.5 15.2 27 5.5l-7.2 21-4.1-9.1-11.2-2.2Z"/><path d="m15.7 17.4 7.1-7.1"/></svg><span>إرسال</span>
               </button>
             </div>
 
