@@ -1,0 +1,113 @@
+"use strict";
+
+function createHttpError(message, status) {
+  const error = new Error(message);
+  error.status = status;
+  return error;
+}
+
+async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fetch) {
+  const apiKey = process.env.EXA_API_KEY;
+  if (!apiKey) return [];
+  const response = await fetchImpl("https://api.exa.ai/search", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey
+    },
+    signal,
+    body: JSON.stringify({
+      query,
+      type: "auto",
+      numResults: Math.max(1, Math.min(Number(limit) || 5, 10)),
+      contents: { text: { maxCharacters: 12000 }, highlights: { numSentences: 5 } },
+      ...(options.startDate ? { startPublishedDate: options.startDate } : {}),
+      ...(options.endDate ? { endPublishedDate: options.endDate } : {})
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw createHttpError(String(data.error?.message || data.message || "Exa search request failed").slice(0, 300), response.status);
+  }
+  return (Array.isArray(data.results) ? data.results : []).map(item => {
+    const text = String(item.text || "").trim();
+    const highlights = Array.isArray(item.highlights) ? item.highlights.join("\n") : "";
+    return {
+      title: item.title || "",
+      url: item.url || "",
+      description: highlights || text,
+      snippet: highlights || text,
+      markdown: text || highlights,
+      metadata: {
+        title: item.title || "",
+        sourceURL: item.url || "",
+        ...(item.publishedDate ? { publishedTime: item.publishedDate } : {}),
+        ...(item.author ? { author: item.author } : {}),
+        provider: "exa"
+      },
+      provider: "exa",
+      score: item.score
+    };
+  }).filter(item => item.url);
+}
+
+async function requestOpenRouter(contents, signal, systemInstruction = "", fetchImpl = fetch) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
+  if (!apiKey) throw createHttpError("OpenRouter is not configured.", 503);
+
+  const messages = [];
+  if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
+  for (const entry of Array.isArray(contents) ? contents : []) {
+    const role = entry.role === "model" ? "assistant" : "user";
+    const parts = Array.isArray(entry.parts) ? entry.parts : [];
+    const textParts = parts.filter(part => typeof part.text === "string").map(part => part.text);
+    const mediaParts = parts.filter(part => part.inlineData?.data && part.inlineData?.mimeType)
+      .map(part => ({
+        type: "image_url",
+        image_url: { url: `data:${part.inlineData.mimeType};base64,${part.inlineData.data}` }
+      }));
+    const content = mediaParts.length
+      ? [...(textParts.length ? [{ type: "text", text: textParts.join("\n") }] : []), ...mediaParts]
+      : textParts.join("\n");
+    if (content && (typeof content !== "string" || content.trim())) messages.push({ role, content });
+  }
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 60000);
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", abortFromCaller, { once: true });
+  try {
+    const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${apiKey}`,
+        "HTTP-Referer": "https://kelma-ai.pages.dev",
+        "X-Title": "Kelma AI"
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: process.env.OPENROUTER_MODEL || "openrouter/free",
+        messages,
+        max_tokens: 2048,
+        temperature: 0.7
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw createHttpError(String(data.error?.message || "OpenRouter request failed").slice(0, 300), response.status);
+    }
+    const content = data.choices?.[0]?.message?.content;
+    const answer = Array.isArray(content)
+      ? content.map(part => part.text || "").join("\n").trim()
+      : String(content || "").trim();
+    if (!answer) throw createHttpError("OpenRouter returned an empty response.", 502);
+    return answer;
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+module.exports = { searchExa, requestOpenRouter };
