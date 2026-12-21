@@ -3135,48 +3135,76 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       });
     }
 
-    // Company comparison links are generated from the exact official URLs that
-    // passed the company-lane and event-evidence filters. This keeps the visible
-    // link list, numeric citations, and source cards aligned.
-    const companyOfficialSourceNumbers = new Set();
-    if (isNamedAiCompanyComparison) {
-      const officialCompanySections = namedAiCompanyTargets.map(company => {
-        const officialItems = filteredResults.map((item, index) => {
+    // Company comparisons use a deterministic evidence ledger. Never let the
+    // language model turn a generic newsroom page or a monthly roundup into a
+    // dated announcement. Only direct, dated official announcement pages qualify.
+    if (isNamedAiCompanyComparison && requestedDateRange) {
+      const verifiedCompanyAnnouncementSources = [];
+      const roundupPattern = /\b(roundup|monthly recap|month in review|latest .* updates|updates in (?:november|december)|news roundup|year in review)\b|ملخص(?:\s+أخبار)?\s+(?:شهر|نوفمبر|ديسمبر)|أبرز تحديثات شهر|اهم تحديثات شهر|أهم تحديثات شهر/i;
+      const genericPagePattern = /^(?:news|newsroom|announcements?|about|home|research|blog)$/i;
+      for (const company of namedAiCompanyTargets) {
+        const companyItems = filteredResults.map((item, index) => {
+          if (item.__searchLane !== "company_" + company.key) return null;
           const fields = getResultFields(item);
-          if (item.__searchLane !== "company_" + company.key ||
-              !isOfficialCompanyDomain(company.key, fields.url)) return null;
-          const metadata = item.metadata || {};
-          const publishedDate = metadata.publishedTime || metadata.datePublished ||
-            metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
+          if (!isOfficialCompanyDomain(company.key, fields.url)) return null;
+          let parsedUrl;
+          try { parsedUrl = new URL(fields.url); } catch { return null; }
+          const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
+          const title = String(fields.title || "").trim();
+          if (!pathParts.length || genericPagePattern.test(pathParts[pathParts.length - 1]) ||
+              roundupPattern.test(title) ||
+              roundupPattern.test(String(fields.highlights || "").slice(0, 500))) return null;
+          const publishedDate = parsePublishedDate(item);
+          if (!publishedDate || publishedDate < requestedDateRange.startDate ||
+              publishedDate > requestedDateRange.endDate) return null;
+          const titleAndLead = normalizeArabic([title, fields.highlights, fields.description].join(" "));
+          const body = normalizeArabic(fields.markdown.slice(0, 10000));
+          if (!hasCompanyAnnouncementEvent(titleAndLead, body)) return null;
+          if (roundupPattern.test(body.slice(0, 1800))) return null;
           return {
             number: index + 1,
-            title: fields.title || "صفحة رسمية",
+            company,
+            title,
             url: fields.url,
-            publishedDate
+            publishedDate,
+            excerpt: String(fields.highlights || fields.description || "").trim().slice(0, 420)
           };
-        }).filter(Boolean).slice(0, 2);
-        if (!officialItems.length) {
-          return "#### " + company.label + "\nلم تظهر ضمن النتائج صفحة رسمية مستوفية لشروط التحقق.";
+        }).filter(Boolean);
+        for (const item of companyItems.slice(0, 3)) verifiedCompanyAnnouncementSources.push(item);
+      }
+      citedNumbers = verifiedCompanyAnnouncementSources.map(item => item.number);
+      answer = "### مقارنة الإعلانات الرسمية خلال الفترة " +
+        requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + "\n\n";
+      for (const company of namedAiCompanyTargets) {
+        const companyItems = verifiedCompanyAnnouncementSources.filter(item => item.company.key === company.key);
+        answer += "#### " + company.label + "\n";
+        if (!companyItems.length) {
+          answer += "لم أتمكن من توثيق إعلان محدد من صفحة رسمية مباشرة تحمل تاريخ نشر صريحاً داخل الفترة المطلوبة. هذا لا يثبت عدم صدور إعلانات؛ بل يعني أن نتائج البحث الحالية لا تحقق شروط التوثيق.\n\n";
+          continue;
         }
-        for (const item of officialItems) companyOfficialSourceNumbers.add(item.number);
-        return "#### " + company.label + "\n" + officialItems.map(item =>
-          "- [" + item.title.replace(/[\[\]]/g, "") + "](" + item.url + ")" +
-          (item.publishedDate ? " — تاريخ النشر المسجل: " + String(item.publishedDate).slice(0, 10) : " — تاريخ النشر غير متاح في بيانات البحث") +
-          " [" + item.number + "]"
-        ).join("\n");
-      });
+        for (const item of companyItems) {
+          answer += "- **" + item.title + "** — تاريخ النشر: " + item.publishedDate +
+            ". تاريخ وقوع الحدث: غير مثبت بشكل مستقل في البيانات المسترجعة." +
+            (item.excerpt ? " ملخص الصفحة: " + item.excerpt : "") +
+            " [" + item.number + "]\n" +
+            "  المصدر الرسمي: [" + item.title.replace(/[\[\]]/g, "") + "](" + item.url + ")\n";
+        }
+        answer += "\n";
+      }
+      answer += "### ملاحظة التحقق\n" +
+        "أدرجت هنا الصفحات الرسمية المحددة التي تحمل تاريخ نشر داخل الفترة وتعرض حدثاً واضحاً. استُبعدت صفحات الأخبار العامة والملخصات الشهرية والمواد التي لا يظهر تاريخ نشرها أو تاريخ الحدث فيها بوضوح. لا تعني عدم كفاية الأدلة عدم صدور إعلانات.\n";
+    }
+
+    // Keep the reference list synchronized with the exact numbered sources used above.
+    const companyOfficialSourceNumbers = new Set(citedNumbers);
+    if (isNamedAiCompanyComparison) {
       const allowedSourceUrls = new Set(allSources.map(source => {
         try { return new URL(source.uri).href; } catch { return ""; }
       }).filter(Boolean));
-      // Remove model-authored links that do not exactly match a retrieved source URL.
       answer = answer.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (match, label, url) => {
         try { return allowedSourceUrls.has(new URL(url).href) ? match : label; }
         catch { return label; }
       });
-      answer += "\n\n### روابط المصادر الرسمية حسب الشركة\n" + officialCompanySections.join("\n\n");
-      for (const number of companyOfficialSourceNumbers) {
-        if (!citedNumbers.includes(number)) citedNumbers.push(number);
-      }
     }
 
     // Invalid citation numbers are never exposed as if they were real sources.
