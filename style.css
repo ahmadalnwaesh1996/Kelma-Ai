@@ -13145,3 +13145,100 @@ html[data-app-theme="light"] .message-actions button{color:#718098 !important}
 @media(prefers-reduced-motion:reduce){
   .message-actions{transition:none !important}
 }
+
+
+/* KELMA AI 2.3.9 — refined assistant thinking state.
+   Visual-only: preserves the existing brain asset and stop action. */
+.generation-status{
+  position:relative !important;
+  display:flex !important;
+  align-items:center !important;
+  flex-wrap:nowrap !important;
+  gap:11px !important;
+  width:fit-content !important;
+  max-width:min(100%,760px) !important;
+  min-height:46px !important;
+  margin:2px 0 18px 38px !important;
+  padding:8px 12px 8px 9px !important;
+  border:1px solid rgba(66,232,178,.16) !important;
+  border-radius:14px !important;
+  background:linear-gradient(105deg,rgba(29,88,68,.16),rgba(25,43,61,.12)) !important;
+  color:var(--text2,#c9e6d6) !important;
+  box-shadow:0 7px 24px rgba(0,0,0,.09),inset 0 1px rgba(255,255,255,.035) !important;
+  font-size:12px !important;
+  line-height:1.5 !important;
+}
+.generation-status .brain-thinking{
+  position:relative !important;
+  flex:0 0 30px !important;
+  width:30px !important;
+  height:30px !important;
+  object-fit:contain !important;
+  filter:drop-shadow(0 0 7px rgba(66,232,178,.45)) drop-shadow(0 0 15px rgba(66,232,244,.16)) !important;
+  animation:kelma-thinking-breathe 1.7s ease-in-out infinite !important;
+}
+.generation-status > span{
+  min-width:0 !important;
+  color:var(--text2,#c9e6d6) !important;
+  font-weight:550 !important;
+  letter-spacing:.05px !important;
+}
+.generation-status button{
+  flex:0 0 auto !important;
+  min-height:30px !important;
+  margin-inline-start:8px !important;
+  padding:4px 10px !important;
+  border:1px solid rgba(255,137,137,.2) !important;
+  border-radius:9px !important;
+  background:rgba(190,75,75,.075) !important;
+  color:#e9aaaa !important;
+  font-size:11px !important;
+  font-weight:550 !important;
+  transition:background .16s ease,border-color .16s ease !important;
+}
+.generation-status button:hover{
+  border-color:rgba(255,137,137,.38) !important;
+  background:rgba(190,75,75,.14) !important;
+}
+@keyframes kelma-thinking-breathe{
+  0%,100%{transform:scale(.96);opacity:.82;filter:drop-shadow(0 0 5px rgba(66,232,178,.28))}
+  50%{transform:scale(1.07);opacity:1;filter:drop-shadow(0 0 12px rgba(66,232,178,.66)) drop-shadow(0 0 19px rgba(66,232,244,.22))}
+}
+html[data-app-theme="light"] .generation-status{
+  border-color:rgba(35,155,111,.18) !important;
+  background:linear-gradient(105deg,rgba(224,248,237,.9),rgba(238,246,250,.9)) !important;
+  color:#315b49 !important;
+  box-shadow:0 6px 20px rgba(35,85,65,.07) !important;
+}
+html[data-app-theme="light"] .generation-status > span{color:#315b49 !important}
+html[data-app-theme="light"] .generation-status button{
+  color:#a04f4f !important;
+  background:rgba(190,75,75,.055) !important;
+}
+@media(max-width:700px){
+  .generation-status{
+    width:fit-content !important;
+    max-width:calc(100% - 36px) !important;
+    min-height:43px !important;
+    margin:0 0 15px 30px !important;
+    padding:7px 9px !important;
+    gap:8px !important;
+    font-size:11px !important;
+  }
+  .generation-status .brain-thinking{
+    width:27px !important;height:27px !important;flex-basis:27px !important;
+  }
+  .generation-status button{
+    min-height:29px !important;
+    margin-inline-start:3px !important;
+    padding-inline:8px !important;
+  }
+}
+@media(max-width:380px){
+  .generation-status{max-width:calc(100% - 28px) !important;gap:6px !important}
+  .generation-status > span{font-size:10px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .generation-status .brain-thinking{animation:none !important}
+  .generation-status button{transition:none !important}
+}
