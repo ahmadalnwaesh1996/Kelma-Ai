@@ -1825,36 +1825,28 @@ async function deleteAllConversations() {
 ========================================== */
 
 function getFilteredConversations() {
-  const query = conversationSearch
-    .trim()
-    .toLowerCase();
+  const terms = getConversationSearchTerms(conversationSearch);
+  const conversations = savedConversations.filter(item => {
+    if (!terms.length) return true;
+    const title = normalizeArabicSearchText(item.title || '');
+    const titleMatches = terms.every(term => title.includes(term));
+    return titleMatches || Boolean(conversationSearchMatchIds && conversationSearchMatchIds.has(item.id));
+  });
 
-  const conversations = savedConversations.filter(item =>
-    !query ||
-    String(item.title || '').toLowerCase().includes(query) ||
-    (conversationSearchMatchIds && conversationSearchMatchIds.has(item.id))
-  );
-
-  // أثناء البحث فقط: اعرض أحدث المحادثات تحديثاً أولاً،
-  // مع الحفاظ على ترتيب السجل الأصلي عند تساوي التواريخ أو غيابها.
-  if (query) {
+  if (terms.length) {
     return conversations
-      .map((item, index) => ({
-        item,
-        index,
-        updatedAt: item.updated_at ? Date.parse(item.updated_at) : 0
-      }))
-      .sort((a, b) => {
-        const aTime = Number.isFinite(a.updatedAt) ? a.updatedAt : 0;
-        const bTime = Number.isFinite(b.updatedAt) ? b.updatedAt : 0;
-        return (bTime - aTime) || (a.index - b.index);
+      .map((item, index) => {
+        const title = normalizeArabicSearchText(item.title || '');
+        const titleCoverage = terms.filter(term => title.includes(term)).length;
+        const contentScore = conversationSearchScores?.get(item.id) || 0;
+        const updatedAt = item.updated_at ? Date.parse(item.updated_at) : 0;
+        return { item, index, score: titleCoverage * 4 + contentScore, updatedAt: Number.isFinite(updatedAt) ? updatedAt : 0 };
       })
+      .sort((a, b) => (b.score - a.score) || (b.updatedAt - a.updatedAt) || (a.index - b.index))
       .map(entry => entry.item);
   }
-
   return conversations;
 }
-
 function formatConversationActivityDate(value) {
   if (!value) return '';
   const date = new Date(value);
@@ -1885,19 +1877,17 @@ function normalizeArabicSearchText(value) {
     .toLocaleLowerCase();
 }
 
+function getConversationSearchTerms(value) {
+  return [...new Set(normalizeArabicSearchText(value).trim().split(/\s+/).filter(Boolean))].slice(0, 8);
+}
+
 function buildArabicSearchPattern(query) {
   const normalized = [...normalizeArabicSearchText(query).trim()];
   if (!normalized.length) return '';
   const parts = normalized.map(character => {
-    // توسعة مرشحات الأحرف المتغيرة، ثم تحقق دقيق محلي لمنع النتائج الزائفة.
     if (/[اويك]/.test(character)) return '_';
     if (/[\\%_]/.test(character)) return '\\' + character;
     return character;
-  });
-  return '%' + parts.join('%') + '%';
-}
-
-function findArabicSearchMatch(source, query) {');
   });
   return '%' + parts.join('%') + '%';
 }
@@ -1906,7 +1896,6 @@ function findArabicSearchMatch(source, query) {
   const original = String(source || '');
   const normalizedQuery = normalizeArabicSearchText(query).trim();
   if (!original || !normalizedQuery) return null;
-
   let normalizedSource = '';
   const offsets = [];
   let originalOffset = 0;
@@ -1919,7 +1908,6 @@ function findArabicSearchMatch(source, query) {
     }
     originalOffset = nextOffset;
   }
-
   const foundAt = normalizedSource.indexOf(normalizedQuery);
   if (foundAt < 0) return null;
   const first = offsets[foundAt];
@@ -1927,27 +1915,43 @@ function findArabicSearchMatch(source, query) {
   return first && last ? { start: first.start, end: last.end } : null;
 }
 
-function renderConversationSearchExcerpt(conversationId, className) {
-  const excerpt = getConversationSearchExcerpt(conversationId);
-  const query = conversationSearch.trim();
-  if (!excerpt || !query) return '';
-  const matchRange = findArabicSearchMatch(excerpt, query);
-  if (!matchRange) return '<span class="' + className + '">' + escapeHtml(excerpt) + '</span>';
-  const before = escapeHtml(excerpt.slice(0, matchRange.start));
-  const match = escapeHtml(excerpt.slice(matchRange.start, matchRange.end));
-  const after = escapeHtml(excerpt.slice(matchRange.end));
-  return '<span class="' + className + '">' + before + '<mark class="search-match-highlight">' + match + '</mark>' + after + '</span>';
+function findArabicSearchMatches(source, terms) {
+  const matches = [];
+  for (const term of terms || []) {
+    const range = findArabicSearchMatch(source, term);
+    if (range) matches.push(range);
+  }
+  return matches.sort((a, b) => a.start - b.start);
 }
 
-function buildConversationSearchExcerpt(content, query) {
+function renderConversationSearchExcerpt(conversationId, className) {
+  const excerpt = getConversationSearchExcerpt(conversationId);
+  const terms = getConversationSearchTerms(conversationSearch);
+  if (!excerpt || !terms.length) return '';
+  const ranges = findArabicSearchMatches(excerpt, terms);
+  if (!ranges.length) return '<span class="' + className + '">' + escapeHtml(excerpt) + '</span>';
+  let output = '';
+  let cursor = 0;
+  ranges.forEach(range => {
+    if (range.start < cursor) return;
+    output += escapeHtml(excerpt.slice(cursor, range.start));
+    output += '<mark class="search-match-highlight">' + escapeHtml(excerpt.slice(range.start, range.end)) + '</mark>';
+    cursor = range.end;
+  });
+  output += escapeHtml(excerpt.slice(cursor));
+  return '<span class="' + className + '">' + output + '</span>';
+}
+
+function buildConversationSearchExcerpt(content, terms) {
   const source = String(content || '').replace(/\s+/g, ' ').trim();
-  if (!source || !query) return '';
-  const matchRange = findArabicSearchMatch(source, query);
-  if (!matchRange) return '';
-  const start = Math.max(0, matchRange.start - 58);
-  const end = Math.min(source.length, matchRange.end + 92);
+  if (!source || !terms?.length) return '';
+  const ranges = findArabicSearchMatches(source, terms);
+  if (ranges.length !== terms.length) return '';
+  const start = Math.max(0, Math.min(...ranges.map(range => range.start)) - 58);
+  const end = Math.min(source.length, Math.max(...ranges.map(range => range.end)) + 92);
   return (start > 0 ? '…' : '') + source.slice(start, end).trim() + (end < source.length ? '…' : '');
 }
+
 function renderHistoryItems() {
   const conversations = getFilteredConversations();
 
@@ -2071,21 +2075,16 @@ function scheduleConversationSearch(value) {
 
 function handleConversationSearchKeydown(event) {
   if (event.key !== 'Escape') return;
-  event.preventDefault();
-  if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
-  conversationSearchDebounceTimer = null;
-  setConversationSearch('');
-  event.currentTarget.value = '';
-}
-
-async function setConversationSearch(value) {
+  event.preventDefault(async function setConversationSearch(value) {
   conversationSearch = value || '';
   const query = conversationSearch.trim();
+  const terms = getConversationSearchTerms(query);
   const requestId = ++conversationSearchRequest;
   conversationSearchMatchIds = null;
   conversationSearchExcerpts = new Map();
+  conversationSearchScores = new Map();
   conversationSearchMessageCount = 0;
-  conversationSearchLoading = Boolean(query && currentSession && sb && savedConversations.length);
+  conversationSearchLoading = Boolean(terms.length && currentSession && sb && savedConversations.length);
   conversationSearchError = false;
 
   const updateVisibleSearch = () => {
@@ -2096,7 +2095,7 @@ async function setConversationSearch(value) {
       const count = getFilteredConversations().length;
       if (more) {
         more.hidden = conversationSearchLoading || conversationSearchError || count <= 8;
-        more.innerHTML = `${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span aria-hidden="true">⌄</span>`;
+        more.innerHTML = '${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span aria-hidden="true">⌄</span>';
         more.setAttribute('aria-expanded', String(sidebarShowAll));
       }
     }
@@ -2106,44 +2105,35 @@ async function setConversationSearch(value) {
 
   updateVisibleSearch();
 
-  if (query && currentSession && sb) {
+  if (terms.length && currentSession && sb) {
     const ids = savedConversations.map(item => item.id);
     if (ids.length) {
       try {
         const matches = new Set();
+        const scores = new Map();
         let matchedMessages = 0;
         const pageSize = 100;
         let offset = 0;
-        const hasArabic = /[\u0600-\u06FF]/.test(query);
-        const safeQuery = query.replace(/[\\%_]/g, '\\        const normalizedQuery = normalizeArabicSearchText(query).trim();
-        const hasArabic = /[\u0600-\u06FF]/.test(query);
-        const safeQuery = (hasArabic ? normalizedQuery : query).replace(/[\\%_]/g, '\\$&');
-        // يسمح فاصل wildcard بوجود تشكيل أو تطويل بين الحروف؛
-        // تتم المطابقة الدقيقة محلياً بعد تطبيع النص لتجنب النتائج الزائفة.
-        const searchPattern = hasArabic && [...safeQuery].length >= 3
-          ? '%' + [...safeQuery].join('%') + '%'
-          : '%' + safeQuery + '%';');
-        // يسمح wildcard بوجود التشكيل بين الحروف وبالأشكال الإملائية الشائعة.
-        // المطابقة النهائية تتم محلياً بعد التطبيع لمنع النتائج الزائفة.
-        const searchPattern = hasArabic && [...normalizeArabicSearchText(query).trim()].length >= 2
-          ? buildArabicSearchPattern(query)
-          : '%' + safeQuery + '%';
+        const patterns = terms.map(term => buildArabicSearchPattern(term));
 
         while (true) {
-          const { data, error } = await sb.from('messages')
+          let request = sb.from('messages')
             .select('conversation_id,content')
-            .in('conversation_id', ids)
-            .ilike('content', searchPattern)
-            .range(offset, offset + pageSize - 1);
+            .in('conversation_id', ids);
+          patterns.forEach(pattern => { request = request.ilike('content', pattern); });
+          const { data, error } = await request.range(offset, offset + pageSize - 1);
 
           if (error) throw error;
           if (requestId !== conversationSearchRequest) return;
           (data || []).forEach(row => {
-            if (!row.conversation_id || !findArabicSearchMatch(row.content, query)) return;
+            if (!row.conversation_id) return;
+            const matchedTerms = terms.filter(term => findArabicSearchMatch(row.content, term));
+            if (matchedTerms.length !== terms.length) return;
             matchedMessages++;
             matches.add(row.conversation_id);
+            scores.set(row.conversation_id, (scores.get(row.conversation_id) || 0) + matchedTerms.length * 2);
             if (!conversationSearchExcerpts.has(row.conversation_id)) {
-              const excerpt = buildConversationSearchExcerpt(row.content, query);
+              const excerpt = buildConversationSearchExcerpt(row.content, terms);
               if (excerpt) conversationSearchExcerpts.set(row.conversation_id, excerpt);
             }
           });
@@ -2153,10 +2143,20 @@ async function setConversationSearch(value) {
 
         if (requestId !== conversationSearchRequest) return;
         conversationSearchMatchIds = matches;
+        conversationSearchScores = scores;
         conversationSearchMessageCount = matchedMessages;
       } catch (error) {
         console.warn('Conversation content search error:', error);
         if (requestId === conversationSearchRequest) conversationSearchError = true;
+      }
+    }
+  }
+
+  if (requestId !== conversationSearchRequest) return;
+  conversationSearchLoading = false;
+  updateVisibleSearch();
+}
+conversationSearchRequest) conversationSearchError = true;
       }
     }
   }
