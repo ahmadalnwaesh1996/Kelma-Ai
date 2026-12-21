@@ -17279,3 +17279,135 @@ html[data-app-theme="light"] .message-row .message-content th{
 @media(prefers-reduced-motion:reduce){
   .message-row .message-actions button{transition:none !important}
 }
+
+/* KELMA AI 2.6.3 — saved conversation navigation refinement.
+   Presentation-only: preserves conversation loading, search, rename and delete handlers. */
+.history-page .page-heading{margin-bottom:22px}
+.history-page .history-search{margin-bottom:16px}
+.history-page .history-search input{
+  min-height:51px;padding-inline:19px;
+  border-color:rgba(128,164,146,.19);
+  background:linear-gradient(115deg,var(--panel),rgba(30,48,42,.42));
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.history-page .history-search input:focus{
+  border-color:rgba(102,215,165,.55);
+  box-shadow:0 0 0 4px rgba(83,190,139,.09);
+}
+.history-page .history-list{
+  overflow:hidden;
+  border:1px solid rgba(128,164,146,.16);
+  border-radius:19px;
+  background:rgba(18,27,31,.42);
+  box-shadow:0 12px 34px rgba(0,0,0,.08);
+}
+.history-page .history-card{
+  min-height:76px;
+  padding:11px 14px;
+  border-bottom:1px solid rgba(128,164,146,.12);
+  transition:background .18s ease,border-color .18s ease;
+}
+.history-page .history-card:hover{
+  background:rgba(72,139,105,.075);
+}
+.history-page .history-card-main{
+  min-width:0;
+  gap:13px;
+  border-radius:12px;
+  text-align:start;
+  transition:color .18s ease;
+}
+.history-page .history-card-main:focus-visible,
+.sidebar-item-open:focus-visible{
+  outline:2px solid rgba(111,222,177,.76);
+  outline-offset:2px;
+}
+.history-page .history-card-main>span:last-child{gap:5px}
+.history-page .history-card-main strong{
+  color:var(--text);
+  font-size:13px;
+  line-height:1.65;
+  font-weight:700;
+}
+.history-page .history-card-main small{
+  color:var(--muted);
+  font-size:10.5px;
+  line-height:1.5;
+  font-variant-numeric:tabular-nums;
+}
+.history-page .history-icon{
+  width:40px;height:40px;flex-basis:40px;
+  border:1px solid rgba(119,190,154,.13);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(66,144,106,.13),rgba(30,48,42,.22));
+  color:#8bc9a9;
+  font-size:17px;
+}
+.history-page .history-card-menu>summary{
+  width:36px;height:36px;
+  transition:background .18s ease,color .18s ease;
+}
+.history-page .history-search-excerpt{
+  display:block;
+  max-width:100%;
+  margin-top:3px;
+  color:var(--muted);
+  font-size:10.5px;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+.history-page .search-match-highlight,
+.sidebar-search-excerpt .search-match-highlight{
+  border-radius:3px;
+  background:rgba(112,207,155,.2);
+  color:#b9f0ce;
+}
+.sidebar-item.sidebar-item-active{
+  background:rgba(75,157,112,.13);
+  color:var(--text);
+  box-shadow:inset 2px 0 rgba(111,222,177,.75);
+}
+.sidebar-item-active .sidebar-item-title{color:var(--text);font-weight:700}
+.sidebar-item-active .sidebar-conversation-glyph{color:#8bdab0}
+.sidebar-item-open{border-radius:10px;transition:background .16s ease,color .16s ease}
+.sidebar-item-open:hover{background:rgba(112,171,139,.07)}
+.chat-header-info h2{
+  max-width:min(62vw,620px);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+html[data-app-theme="light"] .history-page .history-list{
+  border-color:#e1ebe4;background:#fff;
+  box-shadow:0 12px 30px rgba(37,72,53,.045);
+}
+html[data-app-theme="light"] .history-page .history-card{border-color:#edf2ee}
+html[data-app-theme="light"] .history-page .history-card:hover{background:#f6faf7}
+html[data-app-theme="light"] .history-page .history-icon{
+  border-color:#e1eee5;background:linear-gradient(145deg,#edf7f0,#f8fbf8);color:#43845e;
+}
+html[data-app-theme="light"] .history-page .search-match-highlight,
+html[data-app-theme="light"] .sidebar-search-excerpt .search-match-highlight{
+  background:#e2f4e8;color:#236a43;
+}
+html[data-app-theme="light"] .sidebar-item.sidebar-item-active{
+  background:#edf7f0;box-shadow:inset 2px 0 #3d9a68;
+}
+@media(max-width:600px){
+  .history-page .page-heading{margin-bottom:18px}
+  .history-page .history-list{border-radius:15px}
+  .history-page .history-card{min-height:69px;padding:8px 9px;gap:5px}
+  .history-page .history-card-main{gap:10px;padding:4px}
+  .history-page .history-icon{width:36px;height:36px;flex-basis:36px;border-radius:11px}
+  .history-page .history-card-main strong{font-size:12px;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+  .history-page .history-card-main small{font-size:10px}
+  .history-page .history-card-menu{flex-basis:32px}
+  .history-page .history-card-menu>summary{width:32px;height:34px}
+  .chat-header-info h2{max-width:58vw;font-size:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  .history-page .history-search input,
+  .history-page .history-card,
+  .history-page .history-card-main,
+  .history-page .history-card-menu>summary,
+  .sidebar-item-open{transition:none !important}
+}
+
