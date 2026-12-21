@@ -17455,3 +17455,150 @@ html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
   .conversation-loading-mark i{animation:none;opacity:.8}
 }
 
+
+
+/* KELMA AI 2.6.6 — mobile conversation flow and composer stability.
+   Layout-only refinement: preserves chat rendering, scrolling state and message handlers. */
+.chat-page{
+  min-width:0;
+  min-height:calc(100dvh - 118px);
+}
+.chat-messages{
+  min-width:0;
+  min-height:0;
+  overscroll-behavior-y:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-gutter:stable;
+}
+.chat-message,
+.message-row,
+.message-content{
+  min-width:0;
+  max-width:100%;
+}
+.chat-message .message-content,
+.message-row .message-content{
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+.chat-composer{
+  flex:0 0 auto;
+  padding-bottom:max(9px,env(safe-area-inset-bottom));
+  scroll-margin-bottom:env(safe-area-inset-bottom);
+}
+.chat-composer textarea,
+.chat-composer #messageInput{
+  min-width:0;
+  max-width:100%;
+  max-height:min(32dvh,220px);
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.chat-scroll-latest{
+  bottom:calc(112px + env(safe-area-inset-bottom));
+}
+@media(max-width:640px){
+  html,body{
+    min-height:100%;
+    overscroll-behavior-y:none;
+  }
+  #app{
+    min-height:100dvh;
+    padding-top:max(8px,env(safe-area-inset-top));
+    padding-bottom:calc(10px + env(safe-area-inset-bottom));
+  }
+  .chat-page{
+    min-height:calc(100dvh - 92px);
+    padding-bottom:calc(5px + env(safe-area-inset-bottom));
+    gap:0;
+  }
+  .chat-header{
+    flex:0 0 auto;
+    padding-top:7px;
+    padding-bottom:11px;
+    margin-bottom:9px;
+  }
+  .chat-messages{
+    flex:1 1 auto;
+    min-height:160px;
+    max-height:calc(100dvh - 265px);
+    padding:10px 1px 20px;
+    gap:20px;
+    scroll-padding-block:16px;
+    overscroll-behavior-y:contain;
+  }
+  .chat-message{
+    gap:8px;
+    font-size:14px;
+    line-height:1.9;
+  }
+  .user-message{
+    max-width:min(92%,560px);
+    padding:9px 12px;
+  }
+  .assistant-message{
+    padding:3px 1px;
+  }
+  .chat-composer{
+    position:sticky;
+    bottom:0;
+    z-index:20;
+    margin-top:8px;
+    margin-bottom:0;
+    padding:8px;
+    padding-bottom:max(8px,env(safe-area-inset-bottom));
+    border-radius:21px;
+    background:rgba(18,29,43,.97);
+    -webkit-backdrop-filter:blur(18px);
+    backdrop-filter:blur(18px);
+  }
+  .chat-composer .composer-box{
+    min-width:0;
+    max-width:100%;
+  }
+  .chat-composer #messageInput{
+    min-height:42px;
+    max-height:min(30dvh,190px);
+    padding-block:9px;
+    font-size:16px;
+    line-height:1.65;
+    touch-action:pan-y;
+  }
+  .chat-composer .composer-actions{
+    gap:7px;
+  }
+  .chat-composer .composer-add,
+  .chat-composer .composer-mic,
+  .chat-composer .send-button{
+    min-width:39px;
+    min-height:39px;
+    flex:0 0 auto;
+  }
+  .chat-scroll-latest{
+    position:sticky;
+    align-self:center;
+    z-index:12;
+    bottom:calc(104px + env(safe-area-inset-bottom));
+    margin-top:-54px;
+    margin-bottom:10px;
+  }
+}
+@media(max-width:380px){
+  .chat-messages{
+    max-height:calc(100dvh - 250px);
+    padding-inline:0;
+    gap:17px;
+  }
+  .chat-message{font-size:13.5px}
+  .chat-composer{gap:5px;padding-inline:6px}
+  .chat-composer .composer-add,
+  .chat-composer .composer-mic,
+  .chat-composer .send-button{
+    min-width:36px;
+    min-height:36px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-messages{scroll-behavior:auto}
+}
