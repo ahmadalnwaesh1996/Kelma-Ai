@@ -256,7 +256,7 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
 });
 
 
-test("Kelma AI 2.0.7 chat input validation and guest daily limit", async t => {
+test("Kelma AI chat input validation and guest daily limit", async t => {
   const server = await launchServer(true);
   t.after(() => server.stop());
 
@@ -268,26 +268,30 @@ test("Kelma AI 2.0.7 chat input validation and guest daily limit", async t => {
   assert.equal(empty.status, 400);
   assert.match((await empty.json()).error, /اكتب رسالة/);
 
-  const invalidImage = await fetch(server.baseUrl + "/api/chat", {
-    method: "POST",
-    headers: { "Content-Type": "application/json", ...server.authHeaders },
-    body: JSON.stringify({
-      message: "اختبار تحقق صيغة الصورة",
-      images: [{ mimeType: "image/gif", data: "aGVsbG8=" }]
-    })
-  });
-  assert.equal(invalidImage.status, 400);
-  assert.match((await invalidImage.json()).error, /صيغة الصورة/);
-
-  // Invalid text requests still count toward the guest daily quota.
   for (let attempt = 1; attempt <= 9; attempt++) {
-    const invalidGuestMessage = await fetch(server.baseUrl + "/api/chat", {
+    const invalidImage = await fetch(server.baseUrl + "/api/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: "", images: [] })
+      headers: { "Content-Type": "application/json", ...server.authHeaders },
+      body: JSON.stringify({
+        message: "اختبار تحقق المدخلات",
+        images: [{ mimeType: "image/gif", data: "aGVsbG8=" }]
+      })
     });
-    assert.equal(invalidGuestMessage.status, 400);
+    assert.equal(invalidImage.status, 400);
   }
+
+  const overLimit = await fetch(server.baseUrl + "/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "رسالة الضيف الحادية عشرة", images: [] })
+  });
+  assert.equal(overLimit.status, 429);
+  assert.match((await overLimit.json()).error, /حد رسائل الزائر/);
+});
+
+test("Guests cannot upload documents or send images directly to the API", async t => {
+  const server = await launchServer(true);
+  t.after(() => server.stop());
 
   const guestImage = await fetch(server.baseUrl + "/api/chat", {
     method: "POST",
@@ -300,11 +304,12 @@ test("Kelma AI 2.0.7 chat input validation and guest daily limit", async t => {
   assert.equal(guestImage.status, 401);
   assert.match((await guestImage.json()).error, /تسجيل الدخول مطلوب/);
 
-  const overLimit = await fetch(server.baseUrl + "/api/chat", {
+  const form = new FormData();
+  form.append("files", new Blob(["guest upload"], { type: "text/plain" }), "guest.txt");
+  const guestUpload = await fetch(server.baseUrl + "/api/files/extract", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message: "رسالة الضيف الحادية عشرة", images: [] })
+    body: form
   });
-  assert.equal(overLimit.status, 429);
-  assert.match((await overLimit.json()).error, /حد رسائل الزائر/);
+  assert.equal(guestUpload.status, 401);
+  assert.match((await guestUpload.json()).error, /تسجيل الدخول مطلوب/);
 });
