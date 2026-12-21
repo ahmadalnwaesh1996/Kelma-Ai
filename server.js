@@ -10,7 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isOfficialCompanyDomain } = require("./company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, isOfficialCompanyDomain } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -3168,7 +3168,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
             title,
             url: fields.url,
             publishedDate,
-            excerpt: String(fields.highlights || fields.description || "").trim().slice(0, 420)
+            excerpt: cleanCompanyAnnouncementExcerpt(fields.highlights || fields.description || fields.markdown, title)
           };
         }).filter(Boolean);
         for (const item of companyItems.slice(0, 3)) verifiedCompanyAnnouncementSources.push(item);
@@ -3185,7 +3185,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }
         for (const item of companyItems) {
           answer += "- **" + item.title + "** — تاريخ النشر: " + item.publishedDate +
-            ". تاريخ وقوع الحدث: غير مثبت بشكل مستقل في البيانات المسترجعة." +
+            ". تاريخ وقوع الحدث/الإطلاق: لم يذكر المصدر تاريخاً منفصلاً يمكن التحقق منه؛ لذلك لا أفترض أنه يطابق تاريخ النشر." +
             (item.excerpt ? " ملخص الصفحة: " + item.excerpt : "") +
             " [" + item.number + "]\n" +
             "  المصدر الرسمي: [" + item.title.replace(/[\[\]]/g, "") + "](" + item.url + ")\n";
