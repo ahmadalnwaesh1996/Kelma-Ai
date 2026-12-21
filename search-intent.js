@@ -1,11 +1,11 @@
 "use strict";
 
 const INTENT_TERMS = {
-  comparison: ["مقارنة", "قارن", "تقارن", "الفرق بين", "ما الفرق", "ايهما", "مقابل", "compare", "comparison", "versus", "vs"],
-  research: ["بحث علمي", "ابحاث", "دراسات", "دراسة", "ورقة بحثية", "اوراق علمية", "research", "scientific", "study", "studies", "research paper", "papers", "journal"],
-  product: ["مواصفات", "مميزات", "سعر", "اسعار", "منتج", "منتجات", "مراجعة", "تقييم", "product", "products", "specifications", "specs", "features", "pricing", "price", "review"],
-  company: ["شركة", "شركات", "معلومات عن الشركة", "نبذة عن الشركة", "خدمات الشركة", "company", "companies", "company profile", "business profile", "services"],
-  definition: ["ما هو", "ما هي", "ما معنى", "معنى", "تعريف", "اشرح", "شرح", "ما المقصود", "what is", "what are", "define", "definition", "meaning", "explain", "overview"]
+  comparison: ["مقارنة", "قارن", "تقارن", "الفرق بين", "ما الفرق", "ايهما", "مقابل", "مفاضله", "ايهما افضل", "compare", "compare with", "comparison", "versus", "vs", "which is better"],
+  research: ["بحث علمي", "ابحاث", "دراسات", "دراسة", "ورقة بحثية", "اوراق علمية", "research", "scientific", "study", "studies", "research paper", "papers", "journal", "مراجع علميه", "مصادر علميه", "meta analysis", "systematic review"],
+  product: ["مواصفات", "مميزات", "سعر", "اسعار", "منتج", "منتجات", "مراجعة", "تقييم", "تكلفه", "تكاليف", "اشتراك", "اشتراكات", "بدائل", "product", "products", "specifications", "specs", "features", "pricing", "price", "review", "alternatives"],
+  company: ["شركة", "شركات", "معلومات عن الشركة", "نبذة عن الشركة", "خدمات الشركة", "مؤسسه", "مؤسسات", "من نحن", "عن الشركة", "company", "companies", "company profile", "business profile", "services"],
+  definition: ["ما هو", "ما هي", "ما معنى", "معنى", "تعريف", "اشرح", "شرح", "ما المقصود", "كيف يعمل", "كيف تعمل", "what is", "what are", "how does", "how do", "how it works", "define", "definition", "meaning", "explain", "overview"]
 };
 
 function normalizeIntentText(value) {
