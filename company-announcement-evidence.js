@@ -7,6 +7,13 @@ function hasCompanyAnnouncementEvent(titleAndLead, body) {
   return COMPANY_EVENT_PATTERN.test(String(titleAndLead || "") + " " + String(body || ""));
 }
 
+function isCompanyMonthlyRoundup(title, highlights, body) {
+  const text = [title, highlights, body].map(value => String(value || "")).join(" ");
+  return /\\b(round[\\s-]?up|monthly recap|month in review|year in review|look back at|recap of)\\b/i.test(text) ||
+    /\\b(?:news|updates|announcements?)\\b.{0,120}\\b(?:from|in|during)\\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\\b/i.test(text) ||
+    /ملخص(?:\\s+أخبار)?\\s+(?:شهر|نوفمبر|ديسمبر)|أبرز تحديثات شهر|اهم تحديثات شهر|أهم تحديثات شهر/i.test(text);
+}
+
 const OFFICIAL_COMPANY_DOMAINS = {
   google: ["blog.google", "deepmind.google", "ai.google"],
   openai: ["openai.com"],
@@ -66,4 +73,4 @@ function getMissingCompanyCoverage(answer, companies) {
   return missing;
 }
 
-module.exports = { hasCompanyAnnouncementEvent, isOfficialCompanyDomain, getMissingCompanyCoverage };
+module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isOfficialCompanyDomain, getMissingCompanyCoverage };
