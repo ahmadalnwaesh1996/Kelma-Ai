@@ -13778,3 +13778,207 @@ html[data-app-theme="light"] .account-page .account-signout-button{
 @media(prefers-reduced-motion:reduce){
   .account-page .account-signout-button{transition:none !important}
 }
+
+
+/* KELMA AI 2.4.4 — customization studio refinement.
+   Visual-only: preserves the four existing choices and their handlers. */
+.customize-page{
+  width:min(100%,780px);
+  gap:22px !important;
+}
+.customize-page>.page-heading{
+  position:relative;
+  padding:2px 2px 17px;
+  border-bottom:1px solid var(--line);
+}
+.customize-page>.page-heading h1{
+  margin-bottom:7px;
+  letter-spacing:-.35px;
+}
+.customize-page>.page-heading p{
+  max-width:560px;
+  line-height:1.9;
+}
+.customize-section{
+  gap:11px !important;
+}
+.customize-section-heading{
+  gap:5px !important;
+  margin-bottom:3px !important;
+  padding-inline:2px;
+}
+.customize-section-heading h2{
+  display:flex;
+  align-items:center;
+  gap:9px;
+  font-size:14px !important;
+  letter-spacing:-.1px;
+}
+.customize-section-heading h2::before{
+  content:"";
+  width:4px;
+  height:17px;
+  flex:0 0 4px;
+  border-radius:8px;
+  background:linear-gradient(180deg,#62e4b0,#40cbd5);
+  box-shadow:0 0 12px rgba(76,218,190,.2);
+}
+.customize-section-heading p{
+  padding-inline-start:13px;
+  font-size:11.5px !important;
+}
+.customize-option{
+  position:relative;
+  min-height:78px;
+  padding:15px 17px !important;
+  border-radius:15px !important;
+  background:linear-gradient(115deg,rgba(255,255,255,.025),rgba(255,255,255,.008));
+  box-shadow:0 7px 22px rgba(0,0,0,.07);
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease !important;
+}
+.customize-option::before{
+  content:"";
+  position:absolute;
+  inset-block:14px;
+  inset-inline-start:0;
+  width:3px;
+  border-radius:4px;
+  background:transparent;
+  transition:background .18s ease,box-shadow .18s ease;
+}
+.customize-option:hover{
+  transform:translateY(-1px);
+  border-color:rgba(103,198,203,.3);
+  box-shadow:0 10px 26px rgba(0,0,0,.12);
+}
+.customize-option.is-active{
+  border-color:rgba(87,218,164,.48) !important;
+  background:linear-gradient(110deg,rgba(49,151,95,.13),rgba(43,174,171,.045) 68%,transparent) !important;
+  box-shadow:inset 0 0 0 1px rgba(93,215,146,.035),0 9px 25px rgba(18,115,83,.09);
+}
+.customize-option.is-active::before{
+  background:linear-gradient(180deg,#66e4a7,#35c7c0);
+  box-shadow:0 0 13px rgba(75,222,174,.38);
+}
+.customize-option-copy{
+  gap:6px !important;
+}
+.customize-option-copy strong{
+  font-size:13px !important;
+  line-height:1.6;
+}
+.customize-option-copy p{
+  max-width:440px;
+  font-size:11.5px !important;
+  line-height:1.8 !important;
+}
+.customize-select{
+  min-width:91px !important;
+  min-height:39px !important;
+  padding:8px 13px !important;
+  border-radius:11px !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  transition:transform .16s ease,background .16s ease,border-color .16s ease,box-shadow .16s ease !important;
+}
+.customize-select:hover{
+  border-color:rgba(102,219,205,.42);
+  transform:translateY(-1px);
+}
+.customize-select:active{transform:scale(.97)}
+.customize-select.active{
+  border-color:rgba(93,215,146,.5) !important;
+  background:linear-gradient(115deg,rgba(49,151,95,.19),rgba(39,177,166,.11)) !important;
+  color:#83e8b3 !important;
+  box-shadow:0 0 0 3px rgba(69,208,150,.06);
+}
+.customize-note{
+  position:relative;
+  gap:9px !important;
+  padding:17px 18px !important;
+  border-radius:15px !important;
+  border-color:rgba(93,215,146,.18) !important;
+  background:linear-gradient(120deg,rgba(48,148,105,.075),rgba(55,161,179,.035)) !important;
+}
+.customize-note strong{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  font-size:12.5px !important;
+}
+.customize-note strong::before{
+  content:"✓";
+  display:grid;
+  place-items:center;
+  width:23px;
+  height:23px;
+  border-radius:8px;
+  background:rgba(67,205,147,.12);
+  color:#70dfa9;
+  font-size:12px;
+}
+.customize-note p{
+  max-width:600px;
+  line-height:1.9 !important;
+}
+.customize-note .settings-back-button{
+  min-height:38px;
+  margin-top:4px;
+  padding:8px 12px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--panel2);
+  color:var(--text2);
+  font:inherit;
+  font-size:11px;
+  font-weight:650;
+}
+.customize-page button:focus-visible{
+  outline:2px solid #70ded2 !important;
+  outline-offset:3px !important;
+}
+html[data-app-theme="light"] .customize-option{
+  background:linear-gradient(115deg,rgba(255,255,255,.92),rgba(247,250,252,.88));
+  box-shadow:0 7px 20px rgba(35,61,80,.045);
+}
+html[data-app-theme="light"] .customize-option.is-active{
+  background:linear-gradient(110deg,rgba(40,142,83,.09),rgba(39,177,166,.035) 72%,#fff) !important;
+  box-shadow:0 8px 22px rgba(35,120,85,.07);
+}
+html[data-app-theme="light"] .customize-select.active{
+  color:#218b68 !important;
+  background:linear-gradient(115deg,rgba(49,151,95,.12),rgba(39,177,166,.07)) !important;
+}
+html[data-app-theme="light"] .customize-note{
+  background:linear-gradient(120deg,#f0faf4,#f3f9fb) !important;
+  border-color:rgba(44,157,111,.17) !important;
+}
+html[data-app-theme="light"] .customize-note strong::before{
+  color:#218b68;
+  background:rgba(49,151,95,.1);
+}
+html[data-app-theme="light"] .customize-note .settings-back-button{
+  background:#fff;
+  color:#40566a;
+  border-color:rgba(76,103,145,.16);
+}
+@media(max-width:700px){
+  .customize-page{gap:19px !important}
+  .customize-page>.page-heading{padding-bottom:14px}
+  .customize-option{min-height:74px;padding:13px 14px !important}
+  .customize-select{min-width:82px !important;min-height:40px !important}
+  .customize-note{padding:15px !important}
+}
+@media(max-width:420px){
+  .customize-page{gap:17px !important}
+  .customize-section{gap:9px !important}
+  .customize-option{align-items:center;gap:8px !important;padding:12px !important}
+  .customize-option-copy{gap:4px !important}
+  .customize-option-copy strong{font-size:12px !important}
+  .customize-option-copy p{font-size:10.5px !important;line-height:1.7 !important}
+  .customize-select{min-width:75px !important;padding-inline:8px !important;font-size:10px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .customize-option,.customize-option::before,.customize-select{transition:none !important}
+  .customize-option:hover,.customize-select:hover,.customize-select:active{transform:none !important}
+}
