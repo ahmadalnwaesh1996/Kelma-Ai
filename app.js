@@ -2124,11 +2124,21 @@ function retryConversationSearch() {
 function scheduleConversationSearch(value) {
   conversationSearch = value || '';
   if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
-  // Debounce keystrokes so a quick phrase does not create a request per character.
+
+  // أوقف أي استجابة أقدم فور تغيّر النص، حتى لا تستبدل النتائج الجديدة بنتائج متأخرة.
+  conversationSearchRequest++;
+  const hasQuery = Boolean(getConversationSearchTerms(conversationSearch).length);
+  const pending = hasQuery && Boolean(currentSession && sb && savedConversations.length);
+  document.querySelectorAll('.history-search, .sidebar-search-active').forEach(container => {
+    container.classList.toggle('search-pending', pending);
+    container.setAttribute('aria-busy', String(pending));
+  });
+
+  // لا نعيد رسم حقل الكتابة؛ نحدّث النتائج فقط بعد توقف الكتابة لفترة قصيرة.
   conversationSearchDebounceTimer = setTimeout(() => {
     conversationSearchDebounceTimer = null;
     setConversationSearch(conversationSearch);
-  }, 240);
+  }, 280);
 }
 
 function handleConversationSearchKeydown(event) {
@@ -4701,15 +4711,19 @@ function renderHistoryPage() {
       <div class="history-search">
 
         <input
+          id="historyConversationSearch"
           type="search"
           aria-label="البحث في المحادثات"
+          aria-controls="historySearchResults"
           placeholder="ابحث عن محادثة أو كلمة داخلها..."
           value="${escapeHtml(conversationSearch)}"
-          oninput="setConversationSearch(this.value)">
+          oninput="scheduleConversationSearch(this.value)"
+          onkeydown="handleConversationSearchKeydown(event)"
+          autocomplete="off">
 
       </div>
 
-      <div class="history-list">
+      <div class="history-list" id="historySearchResults" aria-live="polite" aria-relevant="additions text">
 
         ${renderHistoryItems()}
 
