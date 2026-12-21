@@ -15075,3 +15075,72 @@ html[data-app-theme="light"] .auth-page .auth-card .google-login-button:hover{
   .auth-page .auth-card .google-login-button:hover,
   .auth-page .auth-card .auth-submit:hover{transform:none!important}
 }
+
+
+/* KELMA AI 2.4.9 — password recovery screen alignment.
+   Styling only; recovery and password update handlers remain untouched. */
+.auth-page .auth-card > label{
+  display:block;
+  margin:15px 2px 7px;
+  color:var(--text2);
+  text-align:right;
+  font-size:11.5px;
+  font-weight:700;
+}
+.auth-page .auth-card > .auth-password-wrap{
+  width:100%;
+  margin:0;
+}
+.auth-page .auth-card > .auth-password-wrap input{
+  box-sizing:border-box;
+  width:100%;
+  min-width:0;
+  min-height:49px;
+  padding:11px 14px;
+  padding-inline-end:82px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  outline:none;
+  background:rgba(255,255,255,.035);
+  color:var(--text);
+  font:inherit;
+  font-size:13px;
+  text-align:right;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease;
+}
+.auth-page .auth-card > .auth-password-wrap input:focus{
+  border-color:rgba(111,222,157,.72);
+  background:rgba(255,255,255,.05);
+  box-shadow:0 0 0 3px rgba(93,215,146,.105);
+}
+.auth-page .auth-card > .auth-password-wrap .auth-password-toggle{
+  inset-inline-end:8px;
+}
+.auth-page .auth-card > .auth-submit{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  margin-top:21px;
+}
+.auth-page .auth-card > .auth-switch{
+  margin-top:16px;
+}
+html[data-app-theme="light"] .auth-page .auth-card > .auth-password-wrap input{
+  border-color:#dce7e0;
+  background:#fff;
+  color:#1c2a22;
+}
+html[data-app-theme="light"] .auth-page .auth-card > .auth-password-wrap input:focus{
+  border-color:#69b98a;
+  background:#fff;
+}
+@media(max-width:600px){
+  .auth-page .auth-card > .auth-password-wrap input{
+    min-height:50px;
+    font-size:16px;
+  }
+  .auth-page .auth-card > .auth-submit{min-height:49px}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-page .auth-card > .auth-password-wrap input{transition:none!important}
+}
