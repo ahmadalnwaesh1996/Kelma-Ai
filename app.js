@@ -18,7 +18,44 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
   'sb_publishable_xn8oQxMTBv-KaYA61MlNYg_DfivBfrw';
 
+
 const API_URL = 'https://kelma-ai-test.onrender.com';
+// يظل فارغاً حتى يتم نشر Worker وضبط رابطه الفعلي في Cloudflare.
+// عند ضبطه، تمر المحادثات النصية للمستخدمين المسجلين عبر Edge مع رجوع تلقائي إلى Render.
+const CLOUDFLARE_CHAT_EDGE_URL = '';
+
+async function fetchChatWithEdgeFallback(path, options, body) {
+  const canUseEdge = Boolean(
+    CLOUDFLARE_CHAT_EDGE_URL &&
+    currentSession &&
+    path === '/api/chat' &&
+    !(Array.isArray(body.images) && body.images.length) &&
+    !(typeof body.attachmentsText === 'string' && body.attachmentsText.trim()) &&
+    !webSearchEnabled
+  );
+
+  if (canUseEdge) {
+    try {
+      const edgeResponse = await fetch(
+        CLOUDFLARE_CHAT_EDGE_URL.replace(/\\/+$/, '') + '/api/chat',
+        { ...options, body: JSON.stringify(body) }
+      );
+      if (edgeResponse.ok) return edgeResponse;
+
+      const edgeError = await edgeResponse.clone().json().catch(() => ({}));
+      const canFallback = [502, 503, 504].includes(edgeResponse.status) ||
+        edgeResponse.status === 501 ||
+        ['EDGE_FALLBACK_REQUIRED', 'EDGE_PROVIDER_UNAVAILABLE'].includes(edgeError.code);
+      if (!canFallback) return edgeResponse;
+      console.warn('Cloudflare chat edge unavailable; falling back to Render.');
+    } catch (error) {
+      if (error?.name === 'AbortError') throw error;
+      console.warn('Cloudflare chat edge network failure; falling back to Render.');
+    }
+  }
+
+  return fetch(API_URL + path, { ...options, body: JSON.stringify(body) });
+}
 
 async function getApiAuthHeaders(extraHeaders = {}) {
   const headers = { ...extraHeaders };
@@ -3837,14 +3874,16 @@ async function sendPrompt(customPrompt) {
     }
 
 
-    let response = await fetch(
-      API_URL + (webSearchEnabled ? '/api/search' : '/api/chat'),
+    const initialPath = webSearchEnabled ? '/api/search' : '/api/chat';
+    const initialBody = { message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, userPrompt: messageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) };
+    let response = await fetchChatWithEdgeFallback(
+      initialPath,
       {
         method: 'POST',
         headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
-        signal: controller.signal,
-        body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, userPrompt: messageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
-      }
+        signal: controller.signal
+      },
+      initialBody
     );
     let result = await response.json().catch(() => ({}));
     if (!response.ok && webSearchEnabled && !controller.signal.aborted) {
