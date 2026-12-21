@@ -60,7 +60,7 @@ test("recognizes numbered Arabic company headings and detects only uncited secti
     "عُثر على صفحة مرتبطة بالشركة دون إحالة أو إعلان مؤرخ.",
     "### 3. شركة Anthropic",
     "إعلان موثق [3]."
-  ].join("\\n");
+  ].join("\n");
   assert.deepEqual(getMissingCompanyCoverage(answer, [
     { key: "google", label: "Google" },
     { key: "openai", label: "OpenAI" },
