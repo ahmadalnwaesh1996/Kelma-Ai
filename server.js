@@ -1274,124 +1274,18 @@ async function requestGemini(model, contents, externalSignal) {
 // المحرك الرئيسي مع النموذج الاحتياطي
 // ================================
 
-async function askGemini(contents, signal) {
-  if (!GEMINI_API_KEY) {
-    if (process.env.OPENROUTER_API_KEY) {
-      console.warn("Gemini API key is not configured; using configured OpenRouter fallback.");
-      try {
-        return await requestOpenRouter(contents, signal, SYSTEM_INSTRUCTION);
-      } catch (fallbackError) {
-        if (signal?.aborted || fallbackError.name === "AbortError") throw fallbackError;
-        console.error("OpenRouter fallback failed while Gemini is unconfigured:", fallbackError.message);
-        const error = new Error(
-          "تعذر الاتصال بالنموذج الأساسي أو الاحتياطي حالياً. يرجى المحاولة مرة أخرى."
-        );
-        error.status = 503;
-        error.originalError = fallbackError.message;
-        throw error;
-      }
-    }
+const { createAskGemini } = require("./ai-provider-fallback");
 
-    const error = new Error(
-      "مفتاح Gemini غير مضبوط على الخادم."
-    );
-
-    error.status = 500;
-    throw error;
-  }
-
-  const models = [
-    GEMINI_MODEL,
-    GEMINI_FALLBACK_MODEL
-  ].filter((model, index, array) =>
-    model && array.indexOf(model) === index
-  );
-
-  let lastError = null;
-
-  for (let modelIndex = 0; modelIndex < models.length; modelIndex++) {
-    if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
-    const model = models[modelIndex];
-
-    // ثلاث محاولات لكل نموذج
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
-        console.log(
-          `Gemini request: ${model}, attempt ${attempt + 1}/3`
-        );
-
-        const answer = await requestGemini(
-          model,
-          contents,
-          signal
-        );
-
-        console.log(
-          `Gemini response received from ${model}`
-        );
-
-        return answer;
-
-      } catch (error) {
-        if (signal?.aborted || error.name === "AbortError") throw error;
-        lastError = error;
-
-        console.error(
-          `Gemini error (${model}, attempt ${attempt + 1}):`,
-          error.message
-        );
-
-        if (!isTemporaryGeminiError(error)) {
-          if (process.env.OPENROUTER_API_KEY) {
-            console.warn("Gemini failed; switching to configured OpenRouter fallback.");
-            return await requestOpenRouter(contents, signal, SYSTEM_INSTRUCTION);
-          }
-          throw error;
-        }
-
-        // لا ننتظر بعد المحاولة الأخيرة
-        if (attempt < 2) {
-          const waitTime =
-            error.retryAfter ||
-            1500 * Math.pow(2, attempt);
-
-          console.log(
-            `Retrying after ${waitTime}ms`
-          );
-
-          await sleep(waitTime, signal);
-        }
-      }
-    }
-
-    if (modelIndex < models.length - 1) {
-      console.log(
-        `Switching to fallback model: ${models[modelIndex + 1]}`
-      );
-    }
-  }
-
-  if (process.env.OPENROUTER_API_KEY) {
-    try {
-      console.warn("Gemini models exhausted; trying configured OpenRouter fallback.");
-      return await requestOpenRouter(contents, signal, SYSTEM_INSTRUCTION);
-    } catch (fallbackError) {
-      if (signal?.aborted || fallbackError.name === "AbortError") throw fallbackError;
-      console.error("OpenRouter fallback failed:", fallbackError.message);
-      lastError = fallbackError;
-    }
-  }
-
-  const finalError = new Error(
-    "الخدمة مزدحمة حالياً. تعذّر الحصول على إجابة بعد عدة محاولات، يرجى المحاولة مرة أخرى."
-  );
-
-  finalError.status = 503;
-  finalError.originalError = lastError?.message;
-
-  throw finalError;
-}
+const askGemini = createAskGemini({
+  getGeminiApiKey: () => Boolean(GEMINI_API_KEY),
+  hasOpenRouter: () => Boolean(process.env.OPENROUTER_API_KEY),
+  models: () => [GEMINI_MODEL, GEMINI_FALLBACK_MODEL],
+  systemInstruction: SYSTEM_INSTRUCTION,
+  requestGemini,
+  requestOpenRouter,
+  isTemporaryGeminiError,
+  sleep
+});
 
 // ================================
 // واجهة المحادثة الرئيسية
