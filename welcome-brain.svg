@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+<defs>
+  <linearGradient id="brainStroke" x1="18" y1="16" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+    <stop stop-color="#62F4D0"/><stop offset=".52" stop-color="#55C8FF"/><stop offset="1" stop-color="#B18BFF"/>
+  </linearGradient>
+  <filter id="softGlow" x="-40%" y="-40%" width="180%" height="180%">
+    <feGaussianBlur stdDeviation="2.4" result="blur"/>
+    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+</defs>
+<g stroke="url(#brainStroke)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" filter="url(#softGlow)">
+  <path d="M62 20c-5-8-17-9-24-2-8-1-15 5-15 14-9 5-11 17-5 25-5 8-2 19 6 23-1 10 7 18 17 17 5 8 16 10 24 4"/>
+  <path d="M66 20c5-8 17-9 24-2 8-1 15 5 15 14 9 5 11 17 5 25 5 8 2 19-6 23 1 10-7 18-17 17-5 8-16 10-24 4"/>
+  <path d="M64 18v94M42 27c-2 8 2 14 9 16M24 53c8-2 14 2 17 9M35 91c8-5 16-3 21 4M86 27c2 8-2 14-9 16M104 53c-8-2-14 2-17 9M93 91c-8-5-16-3-21 4"/>
+  <path d="M48 47l-5 10 8 8-5 9M80 47l5 10-8 8 5 9"/>
+</g>
+<g fill="#8AF7E7">
+  <circle cx="42" cy="27" r="3.2"/><circle cx="24" cy="53" r="3.2"/><circle cx="35" cy="91" r="3.2"/>
+  <circle cx="86" cy="27" r="3.2"/><circle cx="104" cy="53" r="3.2"/><circle cx="93" cy="91" r="3.2"/>
+</g>
+<circle cx="64" cy="64" r="4" fill="#B5A0FF"/>
+</svg>
