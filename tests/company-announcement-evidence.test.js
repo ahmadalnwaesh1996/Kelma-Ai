@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isCompanyUpdatesIndex, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -100,5 +100,20 @@ test("does not reject a direct dated product announcement as a monthly roundup",
     "Introducing a new AI model",
     "Published December 14, 2026",
     "Today we are launching the new model."
+  ), false);
+});
+
+
+test("rejects aggregate release-notes pages as individually dated company announcements", () => {
+  assert.equal(isCompanyUpdatesIndex(
+    "ChatGPT release notes | OpenAI Help Center",
+    "https://help.openai.com/en/articles/6825453-chatgpt-release-notes"
+  ), true);
+});
+
+test("does not reject a direct dated company announcement page", () => {
+  assert.equal(isCompanyUpdatesIndex(
+    "Introducing a new ChatGPT feature",
+    "https://openai.com/index/introducing-a-new-chatgpt-feature/"
   ), false);
 });
