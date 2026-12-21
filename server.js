@@ -3156,24 +3156,24 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           };
         }).filter(Boolean).slice(0, 2);
         if (!officialItems.length) {
-          return "#### " + company.label + "\\nلم تظهر ضمن النتائج صفحة رسمية مستوفية لشروط التحقق.";
+          return "#### " + company.label + "\nلم تظهر ضمن النتائج صفحة رسمية مستوفية لشروط التحقق.";
         }
         for (const item of officialItems) companyOfficialSourceNumbers.add(item.number);
-        return "#### " + company.label + "\\n" + officialItems.map(item =>
-          "- [" + item.title.replace(/[\\[\\]]/g, "") + "](" + item.url + ")" +
+        return "#### " + company.label + "\n" + officialItems.map(item =>
+          "- [" + item.title.replace(/[\[\]]/g, "") + "](" + item.url + ")" +
           (item.publishedDate ? " — تاريخ النشر المسجل: " + String(item.publishedDate).slice(0, 10) : " — تاريخ النشر غير متاح في بيانات البحث") +
           " [" + item.number + "]"
-        ).join("\\n");
+        ).join("\n");
       });
       const allowedSourceUrls = new Set(allSources.map(source => {
         try { return new URL(source.uri).href; } catch { return ""; }
       }).filter(Boolean));
       // Remove model-authored links that do not exactly match a retrieved source URL.
-      answer = answer.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, (match, label, url) => {
+      answer = answer.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (match, label, url) => {
         try { return allowedSourceUrls.has(new URL(url).href) ? match : label; }
         catch { return label; }
       });
-      answer += "\\n\\n### روابط المصادر الرسمية حسب الشركة\\n" + officialCompanySections.join("\\n\\n");
+      answer += "\n\n### روابط المصادر الرسمية حسب الشركة\n" + officialCompanySections.join("\n\n");
       for (const number of companyOfficialSourceNumbers) {
         if (!citedNumbers.includes(number)) citedNumbers.push(number);
       }
