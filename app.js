@@ -2076,7 +2076,11 @@ function scheduleConversationSearch(value) {
 
 function handleConversationSearchKeydown(event) {
   if (event.key !== 'Escape') return;
-  event.preventDefault(async function setConversationSearch(value) {
+  event.preventDefault();
+  clearConversationSearch();
+}
+
+async function setConversationSearch(value) {
   conversationSearch = value || '';
   const query = conversationSearch.trim();
   const terms = getConversationSearchTerms(query);
