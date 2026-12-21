@@ -1,0 +1,30 @@
+name: Cloudflare chat prototype checks
+
+on:
+  push:
+    branches:
+      - cloudflare-chat-prototype
+  pull_request:
+    branches:
+      - cloudflare-chat-prototype
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kelma-ai-edge-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check Worker syntax
+        run: node --check workers/chat-edge/src/index.mjs
+      - name: Test Worker request guards
+        run: node --test workers/chat-edge/src/index.test.mjs
