@@ -49,3 +49,19 @@ test("tries a cooling-down key again after the cooldown expires", async () => {
   now += 51;
   assert.equal(await rotator.run(["one"], async key => key), "one");
 });
+
+test("rotates when a provider reports exhausted credits", async () => {
+  const rotator = createApiKeyRotator();
+  const used = [];
+  const result = await rotator.run(["empty", "available"], async key => {
+    used.push(key);
+    if (key === "empty") {
+      const error = new Error("payment required");
+      error.status = 402;
+      throw error;
+    }
+    return "ok";
+  });
+  assert.equal(result, "ok");
+  assert.deepEqual(used, ["empty", "available"]);
+});
