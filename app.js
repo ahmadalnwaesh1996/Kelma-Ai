@@ -1444,6 +1444,32 @@ async function saveConversation(
   return true;
 }
 
+function showConversationLoading(message = 'جارٍ فتح المحادثة...') {
+  document.getElementById('conversation-loading-overlay')?.remove();
+  const overlay = document.createElement('div');
+  overlay.id = 'conversation-loading-overlay';
+  overlay.className = 'conversation-loading-overlay';
+  overlay.setAttribute('role', 'status');
+  overlay.setAttribute('aria-live', 'polite');
+  overlay.innerHTML = `
+    <div class="conversation-loading-panel">
+      <span class="conversation-loading-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <strong class="conversation-loading-title"></strong>
+      <span class="conversation-loading-caption">نجهّز رسائلك ونرتّب تسلسل المحادثة</span>
+    </div>`;
+  overlay.querySelector('.conversation-loading-title').textContent = message;
+  document.body.appendChild(overlay);
+}
+
+function updateConversationLoading(message) {
+  const title = document.querySelector('#conversation-loading-overlay .conversation-loading-title');
+  if (title) title.textContent = message;
+}
+
+function hideConversationLoading() {
+  document.getElementById('conversation-loading-overlay')?.remove();
+}
+
 async function openSavedConversation(id) {
   if (!currentSession || !sb || !id) return;
 
@@ -1455,6 +1481,8 @@ async function openSavedConversation(id) {
   const requestId = ++openConversationRequest;
   const userId = getCurrentUserId();
   const searchJumpQuery = getConversationSearchExcerpt(id) ? conversationSearch.trim() : '';
+
+  showConversationLoading('جارٍ فتح المحادثة...');
 
   try {
     // تحقق من ملكية المحادثة قبل تحميل الرسائل أو إنشاء روابط المرفقات.
@@ -1468,10 +1496,13 @@ async function openSavedConversation(id) {
     if (ownerError) throw ownerError;
     if (!ownedConversation) {
       if (requestId === openConversationRequest) {
+        hideConversationLoading();
         showNotice('المحادثة غير موجودة أو لا تملك صلاحية الوصول إليها.');
       }
       return;
     }
+
+    updateConversationLoading('جارٍ تحميل الرسائل...');
 
     // تحميل الرسائل على صفحات متتابعة لتجنب استجابة ضخمة للمحادثات الطويلة.
     // يبقى ترتيب الرسائل والسياق الكامل محفوظين كما هما.
@@ -1493,6 +1524,9 @@ async function openSavedConversation(id) {
       if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
       const batch = data || [];
+      if (loadedRows.length > 0) {
+        updateConversationLoading(`تم تحميل ${loadedRows.length} رسالة... `);
+      }
       for (const item of batch) {
         // حماية إضافية من التكرار عند حدود الصفحات.
         if (!seenMessageIds.has(item.id)) {
@@ -1548,6 +1582,7 @@ async function openSavedConversation(id) {
     }));
 
     clearSelectedFiles();
+    hideConversationLoading();
 
     if (page !== 'chat') pageHistory.push(page);
     page = 'chat';
@@ -1557,6 +1592,7 @@ async function openSavedConversation(id) {
     render();
 
   } catch (error) {
+    if (requestId === openConversationRequest) hideConversationLoading();
     console.error(error);
 
     showNotice(
