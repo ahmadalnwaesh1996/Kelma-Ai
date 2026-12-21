@@ -1855,6 +1855,19 @@ function getFilteredConversations() {
   return conversations;
 }
 
+function formatConversationActivityDate(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  return new Intl.DateTimeFormat('ar-JO', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit'
+  }).format(date);
+}
+
 function getConversationSearchExcerpt(conversationId) {
   if (!conversationSearch.trim()) return '';
   const excerpt = conversationSearchExcerpts.get(conversationId);
@@ -1932,7 +1945,7 @@ function renderHistoryItems() {
         <span class="history-icon">▤</span>
         <span>
           <strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong>
-          <small>${item.updated_at ? new Date(item.updated_at).toLocaleString('ar') : ''}</small>
+          <small class="history-card-date">${conversationSearch.trim() ? 'آخر نشاط · ' : ''}${escapeHtml(formatConversationActivityDate(item.updated_at))}</small>
         ${getConversationSearchExcerpt(item.id) ? renderConversationSearchExcerpt(item.id, 'history-search-excerpt') : ''}
         </span>
       </button>
@@ -1964,6 +1977,7 @@ function renderSidebarSearchResults() {
         <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
         <span class="sidebar-item-copy">
           <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
+          ${query ? '<small class="sidebar-item-date">آخر نشاط · ' + escapeHtml(formatConversationActivityDate(item.updated_at) || 'غير محدد') + '</small>' : ''}
           ${getConversationSearchExcerpt(item.id) ? renderConversationSearchExcerpt(item.id, 'sidebar-search-excerpt') : ''}
         </span>
       </button>
