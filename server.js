@@ -119,6 +119,23 @@ const reportLimiter = rateLimit({
 const SUPABASE_URL = process.env.SUPABASE_URL || "https://dpnodnnlxbjjxqmgjwuq.supabase.co";
 const SUPABASE_ANON_KEY = process.env.SUPABASE_ANON_KEY || "sb_publishable_xn8oQxMTBv-KaYA61MlNYg_DfivBfrw";
 
+function requireAuthenticatedUser(req, res, next) {
+  if (!req.authenticatedUser || !req.authenticatedUser.id) {
+    return res.status(401).json({
+      error: "تسجيل الدخول مطلوب لاستخدام رفع الملفات والصور."
+    });
+  }
+  return next();
+}
+
+function requireAuthenticationForImages(req, res, next) {
+  const images = req.body && req.body.images;
+  if (Array.isArray(images) && images.length > 0) {
+    return requireAuthenticatedUser(req, res, next);
+  }
+  return next();
+}
+
 async function verifyOptionalSupabaseSession(req, res, next) {
   const authorization = req.headers.authorization || "";
   if (!authorization) return next();
@@ -1347,7 +1364,7 @@ async function askGemini(contents, signal) {
 // واجهة المحادثة الرئيسية
 // ================================
 
-app.post("/api/chat", chatLimiter, async (req, res) => {
+app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, res) => {
   const requestAbortController = new AbortController();
   const abortIfDisconnected = () => {
     if (!res.writableEnded) requestAbortController.abort();
@@ -2709,6 +2726,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
 app.post(
   "/api/files/extract",
+  requireAuthenticatedUser,
   extractLimiter,
   enforceUploadRequestSize,
   upload.array("files", 5),
