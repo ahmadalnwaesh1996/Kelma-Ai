@@ -4338,7 +4338,7 @@ function renderSidebar() {
           <span class="sidebar-account-chevron" aria-hidden="true">‹</span>
         </button>
         <div class="sidebar-footer">
-          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol kelma-icon kelma-icon-core" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M13.2 3.8h5.6l.8 3.1a9.8 9.8 0 0 1 2.1.9l2.8-1.5 4 4-1.5 2.8c.4.7.7 1.4.9 2.1l3.1.8v5.6l-3.1.8a9.8 9.8 0 0 1-.9 2.1l1.5 2.8-4 4-2.8-1.5a9.8 9.8 0 0 1-2.1.9l-.8 3.1h-5.6l-.8-3.1a9.8 9.8 0 0 1-2.1-.9l-2.8 1.5-4-4 1.5-2.8a9.8 9.8 0 0 1-.9-2.1l-3.1-.8v-5.6l3.1-.8a9.8 9.8 0 0 1 .9-2.1L3.5 10.3l4-4 2.8 1.5a9.8 9.8 0 0 1 2.1-.9l.8-3.1Z" transform="translate(0 0) scale(.82) translate(3.5 3.5)"/><circle cx="16" cy="16" r="4.1"/></svg></span></button>
+          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol kelma-icon kelma-icon-core" aria-hidden="true"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M13.25 3.5h5.5l.85 3.15a9.7 9.7 0 0 1 2.05.85l2.9-1.45 3.9 3.9-1.45 2.9c.35.65.65 1.35.85 2.05l3.15.85v5.5l-3.15.85a9.7 9.7 0 0 1-.85 2.05l1.45 2.9-3.9 3.9-2.9-1.45a9.7 9.7 0 0 1-2.05.85l-.85 3.15h-5.5l-.85-3.15a9.7 9.7 0 0 1-2.05-.85l-2.9 1.45-3.9-3.9 1.45-2.9a9.7 9.7 0 0 1-.85-2.05L1 21.25v-5.5l3.15-.85c.2-.7.5-1.4.85-2.05l-1.45-2.9 3.9-3.9 2.9 1.45c.65-.35 1.35-.65 2.05-.85l.85-3.15Z" transform="translate(0 0) scale(.82) translate(3.5 3.5)"/><circle cx="16" cy="16" r="4.1"/></svg></span></button>
         </div>
       </div>
    </aside>
