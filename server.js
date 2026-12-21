@@ -2744,7 +2744,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         block: block.trim(),
         index
       })).filter(entry => entry.block.length >= 45);
-      const evidencePattern = /pricing|price|plans?|per\s+(?:user|seat|month|year)|\$|€|£|features?|integrations?|workflow|brand voice|content|writing|editor|grammar|proofread|seo|optimization|marketing|social|team|enterprise|free trial|credits|word limit|\bjasper\b|\bcopy\.ai\b|\bwritesonic\b|\bwriter\.com\b|\bgrammarly\b|\blanguagetool\b|\bprowritingaid\b|\bsurfer\b|\bsemrush\b|\bclearscope\b|\bcanva\b|\badobe express\b|\bbuffer\b|\bchatgpt\b|\bclaude\b|\bgemini\b|السعر|الأسعار|الخطة|الخطط|شهري|سنوي|مميزات|ميزات|خصائص|كتابة|تحرير|تدقيق|تسويق|محركات البحث|اشتراك|مجاني|مؤسسات/ig;
+      const evidencePattern = /pricing|price|plans?|per\s+(?:user|seat|month|year)|\$|€|£|features?|integrations?|workflow|brand voice|content|writing|editor|grammar|proofread|seo|optimization|marketing|social|team|enterprise|free trial|credits|word limit|\bjasper\b|\bcopy\.ai\b|\bwritesonic\b|\bwriter\.com\b|\bgrammarly\b|\blanguagetool\b|\bprowritingaid\b|\bsurfer\b|\bsemrush\b|\bclearscope\b|\bcanva\b|\badobe express\b|\bbuffer\b|\bchatgpt\b|\bclaude\b|\bgemini\b|السعر|الأسعار|الخطة|الخطط|شهري|سنوي|مميزات|ميزات|خصائص|كتابة|تحرير|تدقيق|تسويق|محركات البحث|اشتراك|مجاني|مؤسسات/i;
       const navigationPattern = /^(?:home|menu|sign in|log in|contact|privacy|terms|الرئيسية|القائمة|تسجيل الدخول|اتصل بنا|سياسة الخصوصية)\b/i;
       const ranked = blocks.map(entry => {
         const text = entry.block;
