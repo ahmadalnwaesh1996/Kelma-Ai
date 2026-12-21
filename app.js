@@ -4953,7 +4953,7 @@ function renderAccountPage(backToSettings = false) {
     </button>`;
   return `
     <main class="standard-page account-page">
-      <button type="button" class="settings-back-button account-back-button" onclick="${backToSettings ? 'openSettingsSection(\"main\")' : 'goBack()'}" aria-label="العودة إلى الصفحة السابقة">${backToSettings ? "← العودة إلى الإعدادات" : "← العودة إلى الصفحة السابقة"}</button>
+      <button type="button" class="settings-back-button account-back-button" onclick="${backToSettings ? 'openSettingsSection(&quot;main&quot;)' : 'goBack()'}" aria-label="العودة إلى الصفحة السابقة">${backToSettings ? "← العودة إلى الإعدادات" : "← العودة إلى الصفحة السابقة"}</button>
       <div class="page-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
