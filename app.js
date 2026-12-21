@@ -1478,9 +1478,9 @@ function hideConversationLoading() {
   document.getElementById('conversation-loading-overlay')?.remove();
 }
 
-function rememberCurrentConversationScroll(area = document.getElementById('chatMessages')) {
-  if (!currentConversationId || !area) return;
-  chatScrollPositions[currentConversationId] = Math.max(0, Math.round(area.scrollTop));
+function rememberCurrentConversationScroll(area = document.getElementById('chatMessages'), conversationId = currentConversationId) {
+  if (!conversationId || !area) return;
+  chatScrollPositions[conversationId] = Math.max(0, Math.round(area.scrollTop));
   const ids = Object.keys(chatScrollPositions);
   if (ids.length > 80) {
     ids.slice(0, ids.length - 80).forEach(id => delete chatScrollPositions[id]);
@@ -4323,7 +4323,8 @@ function renderChatPage() {
 
       <section
         class="chat-messages"
-        id="chatMessages">
+        id="chatMessages"
+        data-conversation-id="${escapeHtml(currentConversationId || '')}">
 
         ${renderMessages()}
 
@@ -4744,7 +4745,10 @@ function renderApp() {
   const previousChatScrollTop = previousChatArea
     ? previousChatArea.scrollTop
     : 0;
-  if (previousChatArea) rememberCurrentConversationScroll(previousChatArea);
+  if (previousChatArea) rememberCurrentConversationScroll(
+    previousChatArea,
+    previousChatArea.dataset.conversationId || currentConversationId
+  );
   const shouldStickToBottom = !previousChatArea ||
     (previousChatArea.scrollHeight -
       previousChatArea.scrollTop -
