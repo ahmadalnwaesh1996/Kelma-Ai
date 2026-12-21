@@ -11575,3 +11575,15 @@ html[data-app-theme="light"] .chat-composer{
 @media(prefers-reduced-motion:reduce){
   .chat-messages{scroll-behavior:auto !important}
 }
+
+
+/* Mobile: keep the jump-to-latest control clear of the composer. */
+@media(max-width:700px){
+  .chat-scroll-latest{
+    right:12px !important;
+    left:auto !important;
+    inset-inline-end:auto !important;
+    bottom:calc(164px + env(safe-area-inset-bottom)) !important;
+    z-index:34 !important;
+  }
+}
