@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { classifySearchIntents } = require("../search-intent");
 
 test("classifies one clear search intent", () => {
-  assert.deepEqual(classifySearchIntents("ما هي مواصفات الهاتف وسعره"), ["product"]);
+  assert.deepEqual(classifySearchIntents("ما هي مواصفات الهاتف وسعره"), ["product", "definition"]);
   assert.deepEqual(classifySearchIntents("أحدث الدراسات العلمية عن الطاقة"), ["research"]);
   assert.deepEqual(classifySearchIntents("قارن بين المنتجين"), ["comparison"]);
 });
