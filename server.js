@@ -1605,6 +1605,41 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic);
     const asksHealthcareAi = /طب|طبي|صحي|صحة|مستشفى|مستشفيات|دواء|ادويه|تشخيص|علاج|رعايه صحيه|healthcare|medical|medicine|clinical|hospital|drug discovery|diagnostic/i.test(normalizedQueryForTopic);
     const asksIndustrialAi = /صناع|تصنيع|مصنع|مصانع|انتاج|روبوت|لوجست|سلاسل الامداد|هندسه|industrial|industry|manufactur|factory|factories|robotics|supply chain/i.test(normalizedQueryForTopic);
+    // Classify the user's search intent deterministically. This only enriches
+    // the existing primary query; it does not create additional provider calls.
+    const paddedIntentQuery = " " + normalizedQueryForTopic + " ";
+    const hasIntentTerm = terms => terms.some(term => {
+      const normalizedTerm = normalizeArabic(term)
+        .toLowerCase().replace(/[^\u0621-\u064A0-9a-z]+/gi, " ").replace(/\s+/g, " ").trim();
+      return normalizedTerm.length > 0 && paddedIntentQuery.includes(" " + normalizedTerm + " ");
+    });
+    const searchIntent = hasIntentTerm([
+      "مقارنة", "قارن", "الفرق بين", "ما الفرق", "ايهما", "مقابل", "compare", "comparison", "versus", "vs"
+    ]) ? "comparison"
+      : hasIntentTerm([
+        "بحث علمي", "ابحاث", "دراسات", "دراسة", "ورقة بحثية", "اوراق علمية",
+        "research", "scientific", "study", "studies", "research paper", "papers", "journal"
+      ]) ? "research"
+      : hasIntentTerm([
+        "مواصفات", "مميزات", "سعر", "اسعار", "منتج", "منتجات", "مراجعة", "تقييم",
+        "product", "products", "specifications", "specs", "features", "pricing", "price", "review"
+      ]) ? "product"
+      : hasIntentTerm([
+        "شركة", "شركات", "معلومات عن الشركة", "نبذة عن الشركة", "خدمات الشركة",
+        "company", "companies", "company profile", "business profile", "services"
+      ]) ? "company"
+      : hasIntentTerm([
+        "ما هو", "ما هي", "ما معنى", "معنى", "تعريف", "اشرح", "شرح", "ما المقصود",
+        "what is", "what are", "define", "definition", "meaning", "explain", "overview"
+      ]) ? "definition"
+      : "general";
+    const intentSearchTerms = {
+      comparison: ["comparison", "differences", "pros and cons"],
+      research: ["scientific research", "studies", "research papers"],
+      product: ["official specifications", "features", "pricing"],
+      company: ["official company profile", "products", "services"],
+      definition: ["definition", "meaning", "explanation", "overview"]
+    };
     // Convert an explicitly requested month/year into a strict publication window.
     // For the current month, stop at today's date rather than including future dates.
     const monthNumberByName = {
@@ -1704,9 +1739,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       });
       if (matched) expansionTerms.push(...group.add);
     }
-    const expandedGeneralQuery = expansionTerms.length
-      ? query + " " + [...new Set(expansionTerms)].slice(0, 14).join(" ")
-      : query;
+    const expandedGeneralQuery = [
+      query,
+      ...[...new Set(expansionTerms)].slice(0, 14),
+      ...(intentSearchTerms[searchIntent] || [])
+    ].filter(Boolean).join(" ");
     // Independent research lanes with soft domain preferences. The web remains
     // open to other publishers; preferred domains are boosts, not hard filters.
     const searchPlan = [{ lane: "general", query: expandedGeneralQuery, topic: isTimeSensitive ? "news" : "general" }];
