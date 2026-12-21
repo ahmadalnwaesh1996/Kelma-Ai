@@ -10,7 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, isOfficialCompanyDomain } = require("./company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -1649,9 +1649,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic);
 
     const namedAiCompanyCatalog = [
-      { key: "google", label: "Google", aliases: ["google", "جوجل", "غوغل", "قوقل", "gemini", "جيميني", "غيميني"], domains: ["blog.google", "deepmind.google", "ai.google", "reuters.com", "apnews.com"] },
-      { key: "openai", label: "OpenAI", aliases: ["openai", "open ai", "اوبن اي اي", "اوبن ايه اي", "شات جي بي تي", "chatgpt"], domains: ["openai.com", "reuters.com", "apnews.com"] },
-      { key: "anthropic", label: "Anthropic", aliases: ["anthropic", "انثروبيك", "claude", "كلود"], domains: ["anthropic.com", "reuters.com", "apnews.com"] }
+      { key: "google", label: "Google", aliases: ["google", "جوجل", "غوغل", "قوقل", "gemini", "جيميني", "غيميني"], officialDomains: ["blog.google", "deepmind.google", "ai.google"] },
+      { key: "openai", label: "OpenAI", aliases: ["openai", "open ai", "اوبن اي اي", "اوبن ايه اي", "شات جي بي تي", "chatgpt"], officialDomains: ["openai.com"] },
+      { key: "anthropic", label: "Anthropic", aliases: ["anthropic", "انثروبيك", "claude", "كلود"], officialDomains: ["anthropic.com"] }
     ];
     const namedAiCompanyTargets = namedAiCompanyCatalog.filter(company =>
       company.aliases.some(alias => normalizedQueryForTopic.includes(alias.toLowerCase()
@@ -1854,10 +1854,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (isNamedAiCompanyComparison && (monthYearMatch || isTimeSensitive)) {
         for (const company of namedAiCompanyTargets) searchPlan.push({
           lane: "company_" + company.key,
-          query: 'site:' + company.domains[0] + ' "' + company.label + '" AI announcement product release launch ' + period +
-            " official newsroom publication date",
+          query: buildCompanyOfficialSearchQuery(company, period),
           topic: "general",
-          includeDomains: company.domains,
+          includeDomains: company.officialDomains,
           includeDomainsMode: "prefer"
         });
       }
