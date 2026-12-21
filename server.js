@@ -1028,9 +1028,20 @@ function buildContents(
   message,
   history,
   images,
-  attachmentsText
+  attachmentsText,
+  historyOptions = {}
 ) {
   const contents = [];
+
+  const maxHistoryMessages = Number.isFinite(historyOptions.maxMessages)
+    ? Math.max(1, Math.min(12, Math.floor(historyOptions.maxMessages)))
+    : 12;
+  const maxHistoryChars = Number.isFinite(historyOptions.maxChars)
+    ? Math.max(1000, Math.min(32000, Math.floor(historyOptions.maxChars)))
+    : 32000;
+  const maxCharsPerMessage = Number.isFinite(historyOptions.maxCharsPerMessage)
+    ? Math.max(500, Math.min(6000, Math.floor(historyOptions.maxCharsPerMessage)))
+    : 6000;
 
   const previousMessages = Array.isArray(history)
     ? history.filter(item =>
@@ -1038,16 +1049,16 @@ function buildContents(
         ["user", "model"].includes(item.role) &&
         typeof item.text === "string" &&
         item.text.trim()
-      ).slice(-12)
+      ).slice(-maxHistoryMessages)
     : [];
 
   // Keep the most recent context while preventing long transcripts from
   // inflating every model request and slowing down time-to-first-token.
   const selectedHistory = [];
-  let remainingHistoryChars = 32000;
+  let remainingHistoryChars = maxHistoryChars;
   for (const item of [...previousMessages].reverse()) {
     if (remainingHistoryChars <= 0) break;
-    const text = item.text.trim().slice(0, Math.min(6000, remainingHistoryChars));
+    const text = item.text.trim().slice(0, Math.min(maxCharsPerMessage, remainingHistoryChars));
     if (!text) continue;
     selectedHistory.unshift({
       role: item.role,
@@ -1597,7 +1608,13 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
       return res.end();
     }
 
-    const contents = buildContents(message, req.body?.history || [], [], "");
+    // Ordinary streaming chats use a smaller recent-history window to reduce
+    // prompt size and improve time-to-first-token without changing other routes.
+    const contents = buildContents(message, req.body?.history || [], [], "", {
+      maxMessages: 8,
+      maxChars: 16000,
+      maxCharsPerMessage: 4000
+    });
     const now = new Date();
     const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Amman", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
     const localTime = new Intl.DateTimeFormat("ar-JO", { timeZone: "Asia/Amman", hour: "numeric", minute: "2-digit", hour12: true }).format(now);
