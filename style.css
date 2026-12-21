@@ -18016,3 +18016,23 @@ html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
   .history-page .history-search-excerpt{-webkit-line-clamp:2}
   .sidebar-search-excerpt{-webkit-line-clamp:2}
 }
+
+
+/* KELMA AI 2.6.13 — exact phrase highlight inside matched messages */
+.message-search-term-highlight{
+  color:inherit;
+  background:rgba(196,245,43,.28);
+  outline:1px solid rgba(196,245,43,.42);
+  border-radius:4px;
+  padding:1px 2px;
+  box-decoration-break:clone;
+  -webkit-box-decoration-break:clone;
+  scroll-margin-block:120px;
+}
+html[data-app-theme="light"] .message-search-term-highlight{
+  background:rgba(120,155,0,.18);
+  outline-color:rgba(100,135,0,.35);
+}
+@media(prefers-reduced-motion:reduce){
+  .message-search-term-highlight{scroll-behavior:auto}
+}
