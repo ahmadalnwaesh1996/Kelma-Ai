@@ -1592,7 +1592,8 @@ async function openSavedConversation(id) {
     render();
 
   } catch (error) {
-    if (requestId === openConversationRequest) hideConversationLoading();
+    if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
+    hideConversationLoading();
     console.error(error);
 
     showNotice(
