@@ -10,6 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
+const { hasCompanyAnnouncementEvent } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -2568,8 +2569,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         // A company comparison is not commentary filtering: keep a documented
         // corporate event even when the announcement is not labelled "AI" in
         // its headline (for example grants, research programs, or agreements).
-        const eventInLead = /\b(announc(?:e|ed|ement)|launch(?:ed)?|release(?:d)?|introduc(?:e|ed)|unveil(?:ed)?|grant|fund|program|agreement|partnership|available)\b|اعلن|أعلن|إطلاق|اطلاق|كشف|طرح|منح|برنامج|اتفاقيه|اتفاقية|شراكه|شراكة|تمويل|صندوق/.test(titleAndLead);
-        return !eventInLead;
+        const hasEventEvidence = hasCompanyAnnouncementEvent(titleAndLead, body);
+        return !hasEventEvidence;
       }
       // A roundup's page date is not the release date of every item it lists.
       const roundupFraming = /\b(live list|rolling list|complete list|master list|roundup|year in review|greatest innovations|top \d+|best \d+|all the new|every ai model|model releases in|models released in|weekly roundup)\b|قائمة شاملة|قائمة محدثة|حصاد العام|أفضل \d+|ابرز ابتكارات العام|أبرز ابتكارات العام/.test(title);
