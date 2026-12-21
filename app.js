@@ -1964,7 +1964,7 @@ function renderConversationSearchExcerpt(conversationId, className) {
   const excerpt = getConversationSearchExcerpt(conversationId);
   const terms = getConversationSearchTerms(conversationSearch);
   if (!excerpt || !terms.length) return '';
-  const ranges = findArabicSearchMatches(excerpt, terms);
+  const ranges = findAllArabicSearchMatches(excerpt, terms);
   if (!ranges.length) return '<span class="' + className + '">' + escapeHtml(excerpt) + '</span>';
   let output = '';
   let cursor = 0;
@@ -1981,10 +1981,32 @@ function renderConversationSearchExcerpt(conversationId, className) {
 function buildConversationSearchExcerpt(content, terms) {
   const source = String(content || '').replace(/\s+/g, ' ').trim();
   if (!source || !terms?.length) return '';
-  const ranges = findArabicSearchMatches(source, terms);
-  if (ranges.length !== terms.length) return '';
-  const start = Math.max(0, Math.min(...ranges.map(range => range.start)) - 58);
-  const end = Math.min(source.length, Math.max(...ranges.map(range => range.end)) + 92);
+  const occurrences = terms.map(term => findAllArabicSearchMatches(source, [term]));
+  if (occurrences.some(matches => !matches.length)) return '';
+
+  // اختر أقرب مجموعة مواضع تضم كل كلمات البحث بدلاً من أول ظهور لكل كلمة.
+  const events = occurrences.flatMap((matches, termIndex) =>
+    matches.map(range => ({ ...range, termIndex }))
+  ).sort((a, b) => a.start - b.start || a.end - b.end);
+  const counts = new Array(terms.length).fill(0);
+  let covered = 0;
+  let left = 0;
+  let best = null;
+  for (let right = 0; right < events.length; right++) {
+    const event = events[right];
+    if (counts[event.termIndex]++ === 0) covered++;
+    while (covered === terms.length && left <= right) {
+      const first = events[left];
+      const last = events[right];
+      const span = last.end - first.start;
+      if (!best || span < best.span) best = { start: first.start, end: last.end, span };
+      if (--counts[first.termIndex] === 0) covered--;
+      left++;
+    }
+  }
+  if (!best) return '';
+  const start = Math.max(0, best.start - 72);
+  const end = Math.min(source.length, best.end + 110);
   return (start > 0 ? '…' : '') + source.slice(start, end).trim() + (end < source.length ? '…' : '');
 }
 
