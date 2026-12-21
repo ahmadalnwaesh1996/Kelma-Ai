@@ -3199,12 +3199,14 @@ function renderMessages() {
     return `
       <div class="chat-empty-state">
 
-        <div class="chat-empty-icon">✦</div>
+        <div class="chat-empty-icon" aria-hidden="true">✦</div>
 
-        <h2>أهلاً بك! 👋</h2>
+        <span class="chat-empty-kicker">مساحة أفكارك تبدأ هنا</span>
+
+        <h2>ما الذي يشغل تفكيرك اليوم؟</h2>
 
         <p>
-          أنا كلمة AI، كيف أستطيع مساعدتك اليوم؟
+          اسأل، استكشف، أو ابدأ بفكرة بسيطة… وأنا هنا لأساعدك.
         </p>
 
         <div class="chat-suggestions">
