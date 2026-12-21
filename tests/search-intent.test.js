@@ -25,6 +25,13 @@ test("preserves multiple intents in compound Arabic and English questions", () =
   );
 });
 
+test("recognizes expanded Arabic vocabulary and common question forms", () => {
+  assert.deepEqual(classifySearchIntents("ما تكلفة الاشتراك وما بدائله"), ["product", "definition"]);
+  assert.deepEqual(classifySearchIntents("مصادر علمية عن المؤسسات الناشئة"), ["research", "company"]);
+  assert.deepEqual(classifySearchIntents("كيف تعمل هذه التقنية"), ["definition"]);
+  assert.deepEqual(classifySearchIntents("ايهما افضل بين الخيارين"), ["comparison"]);
+});
+
 test("does not classify ordinary queries from partial-word matches", () => {
   assert.deepEqual(classifySearchIntents("معلومات عامة عن السيارات"), ["general"]);
   assert.deepEqual(classifySearchIntents(""), ["general"]);
