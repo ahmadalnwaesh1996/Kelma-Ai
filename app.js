@@ -3476,7 +3476,7 @@ function renderMarkdown(content) {
    13. عرض الرسائل
 ========================================== */
 
-function renderSourceCards(sources) {
+function renderSourceCards(sources, discoveredSources = []) {
   if (!Array.isArray(sources) || !sources.length) return '';
   const seen = new Set();
   const safeSources = sources.map(source => {
@@ -3521,18 +3521,32 @@ function renderSourceCards(sources) {
       evidenceLevel: source?.evidenceLevel === 'full_text' ? 'full_text' : 'search_snippet'
     };
   }).filter(Boolean).slice(0, 8);
-  if (!safeSources.length) return '';
-  return '<section class="answer-sources" aria-label="مصادر الإجابة">' +
-    '<div class="answer-sources-heading"><span aria-hidden="true">↗</span><strong>المصادر</strong><small>' + safeSources.length + ' مصادر فريدة</small></div>' +
-    '<div class="answer-sources-list">' + safeSources.map((source, index) =>
+  const safeDiscovered = Array.isArray(discoveredSources) ? discoveredSources.map(source => {
+    const rawUrl = String(source?.uri || source?.url || '').trim();
+    let parsed;
+    try { parsed = new URL(rawUrl); } catch { return null; }
+    if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) return null;
+    return {
+      title: String(source?.title || parsed.hostname).replace(/\\s+/g, ' ').trim().slice(0, 180),
+      url: parsed.href,
+      domain: parsed.hostname.toLowerCase().replace(/^www\\./, ''),
+      company: String(source?.company || '').slice(0, 40),
+      status: source?.status === 'مقبول' ? 'مقبول' : 'مستبعد',
+      reason: String(source?.reason || '').slice(0, 220),
+      publishedDate: String(source?.publishedDate || '').slice(0, 10)
+    };
+  }).filter(Boolean).slice(0, 40) : [];
+  if (!safeSources.length && !safeDiscovered.length) return '';
+  return (safeSources.length ? '<section class="answer-sources" aria-label="مصادر الإجابة">' : '') + (safeSources.length ? `<div class="answer-sources-heading"><span aria-hidden="true">↗</span><strong>المصادر المستخدمة في الإجابة</strong><small>${safeSources.length} مصادر</small></div><div class="answer-sources-list">${safeSources.map((source, index) =>
       '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' +
       '<span class="answer-source-number">' + (source.number || (index + 1)) + '</span>' +
       '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small class="answer-source-domain" dir="ltr">' + escapeHtml(source.domain) + '</small>' +
       '<small class="answer-source-evidence ' + (source.evidenceLevel === 'full_text' ? 'evidence-full' : 'evidence-snippet') + '">' + (source.evidenceLevel === 'full_text' ? 'تم استخراج نص الصفحة' : 'مقتطف بحث قصير فقط') + '</small>' +
       (source.publishedDate ? '<small class="answer-source-date">نُشر في ' + escapeHtml(source.publishedDate) + '</small>' : '') +
-      '</span>' +
-      '<span class="answer-source-open"><span>فتح المصدر</span><b aria-hidden="true">↗</b></span></a>'
-    ).join('') + '</div></section>';
+      '</span><span class="answer-source-open"><span>فتح المصدر</span><b aria-hidden="true">↗</b></span></a>'
+    ).join('') + '</div></section>' : '') + (safeDiscovered.length ? '<section class="answer-sources answer-discovered-sources" aria-label="كل المصادر التي عثر عليها البحث"><div class="answer-sources-heading"><span aria-hidden="true">⌕</span><strong>كل المصادر التي عثر عليها البحث</strong><small>' + safeDiscovered.length + ' نتيجة</small></div><div class="answer-sources-list">' + safeDiscovered.map(source =>
+      '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer"><span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small class="answer-source-domain" dir="ltr">' + escapeHtml(source.domain) + '</small><small>' + escapeHtml(source.company) + (source.publishedDate ? ' · ' + escapeHtml(source.publishedDate) : ' · التاريخ غير متاح') + '</small><small class="answer-source-evidence ' + (source.status === 'مقبول' ? 'evidence-full' : 'evidence-snippet') + '">' + escapeHtml(source.status) + ' — ' + escapeHtml(source.reason) + '</small></span><span class="answer-source-open"><span>فتح المصدر</span><b aria-hidden="true">↗</b></span></a>'
+    ).join('') + '</div></section>' : '');
 }
 
 function renderMessages() {
@@ -3586,7 +3600,7 @@ function renderMessages() {
             <div class="message-content" dir="auto">
               ${renderMarkdown(message.content)}
             </div>
-            ${message.role === 'assistant' ? renderSourceCards(message.sources) : ''}
+            ${message.role === 'assistant' ? renderSourceCards(message.sources, message.discoveredSources) : ''}
 
             <div class="message-actions" aria-label="إجراءات الرسالة">
 
@@ -3885,6 +3899,12 @@ async function sendPrompt(customPrompt) {
       result.response ||
       result.message;
 
+    const discoveredResponseSources = Array.isArray(result.discoveredSources)
+      ? result.discoveredSources.slice(0, 40).filter(source => {
+          try { const url = new URL(String(source?.uri || source?.url || '')); return ['https:', 'http:'].includes(url.protocol); } catch { return false; }
+        }).map(source => ({ title: String(source.title || 'مصدر').slice(0, 180), uri: String(source.uri || source.url), company: String(source.company || '').slice(0, 40), publishedDate: String(source.publishedDate || '').slice(0, 10), status: source.status === 'مقبول' ? 'مقبول' : 'مستبعد', reason: String(source.reason || '').slice(0, 220), evidenceLevel: source.evidenceLevel === 'full_text' ? 'full_text' : 'search_snippet' }))
+      : [];
+
     const responseSources = Array.isArray(result.sources)
       ? result.sources.slice(0, 8).filter(source => {
           try {
@@ -3909,6 +3929,7 @@ async function sendPrompt(customPrompt) {
       role: 'assistant',
       content: answer,
       sources: responseSources,
+      discoveredSources: discoveredResponseSources,
       reportData: files.length ? { attachmentsText } : null
     });
     speakAssistantReply(answer);
