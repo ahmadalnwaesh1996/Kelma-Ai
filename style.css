@@ -1555,8 +1555,8 @@ label {
   scroll-behavior: auto;
   transition: opacity .16s ease;
 }
-.history-search[aria-busy="true"] + .history-list,
-.sidebar-search-active[aria-busy="true"] ~ .sidebar-conversations {
+.history-list[aria-busy="true"],
+.sidebar-conversations[aria-busy="true"] {
   opacity: .72;
 }
 .history-search-status,
