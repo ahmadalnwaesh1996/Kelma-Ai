@@ -3507,6 +3507,7 @@ function renderSourceCards(sources) {
         }).format(parsedDate)
       : '';
     return {
+      number: Number.isInteger(source?.number) && source.number > 0 ? source.number : null,
       title: title || displayHost,
       url: originalUrl,
       domain: displayHost,
@@ -3519,7 +3520,7 @@ function renderSourceCards(sources) {
     '<div class="answer-sources-heading"><span aria-hidden="true">↗</span><strong>المصادر</strong><small>' + safeSources.length + ' مصادر فريدة</small></div>' +
     '<div class="answer-sources-list">' + safeSources.map((source, index) =>
       '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' +
-      '<span class="answer-source-number">' + (index + 1) + '</span>' +
+      '<span class="answer-source-number">' + (source.number || (index + 1)) + '</span>' +
       '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small class="answer-source-domain" dir="ltr">' + escapeHtml(source.domain) + '</small>' +
       '<small class="answer-source-evidence ' + (source.evidenceLevel === 'full_text' ? 'evidence-full' : 'evidence-snippet') + '">' + (source.evidenceLevel === 'full_text' ? 'تم استخراج نص الصفحة' : 'مقتطف بحث قصير فقط') + '</small>' +
       (source.publishedDate ? '<small class="answer-source-date">نُشر في ' + escapeHtml(source.publishedDate) + '</small>' : '') +
@@ -3874,6 +3875,8 @@ async function sendPrompt(customPrompt) {
             return url.protocol === 'https:' || url.protocol === 'http:';
           } catch { return false; }
         }).map(source => ({
+          number: Number.isInteger(Number(source.number)) && Number(source.number) > 0
+            ? Number(source.number) : null,
           title: String(source.title || source.name || 'مصدر').slice(0, 180),
           uri: String(source.uri || source.url),
           publishedDate: String(source.publishedDate || '').slice(0, 10),
