@@ -61,7 +61,7 @@ function isCompanyUpdatesIndex(title, url) {
 
 function cleanCompanyAnnouncementExcerpt(value, title) {
   const titleKey = String(title || "").replace(/^#+\s*/, "").trim().toLowerCase();
-  return String(value || "")
+  const cleaned = String(value || "")
     .replace(/\r/g, "")
     .split(/\n+/)
     .map(line => line.replace(/^\s*[-*#>]+\s*/, "").trim())
@@ -75,8 +75,16 @@ function cleanCompanyAnnouncementExcerpt(value, title) {
     .join(" ")
     .replace(/\s*\[\d{1,2}\]/g, "")
     .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 420);
+    .trim();
+  if (cleaned.length <= 420) return cleaned;
+  const preview = cleaned.slice(0, 420);
+  const sentenceEnd = Math.max(
+    preview.lastIndexOf(". "), preview.lastIndexOf("! "), preview.lastIndexOf("? "),
+    preview.lastIndexOf("؟ "), preview.lastIndexOf("؛ "), preview.lastIndexOf("۔")
+  );
+  if (sentenceEnd >= 220) return cleaned.slice(0, sentenceEnd + 1).trim();
+  const wordEnd = preview.lastIndexOf(" ");
+  return cleaned.slice(0, wordEnd > 0 ? wordEnd : 420).trimEnd() + "…";
 }
 const COMPANY_MONTH_NUMBERS = {
   jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
