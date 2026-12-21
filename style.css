@@ -11636,3 +11636,65 @@ html[data-app-theme="light"] .chat-composer{
     z-index:90 !important;
   }
 }
+
+
+/* KELMA AI 2.2.8 — mobile conversation readability pass.
+   Presentation only: message content, actions and event handlers are unchanged. */
+@media screen and (max-width:700px){
+  .chat-messages{
+    padding-inline:14px !important;
+    scroll-padding-bottom:24px !important;
+  }
+  .messages-list{
+    gap:26px !important;
+  }
+  .message-row{
+    align-items:flex-start !important;
+    gap:9px !important;
+    margin-block:8px 16px !important;
+    min-width:0 !important;
+  }
+  .message-content-wrap{
+    min-width:0 !important;
+    max-width:min(100%, 680px) !important;
+  }
+  .message-content{
+    overflow-wrap:anywhere !important;
+    word-break:normal !important;
+    line-height:1.95 !important;
+    font-size:15px !important;
+  }
+  .message-row.user-row .message-content{
+    line-height:1.85 !important;
+  }
+  .message-row.assistant-row .message-content p{
+    margin:0 0 13px !important;
+  }
+  .message-row.assistant-row .message-content p:last-child{
+    margin-bottom:0 !important;
+  }
+  .message-actions{
+    display:flex !important;
+    flex-wrap:wrap !important;
+    gap:6px !important;
+    margin-top:12px !important;
+  }
+  .message-actions button{
+    min-height:34px !important;
+    padding:6px 10px !important;
+    border-radius:10px !important;
+    font-size:12px !important;
+  }
+  .message-attachments{
+    max-width:100% !important;
+  }
+  .message-attachment-file{
+    max-width:100% !important;
+    overflow-wrap:anywhere !important;
+  }
+}
+@media screen and (max-width:380px){
+  .chat-messages{padding-inline:10px !important}
+  .message-content{font-size:14px !important}
+  .messages-list{gap:22px !important}
+}
