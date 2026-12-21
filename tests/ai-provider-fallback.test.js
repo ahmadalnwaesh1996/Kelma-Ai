@@ -64,3 +64,35 @@ test("uses OpenRouter after all temporary Gemini retries are exhausted", async (
   assert.equal(geminiCalls, 6);
   assert.equal(openRouterCalls, 1);
 });
+
+test("returns a safe 503 when OpenRouter fails after a Gemini configuration error", async () => {
+  const ask = createAskGemini(base({
+    requestGemini: async () => { const error = new Error("invalid key"); error.status = 401; throw error; },
+    requestOpenRouter: async () => { throw new Error("provider internal detail"); }
+  }));
+  await assert.rejects(ask([]), error =>
+    error.status === 503 &&
+    error.code === "AI_FALLBACK_UNAVAILABLE" &&
+    /النموذج الاحتياطي/.test(error.message) &&
+    error.originalError === "provider internal detail"
+  );
+});
+
+test("does not retry or hide a caller cancellation", async () => {
+  const controller = new AbortController();
+  controller.abort();
+  const ask = createAskGemini(base({
+    getGeminiApiKey: () => false,
+    requestOpenRouter: async () => assert.fail("OpenRouter must not be called")
+  }));
+  await assert.rejects(ask([], controller.signal), error => error.name === "AbortError");
+});
+
+test("rejects empty provider responses and falls back safely", async () => {
+  const ask = createAskGemini(base({
+    requestGemini: async () => "",
+    isTemporaryGeminiError: () => false,
+    requestOpenRouter: async () => "OpenRouter answer"
+  }));
+  assert.equal(await ask([]), "OpenRouter answer");
+});
