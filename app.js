@@ -3130,8 +3130,12 @@ function renderSourceCards(sources) {
     const title = String(source?.title || source?.name || displayHost)
       .replace(/\s+/g, ' ').trim().slice(0, 180);
     const rawDate = String(source?.publishedDate || '').trim();
-    const publishedDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) &&
-      !Number.isNaN(Date.parse(rawDate)) ? rawDate : '';
+    const parsedDate = rawDate ? new Date(rawDate) : null;
+    const publishedDate = parsedDate && !Number.isNaN(parsedDate.getTime())
+      ? new Intl.DateTimeFormat('ar-JO', {
+          day: 'numeric', month: 'long', year: 'numeric'
+        }).format(parsedDate)
+      : '';
     return {
       title: title || displayHost,
       url: originalUrl,
@@ -3145,10 +3149,10 @@ function renderSourceCards(sources) {
     '<div class="answer-sources-list">' + safeSources.map((source, index) =>
       '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' +
       '<span class="answer-source-number">' + (index + 1) + '</span>' +
-      '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small>' + escapeHtml(source.domain) + '</small>' +
-      (source.publishedDate ? '<small class="answer-source-date">تاريخ النشر: ' + escapeHtml(source.publishedDate) + '</small>' : '') +
+      '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small class="answer-source-domain" dir="ltr">' + escapeHtml(source.domain) + '</small>' +
+      (source.publishedDate ? '<small class="answer-source-date">نُشر في ' + escapeHtml(source.publishedDate) + '</small>' : '') +
       '</span>' +
-      '<span class="answer-source-open" aria-hidden="true">↗</span></a>'
+      '<span class="answer-source-open"><span>فتح المصدر</span><b aria-hidden="true">↗</b></span></a>'
     ).join('') + '</div></section>';
 }
 
