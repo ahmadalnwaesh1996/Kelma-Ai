@@ -6,7 +6,7 @@ function parseApiKeys(...values) {
   const keys = [];
   for (const value of values) {
     if (typeof value !== "string") continue;
-    for (const item of value.split(/[\\,;\\r\\n]+/)) {
+    for (const item of value.split(/[,;\r\n]+/)) {
       const key = item.trim();
       if (key && !keys.includes(key)) keys.push(key);
     }
