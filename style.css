@@ -17602,3 +17602,169 @@ html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
 @media(prefers-reduced-motion:reduce){
   .chat-messages{scroll-behavior:auto}
 }
+
+
+/* KELMA AI 2.6.7 — responsive message media and attachment presentation.
+   Presentation-only: keeps existing attachment URLs, downloads and message actions intact. */
+.message-row,
+.message-content-wrap,
+.message-content,
+.message-attachments,
+.message-attachments .attachment-item,
+.message-attachments .attachment-item-footer{
+  min-width:0;
+  max-width:100%;
+}
+.message-attachments{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:flex-start;
+  gap:12px;
+  width:100%;
+  margin:0 0 10px;
+}
+.message-attachments .attachment-item{
+  flex:0 1 min(100%,340px);
+  overflow:hidden;
+  border-radius:15px;
+}
+.message-attachments .attachment-image-item{
+  flex:0 1 min(100%,420px);
+}
+.message-attachments .message-attachment-image{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  max-width:100%;
+  min-height:72px;
+  overflow:hidden;
+  border-radius:12px;
+  background:rgba(110,130,155,.08);
+}
+.message-attachments .message-attachment-image img{
+  display:block;
+  width:auto;
+  max-width:100%;
+  height:auto;
+  max-height: min(52vh,420px);
+  object-fit:contain;
+  object-position:center;
+}
+.message-attachments .attachment-document-item{
+  flex:1 1 min(100%,300px);
+}
+.message-attachments .message-attachment-file{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  width:100%;
+  min-width:0;
+  padding:12px;
+  border-radius:12px;
+}
+.message-attachments .attachment-file-name-text,
+.message-attachments .attachment-item-name{
+  min-width:0;
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.message-attachments .attachment-item-footer{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:7px;
+  padding:9px 10px 10px;
+}
+.message-attachments .attachment-extracted-text{
+  flex:1 1 100%;
+  min-width:0;
+}
+.message-content{
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.message-content pre,
+.message-content code{
+  max-width:100%;
+  overflow-wrap:anywhere;
+}
+.message-content .answer-table-wrap{
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+}
+.message-content .answer-table-wrap table{
+  min-width:420px;
+}
+.message-row .message-actions{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  max-width:100%;
+}
+@media(max-width:640px){
+  .message-attachments{
+    gap:9px;
+    margin-bottom:9px;
+  }
+  .message-attachments .attachment-item,
+  .message-attachments .attachment-image-item,
+  .message-attachments .attachment-document-item{
+    flex:1 1 100%;
+    width:100%;
+    max-width:100%;
+  }
+  .message-attachments .message-attachment-image{
+    max-height: min(48vh,360px);
+  }
+  .message-attachments .message-attachment-image img{
+    max-height:min(48vh,360px);
+  }
+  .message-attachments .message-attachment-file{
+    min-height:58px;
+    padding:10px;
+  }
+  .message-attachments .attachment-file-name-text{
+    font-size:12px;
+    line-height:1.6;
+  }
+  .message-attachments .attachment-item-footer{
+    gap:6px;
+    padding:8px;
+  }
+  .message-attachments .attachment-status,
+  .message-attachments .attachment-file-size,
+  .message-attachments .attachment-download-button{
+    min-height:32px;
+    display:inline-flex;
+    align-items:center;
+  }
+  .message-content .answer-table-wrap{
+    margin-inline:0;
+    border-radius:11px;
+  }
+  .message-row .message-actions{
+    gap:5px;
+    padding-bottom:2px;
+  }
+  .message-row .message-actions button{
+    min-height:36px;
+    padding-inline:9px;
+    touch-action:manipulation;
+  }
+}
+@media(max-width:380px){
+  .message-attachments .attachment-item-footer{
+    gap:5px;
+    padding:7px;
+  }
+  .message-attachments .attachment-status{
+    font-size:9px;
+    padding-inline:6px;
+  }
+  .message-content .answer-table-wrap table{
+    min-width:360px;
+  }
+}
