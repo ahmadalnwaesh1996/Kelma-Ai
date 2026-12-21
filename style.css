@@ -13373,3 +13373,79 @@ html[data-app-theme="light"] .sidebar-more-button:hover{
   .sidebar-more-button,
   .sidebar-account-card{transition:none !important}
 }
+
+
+/* KELMA AI 2.4.1 — mobile drawer motion, safe areas and touch comfort.
+   Keeps the existing open/close state and focus-management logic intact. */
+@media(max-width:900px){
+  .sidebar{
+    padding-top:max(16px,env(safe-area-inset-top)) !important;
+    padding-bottom:max(12px,env(safe-area-inset-bottom)) !important;
+    max-height:100dvh !important;
+    max-height:100svh !important;
+    transform:translate3d(105%,0,0) !important;
+    transition:transform .26s cubic-bezier(.22,.75,.25,1) !important;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    touch-action:pan-y;
+  }
+  .sidebar.open{
+    transform:translate3d(0,0,0) !important;
+  }
+  .sidebar-backdrop{
+    display:block !important;
+    visibility:hidden !important;
+    opacity:0 !important;
+    pointer-events:none !important;
+    background:rgba(3,8,17,.58) !important;
+    -webkit-backdrop-filter:blur(0);
+    backdrop-filter:blur(0);
+    transition:opacity .22s ease,visibility .22s ease,backdrop-filter .22s ease !important;
+    touch-action:manipulation;
+  }
+  .sidebar-backdrop.show{
+    visibility:visible !important;
+    opacity:1 !important;
+    pointer-events:auto !important;
+    -webkit-backdrop-filter:blur(3px);
+    backdrop-filter:blur(3px);
+  }
+  .sidebar-header{
+    padding-top:4px !important;
+    min-height:60px !important;
+  }
+  .sidebar .sidebar-close,
+  .sidebar .sidebar-search-toggle{
+    min-width:42px !important;
+    min-height:42px !important;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .topbar .menu-toggle{
+    min-width:44px !important;
+    min-height:44px !important;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .sidebar-account-area{
+    padding-bottom:max(8px,env(safe-area-inset-bottom)) !important;
+  }
+}
+@media(max-width:380px){
+  .sidebar{
+    width:min(88vw,330px) !important;
+    max-width:88vw !important;
+  }
+  .sidebar-header{min-height:56px !important}
+  .sidebar .sidebar-close,
+  .sidebar .sidebar-search-toggle{min-width:40px !important;min-height:40px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  @media(max-width:900px){
+    .sidebar,.sidebar-backdrop{
+      transition:none !important;
+      -webkit-backdrop-filter:none !important;
+      backdrop-filter:none !important;
+    }
+  }
+}
