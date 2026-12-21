@@ -12910,3 +12910,47 @@ html[data-app-theme="light"] .search-match-highlight{
   .history-search,.sidebar-search-active{transition:none !important}
   .history-search-spinner{animation:none !important}
 }
+
+
+/* KELMA AI 2.3.7 — actionable sidebar search feedback. */
+.sidebar-search-feedback{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:8px !important;
+  padding:16px 10px !important;
+}
+.sidebar-search-feedback button{
+  min-height:32px !important;
+  padding:6px 12px !important;
+  border:1px solid rgba(103,207,218,.22) !important;
+  border-radius:9px !important;
+  color:#a6e8eb !important;
+  background:rgba(73,174,190,.09) !important;
+  font:inherit !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  cursor:pointer !important;
+}
+.sidebar-search-feedback button:hover{
+  border-color:rgba(103,207,218,.42) !important;
+  background:rgba(73,174,190,.15) !important;
+}
+.sidebar-search-status-icon{
+  display:block !important;
+  width:18px !important;
+  height:18px !important;
+  border:2px solid rgba(111,197,211,.2) !important;
+  border-top-color:#72dce0 !important;
+  border-radius:50% !important;
+  animation:kelma-search-spin .75s linear infinite !important;
+}
+html[data-app-theme="light"] .sidebar-search-feedback button{
+  color:#287d87 !important;
+  border-color:rgba(39,145,160,.2) !important;
+  background:rgba(39,145,160,.06) !important;
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar-search-status-icon{animation:none !important}
+}
