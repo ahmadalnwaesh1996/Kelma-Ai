@@ -4822,6 +4822,8 @@ function renderApp() {
     const searchJump = pendingConversationSearchJump;
     if (searchJump && searchJump.conversationId === currentConversationId) {
       pendingConversationSearchJump = null;
+      // البحث يحدد موضع الرسالة صراحةً، لذلك يتقدم على موضع القراءة المحفوظ.
+      pendingConversationScrollRestore = null;
       requestAnimationFrame(() => {
         const targetIndex = messages.findIndex(message =>
           String(message.content || '').toLocaleLowerCase().includes(searchJump.query.toLocaleLowerCase())
