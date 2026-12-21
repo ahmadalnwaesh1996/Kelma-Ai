@@ -18181,3 +18181,15 @@ html[data-app-theme="light"] .message-search-term-highlight{
     padding-bottom:12px;
   }
 }
+
+
+/* KELMA AI 2.6.31 — hide the empty-chat scrollbar indicator only. */
+.chat-messages:has(.chat-empty-state) {
+  scrollbar-width:none !important;
+  -ms-overflow-style:none !important;
+}
+.chat-messages:has(.chat-empty-state)::-webkit-scrollbar {
+  display:none !important;
+  width:0 !important;
+  height:0 !important;
+}
