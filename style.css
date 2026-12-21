@@ -17025,3 +17025,98 @@ html[data-app-theme="light"] .chat-empty-state .suggestion-chip:hover{
   .chat-empty-state .suggestion-chip{transition:none !important}
   .chat-empty-state .suggestion-chip:hover{transform:none !important}
 }
+
+
+/* KELMA AI 2.6.1 — live thinking and response-state refinement.
+   Visual-only: preserves the existing thinking image, stop action and message flow. */
+.generation-status{
+  box-sizing:border-box !important;
+  width:min(100%,760px) !important;
+  min-height:66px !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:13px !important;
+  margin:14px auto 8px !important;
+  padding:10px 13px !important;
+  border:1px solid rgba(91,205,164,.19) !important;
+  border-radius:17px !important;
+  background:
+    radial-gradient(circle at 8% 50%,rgba(75,204,157,.09),transparent 34%),
+    linear-gradient(110deg,rgba(24,45,39,.58),rgba(16,27,40,.42)) !important;
+  box-shadow:0 9px 26px rgba(0,0,0,.10),inset 0 1px rgba(255,255,255,.035) !important;
+}
+.generation-status .brain-thinking{
+  width:43px !important;
+  height:43px !important;
+  flex:0 0 43px !important;
+  object-fit:contain !important;
+  border-radius:13px !important;
+  filter:drop-shadow(0 0 9px rgba(72,218,167,.26)) !important;
+  animation:kelmaLiveThink 1.65s ease-in-out infinite !important;
+}
+.generation-status > span{
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  color:#b8d9ca !important;
+  font-size:12px !important;
+  font-weight:650 !important;
+  line-height:1.8 !important;
+  letter-spacing:.05px !important;
+}
+.generation-status > button{
+  flex:0 0 auto !important;
+  min-width:58px !important;
+  min-height:35px !important;
+  padding:7px 11px !important;
+  border:1px solid rgba(255,126,126,.22) !important;
+  border-radius:10px !important;
+  background:rgba(184,66,66,.10) !important;
+  color:#f1aaaa !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease !important;
+}
+.generation-status > button:hover{
+  border-color:rgba(255,126,126,.42) !important;
+  background:rgba(184,66,66,.19) !important;
+}
+.generation-status > button:active{transform:scale(.96) !important}
+.generation-status > button:focus-visible{
+  outline:2px solid rgba(255,153,153,.8) !important;
+  outline-offset:3px !important;
+}
+@keyframes kelmaLiveThink{
+  0%,100%{transform:translateY(0) scale(.96);opacity:.82;filter:drop-shadow(0 0 6px rgba(72,218,167,.18))}
+  50%{transform:translateY(-2px) scale(1.055);opacity:1;filter:drop-shadow(0 0 15px rgba(72,218,167,.48))}
+}
+html[data-app-theme="light"] .generation-status{
+  border-color:rgba(47,145,104,.18) !important;
+  background:linear-gradient(110deg,rgba(235,248,239,.96),rgba(246,250,248,.96)) !important;
+  box-shadow:0 8px 22px rgba(38,88,57,.055),inset 0 1px #fff !important;
+}
+html[data-app-theme="light"] .generation-status > span{color:#47745b !important}
+html[data-app-theme="light"] .generation-status > button{
+  border-color:#f0dada !important;background:#fff4f3 !important;color:#a74b4b !important;
+}
+@media(max-width:600px){
+  .generation-status{
+    width:100% !important;
+    min-height:61px !important;
+    gap:10px !important;
+    margin:11px auto 7px !important;
+    padding:8px 10px !important;
+    border-radius:14px !important;
+  }
+  .generation-status .brain-thinking{width:38px !important;height:38px !important;flex-basis:38px !important}
+  .generation-status > span{font-size:11px !important}
+  .generation-status > button{min-width:54px !important;min-height:36px !important;padding:6px 9px !important}
+}
+@media(max-width:360px){
+  .generation-status{gap:8px !important;padding-inline:8px !important}
+  .generation-status .brain-thinking{width:34px !important;height:34px !important;flex-basis:34px !important}
+  .generation-status > span{font-size:10.5px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .generation-status .brain-thinking{animation:none !important}
+  .generation-status > button{transition:none !important}
+}
