@@ -189,6 +189,15 @@ function shouldUseAutomaticSearch(message) {
   return /(ابحث|بحث|مصادر|مراجع|روابط|تحقق من|تأكد من|آخر\s+الأخبار|آخر\s+أخبار|اخر\s+الاخبار|اخر\s+اخبار|اخبار|أخبار|أحدث|حالياً|اليوم|هذا الأسبوع|هذا الشهر|سعر اليوم|الطقس|نتائج اليوم|تطورات|مستجدات|قارن بين|وفقاً للدراسات|الثقاف|ثقافات|تاريخ|دلالات|ألوان.{0,30}(الورود|الورد)|معاني.{0,30}(ألوان|الورود|الورد)|قانون|طب|دواء|علمي|إحصائ|انتخابات|مباراة|ترتيب|إصدار|نسخة جديدة)/i.test(value) ||
     /\b(latest|today|current|recent|sources|references|research|studies|compare|cultural meaning|history of|price today|weather|news)\b/i.test(value);
 }
+
+// Treat a greeting-only message as a fresh conversational turn: keep the
+// visible transcript, but do not feed an unrelated previous topic to the model.
+function isStandaloneGreeting(message) {
+  const value = String(message || '').trim()
+    .replace(/[،,.!?؟؛:…]+$/g, '')
+    .replace(/\\s+/g, ' ');
+  return /^(?:مرحبا|مرحباً|مرحبًا|اهلا|أهلا|أهلًا|هلا|السلام عليكم(?: ورحمة الله وبركاته)?|صباح الخير|مساء الخير|هاي|هالو|hello|hi|hey|good morning|good evening)$/i.test(value);
+}
 function buildAssistantPrompt(message) {
   const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
   const memory = consent ? (safeGetItem(KELMA_MEMORY_KEY) || '').trim().slice(0, 3000) : '';
@@ -3749,9 +3758,10 @@ async function sendPrompt(customPrompt) {
   const isOpenRouterDiagnostic = messageText.trim() === 'اختبار اتصال OpenRouter';
   const enhancedMessageText = isOpenRouterDiagnostic ? messageText.trim() : buildAssistantPrompt(messageText);
 
-  const previousHistory = [
-    ...conversationHistory
-  ];
+  const standaloneGreeting = isStandaloneGreeting(messageText);
+  const previousHistory = standaloneGreeting
+    ? []
+    : [...conversationHistory];
 
   const userMessage = {
     role: 'user',
