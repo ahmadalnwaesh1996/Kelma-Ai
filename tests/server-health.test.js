@@ -3,6 +3,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
+const http = require("node:http");
 const XLSX = require("xlsx");
 const SERVER_VERSION = require("../package.json").version;
 
@@ -11,12 +12,28 @@ let nextPort = 24000 + (process.pid % 20000);
 async function launchServer(withApiKey) {
   const port = nextPort++;
   const secret = "kelma-ci-placeholder-not-a-real-key";
+  const authServer = http.createServer((req, res) => {
+    if (req.url === "/auth/v1/user" &&
+        req.headers.authorization === "Bearer valid-test-token") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ id: "kelma-test-user" }));
+    }
+    res.writeHead(401, { "Content-Type": "application/json" });
+    res.end(JSON.stringify({ message: "Invalid token" }));
+  });
+  await new Promise((resolve, reject) => {
+    authServer.once("error", reject);
+    authServer.listen(0, "127.0.0.1", resolve);
+  });
+  const authPort = authServer.address().port;
   const child = spawn(process.execPath, ["server.js"], {
     cwd: process.cwd(),
     env: {
       ...process.env,
       PORT: String(port),
       GEMINI_API_KEY: withApiKey ? secret : "",
+      SUPABASE_URL: `http://127.0.0.1:${authPort}`,
+      SUPABASE_ANON_KEY: "kelma-test-anon-key",
       NODE_ENV: "test"
     },
     stdio: ["ignore", "ignore", "pipe"]
@@ -53,8 +70,10 @@ async function launchServer(withApiKey) {
   return {
     child,
     baseUrl,
+    authHeaders: { Authorization: "Bearer valid-test-token" },
     stop() {
       if (child.exitCode === null) child.kill("SIGTERM");
+      if (authServer.listening) authServer.close();
     }
   };
 }
@@ -150,7 +169,17 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(malformedSearchId.status, 400);
   assert.match((await malformedSearchId.json()).error, /معرّف جلسة البحث/);
 
-  // Exercise the real upload route with multiple text files and a generated XLSX workbook.
+  // Guests must not be able to upload files by calling the API directly.
+  const guestUploadForm = new FormData();
+  guestUploadForm.append("files", new Blob(["guest upload"], { type: "text/plain" }), "guest.txt");
+  const guestExtraction = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    body: guestUploadForm
+  });
+  assert.equal(guestExtraction.status, 401);
+  assert.match((await guestExtraction.json()).error, /تسجيل الدخول مطلوب/);
+
+  // Exercise authenticated multi-file extraction with text and a generated XLSX workbook.
   const uploadForm = new FormData();
   uploadForm.append("files", new Blob(["اختبار ملف أول\nالقيمة: 42"], { type: "text/plain" }), "first-test.txt");
   uploadForm.append("files", new Blob(["Second file content"], { type: "text/plain" }), "second-test.txt");
@@ -168,6 +197,7 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   );
   const extraction = await fetch(configured.baseUrl + "/api/files/extract", {
     method: "POST",
+    headers: configured.authHeaders,
     body: uploadForm
   });
   assert.equal(extraction.status, 200);
@@ -187,6 +217,7 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   );
   const invalidPdf = await fetch(configured.baseUrl + "/api/files/extract", {
     method: "POST",
+    headers: configured.authHeaders,
     body: invalidPdfForm
   });
   assert.equal(invalidPdf.status, 400);
@@ -248,6 +279,17 @@ test("Kelma AI 2.0.7 chat input validation and guest daily limit", async t => {
     });
     assert.equal(invalidImage.status, 400, `Invalid image request ${attempt} should be rejected as input error`);
   }
+
+  const guestImage = await fetch(server.baseUrl + "/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: "محاولة رفع صورة كضيف",
+      images: [{ mimeType: "image/png", data: "aGVsbG8=" }]
+    })
+  });
+  assert.equal(guestImage.status, 401);
+  assert.match((await guestImage.json()).error, /تسجيل الدخول مطلوب/);
 
   const overLimit = await fetch(server.baseUrl + "/api/chat", {
     method: "POST",
