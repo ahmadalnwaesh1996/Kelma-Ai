@@ -3876,10 +3876,16 @@ async function sendPrompt(customPrompt) {
         if (typeof event.text === 'string' && event.text) {
           streamedAnswer += event.text;
           const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
-          if (messageNode) messageNode.textContent = streamedAnswer;
-          const messageArea = document.getElementById('chatMessages');
-          if (messageArea && messageArea.scrollHeight - messageArea.scrollTop - messageArea.clientHeight < 180) {
-            messageArea.scrollTop = messageArea.scrollHeight;
+          // Render streamed chunks with the same Markdown renderer used by
+          // the final message, avoiding a plain-text-to-rich-text layout jump.
+          if (messageNode) messageNode.innerHTML = renderMarkdown(streamedAnswer);
+
+          // The transcript is page-scrolling on mobile; follow only while the
+          // reader is already near the bottom, and never pull them from older messages.
+          const distanceFromPageBottom = document.documentElement.scrollHeight -
+            (window.scrollY + window.innerHeight);
+          if (distanceFromPageBottom < 180) {
+            window.scrollTo(0, document.documentElement.scrollHeight);
           }
         }
       };
@@ -5228,6 +5234,11 @@ function renderApp() {
   const previousChatScrollTop = previousChatArea
     ? previousChatArea.scrollTop
     : 0;
+  // Replacing view.innerHTML can reset the document viewport on mobile.
+  // Preserve the actual page position as well as the transcript's own position.
+  const previousWindowScrollY = window.scrollY || window.pageYOffset || 0;
+  const wasNearPageBottom = document.documentElement.scrollHeight -
+    (previousWindowScrollY + window.innerHeight) <= 180;
   if (previousChatArea) rememberCurrentConversationScroll(
     previousChatArea,
     previousChatArea.dataset.conversationId || currentConversationId
@@ -5348,6 +5359,13 @@ function renderApp() {
           area.scrollTop = 0;
         } else {
           area.scrollTop = previousChatScrollTop;
+        }
+        // Restore the page viewport after rebuilding the chat DOM. When the
+        // reader was following the latest reply, keep the newest content in view.
+        if (messages.length && wasNearPageBottom) {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+        } else {
+          window.scrollTo(0, previousWindowScrollY);
         }
         rememberCurrentConversationScroll(area);
         updateChatScrollButton(area);
