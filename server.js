@@ -1362,6 +1362,10 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
       typeof req.body.message === "string"
         ? req.body.message
         : "";
+    const userPrompt =
+      typeof req.body.userPrompt === "string"
+        ? req.body.userPrompt
+        : message;
 
     const history = req.body.history || [];
     const images = req.body.images || [];
@@ -1382,7 +1386,8 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
     let answer = await askGemini(contents, requestAbortController.signal);
 
     // Any table request must return at least one actual data row; retry otherwise.
-    const isTableRequest = /جدول|جداول|table|tables/i.test(message);
+    // Detect table intent from the user's literal prompt, not assistant instructions.
+    const isTableRequest = /(?:^|\s)(?:جدول|جداول|جدولاً|جداولاً|table|tables)(?:$|\s|[،,.!?؟؛:])/i.test(userPrompt);
     if (isTableRequest && !hasMarkdownTableWithData(answer)) {
       console.warn("Table response has no detectable data rows; requesting completion.", {
         requestId: req.requestId
