@@ -4338,7 +4338,7 @@ function renderSidebar() {
           <span class="sidebar-account-chevron" aria-hidden="true">‹</span>
         </button>
         <div class="sidebar-footer">
-          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol kelma-icon kelma-icon-core" aria-hidden="true"><svg viewBox="0 0 32 32"><ellipse class="icon-orbit" cx="16" cy="16" rx="12" ry="5.5" transform="rotate(-35 16 16)"/><ellipse class="icon-orbit" cx="16" cy="16" rx="12" ry="5.5" transform="rotate(35 16 16)"/><circle class="icon-core" cx="16" cy="16" r="3.5"/><circle class="icon-dot" cx="25.5" cy="10" r="1.5"/></svg></span></button>
+          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol kelma-icon kelma-icon-core" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M13.2 3.8h5.6l.8 3.1a9.8 9.8 0 0 1 2.1.9l2.8-1.5 4 4-1.5 2.8c.4.7.7 1.4.9 2.1l3.1.8v5.6l-3.1.8a9.8 9.8 0 0 1-.9 2.1l1.5 2.8-4 4-2.8-1.5a9.8 9.8 0 0 1-2.1.9l-.8 3.1h-5.6l-.8-3.1a9.8 9.8 0 0 1-2.1-.9l-2.8 1.5-4-4 1.5-2.8a9.8 9.8 0 0 1-.9-2.1l-3.1-.8v-5.6l3.1-.8a9.8 9.8 0 0 1 .9-2.1L3.5 10.3l4-4 2.8 1.5a9.8 9.8 0 0 1 2.1-.9l.8-3.1Z" transform="translate(0 0) scale(.82) translate(3.5 3.5)"/><circle cx="16" cy="16" r="4.1"/></svg></span></button>
         </div>
       </div>
    </aside>
