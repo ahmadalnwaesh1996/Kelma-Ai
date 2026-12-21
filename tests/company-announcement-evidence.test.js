@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isCompanyUpdatesIndex, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -115,5 +115,20 @@ test("does not reject a direct dated company announcement page", () => {
   assert.equal(isCompanyUpdatesIndex(
     "Introducing a new ChatGPT feature",
     "https://openai.com/index/introducing-a-new-chatgpt-feature/"
+  ), false);
+});
+
+
+test("rejects rolling announcement pages with explicit dated update history", () => {
+  assert.equal(hasCompanyDatedUpdateHistory([
+    "Update on December 11, 2026: Learn about the latest model.",
+    "Update on November 17, 2026: Learn about another model.",
+    "Update on September 29, 2026: Learn about an earlier model."
+  ].join("\\n")), true);
+});
+
+test("does not reject a direct announcement without dated update history", () => {
+  assert.equal(hasCompanyDatedUpdateHistory(
+    "Today we are introducing a new model, available starting now."
   ), false);
 });
