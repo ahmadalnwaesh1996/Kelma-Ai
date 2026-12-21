@@ -1874,30 +1874,63 @@ function getConversationSearchExcerpt(conversationId) {
   return excerpt ? String(excerpt).slice(0, 190) : '';
 }
 
+function normalizeArabicSearchText(value) {
+  return String(value || '')
+    .normalize('NFKC')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/[ؤ]/g, 'و')
+    .replace(/[ئىيی]/g, 'ي')
+    .replace(/[ک]/g, 'ك')
+    .toLocaleLowerCase();
+}
+
+function findArabicSearchMatch(source, query) {
+  const original = String(source || '');
+  const normalizedQuery = normalizeArabicSearchText(query).trim();
+  if (!original || !normalizedQuery) return null;
+
+  let normalizedSource = '';
+  const offsets = [];
+  let originalOffset = 0;
+  for (const character of original) {
+    const nextOffset = originalOffset + character.length;
+    const normalizedCharacter = normalizeArabicSearchText(character);
+    for (let index = 0; index < normalizedCharacter.length; index++) {
+      normalizedSource += normalizedCharacter[index];
+      offsets.push({ start: originalOffset, end: nextOffset });
+    }
+    originalOffset = nextOffset;
+  }
+
+  const foundAt = normalizedSource.indexOf(normalizedQuery);
+  if (foundAt < 0) return null;
+  const first = offsets[foundAt];
+  const last = offsets[foundAt + normalizedQuery.length - 1];
+  return first && last ? { start: first.start, end: last.end } : null;
+}
+
 function renderConversationSearchExcerpt(conversationId, className) {
   const excerpt = getConversationSearchExcerpt(conversationId);
   const query = conversationSearch.trim();
   if (!excerpt || !query) return '';
-  const index = excerpt.toLocaleLowerCase().indexOf(query.toLocaleLowerCase());
-  if (index < 0) return '<span class="' + className + '">' + escapeHtml(excerpt) + '</span>';
-  const before = escapeHtml(excerpt.slice(0, index));
-  const match = escapeHtml(excerpt.slice(index, index + query.length));
-  const after = escapeHtml(excerpt.slice(index + query.length));
+  const matchRange = findArabicSearchMatch(excerpt, query);
+  if (!matchRange) return '<span class="' + className + '">' + escapeHtml(excerpt) + '</span>';
+  const before = escapeHtml(excerpt.slice(0, matchRange.start));
+  const match = escapeHtml(excerpt.slice(matchRange.start, matchRange.end));
+  const after = escapeHtml(excerpt.slice(matchRange.end));
   return '<span class="' + className + '">' + before + '<mark class="search-match-highlight">' + match + '</mark>' + after + '</span>';
 }
 
 function buildConversationSearchExcerpt(content, query) {
-  const source = String(content || '').replace(/\\s+/g, ' ').trim();
+  const source = String(content || '').replace(/\s+/g, ' ').trim();
   if (!source || !query) return '';
-  const lowerSource = source.toLocaleLowerCase();
-  const lowerQuery = String(query).toLocaleLowerCase();
-  const index = lowerSource.indexOf(lowerQuery);
-  if (index < 0) return '';
-  const start = Math.max(0, index - 58);
-  const end = Math.min(source.length, index + lowerQuery.length + 92);
+  const matchRange = findArabicSearchMatch(source, query);
+  if (!matchRange) return '';
+  const start = Math.max(0, matchRange.start - 58);
+  const end = Math.min(source.length, matchRange.end + 92);
   return (start > 0 ? '…' : '') + source.slice(start, end).trim() + (end < source.length ? '…' : '');
 }
-
 function renderHistoryItems() {
   const conversations = getFilteredConversations();
 
@@ -2064,19 +2097,26 @@ async function setConversationSearch(value) {
         let matchedMessages = 0;
         const pageSize = 100;
         let offset = 0;
-        const safeQuery = query.replace(/[\\%_]/g, '\\$&');
+        const normalizedQuery = normalizeArabicSearchText(query).trim();
+        const hasArabic = /[\u0600-\u06FF]/.test(query);
+        const safeQuery = (hasArabic ? normalizedQuery : query).replace(/[\\%_]/g, '\\$&');
+        // يسمح فاصل wildcard بوجود تشكيل أو تطويل بين الحروف؛
+        // تتم المطابقة الدقيقة محلياً بعد تطبيع النص لتجنب النتائج الزائفة.
+        const searchPattern = hasArabic && [...safeQuery].length >= 3
+          ? '%' + [...safeQuery].join('%') + '%'
+          : '%' + safeQuery + '%';
 
         while (true) {
           const { data, error } = await sb.from('messages')
             .select('conversation_id,content')
             .in('conversation_id', ids)
-            .ilike('content', '%' + safeQuery + '%')
+            .ilike('content', searchPattern)
             .range(offset, offset + pageSize - 1);
 
           if (error) throw error;
           if (requestId !== conversationSearchRequest) return;
           (data || []).forEach(row => {
-            if (!row.conversation_id) return;
+            if (!row.conversation_id || !findArabicSearchMatch(row.content, query)) return;
             matchedMessages++;
             matches.add(row.conversation_id);
             if (!conversationSearchExcerpts.has(row.conversation_id)) {
@@ -4382,7 +4422,7 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
   target.focus({ preventScroll: true });
 
   // ميّز العبارة نفسها داخل أول عقدة نصية مطابقة، لا الرسالة كاملة فقط.
-  const query = String(state.query || '').trim().toLocaleLowerCase();
+  const query = String(state.query || '').trim();
   const content = target.querySelector('.message-content');
   let exactMatch = null;
   if (query && content) {
@@ -4396,11 +4436,11 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
     let textNode;
     while ((textNode = walker.nextNode())) {
       const value = textNode.nodeValue || '';
-      const foundAt = value.toLocaleLowerCase().indexOf(query);
-      if (foundAt < 0) continue;
+      const matchRange = findArabicSearchMatch(value, query);
+      if (!matchRange) continue;
       const range = document.createRange();
-      range.setStart(textNode, foundAt);
-      range.setEnd(textNode, foundAt + query.length);
+      range.setStart(textNode, matchRange.start);
+      range.setEnd(textNode, matchRange.end);
       const mark = document.createElement('mark');
       mark.className = 'message-search-term-highlight';
       try {
@@ -4985,7 +5025,7 @@ function renderApp() {
         const state = activeConversationSearch;
         if (!state || state.conversationId !== currentConversationId) return;
         state.matches = messages.reduce((matches, message, index) => {
-          if (String(message.content || '').toLocaleLowerCase().includes(query)) matches.push(index);
+          if (findArabicSearchMatch(message.content, query)) matches.push(index);
           return matches;
         }, []);
         state.index = 0;
