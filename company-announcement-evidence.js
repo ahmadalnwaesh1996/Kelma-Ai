@@ -40,7 +40,6 @@ function isCompanyUpdatesIndex(title, url) {
 
 function cleanCompanyAnnouncementExcerpt(value, title) {
   const titleKey = String(title || "").replace(/^#+\s*/, "").trim().toLowerCase();
-  const month = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
   return String(value || "")
     .replace(/\r/g, "")
     .split(/\n+/)
@@ -51,7 +50,7 @@ function cleanCompanyAnnouncementExcerpt(value, title) {
       if (/^(?:view more|read more|keep reading|related articles?|more stories)$/i.test(line)) return false;
       // Search snippets sometimes prepend a dated "related story" card to the
       // actual article summary. Keep the article's own substantive paragraphs.
-      if (new RegExp("^" + month + " \d{1,2},? \s*20\d{2}\s+.{8,}$", "i").test(line)) return false;
+      if (/^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) \d{1,2},?\s*20\d{2}\s+.{8,}$/i.test(line)) return false;
       return true;
     })
     .join(" ")
