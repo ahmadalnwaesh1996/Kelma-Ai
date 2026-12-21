@@ -1644,7 +1644,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .replace(/\s+/g, " ").trim();
     const isAiTopicQuery =
       (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
-      /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic);
+      /\\bartificial\\s+intelligence\\b|\\bai\\b|\\bgoogle\\b|\\bopenai\\b|\\bopen\\s+ai\\b|\\banthropic\\b|\\bclaude\\b|\\bchatgpt\\b/i.test(normalizedQueryForTopic) ||
+      /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic);
 
     const namedAiCompanyCatalog = [
       { key: "google", label: "Google", aliases: ["google", "جوجل", "غوغل", "قوقل", "gemini", "جيميني", "غيميني"], domains: ["blog.google", "deepmind.google", "ai.google", "reuters.com", "apnews.com"] },
