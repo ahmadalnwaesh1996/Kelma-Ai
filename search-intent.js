@@ -45,7 +45,7 @@ function classifySearchIntents(query) {
 
 function isBusinessAiToolsQuery(query) {
   const normalized = normalizeIntentText(query);
-  const mentionsAi = /ذكاء\s*اصطناعي|artificial\s+intelligence|\bai\b/.test(normalized);
+  const mentionsAi = /(?:ذكاء|الذكاء)\s*(?:اصطناعي|الاصطناعي)|artificial\s+intelligence|\bai\b/.test(normalized);
   const mentionsBusiness = /شرك|مؤسس|اعمال|business|enterprise|organization|company/.test(normalized);
   const mentionsTools = /ادوات|منصات|حلول|برامج|tools|platforms|solutions|software/.test(normalized);
   return mentionsAi && mentionsBusiness && mentionsTools;
