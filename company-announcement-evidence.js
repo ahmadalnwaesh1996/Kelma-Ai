@@ -20,6 +20,14 @@ const OFFICIAL_COMPANY_DOMAINS = {
   anthropic: ["anthropic.com"]
 };
 
+function isCompanyUpdatesIndex(title, url) {
+  const pageTitle = String(title || "").toLowerCase();
+  let pathname = "";
+  try { pathname = new URL(String(url || "")).pathname.toLowerCase(); } catch {}
+  return /\b(?:release notes?|changelog|product updates?)\b/i.test(pageTitle) ||
+    /(?:^|[-/])(?:release-notes?|changelog|product-updates?)(?:[-/]|$)/i.test(pathname);
+}
+
 function isOfficialCompanyDomain(companyKey, url) {
   const allowedDomains = OFFICIAL_COMPANY_DOMAINS[companyKey] || [];
   let hostname = "";
@@ -73,4 +81,4 @@ function getMissingCompanyCoverage(answer, companies) {
   return missing;
 }
 
-module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isOfficialCompanyDomain, getMissingCompanyCoverage };
+module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isCompanyUpdatesIndex, isOfficialCompanyDomain, getMissingCompanyCoverage };
