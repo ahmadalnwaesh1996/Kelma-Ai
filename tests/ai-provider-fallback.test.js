@@ -96,3 +96,30 @@ test("rejects empty provider responses and falls back safely", async () => {
   }));
   assert.equal(await ask([]), "OpenRouter answer");
 });
+
+test("uses a freshly resolved date-aware system instruction for Gemini and OpenRouter", async () => {
+  let resolved = 0;
+  const ask = createAskGemini(base({
+    systemInstruction: "stale",
+    getSystemInstruction: () => {
+      resolved++;
+      return "التاريخ الحالي المعتمد: 2026-12-21";
+    },
+    requestGemini: async (model, contents, signal, instruction) => {
+      assert.equal(instruction, "التاريخ الحالي المعتمد: 2026-12-21");
+      return "Gemini answer";
+    }
+  }));
+  assert.equal(await ask([]), "Gemini answer");
+  assert.equal(resolved, 1);
+
+  const fallback = createAskGemini(base({
+    getSystemInstruction: () => "التاريخ الحالي المعتمد: 2026-12-21",
+    requestGemini: async () => { const error = new Error("invalid key"); error.status = 401; throw error; },
+    requestOpenRouter: async (contents, signal, instruction) => {
+      assert.equal(instruction, "التاريخ الحالي المعتمد: 2026-12-21");
+      return "OpenRouter answer";
+    }
+  }));
+  assert.equal(await fallback([]), "OpenRouter answer");
+});
