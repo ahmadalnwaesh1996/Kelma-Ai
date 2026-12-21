@@ -1644,18 +1644,22 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .replace(/\s+/g, " ").trim();
     const isAiTopicQuery =
       (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
-      /\\bartificial\\s+intelligence\\b|\\bai\\b|\\bgoogle\\b|\\bopenai\\b|\\bopen\\s+ai\\b|\\banthropic\\b|\\bclaude\\b|\\bchatgpt\\b/i.test(normalizedQueryForTopic) ||
-      /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic);
+      /\\bartificial\\s+intelligence\\b|\\bai\\b/i.test(normalizedQueryForTopic) ||
+      /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic) ||
+      hasNamedAiCompanyIntent;
 
     const namedAiCompanyCatalog = [
       { key: "google", label: "Google", aliases: ["google", "جوجل", "غوغل", "قوقل", "gemini", "جيميني", "غيميني"], domains: ["blog.google", "deepmind.google", "ai.google", "reuters.com", "apnews.com"] },
       { key: "openai", label: "OpenAI", aliases: ["openai", "open ai", "اوبن اي اي", "اوبن ايه اي", "شات جي بي تي", "chatgpt"], domains: ["openai.com", "reuters.com", "apnews.com"] },
       { key: "anthropic", label: "Anthropic", aliases: ["anthropic", "انثروبيك", "claude", "كلود"], domains: ["anthropic.com", "reuters.com", "apnews.com"] }
     ];
-    const namedAiCompanyTargets = isAiTopicQuery ? namedAiCompanyCatalog.filter(company =>
+    const namedAiCompanyTargets = namedAiCompanyCatalog.filter(company =>
       company.aliases.some(alias => normalizedQueryForTopic.includes(alias.toLowerCase()
         .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")))
-    ) : [];
+    );
+    // A named-company comparison is an AI search intent even when the user
+    // does not explicitly write "AI" or "artificial intelligence".
+    const hasNamedAiCompanyIntent = namedAiCompanyTargets.length > 0;
     const isNamedAiCompanyComparison = namedAiCompanyTargets.length >= 2 &&
       /قارن|مقارنه|مقارنة|compare|comparison|بين|اعلانات|إعلانات|announcements|releases/i.test(normalizedQueryForTopic);
     const asksHealthcareAi = /طب|طبي|صحي|صحة|مستشفى|مستشفيات|دواء|ادويه|تشخيص|علاج|رعايه صحيه|healthcare|medical|medicine|clinical|hospital|drug discovery|diagnostic/i.test(normalizedQueryForTopic);
