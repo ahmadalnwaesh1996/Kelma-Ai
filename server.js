@@ -1842,8 +1842,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       failed: searchAttempts[index].status === "rejected"
     }));
     let webResults = searchAttempts
-      .filter(result => result.status === "fulfilled")
-      .flatMap(result => result.value);
+      .flatMap((result, index) => result.status === "fulfilled"
+        ? result.value.map(item => ({ ...item, __searchLane: uniqueSearchPlan[index]?.lane || "general" }))
+        : []);
     // Apply a second local date guard: a month-specific answer may only use
     // sources with an explicit publication date inside the requested window.
     const parsePublishedDate = item => {
@@ -2547,6 +2548,47 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           finalResults.push(item);
         }
       }
+    } else if (isBusinessAiToolsQueryRequest) {
+      // Preserve coverage across the six independently searched business lanes.
+      // Select up to two distinct publishers per lane, then fill only with
+      // additional independent domains that passed topical/evidence checks.
+      const businessLaneOrder = [
+        "enterprise_productivity", "data_analytics", "business_automation",
+        "customer_service", "marketing_sales"
+      ];
+      const selectedItems = new Set();
+      const selectedDomains = new Set();
+      for (let round = 0; round < 2; round++) {
+        for (const lane of businessLaneOrder) {
+          const candidate = validatedResults.find(item => {
+            if (selectedItems.has(item) || item.__searchLane !== lane) return false;
+            let domain = "";
+            try {
+              domain = getPublisherDomain(new URL(getResultFields(item).url).hostname);
+            } catch {}
+            return domain && !selectedDomains.has(domain);
+          });
+          if (!candidate) continue;
+          const domain = getPublisherDomain(new URL(getResultFields(candidate).url).hostname);
+          selectedItems.add(candidate);
+          selectedDomains.add(domain);
+          finalResults.push(candidate);
+        }
+      }
+      for (const item of validatedResults) {
+        if (finalResults.length >= 12) break;
+        if (selectedItems.has(item)) continue;
+        let domain = "";
+        try {
+          domain = getPublisherDomain(new URL(getResultFields(item).url).hostname);
+        } catch {}
+        if (!domain || selectedDomains.has(domain)) continue;
+        selectedItems.add(item);
+        selectedDomains.add(domain);
+        finalResults.push(item);
+      }
+      // A lane can be empty after strict topical validation. Do not invent
+      // evidence; retain the strongest independent sources that did validate.
     } else if (isAiTopicQuery && requestedDateRange) {
       // Round-robin across distinct development types; never manufacture a
       // missing category, and never select two URLs from the same publisher.
@@ -2685,7 +2727,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     const sourceContext = filteredResults.map((item, index) => {
       const fields = getResultFields(item);
-      const pageBody = fields.markdown.slice(0, 6500);
+      const pageBody = fields.markdown.slice(0, isBusinessAiToolsQueryRequest ? 2800 : 6500);
       const snippets = [fields.highlights, fields.description].filter(Boolean).join("\n");
       const hasFullText = pageBody.length >= 250;
       const evidence = hasFullText
@@ -2782,6 +2824,24 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       uncitedStatements = findUncitedStatements(answer);
     }
 
+    // If a broad business comparison still lacks usable citations after the normal
+    // repair, retry once with a shorter, business-specific evidence instruction.
+    if (isBusinessAiToolsQueryRequest && (!citedNumbers.length || uncitedStatements.length)) {
+      const businessCitationRepair = buildContents(
+        "أعد كتابة الإجابة بالعربية بشكل موجز ومنظم. استخدم الأدلة الموجودة فقط. " +
+        "غطِّ فئات الأعمال التي تدعمها المصادر فعلاً، ولا تخترع فئة أو أداة أو سعراً. " +
+        "ضع إحالة رقمية صحيحة مثل [1] مباشرة بعد كل ادعاء، ويجب أن يشير الرقم إلى مصدر " +
+        "يثبت هذا الادعاء تحديداً. اذكر السعر فقط إذا ورد صراحة، وإلا قل غير معلن/لم يتحقق. " +
+        "إذا لم تدعم المصادر مقارنة متعددة الفئات، اذكر ذلك بوضوح. لا تضع قائمة مصادر داخل النص.\n\n" +
+        "السؤال: " + query + "\n\nالإجابة السابقة: " + answer +
+        "\n\nالمصادر والأدلة المرقمة:\n" + sourceContext,
+        [], [], ""
+      );
+      answer = await askGemini(businessCitationRepair, controller.signal);
+      citedNumbers = getValidCitationNumbers(answer);
+      uncitedStatements = findUncitedStatements(answer);
+    }
+
     // For current AI news, check that the final answer actually cites distinct publishers.
     // If enough independently hosted candidates exist, ask Gemini once to repair a
     // single-source summary rather than silently presenting it as broadly corroborated.
@@ -2826,15 +2886,17 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // Do not publish a broad enterprise comparison as verified when it still
     // cites only one publisher (or when the candidate pool has one domain).
     const finalBusinessDomainCount = citedDomainCount(citedNumbers);
+    let businessFallbackUsed = false;
     if (isBusinessAiToolsQueryRequest &&
         (availableBusinessDomains < 2 || finalBusinessDomainCount < 2)) {
+      businessFallbackUsed = true;
       answer = "لم أتمكن من إعداد مقارنة موثوقة ومتعددة الفئات حتى الآن؛ نتائج البحث المتاحة لا توفر مصادر مستقلة كافية للتحقق من الأدوات والأسعار والمميزات. لذلك لن أعرض جدول أسعار أو أنسب مميزات إلى أدوات اعتماداً على مصدر واحد. أعد المحاولة لاحقاً أو حدّد فئة العمل المطلوبة، مثل الإنتاجية أو تحليل البيانات أو أتمتة العمليات أو خدمة العملاء.";
       citedNumbers = [];
     }
 
     // Re-evaluate the final wording after any news-diversity rewrite.
     citedNumbers = getValidCitationNumbers(answer);
-    uncitedStatements = findUncitedStatements(answer);
+    uncitedStatements = businessFallbackUsed ? [] : findUncitedStatements(answer);
 
     // Invalid citation numbers are never exposed as if they were real sources.
     answer = answer.replace(/\[(\d{1,2})\]/g, (match, rawNumber) => {
