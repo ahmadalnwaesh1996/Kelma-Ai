@@ -4338,7 +4338,7 @@ function renderSidebar() {
           <span class="sidebar-account-chevron" aria-hidden="true">‹</span>
         </button>
         <div class="sidebar-footer">
-          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span aria-hidden="true">⚙</span></button>
+          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M12 8.25a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5Z"/><path d="m19.4 13.5 1.05.82-1.05 1.82-1.28-.43a7.8 7.8 0 0 1-1.42.82l-.23 1.34h-2.1l-.43-1.28a7.8 7.8 0 0 1-1.64 0l-.43 1.28h-2.1l-.23-1.34a7.8 7.8 0 0 1-1.42-.82l-1.28.43-1.05-1.82 1.05-.82a7.7 7.7 0 0 1 0-1.64l-1.05-.82 1.05-1.82 1.28.43a7.8 7.8 0 0 1 1.42-.82l.23-1.34h2.1l.43 1.28a7.8 7.8 0 0 1 1.64 0l.43-1.28h2.1l.23 1.34a7.8 7.8 0 0 1 1.42.82l1.28-.43 1.05 1.82-1.05.82a7.7 7.7 0 0 1 0 1.64Z"/></svg></span></button>
         </div>
       </div>
    </aside>
