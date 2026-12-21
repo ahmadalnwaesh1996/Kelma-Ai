@@ -18808,12 +18808,27 @@ html[data-app-theme="light"] .account-action-icon,html[data-app-theme="light"] .
   gap:7px !important;
   white-space:nowrap !important;
 }
+/* KELMA AI 2.6.51 — balanced geometric paper-plane send mark. */
+.composer-send-actions > .send-button{
+  display:inline-flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:7px !important;
+  white-space:nowrap !important;
+}
 .composer-send-actions > .send-button > .kelma-send-art{
   display:block !important;
   flex:0 0 20px !important;
   width:20px !important;
   height:20px !important;
   margin:0 !important;
+  stroke:currentColor !important;
+  stroke-width:1.8 !important;
+  stroke-linecap:round !important;
+  stroke-linejoin:round !important;
+  fill:none !important;
+  transform:none !important;
 }
 .composer-send-actions > .send-button > span{
   display:inline-block !important;
