@@ -135,6 +135,14 @@ let conversationSearchRequest = 0;
 let conversationSearchDebounceTimer = null;
 let pendingConversationSearchJump = null;
 let openConversationRequest = 0;
+const CHAT_SCROLL_POSITIONS_KEY = 'kelma_chat_scroll_positions_v1';
+let chatScrollPositions = (() => {
+  try {
+    const saved = JSON.parse(safeGetSessionItem(CHAT_SCROLL_POSITIONS_KEY) || '{}');
+    return saved && typeof saved === 'object' && !Array.isArray(saved) ? saved : {};
+  } catch { return {}; }
+})();
+let pendingConversationScrollRestore = null;
 let savedConversationsRequest = 0;
 let libraryItems = [];
 let libraryItemsRequest = 0;
@@ -1470,6 +1478,16 @@ function hideConversationLoading() {
   document.getElementById('conversation-loading-overlay')?.remove();
 }
 
+function rememberCurrentConversationScroll(area = document.getElementById('chatMessages')) {
+  if (!currentConversationId || !area) return;
+  chatScrollPositions[currentConversationId] = Math.max(0, Math.round(area.scrollTop));
+  const ids = Object.keys(chatScrollPositions);
+  if (ids.length > 80) {
+    ids.slice(0, ids.length - 80).forEach(id => delete chatScrollPositions[id]);
+  }
+  safeSetSessionItem(CHAT_SCROLL_POSITIONS_KEY, JSON.stringify(chatScrollPositions));
+}
+
 async function openSavedConversation(id) {
   if (!currentSession || !sb || !id) return;
 
@@ -1551,7 +1569,11 @@ async function openSavedConversation(id) {
     // تجاهل نتيجة تحميل قديمة إذا اختار المستخدم محادثة أخرى أثناء الانتظار.
     if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
+    rememberCurrentConversationScroll();
     currentConversationId = id;
+    pendingConversationScrollRestore = Object.prototype.hasOwnProperty.call(chatScrollPositions, id)
+      ? Math.max(0, Number(chatScrollPositions[id]) || 0)
+      : null;
     pendingConversationSearchJump = searchJumpQuery
       ? { conversationId: id, query: searchJumpQuery }
       : null;
@@ -4722,6 +4744,7 @@ function renderApp() {
   const previousChatScrollTop = previousChatArea
     ? previousChatArea.scrollTop
     : 0;
+  if (previousChatArea) rememberCurrentConversationScroll(previousChatArea);
   const shouldStickToBottom = !previousChatArea ||
     (previousChatArea.scrollHeight -
       previousChatArea.scrollTop -
@@ -4822,17 +4845,25 @@ function renderApp() {
         updateChatScrollButton(area);
       });
     } else {
+      const restoreSavedPosition = pendingConversationScrollRestore;
+      pendingConversationScrollRestore = null;
       requestAnimationFrame(() => {
         const area = document.getElementById('chatMessages');
         if (!area) return;
 
-        if (shouldStickToBottom) {
+        if (restoreSavedPosition !== null && Number.isFinite(restoreSavedPosition)) {
+          area.scrollTop = Math.min(restoreSavedPosition, Math.max(0, area.scrollHeight - area.clientHeight));
+        } else if (shouldStickToBottom) {
           area.scrollTop = area.scrollHeight;
         } else {
           area.scrollTop = previousChatScrollTop;
         }
+        rememberCurrentConversationScroll(area);
         updateChatScrollButton(area);
-        area.addEventListener('scroll', () => updateChatScrollButton(area), { passive: true });
+        area.addEventListener('scroll', () => {
+          rememberCurrentConversationScroll(area);
+          updateChatScrollButton(area);
+        }, { passive: true });
       });
     }
 
