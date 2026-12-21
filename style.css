@@ -10716,3 +10716,382 @@ html[data-app-theme="light"] .voice-live-transcript{
 @media(prefers-reduced-motion:reduce){
   .voice-recording-actions button{transition:none !important}
 }
+
+
+/* =========================================================
+   KELMA AI — ACCOUNT & SETTINGS / NEON FUSION PREMIUM
+   Visual refinement only. Existing actions and data flows remain intact.
+========================================================= */
+.settings-page,
+.account-page{
+  position:relative;
+  isolation:isolate;
+  width:min(100%,820px) !important;
+  margin-inline:auto !important;
+  padding-bottom:clamp(28px,5vw,52px);
+}
+.settings-page::before,
+.account-page::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  top:-34px;
+  inset-inline-start:8%;
+  width:min(54vw,390px);
+  aspect-ratio:1;
+  pointer-events:none;
+  border-radius:50%;
+  background:radial-gradient(circle,rgba(66,232,244,.075),rgba(167,139,250,.035) 42%,transparent 70%);
+  filter:blur(8px);
+}
+.settings-page>.page-heading,
+.account-page>.page-heading{
+  position:relative;
+  margin-bottom:22px !important;
+  padding:8px 2px 17px;
+  border-bottom:1px solid rgba(112,190,225,.13);
+}
+.settings-page>.page-heading h1,
+.account-page>.page-heading h1{
+  font-size:clamp(24px,4vw,31px) !important;
+  font-weight:850 !important;
+  letter-spacing:-.035em;
+}
+.settings-page>.page-heading p,
+.account-page>.page-heading p{
+  max-width:590px;
+  margin-top:7px !important;
+  color:#9aa9c5 !important;
+  font-size:13px !important;
+  line-height:1.9 !important;
+}
+.settings-page .settings-hub{
+  display:grid;
+  gap:7px;
+  overflow:hidden;
+  padding:8px 15px !important;
+  border:1px solid rgba(112,190,225,.15) !important;
+  border-radius:20px !important;
+  background:linear-gradient(150deg,rgba(18,27,46,.88),rgba(10,17,31,.88)) !important;
+  box-shadow:0 18px 48px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035) !important;
+  backdrop-filter:blur(14px);
+}
+.settings-page .settings-hub-row{
+  min-height:72px !important;
+  padding:12px 8px !important;
+  border:1px solid transparent !important;
+  border-radius:13px !important;
+  background:transparent !important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease !important;
+}
+.settings-page .settings-hub-row+.settings-hub-row{
+  border-top:1px solid rgba(112,190,225,.10) !important;
+}
+.settings-page .settings-hub-row:hover{
+  transform:translateX(-2px);
+  border-color:rgba(66,232,244,.17) !important;
+  background:linear-gradient(100deg,rgba(66,232,244,.055),rgba(167,139,250,.045)) !important;
+}
+.settings-page .settings-link-icon{
+  width:40px !important;height:40px !important;flex-basis:40px !important;
+  border:1px solid rgba(66,232,244,.16);
+  border-radius:13px !important;
+  background:linear-gradient(145deg,rgba(66,232,244,.12),rgba(167,139,250,.12)) !important;
+  color:#8beaf1 !important;
+  font-size:17px !important;
+}
+.settings-page .settings-row-copy strong{
+  color:#eef4ff !important;
+  font-size:13px !important;
+  font-weight:780 !important;
+}
+.settings-page .settings-row-copy small{
+  color:#91a0bd !important;
+  font-size:11px !important;
+  line-height:1.7 !important;
+}
+.settings-page .settings-link-arrow{
+  color:#8ba0c1 !important;
+  font-size:23px !important;
+}
+.settings-page>.settings-card,
+.settings-page>.settings-choice-row{
+  border:1px solid rgba(112,190,225,.15) !important;
+  border-radius:17px !important;
+  background:linear-gradient(150deg,rgba(18,27,46,.84),rgba(10,17,31,.84)) !important;
+  box-shadow:0 12px 32px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.03) !important;
+}
+.settings-page>.settings-card{
+  padding:19px !important;
+  margin-top:12px !important;
+}
+.settings-page .settings-card>strong,
+.settings-page .settings-card label>strong,
+.settings-page .settings-about-card strong,
+.settings-page .settings-choice-row strong{
+  color:#edf4ff !important;
+  font-size:13px !important;
+  font-weight:800 !important;
+}
+.settings-page .settings-card p,
+.settings-page .settings-choice-row p{
+  color:#96a5c0 !important;
+  font-size:11px !important;
+  line-height:1.9 !important;
+}
+.settings-page .settings-choice-row{
+  min-height:76px;
+  padding:16px 18px !important;
+  transition:border-color .18s ease,transform .18s ease,background .18s ease !important;
+}
+.settings-page .settings-choice-row:hover{
+  transform:translateY(-1px);
+  border-color:rgba(66,232,244,.3) !important;
+}
+.settings-page .settings-version{
+  color:#75e5ed !important;
+  font-size:11px !important;
+  font-weight:750;
+}
+.settings-page .settings-back-button{
+  min-height:40px !important;
+  padding:8px 13px !important;
+  border:1px solid rgba(112,190,225,.16) !important;
+  border-radius:12px !important;
+  background:rgba(20,31,51,.62) !important;
+  color:#b9c8e2 !important;
+}
+.settings-page .settings-back-button:hover{
+  border-color:rgba(66,232,244,.32) !important;
+  color:#8beaf1 !important;
+}
+.settings-page .kelma-switch{
+  flex:0 0 auto;
+}
+.settings-page .kelma-memory-input{
+  min-height:145px !important;
+  border:1px solid rgba(112,190,225,.2) !important;
+  border-radius:13px !important;
+  background:rgba(5,11,22,.55) !important;
+  color:#edf4ff !important;
+  line-height:1.9 !important;
+}
+.settings-page .kelma-memory-input:focus{
+  border-color:rgba(66,232,244,.55) !important;
+  outline:3px solid rgba(66,232,244,.09) !important;
+}
+.settings-page .primary-button,
+.settings-page .danger-button,
+.settings-page .settings-signout-button{
+  min-height:42px;
+  border-radius:12px !important;
+  font-weight:750 !important;
+}
+.settings-page .settings-about-card{
+  align-items:center;
+  gap:18px;
+}
+.account-page .account-profile-panel{
+  position:relative;
+  overflow:hidden;
+  padding:clamp(18px,4vw,26px) !important;
+  border:1px solid rgba(112,190,225,.19) !important;
+  border-radius:22px !important;
+  background:linear-gradient(145deg,rgba(20,34,55,.94),rgba(11,18,33,.94)) !important;
+  box-shadow:0 20px 54px rgba(0,0,0,.19),inset 0 1px rgba(255,255,255,.055),0 0 35px rgba(66,232,244,.035) !important;
+}
+.account-page .account-profile-panel::after{
+  content:"";
+  position:absolute;
+  inset:-80px -70px auto auto;
+  width:210px;height:210px;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle,rgba(66,232,244,.12),rgba(167,139,250,.055) 48%,transparent 72%);
+}
+.account-page .account-profile-top{
+  position:relative;
+  z-index:1;
+  gap:15px !important;
+}
+.account-page .account-avatar{
+  width:62px !important;height:62px !important;flex-basis:62px !important;
+  display:grid;
+  place-items:center;
+  border:1px solid rgba(112,220,235,.28);
+  border-radius:19px !important;
+  background:linear-gradient(145deg,rgba(66,232,244,.17),rgba(167,139,250,.19)) !important;
+  color:#c8f7fa;
+  font-size:23px;
+  font-weight:850;
+  box-shadow:0 8px 24px rgba(0,0,0,.18),0 0 22px rgba(66,232,244,.07);
+}
+.account-page .account-info .account-display-name{
+  color:#f4f7ff !important;
+  font-size:15px !important;
+  font-weight:850 !important;
+}
+.account-page .account-info .account-email{
+  color:#c1cee3 !important;
+  font-size:12px !important;
+}
+.account-page .account-info small{
+  color:#8e9fbd !important;
+  font-size:11px !important;
+}
+.account-page .account-meta{
+  position:relative;
+  z-index:1;
+  margin-top:21px !important;
+  gap:9px !important;
+}
+.account-page .account-meta>div{
+  padding:13px !important;
+  border:1px solid rgba(112,190,225,.13) !important;
+  border-radius:13px !important;
+  background:rgba(5,12,24,.32) !important;
+}
+.account-page .account-meta span{
+  color:#92a3c0 !important;
+  font-size:10px !important;
+}
+.account-page .account-meta strong{
+  color:#eaf3ff !important;
+  font-size:12px !important;
+}
+.account-page .account-profile-note{
+  margin:15px 0 0 !important;
+  color:#8e9fbd !important;
+  font-size:10px !important;
+  line-height:1.8 !important;
+}
+.account-page .account-actions-panel{
+  margin-top:13px;
+  padding:6px !important;
+  border:1px solid rgba(112,190,225,.15) !important;
+  border-radius:19px !important;
+  background:linear-gradient(150deg,rgba(18,27,46,.82),rgba(10,17,31,.82)) !important;
+  box-shadow:0 12px 32px rgba(0,0,0,.11) !important;
+}
+.account-page .account-action-row{
+  min-height:68px !important;
+  padding:12px 13px !important;
+  border-radius:13px !important;
+  transition:background .18s ease,border-color .18s ease !important;
+}
+.account-page .account-action-row:hover{
+  background:linear-gradient(100deg,rgba(66,232,244,.06),rgba(167,139,250,.045)) !important;
+}
+.account-page .account-action-icon{
+  width:38px !important;height:38px !important;flex-basis:38px !important;
+  display:grid;place-items:center;
+  border:1px solid rgba(66,232,244,.15);
+  border-radius:12px !important;
+  background:linear-gradient(145deg,rgba(66,232,244,.11),rgba(167,139,250,.12)) !important;
+  color:#8beaf1 !important;
+}
+.account-page .account-action-copy strong{
+  color:#edf4ff !important;
+  font-size:12px !important;
+  font-weight:780 !important;
+}
+.account-page .account-action-copy small{
+  color:#91a0bd !important;
+  font-size:10px !important;
+  line-height:1.7 !important;
+}
+.account-page .account-action-arrow{color:#8da1c1 !important}
+.account-page .account-signout-button{
+  min-height:44px;
+  margin-top:14px !important;
+  border:1px solid rgba(255,115,135,.24) !important;
+  border-radius:13px !important;
+  background:rgba(145,35,58,.12) !important;
+  color:#ff9aaa !important;
+  font-weight:750;
+}
+html[data-app-theme="light"] .settings-page>.page-heading,
+html[data-app-theme="light"] .account-page>.page-heading{
+  border-bottom-color:rgba(70,86,135,.13);
+}
+html[data-app-theme="light"] .settings-page>.page-heading p,
+html[data-app-theme="light"] .account-page>.page-heading p{
+  color:#74819a !important;
+}
+html[data-app-theme="light"] .settings-page .settings-hub,
+html[data-app-theme="light"] .settings-page>.settings-card,
+html[data-app-theme="light"] .settings-page>.settings-choice-row,
+html[data-app-theme="light"] .account-page .account-actions-panel{
+  border-color:rgba(70,86,135,.13) !important;
+  background:linear-gradient(150deg,#fff,#f7f9fd) !important;
+  box-shadow:0 12px 30px rgba(45,65,110,.055) !important;
+}
+html[data-app-theme="light"] .settings-page .settings-hub-row+.settings-hub-row{
+  border-top-color:rgba(70,86,135,.09) !important;
+}
+html[data-app-theme="light"] .settings-page .settings-hub-row:hover,
+html[data-app-theme="light"] .account-page .account-action-row:hover{
+  background:linear-gradient(100deg,rgba(22,143,168,.055),rgba(145,115,220,.045)) !important;
+}
+html[data-app-theme="light"] .settings-page .settings-row-copy strong,
+html[data-app-theme="light"] .settings-page .settings-card>strong,
+html[data-app-theme="light"] .settings-page .settings-card label>strong,
+html[data-app-theme="light"] .settings-page .settings-about-card strong,
+html[data-app-theme="light"] .settings-page .settings-choice-row strong,
+html[data-app-theme="light"] .account-page .account-action-copy strong{
+  color:#25314b !important;
+}
+html[data-app-theme="light"] .settings-page .settings-row-copy small,
+html[data-app-theme="light"] .settings-page .settings-card p,
+html[data-app-theme="light"] .settings-page .settings-choice-row p,
+html[data-app-theme="light"] .account-page .account-action-copy small{
+  color:#74819a !important;
+}
+html[data-app-theme="light"] .account-page .account-profile-panel{
+  border-color:rgba(70,86,135,.14) !important;
+  background:linear-gradient(145deg,#fff,#f3f7fc) !important;
+  box-shadow:0 18px 48px rgba(45,65,110,.09) !important;
+}
+html[data-app-theme="light"] .account-page .account-info .account-display-name,
+html[data-app-theme="light"] .account-page .account-meta strong{
+  color:#25314b !important;
+}
+html[data-app-theme="light"] .account-page .account-info .account-email{color:#53627d !important}
+html[data-app-theme="light"] .account-page .account-info small,
+html[data-app-theme="light"] .account-page .account-meta span,
+html[data-app-theme="light"] .account-page .account-profile-note{color:#78859d !important}
+html[data-app-theme="light"] .account-page .account-meta>div{
+  border-color:rgba(70,86,135,.12) !important;
+  background:rgba(245,248,253,.85) !important;
+}
+html[data-app-theme="light"] .account-page .account-action-icon{
+  color:#168fa8 !important;
+  border-color:rgba(22,143,168,.15);
+  background:linear-gradient(145deg,rgba(22,143,168,.09),rgba(145,115,220,.09)) !important;
+}
+html[data-app-theme="light"] .settings-page .kelma-memory-input{
+  background:#fff !important;color:#25314b !important;
+  border-color:rgba(70,86,135,.18) !important;
+}
+@media(max-width:600px){
+  .settings-page>.page-heading,
+  .account-page>.page-heading{margin-bottom:17px !important}
+  .settings-page .settings-hub{padding:5px 10px !important;border-radius:17px !important}
+  .settings-page .settings-hub-row{min-height:66px !important;padding:10px 5px !important}
+  .settings-page .settings-link-icon{width:36px !important;height:36px !important;flex-basis:36px !important}
+  .settings-page>.settings-card{padding:15px !important}
+  .account-page .account-profile-panel{padding:17px !important;border-radius:19px !important}
+  .account-page .account-avatar{width:53px !important;height:53px !important;flex-basis:53px !important;border-radius:16px !important}
+  .account-page .account-meta{grid-template-columns:1fr 1fr !important}
+  .account-page .account-meta>div{padding:11px !important}
+  .account-page .account-action-row{min-height:62px !important;padding:10px !important}
+}
+@media(max-width:360px){
+  .account-page .account-meta{grid-template-columns:1fr !important}
+  .settings-page .settings-row-copy small{font-size:10px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .settings-page .settings-hub-row,
+  .settings-page .settings-choice-row,
+  .account-page .account-action-row{transition:none !important}
+}
