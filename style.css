@@ -17411,3 +17411,47 @@ html[data-app-theme="light"] .sidebar-item.sidebar-item-active{
   .sidebar-item-open{transition:none !important}
 }
 
+/* KELMA AI 2.6.4 — saved conversation loading feedback */
+.conversation-loading-overlay{
+  position:fixed;inset:0;z-index:99990;
+  display:grid;place-items:center;padding:22px;
+  background:rgba(5,10,13,.42);
+  -webkit-backdrop-filter:blur(7px);backdrop-filter:blur(7px);
+  animation:conversationLoadingFade .16s ease both;
+}
+.conversation-loading-panel{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  width:min(330px,100%);padding:25px 22px 23px;
+  border:1px solid rgba(133,205,164,.22);border-radius:21px;
+  background:linear-gradient(145deg,rgba(25,37,35,.97),rgba(13,21,25,.98));
+  box-shadow:0 22px 65px rgba(0,0,0,.32),0 0 35px rgba(81,177,121,.08);
+  text-align:center;
+}
+.conversation-loading-mark{
+  display:flex;align-items:center;justify-content:center;gap:5px;
+  width:48px;height:48px;border-radius:16px;
+  background:rgba(103,191,139,.1);
+  border:1px solid rgba(133,205,164,.17);
+}
+.conversation-loading-mark i{
+  display:block;width:5px;height:15px;border-radius:8px;
+  background:#9ce4b8;animation:conversationLoadingPulse .85s ease-in-out infinite alternate;
+}
+.conversation-loading-mark i:nth-child(2){height:23px;animation-delay:.16s}
+.conversation-loading-mark i:nth-child(3){height:11px;animation-delay:.32s}
+.conversation-loading-title{color:#eff8f1;font-size:14px;font-weight:700;line-height:1.6}
+.conversation-loading-caption{color:#a8b9ad;font-size:11px;line-height:1.7}
+@keyframes conversationLoadingPulse{from{opacity:.42;transform:scaleY(.62)}to{opacity:1;transform:scaleY(1)}}
+@keyframes conversationLoadingFade{from{opacity:0}to{opacity:1}}
+html[data-app-theme="light"] .conversation-loading-overlay{background:rgba(27,44,34,.22)}
+html[data-app-theme="light"] .conversation-loading-panel{
+  background:rgba(255,255,255,.97);border-color:#dcebe0;
+  box-shadow:0 22px 60px rgba(28,67,43,.16);
+}
+html[data-app-theme="light"] .conversation-loading-title{color:#20372a}
+html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
+@media(prefers-reduced-motion:reduce){
+  .conversation-loading-overlay{animation:none}
+  .conversation-loading-mark i{animation:none;opacity:.8}
+}
+
