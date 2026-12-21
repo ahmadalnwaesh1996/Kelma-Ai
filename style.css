@@ -11812,3 +11812,89 @@ html[data-app-theme="light"] .chat-composer{
     box-shadow:0 16px 40px rgba(35,55,90,.15) !important;
   }
 }
+
+
+/* KELMA AI 2.3.0 — assistant thinking state and new-chat welcome polish. */
+.generation-status{
+  display:flex !important;
+  align-items:center !important;
+  gap:11px !important;
+  width:fit-content !important;
+  max-width:min(100%,560px) !important;
+  margin:16px auto 22px !important;
+  padding:11px 15px !important;
+  border:1px solid rgba(92,214,229,.18) !important;
+  border-radius:16px !important;
+  background:linear-gradient(115deg,rgba(24,39,61,.82),rgba(22,25,48,.88)) !important;
+  box-shadow:0 8px 26px rgba(0,0,0,.16),inset 0 1px rgba(255,255,255,.035) !important;
+  color:var(--text2) !important;
+  font-size:13px !important;
+  line-height:1.65 !important;
+}
+.generation-status .brain-thinking{
+  width:30px !important;
+  height:30px !important;
+  flex:0 0 30px !important;
+  object-fit:contain !important;
+  filter:drop-shadow(0 0 8px rgba(66,232,244,.34)) !important;
+  animation:kelmaThinkingPulse 2.2s ease-in-out infinite !important;
+}
+.generation-status button{
+  flex:0 0 auto !important;
+  min-height:32px !important;
+  padding:5px 10px !important;
+  border:1px solid rgba(145,166,205,.18) !important;
+  border-radius:10px !important;
+  background:rgba(255,255,255,.045) !important;
+  color:var(--text2) !important;
+  font-size:12px !important;
+}
+@keyframes kelmaThinkingPulse{
+  0%,100%{transform:scale(.96);opacity:.82;filter:drop-shadow(0 0 5px rgba(66,232,244,.22))}
+  50%{transform:scale(1.06);opacity:1;filter:drop-shadow(0 0 12px rgba(66,232,244,.48))}
+}
+.chat-empty-state{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:14px !important;
+  padding:clamp(22px,5vh,46px) 18px !important;
+  text-align:center !important;
+}
+.chat-empty-icon{
+  display:grid !important;
+  place-items:center !important;
+  margin:0 auto 5px !important;
+  border:1px solid rgba(100,215,235,.20) !important;
+  background:linear-gradient(145deg,rgba(66,232,244,.10),rgba(167,139,250,.11)) !important;
+  box-shadow:0 0 32px rgba(66,232,244,.09),inset 0 1px rgba(255,255,255,.07) !important;
+}
+@media screen and (max-width:700px){
+  .generation-status{
+    gap:9px !important;
+    margin:12px 12px 18px auto !important;
+    padding:9px 12px !important;
+    font-size:12px !important;
+  }
+  .generation-status .brain-thinking{
+    width:27px !important;height:27px !important;flex-basis:27px !important;
+  }
+  .chat-empty-state{
+    min-height:clamp(220px,42vh,390px) !important;
+    padding:24px 14px !important;
+    gap:12px !important;
+  }
+}
+html[data-app-theme="light"] .generation-status{
+  background:linear-gradient(115deg,rgba(255,255,255,.96),rgba(240,247,253,.96)) !important;
+  border-color:rgba(35,145,170,.18) !important;
+  box-shadow:0 8px 26px rgba(35,55,90,.08) !important;
+}
+html[data-app-theme="light"] .generation-status button{
+  background:rgba(30,55,90,.045) !important;
+  border-color:rgba(65,91,135,.16) !important;
+}
+@media(prefers-reduced-motion:reduce){
+  .generation-status .brain-thinking{animation:none !important}
+}
