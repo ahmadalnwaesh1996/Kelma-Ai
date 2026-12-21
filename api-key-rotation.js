@@ -16,7 +16,7 @@ function parseApiKeys(...values) {
 
 function isKeySpecificFailure(error) {
   const status = Number(error?.status);
-  if (status === 401 || status === 403 || status === 429) return true;
+  if (status === 401 || status === 402 || status === 403 || status === 429) return true;
   const message = String(error?.message || "").toLowerCase();
   return /quota[_ ]?exceeded|resource[_ ]?exhausted|insufficient[_ ]credits|rate[_ -]?limit|too many requests/.test(message);
 }
