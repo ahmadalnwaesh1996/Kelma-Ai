@@ -51,11 +51,29 @@ const MAX_FILES = 5;
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
 const ATTACHMENTS_BUCKET = 'kelma-attachments';
-const SIGNED_URL_TTL = 60 * 60 * 24; // 24 ساعة
+const SIGNED_URL_TTL = 60 * 60; // ساعة واحدة
 // روابط مؤقتة داخل الذاكرة فقط، وتنتهي صلاحيتها قبل الرابط الفعلي بدقيقة.
 const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
+let attachmentUrlCacheGeneration = 0;
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
+
+function clearAttachmentUrlCaches() {
+  attachmentUrlCacheGeneration++;
+  attachmentUrlCache.clear();
+  attachmentUrlInflight.clear();
+
+  messages.forEach(message => {
+    if (!Array.isArray(message.attachments)) return;
+    message.attachments.forEach(attachment => {
+      if (attachment) attachment.url = null;
+    });
+  });
+
+  libraryItems.forEach(item => {
+    if (item) item.url = null;
+  });
+}
 
 const APP_VERSION = '2.0.4';
 const CHAT_REQUEST_TIMEOUT_MS = 120000;
@@ -828,6 +846,7 @@ async function initAuth() {
         libraryItemsRequest++;
 
         if (previousUserId !== nextUserId) {
+          clearAttachmentUrlCaches();
           savedConversations = [];
           messages = [];
           conversationHistory = [];
@@ -1150,6 +1169,7 @@ async function signOut() {
 
     if (error) throw error;
 
+    clearAttachmentUrlCaches();
     currentSession = null;
 
     savedConversationsRequest++;
@@ -2555,12 +2575,18 @@ async function createSignedAttachmentUrl(path) {
   const pending = attachmentUrlInflight.get(path);
   if (pending) return pending;
 
+  const generation = attachmentUrlCacheGeneration;
   const request = requestSignedAttachmentUrl(path)
     .then(url => {
+      if (generation !== attachmentUrlCacheGeneration) return null;
       if (url) rememberAttachmentUrl(path, url);
       return url;
     })
-    .finally(() => attachmentUrlInflight.delete(path));
+    .finally(() => {
+      if (attachmentUrlInflight.get(path) === request) {
+        attachmentUrlInflight.delete(path);
+      }
+    });
 
   attachmentUrlInflight.set(path, request);
   return request;
@@ -2568,6 +2594,7 @@ async function createSignedAttachmentUrl(path) {
 
 /* توليد عدة روابط دفعة واحدة مع كاش مؤقت ومنع الطلبات المكررة */
 async function createSignedAttachmentUrls(paths) {
+  const generation = attachmentUrlCacheGeneration;
   const unique = [...new Set((paths || []).filter(Boolean))];
   const map = {};
 
@@ -2587,6 +2614,7 @@ async function createSignedAttachmentUrls(paths) {
     if (pending) {
       waiting.push(
         pending.then(result => {
+          if (generation !== attachmentUrlCacheGeneration) return;
           const url = result?.[path] || null;
           if (url) map[path] = url;
         })
@@ -2599,6 +2627,7 @@ async function createSignedAttachmentUrls(paths) {
 
   const batchSize = 100;
   for (let index = 0; index < uncached.length; index += batchSize) {
+    if (generation !== attachmentUrlCacheGeneration) return {};
     const batch = uncached.slice(index, index + batchSize);
     let resolveBatch;
     const batchPromise = new Promise(resolve => { resolveBatch = resolve; });
@@ -2622,10 +2651,22 @@ async function createSignedAttachmentUrls(paths) {
       console.error('Batch signed URLs error:', error);
     }
 
+    if (generation !== attachmentUrlCacheGeneration) {
+      resolveBatch({});
+      batch.forEach(path => {
+        if (attachmentUrlInflight.get(path) === batchPromise) {
+          attachmentUrlInflight.delete(path);
+        }
+      });
+      return {};
+    }
+
     // المسارات التي فشلت في الدفعة تحصل على محاولة فردية.
     for (const path of batch) {
+      if (generation !== attachmentUrlCacheGeneration) break;
       let url = batchResult[path] || null;
       if (!url) url = await requestSignedAttachmentUrl(path);
+      if (generation !== attachmentUrlCacheGeneration) break;
       if (url) {
         batchResult[path] = url;
         rememberAttachmentUrl(path, url);
@@ -2633,7 +2674,9 @@ async function createSignedAttachmentUrls(paths) {
       }
     }
 
-    resolveBatch(batchResult);
+    if (generation === attachmentUrlCacheGeneration) resolveBatch(batchResult);
+    else resolveBatch({});
+
     batch.forEach(path => {
       if (attachmentUrlInflight.get(path) === batchPromise) {
         attachmentUrlInflight.delete(path);
@@ -2642,7 +2685,7 @@ async function createSignedAttachmentUrls(paths) {
   }
 
   if (waiting.length) await Promise.all(waiting);
-  return map;
+  return generation === attachmentUrlCacheGeneration ? map : {};
 }
 
 /* إعادة المحاولة دون فقدان بيانات المرفق أو المحادثة */
