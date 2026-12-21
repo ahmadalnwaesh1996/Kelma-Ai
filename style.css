@@ -18700,3 +18700,61 @@ html[data-app-theme="light"] .sidebar .sidebar-settings-gear {
   .sidebar .sidebar-settings-gear:hover .kelma-icon-core svg { animation:none !important; transition:none !important; }
 }
 html[data-app-theme="light"] .sidebar .kelma-icon .icon-knob { fill:#f4fbf8 !important; }
+
+
+/* KELMA AI 2.6.45 — force the custom sidebar icon artwork to render above legacy icon rules. */
+.sidebar .sidebar-nav-button > .sidebar-nav-icon.kelma-icon,
+.sidebar .sidebar-item-open > .sidebar-conversation-glyph.kelma-icon,
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon {
+  display:inline-flex !important;
+  flex:0 0 34px !important;
+  align-items:center !important;
+  justify-content:center !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  color:#8fe2c4 !important;
+  font-size:0 !important;
+  line-height:0 !important;
+  overflow:visible !important;
+}
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon {
+  flex-basis:27px !important;
+  width:27px !important;
+  height:27px !important;
+}
+.sidebar .sidebar-nav-button > .sidebar-nav-icon.kelma-icon > svg,
+.sidebar .sidebar-item-open > .sidebar-conversation-glyph.kelma-icon > svg,
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon > svg {
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  width:25px !important;
+  height:25px !important;
+  min-width:25px !important;
+  min-height:25px !important;
+  overflow:visible !important;
+  fill:none !important;
+  stroke:#8fe2c4 !important;
+  stroke-width:1.8 !important;
+  stroke-linecap:round !important;
+  stroke-linejoin:round !important;
+}
+.sidebar .sidebar-nav-button > .sidebar-nav-icon.kelma-icon .icon-spark,
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon .icon-dot {
+  fill:#c7ff8a !important;
+  stroke:none !important;
+}
+.sidebar .sidebar-nav-button > .sidebar-nav-icon.kelma-icon .icon-knob {
+  fill:#10221f !important;
+  stroke:#8fe2c4 !important;
+}
+html[data-app-theme="light"] .sidebar .sidebar-nav-button > .sidebar-nav-icon.kelma-icon,
+html[data-app-theme="light"] .sidebar .sidebar-item-open > .sidebar-conversation-glyph.kelma-icon,
+html[data-app-theme="light"] .sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon {
+  color:#287b69 !important;
+}
+html[data-app-theme="light"] .sidebar .sidebar-nav-button > .sidebar-nav-icon.kelma-icon > svg,
+html[data-app-theme="light"] .sidebar .sidebar-item-open > .sidebar-conversation-glyph.kelma-icon > svg,
+html[data-app-theme="light"] .sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon > svg {
+  stroke:#287b69 !important;
+}
