@@ -2181,7 +2181,9 @@ async function setConversationSearch(value) {
     });
     const sidebar = document.querySelector('.sidebar-conversations');
     if (sidebar) {
+      const sidebarScrollTop = sidebar.scrollTop;
       sidebar.innerHTML = renderSidebarSearchResults();
+      sidebar.scrollTop = sidebarScrollTop;
       const more = document.querySelector('.sidebar-more-button');
       const count = getFilteredConversations().length;
       if (more) {
@@ -2191,7 +2193,11 @@ async function setConversationSearch(value) {
       }
     }
     const historyList = document.querySelector('.history-list');
-    if (historyList) historyList.innerHTML = renderHistoryItems();
+    if (historyList) {
+      const historyScrollTop = historyList.scrollTop;
+      historyList.innerHTML = renderHistoryItems();
+      historyList.scrollTop = historyScrollTop;
+    }
   };
 
   updateVisibleSearch();
