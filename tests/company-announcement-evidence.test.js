@@ -139,6 +139,6 @@ test("cleans related-story navigation and dated teasers from company announcemen
     "Nov 5, 2026 AI for scientific discovery: How researchers use Claude",
     "View more",
     "We launched the Anthropic Economic Index in February 2025 to understand how AI is changing the economy."
-  ].join("\\n"), "Anthropic Economic Index data release: December 2026");
+  ].join("\n"), "Anthropic Economic Index data release: December 2026");
   assert.equal(excerpt, "We launched the Anthropic Economic Index in February 2025 to understand how AI is changing the economy.");
 });
