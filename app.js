@@ -4953,6 +4953,7 @@ function renderAccountPage() {
     </button>`;
   return `
     <main class="standard-page account-page">
+      <button type="button" class="settings-back-button account-back-button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة">← العودة إلى الصفحة السابقة</button>
       <div class="page-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
@@ -5000,7 +5001,7 @@ function renderSettingsPage() {
   const theme = safeGetItem('kelma_app_theme') || 'dark';
   const back = '<button class="settings-back-button" onclick="openSettingsSection(&quot;main&quot;)">← العودة إلى الإعدادات</button>';
   const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + kelmaActionIcon(({ "文":"language", "◐":"appearance", "✧":"memory", "♧":"privacy", "?":"help", "ⓘ":"about" })[icon] || "about") + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
-  if (section === 'main') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
+  if (section === 'main') return '<main class="standard-page settings-page"><button type="button" class="settings-back-button settings-main-back-button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة">← العودة إلى الصفحة السابقة</button><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
     row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('✧','الذاكرة الذكية','ملاحظات اختيارية على هذا الجهاز','memory') + row('♧','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('?','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','حول كلمة AI','الإصدار وتفاصيل التطبيق','about') + '</div>' +
     (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
   if (section === 'memory') {
