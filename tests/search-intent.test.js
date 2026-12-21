@@ -7,6 +7,8 @@ const { classifySearchIntents } = require("../search-intent");
 test("classifies one clear search intent", () => {
   assert.deepEqual(classifySearchIntents("ما هي مواصفات الهاتف وسعره"), ["product", "definition"]);
   assert.deepEqual(classifySearchIntents("أحدث الدراسات العلمية عن الطاقة"), ["research"]);
+  assert.deepEqual(classifySearchIntents("أريد مراجعة منهجية للأدلة العلمية"), ["research"]);
+  assert.deepEqual(classifySearchIntents("أريد مراجعة هاتف قبل الشراء"), ["product"]);
   assert.deepEqual(classifySearchIntents("قارن بين المنتجين"), ["comparison"]);
 });
 
