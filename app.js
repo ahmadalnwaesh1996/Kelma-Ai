@@ -3744,7 +3744,8 @@ async function sendPrompt(customPrompt) {
   const messageText = promptText ||
     DEFAULT_ATTACHMENT_PROMPT;
   webSearchEnabled = !files.length && shouldUseAutomaticSearch(messageText);
-  const enhancedMessageText = buildAssistantPrompt(messageText);
+  const isOpenRouterDiagnostic = messageText.trim() === 'اختبار اتصال OpenRouter';
+  const enhancedMessageText = isOpenRouterDiagnostic ? messageText.trim() : buildAssistantPrompt(messageText);
 
   const previousHistory = [
     ...conversationHistory
@@ -3831,7 +3832,7 @@ async function sendPrompt(customPrompt) {
         method: 'POST',
         headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
         signal: controller.signal,
-        body: JSON.stringify({ message: enhancedMessageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
+        body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
       }
     );
     let result = await response.json().catch(() => ({}));
@@ -3844,7 +3845,7 @@ async function sendPrompt(customPrompt) {
         method: 'POST',
         headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
         signal: controller.signal,
-        body: JSON.stringify({ message: enhancedMessageText, history: previousHistory, images, attachmentsText })
+        body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, history: previousHistory, images, attachmentsText })
       });
       result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || ('خطأ في الخادم (' + response.status + ')'));
