@@ -2087,7 +2087,7 @@ function renderSidebarSearchResults() {
   if (visible.length) return summary + visible.map(item => `
     <div class="sidebar-item${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
       <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
-        <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
+        <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/><path class="icon-spark" d="m23 4 1.2 2.8L27 8l-2.8 1.2L23 12l-1.2-2.8L19 8l2.8-1.2z"/></svg></span>
         <span class="sidebar-item-copy">
           <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
           ${query ? '<small class="sidebar-item-date">آخر نشاط · ' + escapeHtml(formatConversationActivityDate(item.updated_at) || 'غير محدد') + '</small>' : ''}
@@ -4318,11 +4318,11 @@ function renderSidebar() {
             oninput="scheduleConversationSearch(this.value)" oncompositionstart="beginConversationSearchComposition()" oncompositionend="endConversationSearchComposition(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off">
         </div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
-        <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()"><span class="sidebar-nav-icon" aria-hidden="true">＋</span><span>محادثة جديدة</span></button>
-        <button class="sidebar-nav-button ${page === 'history' ? 'active' : '' }" type="button" aria-current="${page === 'history' ? 'page' : 'false'}" onclick="go('history')"><span class="sidebar-nav-icon" aria-hidden="true">◷</span><span>السجل</span></button>
-        <button class="sidebar-nav-button ${page === 'images' ? 'active' : '' }" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon" aria-hidden="true">▧</span><span>الصور</span></button>
-        <button class="sidebar-nav-button ${page === 'library' ? 'active' : '' }" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon" aria-hidden="true">▤</span><span>المكتبة</span></button>
-        <button class="sidebar-nav-button ${page === 'customize' ? 'active' : '' }" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')"><span class="sidebar-nav-icon" aria-hidden="true">✧</span><span>تخصيص</span></button>
+        <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()"><span class="sidebar-nav-icon kelma-icon kelma-icon-new" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M7 8.5h13a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-5l-5 4v-4a5 5 0 0 1-3-5z"/><path class="icon-line icon-detail" d="M12 14h8M12 18h5"/><path class="icon-spark" d="M24 4v7M20.5 7.5h7"/></svg></span><span>محادثة جديدة</span></button>
+        <button class="sidebar-nav-button ${page === 'history' ? 'active' : '' }" type="button" aria-current="${page === 'history' ? 'page' : 'false'}" onclick="go('history')"><span class="sidebar-nav-icon kelma-icon kelma-icon-history" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 13a10 10 0 1 1 2 9"/><path class="icon-line" d="M6 7v6h6M16 10v7l5 3"/></svg></span><span>السجل</span></button>
+        <button class="sidebar-nav-button ${page === 'images' ? 'active' : '' }" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon kelma-icon kelma-icon-images" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="icon-line" x="5" y="6" width="22" height="20" rx="5"/><circle class="icon-line icon-detail" cx="12" cy="13" r="2.3"/><path class="icon-line" d="m7 23 6-6 4 4 3-3 5 5"/></svg></span><span>الصور</span></button>
+        <button class="sidebar-nav-button ${page === 'library' ? 'active' : '' }" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span></button>
+        <button class="sidebar-nav-button ${page === 'customize' ? 'active' : '' }" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')"><span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/><path class="icon-spark" d="m25 3 .8 2.2L28 6l-2.2.8L25 9l-.8-2.2L22 6l2.2-.8z"/></svg></span><span>تخصيص</span></button>
       </nav>
       <div class="sidebar-conversations">
         ${items}
@@ -4338,7 +4338,7 @@ function renderSidebar() {
           <span class="sidebar-account-chevron" aria-hidden="true">‹</span>
         </button>
         <div class="sidebar-footer">
-          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol" aria-hidden="true">⚙</span></button>
+          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol kelma-icon kelma-icon-core" aria-hidden="true"><svg viewBox="0 0 32 32"><ellipse class="icon-orbit" cx="16" cy="16" rx="12" ry="5.5" transform="rotate(-35 16 16)"/><ellipse class="icon-orbit" cx="16" cy="16" rx="12" ry="5.5" transform="rotate(35 16 16)"/><circle class="icon-core" cx="16" cy="16" r="3.5"/><circle class="icon-dot" cx="25.5" cy="10" r="1.5"/></svg></span></button>
         </div>
       </div>
    </aside>
