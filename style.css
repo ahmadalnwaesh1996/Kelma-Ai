@@ -12602,3 +12602,142 @@ html[data-app-theme="light"] .chat-suggestions .suggestion-chip:hover{
   .chat-suggestions .suggestion-chip{transition:none !important}
   .chat-suggestions .suggestion-chip:hover{transform:none !important}
 }
+
+
+/* KELMA AI 2.3.5 — conversation navigation clarity. */
+.sidebar-conversations{
+  display:flex !important;
+  flex-direction:column !important;
+  gap:4px !important;
+}
+.sidebar-item{
+  position:relative !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:4px !important;
+  min-width:0 !important;
+  min-height:44px !important;
+  padding:2px 4px !important;
+  border:1px solid transparent !important;
+  border-radius:12px !important;
+  background:transparent !important;
+  transition:background .16s ease,border-color .16s ease !important;
+}
+.sidebar-item:hover{
+  background:rgba(135,163,205,.075) !important;
+}
+.sidebar-item-active{
+  background:linear-gradient(100deg,rgba(89,197,211,.12),rgba(132,151,210,.075)) !important;
+  border-color:rgba(101,204,218,.18) !important;
+}
+.sidebar-item-active::before{
+  content:"" !important;
+  position:absolute !important;
+  inset-block:9px !important;
+  inset-inline-start:0 !important;
+  width:3px !important;
+  border-radius:4px !important;
+  background:linear-gradient(180deg,#72e3df,#9db8ff) !important;
+  box-shadow:0 0 12px rgba(102,220,225,.24) !important;
+}
+.sidebar-item-open{
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  min-height:40px !important;
+  padding:7px 8px !important;
+  border:0 !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  text-align:right !important;
+  color:var(--text2) !important;
+  transition:color .16s ease,background .16s ease !important;
+}
+.sidebar-item-open:hover{
+  background:rgba(255,255,255,.035) !important;
+}
+.sidebar-conversation-glyph{
+  display:grid !important;
+  place-items:center !important;
+  flex:0 0 26px !important;
+  width:26px !important;
+  height:26px !important;
+  border:1px solid rgba(145,171,208,.12) !important;
+  border-radius:8px !important;
+  color:#a9bed6 !important;
+  background:rgba(135,163,205,.055) !important;
+  font-size:16px !important;
+}
+.sidebar-item-active .sidebar-conversation-glyph{
+  color:#83e2e5 !important;
+  border-color:rgba(104,213,222,.23) !important;
+  background:rgba(82,202,216,.10) !important;
+}
+.sidebar-item-copy{
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  min-width:0 !important;
+  gap:3px !important;
+}
+.sidebar-item-title{
+  display:block !important;
+  min-width:0 !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+  color:inherit !important;
+  font-size:12px !important;
+  line-height:1.7 !important;
+  font-weight:550 !important;
+}
+.sidebar-item-active .sidebar-item-title{
+  color:#f3f7fc !important;
+  font-weight:700 !important;
+}
+.sidebar-item-menu{
+  flex:0 0 auto !important;
+  align-self:center !important;
+}
+.sidebar-item-menu>summary{
+  display:grid !important;
+  place-items:center !important;
+  width:32px !important;
+  height:32px !important;
+  border-radius:9px !important;
+  color:#8e9db3 !important;
+  cursor:pointer !important;
+  list-style:none !important;
+}
+.sidebar-item-menu>summary::-webkit-details-marker{display:none !important}
+.sidebar-item-menu>summary:hover,
+.sidebar-item-menu[open]>summary{
+  color:var(--text) !important;
+  background:rgba(145,170,205,.12) !important;
+}
+html[data-app-theme="light"] .sidebar-item:hover{
+  background:rgba(60,85,130,.055) !important;
+}
+html[data-app-theme="light"] .sidebar-item-active{
+  background:linear-gradient(100deg,rgba(50,160,174,.10),rgba(85,115,175,.055)) !important;
+  border-color:rgba(45,145,165,.16) !important;
+}
+html[data-app-theme="light"] .sidebar-item-active .sidebar-item-title{
+  color:#1c3450 !important;
+}
+html[data-app-theme="light"] .sidebar-item-open{color:#43536c !important}
+html[data-app-theme="light"] .sidebar-conversation-glyph{
+  color:#60718e !important;
+  border-color:rgba(70,100,145,.13) !important;
+  background:rgba(70,100,145,.05) !important;
+}
+@media(max-width:700px){
+  .sidebar-item{min-height:46px !important;padding:2px 3px !important}
+  .sidebar-item-open{min-height:42px !important;padding:7px 7px !important}
+  .sidebar-item-menu>summary{width:36px !important;height:36px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar-item,.sidebar-item-open{transition:none !important}
+}
