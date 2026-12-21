@@ -17768,3 +17768,143 @@ html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
     min-width:360px;
   }
 }
+
+/* KELMA AI 2.6.8 — long-answer reading and interaction refinement */
+.message-content,
+.message-row.assistant-row .message-content {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-wrap: pretty;
+  line-height: 2.05;
+}
+.message-content > :first-child { margin-top: 0; }
+.message-content > :last-child { margin-bottom: 0; }
+.message-content h1,
+.message-content h2,
+.message-content h3,
+.message-content h4 {
+  scroll-margin-top: 88px;
+  text-wrap: balance;
+  letter-spacing: -.15px;
+}
+.message-content h1 { font-size: clamp(1.28rem, 3.5vw, 1.55rem); }
+.message-content h2 { font-size: clamp(1.16rem, 3vw, 1.34rem); }
+.message-content h3,
+.message-content h4 { font-size: clamp(1.04rem, 2.7vw, 1.16rem); }
+.message-content p { max-width: 78ch; }
+.message-content ul,
+.message-content ol {
+  padding-inline-start: 1.65em;
+  margin-block: 10px 17px;
+}
+.message-content li { padding-inline-start: .2em; margin-block: 7px; }
+.message-content li::marker { color: var(--lime); }
+.message-content :not(pre) > code {
+  display: inline;
+  direction: ltr;
+  unicode-bidi: isolate;
+  overflow-wrap: anywhere;
+  font-size: .9em;
+  padding: .13em .42em;
+  border: 1px solid rgba(196,245,43,.13);
+}
+.message-content pre {
+  max-width: 100%;
+  margin: 14px 0 18px;
+  padding: 15px;
+  overflow: auto;
+  overscroll-behavior-inline: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  tab-size: 2;
+  line-height: 1.7;
+  direction: ltr;
+  text-align: left;
+  white-space: pre;
+}
+.message-content pre code {
+  display: block;
+  min-width: max-content;
+  white-space: pre;
+  overflow-wrap: normal;
+  word-break: normal;
+  font-size: 12.5px;
+  line-height: 1.75;
+  direction: ltr;
+  unicode-bidi: plaintext;
+}
+.message-content table {
+  width: max-content;
+  min-width: 100%;
+  max-width: 100%;
+  margin: 14px 0 18px;
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: visible;
+  font-size: .92em;
+}
+.message-content table th,
+.message-content table td {
+  min-width: 92px;
+  padding: 10px 12px;
+  vertical-align: top;
+  line-height: 1.7;
+}
+.message-content table th { font-weight: 700; white-space: nowrap; }
+.message-content table td { overflow-wrap: anywhere; }
+.message-content table tr > :first-child { border-start-start-radius: 8px; }
+.message-content table tr > :last-child { border-start-end-radius: 8px; }
+.message-content hr { opacity: .8; }
+.message-content img {
+  max-width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+.message-actions,
+.message-tools,
+.message-toolbar {
+  gap: 7px;
+  margin-top: 13px;
+}
+.message-actions button,
+.message-tools button,
+.message-toolbar button {
+  min-width: 35px;
+  min-height: 35px;
+  border-radius: 10px;
+}
+.message-actions button:focus-visible,
+.message-tools button:focus-visible,
+.message-toolbar button:focus-visible {
+  outline-offset: 2px;
+}
+@media (max-width: 600px) {
+  .message-content,
+  .message-row.assistant-row .message-content { font-size: 14px; line-height: 1.95; }
+  .message-content p { margin-bottom: 13px; }
+  .message-content h1,
+  .message-content h2,
+  .message-content h3,
+  .message-content h4 { margin-block: 17px 8px; }
+  .message-content pre { max-width: calc(100vw - 76px); padding: 12px; border-radius: 10px; }
+  .message-content pre code { font-size: 11.5px; }
+  .message-content table { font-size: 12px; }
+  .message-content table th,
+  .message-content table td { min-width: 82px; padding: 8px 9px; }
+  .message-actions,
+  .message-tools,
+  .message-toolbar { opacity: 1; }
+}
+@media (max-width: 380px) {
+  .message-content pre { max-width: calc(100vw - 62px); }
+  .message-content table th,
+  .message-content table td { min-width: 74px; padding: 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-content *,
+  .message-actions *,
+  .message-tools *,
+  .message-toolbar * { scroll-behavior: auto !important; transition: none !important; }
+}
