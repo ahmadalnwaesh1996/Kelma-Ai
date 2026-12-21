@@ -11621,3 +11621,18 @@ html[data-app-theme="light"] .chat-composer{
     box-shadow:0 8px 24px rgba(0,0,0,.32) !important;
   }
 }
+
+
+/* KELMA AI 2.2.7 — exact left-edge placement requested. */
+@media screen and (max-width:700px){
+  .chat-page .chat-scroll-latest,
+  #chatScrollLatest{
+    position:fixed !important;
+    inset: auto auto calc(164px + env(safe-area-inset-bottom)) 12px !important;
+    left:12px !important;
+    right:auto !important;
+    transform:none !important;
+    margin:0 !important;
+    z-index:90 !important;
+  }
+}
