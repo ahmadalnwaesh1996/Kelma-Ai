@@ -13449,3 +13449,164 @@ html[data-app-theme="light"] .sidebar-more-button:hover{
     }
   }
 }
+
+
+/* KELMA AI 2.4.2 — settings controls, hierarchy and accessibility polish.
+   Presentation-only: all existing settings handlers and stored values are preserved. */
+.settings-page .settings-card{
+  position:relative;
+  min-width:0;
+  overflow:hidden;
+}
+.settings-page .settings-card>strong,
+.settings-page .settings-card>label{
+  display:block;
+  margin-bottom:5px;
+}
+.settings-page .settings-card>p{
+  margin:5px 0 12px;
+}
+.settings-page .settings-preference-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:18px;
+}
+.settings-page .settings-preference-row>div{
+  min-width:0;
+  flex:1 1 auto;
+}
+.settings-page .settings-preference-row>div p{
+  margin:4px 0 0;
+}
+.settings-page .kelma-switch{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:48px;
+  min-height:42px;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.settings-page .kelma-switch input{
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0;
+}
+.settings-page .kelma-switch span{
+  position:relative;
+  display:block;
+  width:44px;
+  height:25px;
+  flex:0 0 44px;
+  border:1px solid rgba(151,170,205,.28);
+  border-radius:999px;
+  background:rgba(119,137,166,.2);
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease;
+}
+.settings-page .kelma-switch span::after{
+  content:"";
+  position:absolute;
+  top:3px;
+  inset-inline-start:3px;
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  background:#d6deed;
+  box-shadow:0 1px 4px rgba(0,0,0,.2);
+  transition:transform .18s ease,background .18s ease;
+}
+.settings-page .kelma-switch input:checked+span{
+  border-color:rgba(75,222,206,.65);
+  background:linear-gradient(110deg,rgba(37,190,178,.72),rgba(68,213,225,.78));
+  box-shadow:0 0 0 3px rgba(66,232,244,.07);
+}
+.settings-page .kelma-switch input:checked+span::after{
+  background:#fff;
+  transform:translateX(-19px);
+}
+.settings-page .kelma-switch input:focus-visible+span{
+  outline:2px solid #77e7ed;
+  outline-offset:3px;
+}
+.settings-page .kelma-memory-input{
+  display:block;
+  width:100%;
+  max-width:100%;
+  margin-top:10px;
+  padding:13px 14px;
+  resize:vertical;
+  box-sizing:border-box;
+}
+.settings-page .settings-note{
+  margin:8px 0 12px !important;
+  font-size:10.5px !important;
+}
+.settings-page .settings-card>.primary-button,
+.settings-page .settings-card>.danger-button,
+.settings-page .settings-card>.settings-signout-button{
+  margin:7px 0 0 7px;
+}
+.settings-page .settings-card button:focus-visible,
+.settings-page .settings-back-button:focus-visible,
+.settings-page .settings-choice-row:focus-visible{
+  outline:2px solid rgba(91,224,224,.85);
+  outline-offset:3px;
+}
+.settings-page .settings-choice-row .settings-version{
+  flex:0 0 auto;
+  padding:6px 10px;
+  border:1px solid rgba(83,218,211,.2);
+  border-radius:999px;
+  background:rgba(65,205,198,.075);
+}
+.settings-page .settings-back-button{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:7px;
+  margin-bottom:15px;
+  cursor:pointer;
+  transition:border-color .16s ease,background .16s ease,color .16s ease;
+}
+.settings-page .settings-back-button:hover{
+  background:rgba(66,232,244,.07) !important;
+}
+html[data-app-theme="light"] .settings-page .kelma-switch span{
+  background:#e7ebf2;
+  border-color:rgba(70,86,135,.2);
+}
+html[data-app-theme="light"] .settings-page .kelma-switch span::after{
+  background:#fff;
+}
+html[data-app-theme="light"] .settings-page .kelma-switch input:checked+span{
+  background:linear-gradient(110deg,#29b8a9,#47cbd2);
+  border-color:#29b8a9;
+}
+html[data-app-theme="light"] .settings-page .settings-choice-row .settings-version{
+  color:#168c88 !important;
+  background:rgba(34,168,157,.07);
+  border-color:rgba(34,168,157,.18);
+}
+@media(max-width:700px){
+  .settings-page .settings-preference-row{gap:10px}
+  .settings-page .settings-card>.primary-button,
+  .settings-page .settings-card>.danger-button,
+  .settings-page .settings-card>.settings-signout-button{
+    max-width:100%;
+    margin-inline:0 6px;
+  }
+  .settings-page .settings-choice-row{gap:9px}
+  .settings-page .settings-choice-row>div{min-width:0}
+}
+@media(max-width:380px){
+  .settings-page .settings-preference-row{align-items:flex-start}
+  .settings-page .kelma-switch{min-width:44px}
+  .settings-page .settings-choice-row .settings-version{font-size:10px !important;padding:5px 7px}
+}
+@media(prefers-reduced-motion:reduce){
+  .settings-page .kelma-switch span,
+  .settings-page .kelma-switch span::after,
+  .settings-page .settings-back-button{transition:none !important}
+}
