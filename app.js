@@ -129,6 +129,7 @@ let sidebarSearchOpen = false;
 let sidebarShowAll = false;
 let conversationSearchMatchIds = null;
 let conversationSearchExcerpts = new Map();
+let conversationSearchScores = new Map();
 let conversationSearchLoading = false;
 let conversationSearchMessageCount = 0;
 let conversationSearchError = false;
@@ -4445,7 +4446,7 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
   target.focus({ preventScroll: true });
 
   // ميّز العبارة نفسها داخل أول عقدة نصية مطابقة، لا الرسالة كاملة فقط.
-  const query = String(state.query || '').trim();
+  const query = getConversationSearchTerms(state.query || '')[0] || '';
   const content = target.querySelector('.message-content');
   let exactMatch = null;
   if (query && content) {
@@ -5047,8 +5048,9 @@ function renderApp() {
         const query = searchJump.query.toLocaleLowerCase();
         const state = activeConversationSearch;
         if (!state || state.conversationId !== currentConversationId) return;
+        const searchTerms = getConversationSearchTerms(query);
         state.matches = messages.reduce((matches, message, index) => {
-          if (findArabicSearchMatch(message.content, query)) matches.push(index);
+          if (searchTerms.length && searchTerms.every(term => findArabicSearchMatch(message.content, term))) matches.push(index);
           return matches;
         }, []);
         state.index = 0;
