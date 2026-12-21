@@ -1283,10 +1283,12 @@ const askGemini = createAskGemini({
   systemInstruction: SYSTEM_INSTRUCTION,
   getSystemInstruction: () => {
     const now = new Date();
-    const date = new Intl.DateTimeFormat("en-CA", {
+    const dateParts = new Intl.DateTimeFormat("en", {
       timeZone: "Asia/Amman", year: "numeric", month: "2-digit", day: "2-digit"
-    }).format(now);
-    return SYSTEM_INSTRUCTION + "\\n\\nالتاريخ الحالي المعتمد: " + date + " (بتوقيت Asia/Amman). استخدم هذا التاريخ والسنة حصراً عند الإجابة عن أسئلة العمر والتواريخ والوقت النسبي. لا تفترض سنة 2024 أو أي سنة أخرى، ولا تستخدم تاريخاً من الذاكرة أو من سياق قديم إذا خالف التاريخ الحالي. عند حساب العمر من سنة الميلاد فقط، اذكر نطاق العمر المحتمل بحسب مرور عيد الميلاد؛ ولا تدّعِ معرفة العمر الدقيق دون يوم وشهر الميلاد. احسب العمر بطرح سنة الميلاد من السنة الحالية ثم اطرح سنة واحدة إذا لم يأتِ عيد الميلاد بعد في السنة الحالية.\\n";
+    }).formatToParts(now);
+    const dateValues = Object.fromEntries(dateParts.map(part => [part.type, part.value]));
+    const date = dateValues.year + "-" + dateValues.month + "-" + dateValues.day;
+    return SYSTEM_INSTRUCTION + "\n\nالتاريخ الحالي المعتمد: " + date + " (بتوقيت Asia/Amman). استخدم هذا التاريخ والسنة حصراً عند الإجابة عن أسئلة العمر والتواريخ والوقت النسبي. لا تفترض سنة 2024 أو أي سنة أخرى، ولا تستخدم تاريخاً من الذاكرة أو من سياق قديم إذا خالف التاريخ الحالي. عند حساب العمر من سنة الميلاد فقط، اذكر نطاق العمر المحتمل بحسب مرور عيد الميلاد؛ ولا تدّعِ معرفة العمر الدقيق دون يوم وشهر الميلاد. احسب العمر بطرح سنة الميلاد من السنة الحالية ثم اطرح سنة واحدة إذا لم يأتِ عيد الميلاد بعد في السنة الحالية.\n";
   },
   requestGemini,
   requestOpenRouter,
