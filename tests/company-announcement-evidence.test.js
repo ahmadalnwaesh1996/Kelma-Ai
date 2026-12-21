@@ -149,9 +149,9 @@ test("builds an official-company search query across every Google AI newsroom do
     label: "Google",
     officialDomains: ["blog.google", "deepmind.google", "ai.google"]
   }, "2026-12-01 to 2026-12-21");
-  assert.match(query, /site:blog\\.google/);
-  assert.match(query, /site:deepmind\\.google/);
-  assert.match(query, /site:ai\\.google/);
+  assert.match(query, /site:blog\.google/);
+  assert.match(query, /site:deepmind\.google/);
+  assert.match(query, /site:ai\.google/);
   assert.match(query, /2026-12-01 to 2026-12-21/);
 });
 
