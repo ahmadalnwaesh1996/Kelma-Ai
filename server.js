@@ -2779,7 +2779,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       sourceCount: filteredResults.length,
       sourcesWithExtractedText: filteredResults.filter(item => getResultFields(item).markdown.length >= 250).length,
       averageExtractedChars: Math.round(filteredResults.reduce((sum, item) => sum + getResultFields(item).markdown.length, 0) / Math.max(1, filteredResults.length)),
-      sourcesWithPricingTerms: filteredResults.filter(item => /pricing|price|plans?|\\$|€|£|السعر|الأسعار|شهري|سنوي|اشتراك/i.test(getResultFields(item).markdown)).length,
+      sourcesWithPricingTerms: filteredResults.filter(item => /pricing|price|plans?|\$|€|£|السعر|الأسعار|شهري|سنوي|اشتراك/i.test(getResultFields(item).markdown)).length,
       sourcesWithFeatureTerms: filteredResults.filter(item => /features?|integrations?|workflow|brand voice|grammar|proofread|seo|optimization|marketing|مميزات|ميزات|خصائص|تدقيق|تحرير|محركات البحث/i.test(getResultFields(item).markdown)).length,
       lanes: [...new Set(filteredResults.map(item => item.__searchLane || "general"))]
     } : null;
