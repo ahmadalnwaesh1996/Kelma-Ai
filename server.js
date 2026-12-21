@@ -2163,8 +2163,27 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const key = canonicalizeUrl(result.fields.url);
       if (!key || seen.has(key)) return false;
       seen.add(key);      return true;
-    });    const getSourceDomain = result => {
-      try { return new URL(result.fields.url).hostname.toLowerCase().replace(/^www\./, ""); }      catch { return ""; }
+    });    // Collapse subdomains to the publisher's registrable domain so
+    // news.google.com and blog.google are not counted as independent publishers.
+    // Keep common multi-part public suffixes intact (for example co.uk and com.au).
+    const getPublisherDomain = hostname => {
+      const labels = String(hostname || "").toLowerCase().replace(/^www\./, "").split(".").filter(Boolean);
+      if (labels.length < 2) return labels.join(".");
+      const multiPartSuffixes = new Set([
+        "ac.uk", "co.uk", "gov.uk", "ltd.uk", "me.uk", "net.uk", "org.uk",
+        "com.au", "net.au", "org.au", "edu.au", "gov.au",
+        "co.nz", "net.nz", "org.nz", "govt.nz", "ac.nz",
+        "co.jp", "ne.jp", "or.jp", "go.jp", "ac.jp",
+        "com.br", "net.br", "org.br", "com.cn", "net.cn", "org.cn",
+        "com.sg", "net.sg", "org.sg", "com.tr", "com.mx", "com.ar",
+        "co.in", "firm.in", "net.in", "org.in", "gen.in"
+      ]);
+      const suffix = labels.slice(-2).join(".");
+      return labels.slice(-(multiPartSuffixes.has(suffix) ? 3 : 2)).join(".");
+    };
+    const getSourceDomain = result => {
+      try { return getPublisherDomain(new URL(result.fields.url).hostname); }
+      catch { return ""; }
     };
     // Prioritize independent, editorial/educational and specialist references.
     // This is a ranking heuristic only; the page content must still support each claim.
@@ -2678,7 +2697,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // If enough independently hosted candidates exist, ask Gemini once to repair a
     // single-source summary rather than silently presenting it as broadly corroborated.
     const getSourceHost = source => {
-      try { return new URL(source.uri).hostname.toLowerCase().replace(/^www\./, ""); }
+      try { return getPublisherDomain(new URL(source.uri).hostname); }
       catch { return ""; }
     };
     const citedDomainCount = numbers => new Set(allSources
