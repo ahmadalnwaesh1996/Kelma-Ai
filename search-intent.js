@@ -1,7 +1,7 @@
 "use strict";
 
 const INTENT_TERMS = {
-  comparison: ["مقارنة", "قارن", "الفرق بين", "ما الفرق", "ايهما", "مقابل", "compare", "comparison", "versus", "vs"],
+  comparison: ["مقارنة", "قارن", "تقارن", "الفرق بين", "ما الفرق", "ايهما", "مقابل", "compare", "comparison", "versus", "vs"],
   research: ["بحث علمي", "ابحاث", "دراسات", "دراسة", "ورقة بحثية", "اوراق علمية", "research", "scientific", "study", "studies", "research paper", "papers", "journal"],
   product: ["مواصفات", "مميزات", "سعر", "اسعار", "منتج", "منتجات", "مراجعة", "تقييم", "product", "products", "specifications", "specs", "features", "pricing", "price", "review"],
   company: ["شركة", "شركات", "معلومات عن الشركة", "نبذة عن الشركة", "خدمات الشركة", "company", "companies", "company profile", "business profile", "services"],
