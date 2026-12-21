@@ -19073,3 +19073,62 @@ body:has(#view .settings-page) #view {
     min-height:42px;
   }
 }
+
+
+/* Attachment controls — keep change/remove actions visible and tappable. */
+.selected-attachment{
+  position:relative !important;
+  overflow:visible !important;
+  padding-inline-end:8px !important;
+}
+.selected-attachment-actions{
+  display:flex !important;
+  flex:0 0 auto !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:5px !important;
+  position:relative !important;
+  z-index:12 !important;
+  visibility:visible !important;
+  opacity:1 !important;
+}
+.selected-attachment .attachment-remove{
+  position:static !important;
+  display:grid !important;
+  flex:0 0 30px !important;
+  width:30px !important;
+  height:30px !important;
+  min-width:30px !important;
+  min-height:30px !important;
+  opacity:1 !important;
+  visibility:visible !important;
+  pointer-events:auto !important;
+  background:rgba(210,70,70,.14) !important;
+  border:1px solid rgba(255,120,120,.32) !important;
+  color:#ffaaa5 !important;
+}
+.selected-attachment .attachment-change{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex:0 0 auto !important;
+  min-width:48px !important;
+  min-height:30px !important;
+  padding:4px 8px !important;
+  border:1px solid rgba(100,205,170,.28) !important;
+  border-radius:9px !important;
+  background:rgba(70,180,140,.12) !important;
+  color:var(--text2,#dce8e4) !important;
+  font:inherit !important;
+  font-size:11px !important;
+  cursor:pointer !important;
+  touch-action:manipulation !important;
+  pointer-events:auto !important;
+}
+.selected-attachment .attachment-change:active,
+.selected-attachment .attachment-remove:active{transform:scale(.94)}
+@media(max-width:640px){
+  .selected-attachment{gap:7px !important}
+  .selected-attachment-actions{gap:4px !important}
+  .selected-attachment .attachment-change{min-width:44px !important}
+}
