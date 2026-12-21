@@ -18758,3 +18758,24 @@ html[data-app-theme="light"] .sidebar .sidebar-item-open > .sidebar-conversation
 html[data-app-theme="light"] .sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon > svg {
   stroke:#287b69 !important;
 }
+
+
+/* KELMA AI 2.6.46 — finish the icon system on account, settings, library and chat controls. */
+.account-action-icon,.settings-link-icon,.images-library-intro-icon,.library-file-icon,.library-image-placeholder,.attachment-menu-icon,.attachment-icon,.file-icon,.attachment-file-icon,.auth-security-note>span:first-child{position:relative;isolation:isolate;overflow:hidden;transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease!important}
+.account-action-row:hover .account-action-icon,.settings-hub-row:hover .settings-link-icon,.library-item-open:hover .library-file-icon,.attachment-menu button:hover .attachment-menu-icon{transform:translateY(-2px) scale(1.035);border-color:rgba(121,223,189,.48)!important;background:linear-gradient(145deg,rgba(121,223,189,.18),rgba(104,201,255,.07))!important;box-shadow:0 5px 15px rgba(45,169,132,.10),inset 0 1px 0 rgba(255,255,255,.07)!important}
+.account-action-icon,.settings-link-icon{display:grid!important;place-items:center!important;font-size:20px!important;line-height:1!important}
+.account-action-icon svg,.settings-link-icon svg,.kelma-ui-icon svg{display:block;width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+.account-action-icon .kelma-ui-icon,.settings-link-icon .kelma-ui-icon{display:grid;place-items:center;width:100%;height:100%;color:inherit}
+.kelma-ui-icon{display:inline-grid;place-items:center;vertical-align:middle}
+.kelma-ui-icon svg{width:22px;height:22px}
+.sidebar-account-avatar,.account-avatar{border:1px solid rgba(121,223,189,.2)}
+.sidebar-account-chevron,.account-action-arrow,.settings-link-arrow,.attachment-file-open{transition:transform .18s ease,color .18s ease}
+.account-action-row:hover .account-action-arrow,.settings-hub-row:hover .settings-link-arrow{transform:translateX(-3px);color:#8de9c6!important}
+.chat-more-button,.menu-toggle,.composer-add,.composer-mic,.send-button,.attachment-remove,.attachment-download-button,.chat-scroll-latest,.conversation-search-navigator-actions button{transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease!important}
+.menu-toggle:hover,.composer-add:hover,.composer-mic:hover,.send-button:hover,.attachment-remove:hover,.attachment-download-button:hover,.conversation-search-navigator-actions button:hover{transform:translateY(-1px)}
+.chat-more-button:hover{transform:scale(1.04)}
+.composer-add:active,.composer-mic:active,.send-button:active,.chat-more-button:active{transform:scale(.96)}
+.library-search label>span,.library-search>span{color:var(--kelma-icon-accent)!important}
+.library-file-icon,.library-image-placeholder{display:grid!important;place-items:center!important;font-size:19px!important}
+html[data-app-theme="light"] .account-action-icon svg,html[data-app-theme="light"] .settings-link-icon svg{stroke:#287b69!important}
+@media(prefers-reduced-motion:reduce){.account-action-icon,.settings-link-icon,.images-library-intro-icon,.library-file-icon,.library-image-placeholder,.attachment-menu-icon,.attachment-icon,.file-icon,.attachment-file-icon,.chat-more-button,.menu-toggle,.composer-add,.composer-mic,.send-button,.attachment-remove,.attachment-download-button,.chat-scroll-latest,.conversation-search-navigator-actions button{transition:none!important;transform:none!important}}
