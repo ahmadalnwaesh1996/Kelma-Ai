@@ -11601,18 +11601,18 @@ html[data-app-theme="light"] .chat-composer{
 }
 
 
-/* KELMA AI 2.2.5 — force a stable, visible latest-message shortcut position.
-   Fixed to the viewport so message-flow layout cannot move or cover it. */
+
+/* KELMA AI 2.2.6 — anchor latest-message shortcut to composer left edge. */
 @media (max-width:700px){
   .chat-scroll-latest{
     position:fixed !important;
-    left:50% !important;
+    left:max(58px, calc((100vw - 576px)/2 + 16px)) !important;
     right:auto !important;
     inset-inline-start:auto !important;
     inset-inline-end:auto !important;
     top:auto !important;
     bottom:calc(116px + env(safe-area-inset-bottom)) !important;
-    transform:translateX(-50%) !important;
+    transform:none !important;
     z-index:80 !important;
     min-height:40px !important;
     padding:0 15px !important;
