@@ -11698,3 +11698,117 @@ html[data-app-theme="light"] .chat-composer{
   .message-content{font-size:14px !important}
   .messages-list{gap:22px !important}
 }
+
+
+/* KELMA AI 2.2.9 — refined mobile chat header and overflow menu. */
+@media screen and (max-width:700px){
+  .chat-header{
+    display:flex !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    min-height:58px !important;
+    padding:8px 12px !important;
+    margin:0 0 8px !important;
+    border:1px solid rgba(133,160,205,.16) !important;
+    border-radius:16px !important;
+    background:linear-gradient(115deg,rgba(20,29,48,.88),rgba(12,17,31,.94)) !important;
+    box-shadow:0 5px 18px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.025) !important;
+    -webkit-backdrop-filter:blur(16px) !important;
+    backdrop-filter:blur(16px) !important;
+  }
+  .chat-header-info{
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:flex-start !important;
+    justify-content:center !important;
+    gap:2px !important;
+    min-width:0 !important;
+    flex:1 1 auto !important;
+  }
+  .chat-header-info h2{
+    max-width:100% !important;
+    margin:0 !important;
+    color:var(--text) !important;
+    font-size:14px !important;
+    font-weight:650 !important;
+    line-height:1.55 !important;
+    letter-spacing:0 !important;
+  }
+  .chat-header-brand{
+    display:inline-flex !important;
+    align-items:center !important;
+    gap:6px !important;
+    color:rgba(164,190,220,.72) !important;
+    font-size:10px !important;
+    line-height:1.4 !important;
+  }
+  .chat-header-brand i{
+    width:6px !important;
+    height:6px !important;
+    border-radius:50% !important;
+    background:#69d8c4 !important;
+    box-shadow:0 0 9px rgba(105,216,196,.55) !important;
+  }
+  .chat-header-menu-wrap{
+    flex:0 0 auto !important;
+    position:relative !important;
+    z-index:45 !important;
+  }
+  .chat-more-button{
+    width:40px !important;
+    height:40px !important;
+    min-width:40px !important;
+    border:1px solid rgba(145,166,205,.18) !important;
+    border-radius:12px !important;
+    background:rgba(255,255,255,.045) !important;
+    color:var(--text) !important;
+    font-size:25px !important;
+    line-height:1 !important;
+    transition:background .18s ease,border-color .18s ease !important;
+  }
+  .chat-more-button:active{
+    background:rgba(105,216,196,.12) !important;
+    border-color:rgba(105,216,196,.35) !important;
+  }
+  .chat-more-menu{
+    position:absolute !important;
+    top:calc(100% + 8px) !important;
+    inset-inline-end:0 !important;
+    z-index:100 !important;
+    width:min(260px,calc(100vw - 36px)) !important;
+    max-width:calc(100vw - 36px) !important;
+    border:1px solid rgba(145,166,205,.18) !important;
+    border-radius:15px !important;
+    background:rgba(15,21,36,.98) !important;
+    box-shadow:0 16px 40px rgba(0,0,0,.38) !important;
+    -webkit-backdrop-filter:blur(18px) !important;
+    backdrop-filter:blur(18px) !important;
+    overflow:hidden !important;
+  }
+  .chat-more-menu button{
+    min-height:45px !important;
+    padding:10px 14px !important;
+    text-align:start !important;
+    font-size:13px !important;
+    line-height:1.5 !important;
+  }
+}
+@media screen and (max-width:700px) and (prefers-color-scheme:light){
+  html[data-app-theme="light"] .chat-header{
+    background:linear-gradient(115deg,rgba(255,255,255,.96),rgba(242,247,255,.96)) !important;
+    border-color:rgba(65,91,135,.14) !important;
+    box-shadow:0 5px 18px rgba(35,55,90,.07) !important;
+  }
+  html[data-app-theme="light"] .chat-header-brand{
+    color:rgba(65,83,112,.72) !important;
+  }
+  html[data-app-theme="light"] .chat-more-button{
+    background:rgba(30,55,90,.045) !important;
+    border-color:rgba(65,91,135,.16) !important;
+  }
+  html[data-app-theme="light"] .chat-more-menu{
+    background:rgba(255,255,255,.98) !important;
+    border-color:rgba(65,91,135,.15) !important;
+    box-shadow:0 16px 40px rgba(35,55,90,.15) !important;
+  }
+}
