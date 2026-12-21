@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -85,4 +85,20 @@ test("accepts an official company citation in the dedicated links section", () =
     { key: "google", label: "Google" },
     { key: "openai", label: "OpenAI" }
   ]), []);
+});
+
+test("rejects Google-style monthly recaps even when the page itself is dated in the requested month", () => {
+  assert.equal(isCompanyMonthlyRoundup(
+    "The latest AI news we announced in November 2026",
+    "Here’s a recap of some of our biggest updates from November.",
+    "Here’s a look back at some of our AI announcements from November."
+  ), true);
+});
+
+test("does not reject a direct dated product announcement as a monthly roundup", () => {
+  assert.equal(isCompanyMonthlyRoundup(
+    "Introducing a new AI model",
+    "Published December 14, 2026",
+    "Today we are launching the new model."
+  ), false);
 });
