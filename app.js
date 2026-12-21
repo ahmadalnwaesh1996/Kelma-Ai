@@ -4369,13 +4369,56 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
   const targetIndex = state.matches[state.index];
   const target = area.querySelector(`[data-message-index="${targetIndex}"]`);
   if (!target) return;
+
+  // أزل تمييز العبارة السابقة دون المساس ببنية Markdown داخل الرسائل.
+  area.querySelectorAll('.message-search-term-highlight').forEach(mark => {
+    mark.replaceWith(...Array.from(mark.childNodes));
+  });
   area.querySelectorAll('.message-search-highlight').forEach(node => node.classList.remove('message-search-highlight'));
+
   target.classList.add('message-search-highlight');
   target.setAttribute('tabindex', '-1');
   target.setAttribute('aria-label', 'رسالة مطابقة لعبارة البحث');
   target.focus({ preventScroll: true });
+
+  // ميّز العبارة نفسها داخل أول عقدة نصية مطابقة، لا الرسالة كاملة فقط.
+  const query = String(state.query || '').trim().toLocaleLowerCase();
+  const content = target.querySelector('.message-content');
+  let exactMatch = null;
+  if (query && content) {
+    const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        return node.parentElement?.closest('script,style,code,pre,.message-search-term-highlight')
+          ? NodeFilter.FILTER_REJECT
+          : NodeFilter.FILTER_ACCEPT;
+      }
+    });
+    let textNode;
+    while ((textNode = walker.nextNode())) {
+      const value = textNode.nodeValue || '';
+      const foundAt = value.toLocaleLowerCase().indexOf(query);
+      if (foundAt < 0) continue;
+      const range = document.createRange();
+      range.setStart(textNode, foundAt);
+      range.setEnd(textNode, foundAt + query.length);
+      const mark = document.createElement('mark');
+      mark.className = 'message-search-term-highlight';
+      try {
+        range.surroundContents(mark);
+        exactMatch = mark;
+      } catch (error) {
+        console.warn('Could not highlight exact search text:', error);
+      }
+      break;
+    }
+  }
+
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : behavior, block: 'center' });
+  (exactMatch || target).scrollIntoView({
+    behavior: reduceMotion ? 'auto' : behavior,
+    block: 'center',
+    inline: 'nearest'
+  });
   updateConversationSearchNavigator();
   updateChatScrollButton(area);
 }
