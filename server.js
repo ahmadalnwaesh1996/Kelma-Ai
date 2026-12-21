@@ -1728,10 +1728,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // open to other publishers; preferred domains are boosts, not hard filters.
     const searchPlan = [{ lane: "general", query: expandedGeneralQuery, topic: isTimeSensitive ? "news" : "general" }];
     if (isBusinessAiToolsQueryRequest) {
+      // Search business software categories independently. A single generic
+      // query often collapses into presentation-maker listicles.
       searchPlan.push(
-        { lane: "enterprise_productivity", query: "best enterprise AI tools business productivity workplace knowledge management Microsoft Copilot Google Gemini ChatGPT Enterprise pricing features official", topic: "general", includeDomains: ["microsoft.com", "google.com", "openai.com", "anthropic.com", "g2.com", "forrester.com"] },
-        { lane: "business_automation", query: "enterprise AI business process automation workflow agents data analytics platforms pricing features official", topic: "general", includeDomains: ["ibm.com", "salesforce.com", "servicenow.com", "uipath.com", "automationanywhere.com", "nvidia.com"] },
-        { lane: "customer_sales", query: "AI tools for enterprise customer service sales marketing support CRM pricing features official", topic: "general", includeDomains: ["salesforce.com", "zendesk.com", "intercom.com", "hubspot.com", "adobe.com"] }
+        { lane: "enterprise_productivity", query: "official enterprise AI assistant platforms for workplace productivity knowledge management Microsoft 365 Copilot Google Gemini for Workspace ChatGPT Enterprise Claude Enterprise pricing plans", topic: "general", includeDomains: ["microsoft.com", "google.com", "openai.com", "anthropic.com"] },
+        { lane: "data_analytics", query: "official enterprise AI data analytics business intelligence platforms Microsoft Fabric Copilot Power BI Tableau Einstein Snowflake Cortex Databricks pricing", topic: "general", includeDomains: ["microsoft.com", "tableau.com", "salesforce.com", "snowflake.com", "databricks.com", "qlik.com"] },
+        { lane: "business_automation", query: "official enterprise AI workflow automation business process automation agent platforms UiPath ServiceNow IBM watsonx Automation Anywhere pricing", topic: "general", includeDomains: ["uipath.com", "servicenow.com", "ibm.com", "automationanywhere.com"] },
+        { lane: "customer_service", query: "official AI customer service contact center support agent platforms enterprise Salesforce Agentforce Zendesk AI Intercom pricing", topic: "general", includeDomains: ["salesforce.com", "zendesk.com", "intercom.com", "genesys.com"] },
+        { lane: "marketing_sales", query: "official enterprise AI marketing sales CRM automation platforms HubSpot Adobe Salesforce AI pricing plans", topic: "general", includeDomains: ["hubspot.com", "adobe.com", "salesforce.com", "oracle.com"] }
       );
     }
     if (isAiTopicQuery && (monthYearMatch || isTimeSensitive)) {
@@ -1819,7 +1823,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return true;
     }).slice(0, isAiTopicQuery && (monthYearMatch || isTimeSensitive)
       ? 8 + (asksHealthcareAi ? 4 : 0) + (asksIndustrialAi ? 4 : 0)
-      : isBusinessAiToolsQueryRequest ? 4 : 3);
+      : isBusinessAiToolsQueryRequest ? 6 : 3);
     const uniqueSearchQueries = uniqueSearchPlan.map(item => item.query);
     const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(item =>
       searchTavily(item.query, 8, controller.signal, {
@@ -2817,6 +2821,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       );
       answer = await askGemini(businessDiversityRepair, controller.signal);
       citedNumbers = getValidCitationNumbers(answer);
+    }
+
+    // Do not publish a broad enterprise comparison as verified when it still
+    // cites only one publisher (or when the candidate pool has one domain).
+    const finalBusinessDomainCount = citedDomainCount(citedNumbers);
+    if (isBusinessAiToolsQueryRequest &&
+        (availableBusinessDomains < 2 || finalBusinessDomainCount < 2)) {
+      answer = "لم أتمكن من إعداد مقارنة موثوقة ومتعددة الفئات حتى الآن؛ نتائج البحث المتاحة لا توفر مصادر مستقلة كافية للتحقق من الأدوات والأسعار والمميزات. لذلك لن أعرض جدول أسعار أو أنسب مميزات إلى أدوات اعتماداً على مصدر واحد. أعد المحاولة لاحقاً أو حدّد فئة العمل المطلوبة، مثل الإنتاجية أو تحليل البيانات أو أتمتة العمليات أو خدمة العملاء.";
+      citedNumbers = [];
     }
 
     // Re-evaluate the final wording after any news-diversity rewrite.
