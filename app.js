@@ -195,7 +195,7 @@ function shouldUseAutomaticSearch(message) {
 function isStandaloneGreeting(message) {
   const value = String(message || '').trim()
     .replace(/[،,.!?؟؛:…]+$/g, '')
-    .replace(/\\s+/g, ' ');
+    .replace(/\s+/g, ' ');
   return /^(?:مرحبا|مرحباً|مرحبًا|اهلا|أهلا|أهلًا|هلا|السلام عليكم(?: ورحمة الله وبركاته)?|صباح الخير|مساء الخير|هاي|هالو|hello|hi|hey|good morning|good evening)$/i.test(value);
 }
 function buildAssistantPrompt(message) {
@@ -3618,7 +3618,6 @@ function renderMessages() {
         </article>
       `).join('')}
 
-      ${isSending && searchProgress ? renderSearchProgressMarkup() : ''}
 
       ${isSending ? `
         <div class="generation-status">
@@ -3844,7 +3843,7 @@ async function sendPrompt(customPrompt) {
         method: 'POST',
         headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
         signal: controller.signal,
-        body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
+        body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, userPrompt: messageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
       }
     );
     let result = await response.json().catch(() => ({}));
@@ -3862,7 +3861,7 @@ async function sendPrompt(customPrompt) {
         method: 'POST',
         headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
         signal: controller.signal,
-        body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, history: previousHistory, images, attachmentsText })
+        body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, userPrompt: messageText, history: previousHistory, images, attachmentsText })
       });
       result = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(result.error || ('خطأ في الخادم (' + response.status + ')'));
