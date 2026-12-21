@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -111,6 +111,17 @@ test("rejects aggregate release-notes pages as individually dated company announ
   ), true);
 });
 
+test("rejects model-card pages as announcement evidence when their page date may be an update date", () => {
+  assert.equal(isCompanyModelCardPage(
+    "Gemini Helium - Model Card — Google DeepMind",
+    "https://deepmind.google/models/model-cards/gemini-helium/"
+  ), true);
+  assert.equal(isCompanyModelCardPage(
+    "Introducing a new AI model",
+    "https://deepmind.google/models/introducing-a-new-model/"
+  ), false);
+});
+
 test("does not reject a direct dated company announcement page", () => {
   assert.equal(isCompanyUpdatesIndex(
     "Introducing a new ChatGPT feature",
@@ -147,11 +158,14 @@ test("cleans related-story navigation and dated teasers from company announcemen
 test("builds an official-company search query across every Google AI newsroom domain", () => {
   const query = buildCompanyOfficialSearchQuery({
     label: "Google",
+    searchTerms: "Gemini Google AI product model research",
     officialDomains: ["blog.google", "deepmind.google", "ai.google"]
   }, "2026-12-01 to 2026-12-21");
   assert.match(query, /site:blog\.google/);
   assert.match(query, /site:deepmind\.google/);
   assert.match(query, /site:ai\.google/);
+  assert.match(query, /Gemini Google AI product model research/);
+  assert.doesNotMatch(query, /\"Google\"/);
   assert.match(query, /2026-12-01 to 2026-12-21/);
 });
 
