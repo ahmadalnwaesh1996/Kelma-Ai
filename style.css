@@ -18200,3 +18200,19 @@ html[data-app-theme="light"] .message-search-term-highlight{
   position:relative;
   top:12px;
 }
+
+
+/* KELMA AI 2.6.33 — slight welcome-position and existing emblem size refinement. */
+.chat-messages:has(.chat-empty-state) > .chat-empty-state {
+  top:18px;
+}
+.chat-empty-state .chat-empty-icon {
+  width:62px !important;
+  height:62px !important;
+  flex-basis:62px !important;
+}
+.chat-empty-state .chat-empty-icon .chat-welcome-mark {
+  width:56px !important;
+  height:56px !important;
+  flex-basis:56px !important;
+}
