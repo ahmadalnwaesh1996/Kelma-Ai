@@ -1276,6 +1276,22 @@ async function requestGemini(model, contents, externalSignal) {
 
 async function askGemini(contents, signal) {
   if (!GEMINI_API_KEY) {
+    if (process.env.OPENROUTER_API_KEY) {
+      console.warn("Gemini API key is not configured; using configured OpenRouter fallback.");
+      try {
+        return await requestOpenRouter(contents, signal, SYSTEM_INSTRUCTION);
+      } catch (fallbackError) {
+        if (signal?.aborted || fallbackError.name === "AbortError") throw fallbackError;
+        console.error("OpenRouter fallback failed while Gemini is unconfigured:", fallbackError.message);
+        const error = new Error(
+          "تعذر الاتصال بالنموذج الأساسي أو الاحتياطي حالياً. يرجى المحاولة مرة أخرى."
+        );
+        error.status = 503;
+        error.originalError = fallbackError.message;
+        throw error;
+      }
+    }
+
     const error = new Error(
       "مفتاح Gemini غير مضبوط على الخادم."
     );
