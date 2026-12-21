@@ -3839,7 +3839,12 @@ async function sendPrompt(customPrompt) {
     );
     let result = await response.json().catch(() => ({}));
     if (!response.ok && webSearchEnabled && !controller.signal.aborted) {
-      // Stop the web-search progress UI immediately and continue with normal chat.
+      // A provider outage is not a search-engine failure: retrying normal chat
+      // would call the same unavailable model and leave the thinking state visible.
+      if (result.code === 'AI_FALLBACK_UNAVAILABLE') {
+        throw new Error(result.error || 'تعذر الاتصال بالنموذج الاحتياطي حالياً. يرجى المحاولة مرة أخرى.');
+      }
+      // For search-only failures, stop search progress before continuing with normal chat.
       stopSearchProgressPolling();
       searchProgress = null;
       render();
