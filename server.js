@@ -1283,6 +1283,88 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
   });
 }
 
+
+// Stream Gemini text deltas for ordinary text conversations.
+// If the stream fails before the first delta, the caller can safely use
+// the existing Gemini/OpenRouter fallback chain.
+async function requestGeminiStream(model, contents, externalSignal, onText, systemInstruction = SYSTEM_INSTRUCTION) {
+  const keys = getGeminiKeys();
+  if (!keys.length) {
+    const error = new Error("Gemini API key is not configured.");
+    error.status = 503;
+    throw error;
+  }
+  return geminiKeys.run(keys, async apiKey => {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 60000);
+    const abortFromCaller = () => controller.abort();
+    if (externalSignal?.aborted) controller.abort();
+    else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
+    try {
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
+        signal: controller.signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 2048 }
+        })
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        const error = new Error(data.error?.message || `Gemini streaming failed (HTTP ${response.status})`);
+        error.status = response.status;
+        const retryAfter = Number(response.headers.get("retry-after"));
+        if (Number.isFinite(retryAfter) && retryAfter > 0) error.retryAfter = Math.min(retryAfter * 1000, 30000);
+        throw error;
+      }
+      if (!response.body?.getReader) throw new Error("Streaming response body is unavailable.");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let emitted = 0;
+      const consume = line => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith("data:")) return;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === "[DONE]") return;
+        let data;
+        try { data = JSON.parse(payload); } catch { return; }
+        const parts = data.candidates?.[0]?.content?.parts;
+        const delta = Array.isArray(parts) ? parts.map(part => part.text || "").join("") : "";
+        if (delta) {
+          emitted += delta.length;
+          onText(delta);
+        }
+        const blockReason = data.promptFeedback?.blockReason;
+        if (blockReason) {
+          const error = new Error("Gemini blocked the response: " + blockReason);
+          error.status = 400;
+          throw error;
+        }
+      };
+      while (true) {
+        if (controller.signal.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || "";
+        for (const line of lines) consume(line);
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) consume(buffer);
+      if (!emitted) throw new Error("Gemini returned an empty streaming response.");
+      return emitted;
+    } finally {
+      clearTimeout(timeout);
+      externalSignal?.removeEventListener("abort", abortFromCaller);
+    }
+  });
+}
+
 // ================================
 // المحرك الرئيسي مع النموذج الاحتياطي
 // ================================
@@ -1476,6 +1558,96 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
         error.message ||
         "تعذر إكمال الطلب."
     });
+  } finally {
+    req.removeListener("aborted", abortIfDisconnected);
+    res.removeListener("close", abortIfDisconnected);
+  }
+});
+
+
+// Server-Sent Events endpoint for ordinary text-only chat.
+// Search, files, images, and table-completion requests continue using /api/chat.
+app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async (req, res) => {
+  const controller = new AbortController();
+  const abortIfDisconnected = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  req.once("aborted", abortIfDisconnected);
+  res.once("close", abortIfDisconnected);
+  let streamStarted = false;
+  try {
+    const message = typeof req.body?.message === "string" ? req.body.message : "";
+    const userPrompt = typeof req.body?.userPrompt === "string" ? req.body.userPrompt : message;
+    const images = Array.isArray(req.body?.images) ? req.body.images : [];
+    const attachmentsText = typeof req.body?.attachmentsText === "string" ? req.body.attachmentsText : "";
+    if (images.length || attachmentsText.trim()) {
+      return res.status(400).json({ error: "Streaming is available for text-only messages." });
+    }
+    const asksCurrentTime = /(?:كم\s+الساعة|الساعة\s+(?:الآن|هسه|كم)|ما\s+(?:الوقت|الساعة)\s+(?:الآن|حالياً|حاليًا)|الوقت\s+الحالي|what\s+time\s+is\s+it|current\s+time)/i.test(String(userPrompt || message).trim());
+    if (asksCurrentTime) {
+      const clock = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Amman", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
+      const [time, period] = clock.split(" ");
+      const answer = "الساعة الآن هي " + time + " " + (period === "AM" ? "صباحاً" : "مساءً") + " بتوقيت عمّان، الأردن.";
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      res.flushHeaders?.();
+      res.write("data: " + JSON.stringify({ text: answer }) + "\n\n");
+      res.write("data: " + JSON.stringify({ done: true }) + "\n\n");
+      return res.end();
+    }
+
+    const contents = buildContents(message, req.body?.history || [], [], "");
+    const now = new Date();
+    const localDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Amman", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+    const localTime = new Intl.DateTimeFormat("ar-JO", { timeZone: "Asia/Amman", hour: "numeric", minute: "2-digit", hour12: true }).format(now);
+    const streamInstruction = SYSTEM_INSTRUCTION + "\n\nالتاريخ والوقت الحاليان: " + localDate + "، " + localTime + " بتوقيت عمّان، الأردن. اعتمد هذه القيم عند الإجابة عن أسئلة الوقت والتاريخ الحاليين.";
+    res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+    res.setHeader("Cache-Control", "no-cache, no-transform");
+    res.setHeader("Connection", "keep-alive");
+    res.setHeader("X-Accel-Buffering", "no");
+    res.flushHeaders?.();
+
+    const send = payload => {
+      if (!res.writableEnded && !controller.signal.aborted) res.write("data: " + JSON.stringify(payload) + "\n\n");
+    };
+    if (getGeminiKeys().length) {
+      try {
+        await requestGeminiStream(GEMINI_MODEL, contents, controller.signal, delta => {
+          streamStarted = true;
+          send({ text: delta });
+        }, streamInstruction);
+      } catch (streamError) {
+        if (controller.signal.aborted || streamError.name === "AbortError") throw streamError;
+        if (streamStarted) throw streamError;
+        console.warn("Gemini stream failed before first token; using standard provider fallback.", {
+          requestId: req.requestId, message: streamError.message
+        });
+        const fallbackAnswer = await askGemini(contents, controller.signal);
+        if (fallbackAnswer) {
+          streamStarted = true;
+          send({ text: fallbackAnswer });
+        }
+      }
+    } else {
+      const fallbackAnswer = await askGemini(contents, controller.signal);
+      streamStarted = true;
+      send({ text: fallbackAnswer });
+    }
+    if (!controller.signal.aborted) {
+      send({ done: true });
+      res.end();
+    }
+  } catch (error) {
+    if (controller.signal.aborted || error.name === "AbortError") return;
+    console.error("Chat stream error:", { requestId: req.requestId, message: error.message });
+    if (!res.headersSent) return res.status(error.status || 500).json({ error: error.message || "تعذر إكمال الطلب." });
+    if (!streamStarted) {
+      res.write("data: " + JSON.stringify({ error: error.message || "تعذر إكمال الطلب." }) + "\n\n");
+    } else {
+      res.write("data: " + JSON.stringify({ error: "انقطع الاتصال أثناء توليد الإجابة. يمكنك إعادة المحاولة." }) + "\n\n");
+    }
+    res.end();
   } finally {
     req.removeListener("aborted", abortIfDisconnected);
     res.removeListener("close", abortIfDisconnected);
