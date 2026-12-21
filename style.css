@@ -18844,12 +18844,3 @@ html[data-app-theme="light"] .account-action-icon,html[data-app-theme="light"] .
 .sidebar .sidebar-settings-gear:hover > .sidebar-settings-symbol.kelma-icon-core > svg{transform:rotate(24deg);filter:drop-shadow(0 0 4px rgba(143,226,196,.28));}
 .sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg .icon-dot{display:none!important;}
 @media(prefers-reduced-motion:reduce){.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{transition:none!important;}}
-
-
-/* KELMA AI 2.6.54 — approved emerald orbital settings icon. */
-.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{width:25px!important;height:25px!important;stroke-width:1.55!important;stroke-linecap:round!important;stroke-linejoin:round!important;filter:drop-shadow(0 0 3px rgba(121,223,189,.16));}
-.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg .icon-orbit{stroke:#72dcb6!important;opacity:.8!important;}
-.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg .icon-core{fill:rgba(121,223,189,.12)!important;stroke:#c7ff8a!important;}
-.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg .icon-dot{fill:#c7ff8a!important;stroke:none!important;display:block!important;}
-.sidebar .sidebar-settings-gear:hover > .sidebar-settings-symbol.kelma-icon-core > svg{transform:rotate(18deg);filter:drop-shadow(0 0 5px rgba(121,223,189,.32));}
-@media(prefers-reduced-motion:reduce){.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{transition:none!important;}}
