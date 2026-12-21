@@ -10,7 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
-const { hasCompanyAnnouncementEvent } = require("./company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isOfficialCompanyDomain } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -2310,7 +2310,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const body = normalizeArabic([title, highlights, description, markdown].join(" "));
         const eventEvidence = /\b(announc(?:e|ed|ement)|launch(?:ed)?|release(?:d)?|introduc(?:e|ed)|unveil(?:ed)?|grant|fund|program|agreement|partnership|available)\b|اعلن|أعلن|إطلاق|اطلاق|كشف|طرح|منح|برنامج|اتفاقيه|اتفاقية|شراكه|شراكة|تمويل|صندوق/.test(body);
         const companyMention = company && company.aliases.some(alias => body.includes(normalizeArabic(alias)));
-        return Boolean(companyMention && eventEvidence);
+        const officialCompanyDomain = company && isOfficialCompanyDomain(company.key, url);
+        return Boolean((companyMention || officialCompanyDomain) && eventEvidence);
       }
       if (isAiTopicQuery) {
         const aiTermPattern = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bgenerative ai\b|\bmachine learning\b|\bdeep learning\b|\bneural network\b|\bfoundation model\b|\blarge language model\b|\bllm\b|\bchatbot\b|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|company|companies|agent|agents|chip|chips|policy|release|launch|announced|announces|breakthrough|update)\b/gi;
@@ -2700,7 +2701,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
             const body = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown].join(" "));
             let domain = "";
             try { domain = getPublisherDomain(new URL(fields.url).hostname); } catch {}
-            return company.aliases.some(alias => body.includes(normalizeArabic(alias))) &&
+            const companyMention = company.aliases.some(alias => body.includes(normalizeArabic(alias)));
+            const officialCompanyDomain = isOfficialCompanyDomain(company.key, fields.url);
+            return (companyMention || officialCompanyDomain) &&
               domain && !selectedDomains.has(domain);
           });
           if (!candidate) continue;

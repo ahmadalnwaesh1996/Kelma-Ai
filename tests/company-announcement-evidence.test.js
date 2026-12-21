@@ -24,3 +24,15 @@ test("rejects company pages with no concrete event evidence", () => {
     false
   );
 });
+
+
+test("recognizes official company domains without requiring the company name in page text", () => {
+  assert.equal(isOfficialCompanyDomain("openai", "https://openai.com/news/product-releases/"), true);
+  assert.equal(isOfficialCompanyDomain("anthropic", "https://www.anthropic.com/news"), true);
+  assert.equal(isOfficialCompanyDomain("google", "https://deepmind.google/models/"), true);
+});
+
+test("does not treat unrelated or lookalike domains as official company sources", () => {
+  assert.equal(isOfficialCompanyDomain("openai", "https://openai.com.attacker.example/news"), false);
+  assert.equal(isOfficialCompanyDomain("anthropic", "https://reuters.com/technology/news"), false);
+});

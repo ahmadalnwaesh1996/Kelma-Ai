@@ -7,4 +7,21 @@ function hasCompanyAnnouncementEvent(titleAndLead, body) {
   return COMPANY_EVENT_PATTERN.test(String(titleAndLead || "") + " " + String(body || ""));
 }
 
-module.exports = { hasCompanyAnnouncementEvent };
+const OFFICIAL_COMPANY_DOMAINS = {
+  google: ["blog.google", "deepmind.google", "ai.google"],
+  openai: ["openai.com"],
+  anthropic: ["anthropic.com"]
+};
+
+function isOfficialCompanyDomain(companyKey, url) {
+  const allowedDomains = OFFICIAL_COMPANY_DOMAINS[companyKey] || [];
+  let hostname = "";
+  try {
+    hostname = new URL(String(url || "")).hostname.toLowerCase().replace(/^www\./, "");
+  } catch {
+    return false;
+  }
+  return allowedDomains.some(domain => hostname === domain || hostname.endsWith("." + domain));
+}
+
+module.exports = { hasCompanyAnnouncementEvent, isOfficialCompanyDomain };
