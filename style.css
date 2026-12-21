@@ -19254,3 +19254,70 @@ body:has(#view .settings-page) #view {
   color:#e8d29a;
   background:rgba(190,145,55,.13);
 }
+
+
+/* KELMA AI — readable tables on mobile and desktop.
+   Keep table text at a readable size; scroll the table itself when columns exceed the viewport. */
+.message-content .answer-table-wrap,
+.message-row .message-content .answer-table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+}
+.message-content table.answer-table,
+.message-row .message-content table,
+.message-content table {
+  width: max-content;
+  min-width: 100%;
+  max-width: none;
+  table-layout: auto;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.message-content table.answer-table th,
+.message-content table.answer-table td,
+.message-row .message-content table th,
+.message-row .message-content table td,
+.message-content table th,
+.message-content table td {
+  min-width: 108px;
+  padding: 11px 13px;
+  font-size: 14px;
+  line-height: 1.75;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+.message-content table.answer-table th,
+.message-row .message-content table th,
+.message-content table th {
+  white-space: normal;
+}
+@media (max-width: 600px) {
+  .message-content .answer-table-wrap,
+  .message-row .message-content .answer-table-wrap {
+    margin: 14px 0 18px;
+    border-radius: 12px;
+  }
+  .message-content table.answer-table,
+  .message-row .message-content table,
+  .message-content table {
+    font-size: 14px;
+  }
+  .message-content table.answer-table th,
+  .message-content table.answer-table td,
+  .message-row .message-content table th,
+  .message-row .message-content table td,
+  .message-content table th,
+  .message-content table td {
+    min-width: 112px;
+    padding: 11px 12px;
+    font-size: 14px;
+  }
+}
