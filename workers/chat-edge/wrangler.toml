@@ -1,0 +1,10 @@
+name = "kelma-ai-chat-edge-prototype"
+main = "src/index.mjs"
+compatibility_date = "2026-12-21"
+workers_dev = true
+preview_urls = false
+
+[vars]
+GEMINI_MODEL = "gemini-3.8-flash"
+GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite"
+OPENROUTER_MODEL = "openrouter/free"
