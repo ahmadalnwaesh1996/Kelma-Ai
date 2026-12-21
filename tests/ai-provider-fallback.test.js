@@ -54,15 +54,36 @@ test("uses OpenRouter after a non-temporary Gemini error", async () => {
   assert.equal(openRouterCalls, 1);
 });
 
-test("uses OpenRouter after all temporary Gemini retries are exhausted", async () => {
+test("switches to OpenRouter after one attempt per configured Gemini model", async () => {
   let geminiCalls = 0, openRouterCalls = 0;
   const ask = createAskGemini(base({
     requestGemini: async () => { geminiCalls++; const error = new Error("temporarily unavailable"); error.status = 503; throw error; },
     requestOpenRouter: async () => { openRouterCalls++; return "OpenRouter answer"; }
   }));
   assert.equal(await ask([]), "OpenRouter answer");
-  assert.equal(geminiCalls, 6);
+  assert.equal(geminiCalls, 2);
   assert.equal(openRouterCalls, 1);
+});
+
+
+test("does not wait through Gemini retry-after when OpenRouter is available", async () => {
+  let geminiCalls = 0, openRouterCalls = 0, sleepCalls = 0;
+  const ask = createAskGemini(base({
+    models: () => ["gemini-primary"],
+    requestGemini: async () => {
+      geminiCalls++;
+      const error = new Error("rate limited");
+      error.status = 429;
+      error.retryAfter = 30000;
+      throw error;
+    },
+    requestOpenRouter: async () => { openRouterCalls++; return "OpenRouter answer"; },
+    sleep: async () => { sleepCalls++; }
+  }));
+  assert.equal(await ask([]), "OpenRouter answer");
+  assert.equal(geminiCalls, 1);
+  assert.equal(openRouterCalls, 1);
+  assert.equal(sleepCalls, 0);
 });
 
 test("returns a safe 503 when OpenRouter fails after a Gemini configuration error", async () => {
