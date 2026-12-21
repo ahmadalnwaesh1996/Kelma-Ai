@@ -10626,3 +10626,47 @@ html[data-app-theme="light"] .search-progress-panel.search-progress-compact .sea
   .answer-source-card,.answer-source-open{transition:none !important}
   .search-progress-panel.search-progress-compact .search-progress-dot{animation:none !important}
 }
+
+
+/* KELMA AI — DIRECT SEARCH SOURCE DETAILS */
+.answer-source-domain{
+  display:inline-flex;
+  align-self:flex-start;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  direction:ltr;
+  unicode-bidi:isolate;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.015em;
+}
+.answer-source-date{line-height:1.6}
+.answer-source-open{
+  display:flex;
+  align-items:center;
+  gap:5px;
+  flex:0 0 auto;
+  align-self:center;
+  font-size:10px;
+  font-weight:750;
+  white-space:nowrap;
+}
+.answer-source-open b{
+  display:grid;
+  place-items:center;
+  width:23px;height:23px;
+  border:1px solid rgba(66,232,244,.16);
+  border-radius:8px;
+  font-size:12px;
+  font-weight:800;
+}
+.answer-source-card:hover .answer-source-open b{
+  border-color:rgba(66,232,244,.34);
+  background:rgba(66,232,244,.08);
+}
+html[data-app-theme="light"] .answer-source-open b{border-color:rgba(22,143,168,.16)}
+@media(max-width:420px){
+  .answer-source-open{font-size:9px;gap:3px}
+  .answer-source-open b{width:21px;height:21px}
+}
