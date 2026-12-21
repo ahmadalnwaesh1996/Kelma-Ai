@@ -15144,3 +15144,184 @@ html[data-app-theme="light"] .auth-page .auth-card > .auth-password-wrap input:f
 @media(prefers-reduced-motion:reduce){
   .auth-page .auth-card > .auth-password-wrap input{transition:none!important}
 }
+
+
+/* KELMA AI 2.5.0 — new conversation welcome refinement.
+   Visual-only: preserve suggestion buttons, handlers, composer and message flow. */
+.chat-messages:has(> .chat-empty-state){
+  min-height:0;
+  flex:1 1 auto;
+  justify-content:center;
+  padding-top:clamp(18px,5vh,54px);
+  padding-bottom:clamp(138px,21vh,190px);
+}
+.chat-empty-state{
+  box-sizing:border-box;
+  width:min(100%,680px);
+  margin:auto;
+  padding:clamp(22px,4.5vh,44px) 16px 26px;
+  text-align:center;
+  animation:kelmaWelcomeIn .48s cubic-bezier(.2,.75,.25,1) both;
+}
+.chat-empty-icon{
+  box-sizing:border-box;
+  display:grid;
+  place-items:center;
+  width:82px;
+  height:82px;
+  margin:0 auto 22px;
+  overflow:hidden;
+  border:1px solid rgba(112,218,158,.22);
+  border-radius:26px;
+  background:
+    radial-gradient(circle at 50% 45%,rgba(83,207,139,.16),rgba(47,126,91,.055) 68%,transparent 100%);
+  box-shadow:0 12px 38px rgba(29,125,79,.11),inset 0 1px rgba(255,255,255,.055);
+  color:transparent;
+  font-size:0;
+}
+.chat-empty-icon::before{
+  content:"";
+  display:block;
+  width:68%;
+  height:68%;
+  background:url("brain.svg") center/contain no-repeat;
+  filter:drop-shadow(0 0 12px rgba(109,231,157,.22));
+}
+.chat-empty-kicker{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  margin:0 0 12px;
+  color:#8bd9aa;
+  font-size:11px;
+  font-weight:750;
+  letter-spacing:.15px;
+}
+.chat-empty-kicker::before,
+.chat-empty-kicker::after{
+  content:"";
+  width:17px;
+  height:1px;
+  background:linear-gradient(90deg,transparent,rgba(116,219,158,.62));
+}
+.chat-empty-kicker::after{transform:rotate(180deg)}
+.chat-empty-state h2{
+  max-width:600px;
+  margin:0 auto;
+  color:var(--text-primary,var(--text));
+  font-size:clamp(25px,4.1vw,34px);
+  font-weight:760;
+  letter-spacing:-.7px;
+  line-height:1.48;
+}
+.chat-empty-state>p{
+  max-width:480px;
+  margin:11px auto 0;
+  color:var(--text-muted,var(--muted));
+  font-size:14px;
+  line-height:1.95;
+}
+.chat-empty-state .chat-suggestions{
+  width:min(100%,590px);
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:10px;
+  margin:30px auto 0;
+}
+.chat-empty-state .suggestion-chip{
+  position:relative;
+  box-sizing:border-box;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  min-width:0;
+  min-height:56px;
+  padding:12px 16px;
+  border:1px solid var(--line,rgba(255,255,255,.1));
+  border-radius:15px;
+  background:var(--panel,rgba(255,255,255,.035));
+  color:var(--text2,var(--text));
+  text-align:start;
+  font-family:inherit;
+  font-size:12.5px;
+  font-weight:620;
+  line-height:1.65;
+  cursor:pointer;
+  transition:transform .18s ease,border-color .18s ease,background .18s ease,box-shadow .18s ease;
+}
+.chat-empty-state .suggestion-chip::after{
+  content:"↗";
+  flex:0 0 auto;
+  margin-inline-start:auto;
+  padding-inline-start:10px;
+  color:var(--muted);
+  font-size:13px;
+  opacity:.72;
+}
+.chat-empty-state .suggestion-chip:hover{
+  transform:translateY(-2px);
+  border-color:rgba(111,218,157,.34);
+  background:var(--panel2,rgba(83,171,119,.09));
+  box-shadow:0 8px 22px rgba(0,0,0,.08);
+}
+.chat-empty-state .suggestion-chip:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:3px;
+}
+html[data-app-theme="light"] .chat-empty-icon{
+  border-color:#d9ebdf;
+  background:radial-gradient(circle,rgba(69,170,111,.12),rgba(69,170,111,.035) 72%);
+  box-shadow:0 12px 32px rgba(40,105,66,.08),inset 0 1px #fff;
+}
+html[data-app-theme="light"] .chat-empty-kicker{color:#287d50}
+html[data-app-theme="light"] .chat-empty-state .suggestion-chip{
+  border-color:#e1eae4;
+  background:#fff;
+  color:#34483c;
+}
+html[data-app-theme="light"] .chat-empty-state .suggestion-chip:hover{
+  border-color:#b9dfc7;
+  background:#f4faf6;
+}
+@keyframes kelmaWelcomeIn{
+  from{opacity:0;transform:translateY(9px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@media(max-width:640px){
+  .chat-messages:has(> .chat-empty-state){
+    padding:clamp(12px,3vh,28px) 12px 140px;
+  }
+  .chat-empty-state{
+    width:100%;
+    padding:20px 5px 22px;
+  }
+  .chat-empty-icon{
+    width:72px;
+    height:72px;
+    margin-bottom:19px;
+    border-radius:23px;
+  }
+  .chat-empty-state h2{font-size:clamp(23px,6vw,28px);letter-spacing:-.4px}
+  .chat-empty-state>p{max-width:360px;font-size:13px;line-height:1.85}
+  .chat-empty-state .chat-suggestions{
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    gap:8px;
+    margin-top:24px;
+  }
+  .chat-empty-state .suggestion-chip{
+    min-height:52px;
+    padding:10px 11px;
+    border-radius:13px;
+    font-size:11.5px;
+  }
+}
+@media(max-width:390px){
+  .chat-empty-state .chat-suggestions{grid-template-columns:1fr;max-width:340px}
+  .chat-empty-state .suggestion-chip{min-height:48px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-empty-state{animation:none!important}
+  .chat-empty-state .suggestion-chip{transition:none!important}
+  .chat-empty-state .suggestion-chip:hover{transform:none!important}
+}
