@@ -4445,8 +4445,12 @@ function updateConversationSearchNavigator() {
   if (!state || !label) return;
   const total = state.matches.length;
   const currentCount = state.occurrenceCounts?.[state.index] || 0;
+  const perTerm = state.termOccurrenceCounts?.[state.index] || [];
+  const termSummary = getConversationSearchTerms(state.query || '')
+    .map((term, termIndex) => `${term}: ${perTerm[termIndex] || 0}`)
+    .join(' · ');
   label.textContent = total
-    ? `الرسالة ${state.index + 1} من ${total} · ${currentCount} مواضع مطابقة داخلها`
+    ? `الرسالة ${state.index + 1} من ${total} · ${currentCount} مواضع — ${termSummary}`
     : 'لا توجد رسائل مطابقة';
   const buttons = document.querySelectorAll('.conversation-search-navigator-actions button');
   if (buttons.length >= 2) {
@@ -5084,11 +5088,15 @@ function renderApp() {
         if (!state || state.conversationId !== currentConversationId) return;
         const searchTerms = getConversationSearchTerms(query);
         state.occurrenceCounts = [];
+        state.termOccurrenceCounts = [];
         state.matches = messages.reduce((matches, message, index) => {
           const occurrences = findAllArabicSearchMatches(message.content, searchTerms);
           if (searchTerms.length && searchTerms.every(term => findArabicSearchMatch(message.content, term))) {
             matches.push(index);
             state.occurrenceCounts.push(occurrences.length);
+            state.termOccurrenceCounts.push(searchTerms.map(term =>
+              occurrences.filter(occurrence => occurrence.term === term).length
+            ));
           }
           return matches;
         }, []);
