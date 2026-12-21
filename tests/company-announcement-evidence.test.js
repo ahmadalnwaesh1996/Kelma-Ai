@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isOfficialCompanyDomain } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
