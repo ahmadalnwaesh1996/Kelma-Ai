@@ -1378,6 +1378,21 @@ async function askGemini(contents, signal) {
 }
 
 // ================================
+// اختبار مؤقت ومحدود لاتصال OpenRouter
+// يُفعّل فقط بأمر حرفي من مستخدم مسجّل، وبحد طلب واحد كل 15 دقيقة لكل IP.
+// يُحذف بعد اكتمال التحقق من المزود.
+// ================================
+const openRouterTestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 1,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: req => req.body?.message?.trim() !== "اختبار اتصال OpenRouter",
+  message: { error: "تم استخدام اختبار OpenRouter مؤخراً. انتظر 15 دقيقة ثم حاول مجدداً." }
+});
+app.use("/api/chat", openRouterTestLimiter);
+
+// ================================
 // واجهة المحادثة الرئيسية
 // ================================
 
@@ -1393,6 +1408,22 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
       typeof req.body.message === "string"
         ? req.body.message
         : "";
+
+    if (message.trim() === "اختبار اتصال OpenRouter") {
+      if (!req.authenticatedUser?.id) {
+        return res.status(401).json({ error: "سجّل الدخول أولاً لتنفيذ اختبار OpenRouter." });
+      }
+      if (!process.env.OPENROUTER_API_KEY) {
+        return res.status(503).json({ error: "مفتاح OpenRouter غير مضبوط على الخادم." });
+      }
+      const testContents = [{
+        role: "user",
+        parts: [{ text: "Reply with exactly: OPENROUTER_CONNECTION_OK" }]
+      }];
+      const answer = await requestOpenRouter(testContents, requestAbortController.signal);
+      console.log("OpenRouter diagnostic test succeeded.", { requestId: req.requestId });
+      return res.json({ answer, provider: "openrouter", diagnostic: true });
+    }
 
     const history = req.body.history || [];
     const images = req.body.images || [];
