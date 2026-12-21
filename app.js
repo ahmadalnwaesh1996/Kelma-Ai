@@ -1889,10 +1889,15 @@ function buildArabicSearchPattern(query) {
   const normalized = [...normalizeArabicSearchText(query).trim()];
   if (!normalized.length) return '';
   const parts = normalized.map(character => {
-    // هذه الحروف لها أشكال إملائية عربية شائعة؛ نوسّع مرشح قاعدة البيانات
-    // ثم نتحقق من التطابق الحقيقي بعد التطبيع محلياً.
+    // توسعة مرشحات الأحرف المتغيرة، ثم تحقق دقيق محلي لمنع النتائج الزائفة.
     if (/[اويك]/.test(character)) return '_';
-    return character.replace(/[\\%_]/g, '\\function findArabicSearchMatch(source, query) {');
+    if (/[\\%_]/.test(character)) return '\\' + character;
+    return character;
+  });
+  return '%' + parts.join('%') + '%';
+}
+
+function findArabicSearchMatch(source, query) {');
   });
   return '%' + parts.join('%') + '%';
 }
