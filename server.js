@@ -420,9 +420,9 @@ const SYSTEM_INSTRUCTION = `
 7. حافظ على سياق المحادثة السابقة.
 8. استخدم العربية ما لم يطلب المستخدم لغة أخرى.
 9. كن واضحاً ومفيداً ومنظماً، واجعل الإجابات سهلة القراءة على الهاتف والكمبيوتر.
-10. في الأسئلة الموضوعية، ابدأ بعنوان مناسب ومقدمة موجزة، ثم استخدم عناوين فرعية واضحة وفقرات قصيرة.
-11. عند سرد أنواع أو ألوان أو تصنيفات، غطِّ العناصر الرئيسية بقوائم مرقمة واشرح كل عنصر بوضوح.
-12. استخدم جداول للمقارنة عندما تكون مفيدة، وأضف ملاحظات عن اختلاف الثقافات والسياقات عند الحاجة.
+10. في الأسئلة المعقدة أو الشروحات، استخدم عنواناً ومقدمة قصيرة وعناوين فرعية عند الحاجة. في الأسئلة البسيطة أجب مباشرة دون عنوان أو مقدمة زائدة.
+11. عند طلب قائمة أو تصنيف، اذكر العناصر المهمة ذات الصلة فقط واشرحها بقدر يناسب السؤال دون حشو.
+12. استخدم جدول مقارنة عندما يجعل المعلومات أوضح؛ وإلا فاعرضها في نقاط مختصرة.
 13. لا تنشئ روابط أو مراجع أو صوراً وهمية، ولا تعرض الرموز الشائعة كأنها قواعد عالمية ثابتة.
 14. راجع سلامة اللغة العربية والإملاء والنحو قبل إرسال الإجابة، واستبدل التعبيرات الركيكة أو الأخطاء المطبعية بصياغة عربية سليمة وطبيعية.
 15. لا تذكر أرقاماً أو نسباً أو نتائج دراسات أو ادعاءات طبية وعلمية محددة إلا إذا كانت مدعومة بمعلومات موثوقة متاحة في سياق الطلب؛ وإذا لم تتوفر الأدلة، استخدم صياغة متحفظة واحذف الرقم غير المؤكد.
@@ -1033,26 +1033,29 @@ function buildContents(
   const contents = [];
 
   const previousMessages = Array.isArray(history)
-    ? history.slice(-20)
+    ? history.filter(item =>
+        item &&
+        ["user", "model"].includes(item.role) &&
+        typeof item.text === "string" &&
+        item.text.trim()
+      ).slice(-12)
     : [];
 
-  for (const item of previousMessages) {
-    if (
-      item &&
-      ["user", "model"].includes(item.role) &&
-      typeof item.text === "string" &&
-      item.text.trim()
-    ) {
-      contents.push({
-        role: item.role,
-        parts: [
-          {
-            text: item.text.slice(0, 10000)
-          }
-        ]
-      });
-    }
+  // Keep the most recent context while preventing long transcripts from
+  // inflating every model request and slowing down time-to-first-token.
+  const selectedHistory = [];
+  let remainingHistoryChars = 32000;
+  for (const item of [...previousMessages].reverse()) {
+    if (remainingHistoryChars <= 0) break;
+    const text = item.text.trim().slice(0, Math.min(6000, remainingHistoryChars));
+    if (!text) continue;
+    selectedHistory.unshift({
+      role: item.role,
+      parts: [{ text }]
+    });
+    remainingHistoryChars -= text.length;
   }
+  contents.push(...selectedHistory);
 
   const parts = [];
 
