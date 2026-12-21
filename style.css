@@ -15325,3 +15325,33 @@ html[data-app-theme="light"] .chat-empty-state .suggestion-chip:hover{
   .chat-empty-state .suggestion-chip{transition:none!important}
   .chat-empty-state .suggestion-chip:hover{transform:none!important}
 }
+
+
+/* KELMA AI 2.5.1 — fix welcome emblem and duplicated sidebar search glyph.
+   The sparkle text was still visible because older !important rules overrode font-size:0.
+   Keep one CSS-drawn search glyph and the existing search action. */
+.chat-empty-icon{
+  color:transparent !important;
+  font-size:0 !important;
+  line-height:0 !important;
+}
+.chat-empty-icon::before{
+  content:"" !important;
+  display:block !important;
+  width:68% !important;
+  height:68% !important;
+  flex:none !important;
+  background-image:url("brain.svg") !important;
+  background-position:center !important;
+  background-size:contain !important;
+  background-repeat:no-repeat !important;
+}
+.sidebar .sidebar-search-toggle{
+  font-size:0 !important;
+}
+.sidebar .sidebar-search-toggle::before{
+  content:"⌕" !important;
+  display:block !important;
+  font-size:25px !important;
+  line-height:1 !important;
+}
