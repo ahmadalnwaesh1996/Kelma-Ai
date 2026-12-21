@@ -1296,30 +1296,40 @@ const askGemini = createAskGemini({
   sleep
 });
 
-// Detect Markdown tables that contain a header and separator but no data rows.
-function hasHeaderOnlyMarkdownTable(answer) {
-  if (typeof answer !== "string") return false;
-  const lines = answer.split(/\r?\n/);
+// Detect Markdown tables by their cell structure, allowing optional outer pipes.
+function getMarkdownTableRows(answer) {
+  if (typeof answer !== "string") return [];
+  const lines = answer.split(/\r?\n/).map(line => line.trim());
+  const tables = [];
   for (let index = 0; index < lines.length - 1; index++) {
-    const header = lines[index].trim();
-    const separator = lines[index + 1].trim();
-    if (!/^\|.*\|$/.test(header)) continue;
-    if (!/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(separator)) continue;
-    const next = (lines[index + 2] || "").trim();
-    if (!/^\|.*\|$/.test(next)) return true;
+    const header = lines[index];
+    const separator = lines[index + 1];
+    if (!header.includes("|") || !separator.includes("|")) continue;
+    const cells = line => line.replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
+    const headerCells = cells(header);
+    const separatorCells = cells(separator);
+    if (headerCells.length < 2 || separatorCells.length !== headerCells.length) continue;
+    if (!separatorCells.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")))) continue;
+    const dataRows = [];
+    for (let rowIndex = index + 2; rowIndex < lines.length; rowIndex++) {
+      const row = lines[rowIndex];
+      if (!row.includes("|")) break;
+      const values = cells(row);
+      if (values.length >= 2 && values.some(Boolean) &&
+          !values.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")))) {
+        dataRows.push(values);
+      }
+    }
+    tables.push({ headerCells, dataRows });
+    index++;
   }
-  return false;
+  return tables;
 }
 
 function hasMarkdownTableWithData(answer) {
-  if (typeof answer !== "string") return false;
-  const lines = answer.split(/\r?\n/);
-  for (let index = 0; index < lines.length - 2; index++) {
-    if (!/^\|.*\|$/.test(lines[index].trim())) continue;
-    if (!/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(lines[index + 1].trim())) continue;
-    if (/^\|.*\|$/.test(lines[index + 2].trim())) return true;
-  }
-  return false;
+  return getMarkdownTableRows(answer).some(table =>
+    table.dataRows.some(row => row.length >= table.headerCells.length - 1)
+  );
 }
 
 // ================================
@@ -1357,9 +1367,10 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
 
     let answer = await askGemini(contents, requestAbortController.signal);
 
-    // A table request must not silently return only its Markdown header.
-    if (/جدول|جداول|table|tables/i.test(message) && hasHeaderOnlyMarkdownTable(answer)) {
-      console.warn("Incomplete Markdown table detected; requesting one completion pass.", {
+    // Any table request must return at least one actual data row; retry otherwise.
+    const isTableRequest = /جدول|جداول|table|tables/i.test(message);
+    if (isTableRequest && !hasMarkdownTableWithData(answer)) {
+      console.warn("Table response has no detectable data rows; requesting completion.", {
         requestId: req.requestId
       });
       const completionContents = [
@@ -1368,7 +1379,7 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
         {
           role: "user",
           parts: [{
-            text: "الرد السابق يحتوي على عنوان جدول وفواصل فقط دون صفوف بيانات. أكمل الجدول الآن وأدرج جميع صفوف البيانات المطلوبة في الطلب الأصلي. لا تكرر العنوان وحده، ولا تحذف أي صف أو عمود. أعد الجدول كاملاً بصيغة Markdown."
+            text: "الرد السابق لا يحتوي على صفوف بيانات فعلية. ارجع إلى طلب المستخدم الأصلي واستخرج منه كل صفوف البيانات إن كانت موجودة، أو أنشئ جميع الصفوف المطلوبة إذا طلب جدولاً تجريبياً. أعد جدول Markdown كاملاً يتضمن عنوان الأعمدة وصفوف البيانات، ولا تكتفِ بعنوان الجدول والفاصل."
           }]
         }
       ];
