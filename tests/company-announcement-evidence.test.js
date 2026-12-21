@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage, parseCompanyDate, extractCompanyPublicationDate } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -174,4 +174,23 @@ test("removes extracted numeric citation markers from announcement excerpts", ()
     "A new voice model supports full-duplex video. Live [2]",
     "Introducing GPT-Live-1.2"
   ), "A new voice model supports full-duplex video. Live");
+});
+
+
+test("rejects recap pages even when their title does not say monthly recap", () => {
+  assert.equal(isCompanyMonthlyRoundup("DevDay 2026 Recap", "", "More than 20 announcements."), true);
+});
+
+test("parses publication dates from the page prelude and prefers them over search metadata", () => {
+  assert.equal(parseCompanyDate("September 29, 2026"), "2026-09-29");
+  assert.equal(parseCompanyDate("10 December 2026"), "2026-12-10");
+  assert.equal(extractCompanyPublicationDate({
+    metadata: { publishedTime: "2026-12-11" }
+  }, "# DevDay 2026 Recap\nSeptember 29, 2026\nAt DevDay, we announced new tools."), "2026-09-29");
+});
+
+test("falls back to an explicit search publication date when the page prelude has none", () => {
+  assert.equal(extractCompanyPublicationDate({
+    metadata: { publishedTime: "2026-12-15T10:00:00Z" }
+  }, "# Research update\nWe are sharing our findings today."), "2026-12-15");
 });
