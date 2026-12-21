@@ -138,6 +138,7 @@ let searchProgress = null;
 let searchProgressTimer = null;
 
 let selectedFiles = [];
+let replacingAttachmentIndex = null;
 let isPreparingAttachments = false;
 const attachmentPreviewUrls = new WeakMap();
 
@@ -3115,7 +3116,7 @@ function renderSelectedAttachments() {
             <span class="attachment-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
             <small>${file.size >= 1024 * 1024 ? (file.size / (1024 * 1024)).toFixed(1) + ' MB' : Math.max(1, Math.round(file.size / 1024)) + ' KB'}</small>
           </div>
-          <button type="button" class="attachment-remove" data-remove-attachment="${index}" aria-label="إزالة ${escapeHtml(file.name)}" title="إزالة المرفق">×</button>
+          <div class="selected-attachment-actions"><button type="button" class="attachment-change" data-replace-attachment="${index}" aria-label="تغيير ${escapeHtml(file.name)}" title="تغيير الملف">تغيير</button><button type="button" class="attachment-remove" data-remove-attachment="${index}" aria-label="إزالة ${escapeHtml(file.name)}" title="إزالة المرفق">×</button></div>
         </div>
       `).join('')}
       ${isPreparingAttachments ? '<div class="attachment-preparing"><span class="attachment-spinner" aria-hidden="true"></span> جارٍ تجهيز المرفقات...</div>' : ''}
@@ -3161,8 +3162,9 @@ function closeAttachmentMenu() {
   document.querySelector('.composer-add')?.setAttribute('aria-expanded', 'false');
 }
 
-function openFilePicker() {
+function openFilePicker(replaceIndex = null) {
   if (isSending || !requireSignedInForAttachments()) return;
+  replacingAttachmentIndex = replaceIndex === null ? null : Number(replaceIndex);
   closeAttachmentMenu();
   picker?.click();
 }
@@ -5396,6 +5398,14 @@ document.addEventListener('click', event => {
 
 // حذف المرفقات عبر تفويض الحدث: يعمل حتى بعد إعادة رسم واجهة المحادثة.
 document.addEventListener('click', event => {
+  const replaceButton = event.target.closest('[data-replace-attachment]');
+  if (replaceButton) {
+    event.preventDefault();
+    event.stopPropagation();
+    openFilePicker(replaceButton.dataset.replaceAttachment);
+    return;
+  }
+
   const removeButton = event.target.closest('[data-remove-attachment]');
   if (!removeButton) return;
 
@@ -5406,7 +5416,11 @@ document.addEventListener('click', event => {
 
 if (picker) {
   picker.addEventListener('change', event => {
-    addSelectedFiles(event.target.files);
+    const files = event.target.files;
+    const replaceIndex = replacingAttachmentIndex;
+    replacingAttachmentIndex = null;
+    if (replaceIndex !== null && files && files.length) removeSelectedFile(replaceIndex);
+    addSelectedFiles(files);
     picker.value = '';
   });
 }
