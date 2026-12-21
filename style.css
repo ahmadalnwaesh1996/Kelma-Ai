@@ -17946,3 +17946,37 @@ html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
 @media(prefers-reduced-motion:reduce) {
   .message-search-highlight { transition:none !important; }
 }
+
+/* KELMA AI 2.6.10 — search result summaries */
+.history-search-summary,
+.sidebar-search-summary {
+  display:flex; align-items:center; justify-content:space-between; gap:10px;
+  min-width:0; color:var(--muted); font-size:12px;
+}
+.history-search-summary {
+  margin:0 0 12px; padding:11px 14px;
+  border:1px solid var(--line); border-radius:12px;
+  background:var(--panel);
+}
+.history-search-summary strong,
+.sidebar-search-summary strong { color:var(--text); font-weight:700; }
+.history-search-summary span,
+.sidebar-search-summary span { color:var(--muted); }
+.sidebar-search-summary {
+  padding:8px 10px 10px; margin:0 2px 6px;
+  border-bottom:1px solid var(--line);
+  font-size:10px;
+}
+.history-search-excerpt,
+.sidebar-search-excerpt {
+  display:block; margin-top:6px; line-height:1.7;
+  color:var(--muted); overflow-wrap:anywhere;
+}
+.search-match-highlight {
+  color:var(--lime); background:rgba(196,245,43,.14);
+  border-radius:4px; padding:0 2px;
+}
+@media(max-width:600px) {
+  .history-search-summary { padding:9px 11px; font-size:11px; }
+  .sidebar-search-summary { flex-wrap:wrap; }
+}
