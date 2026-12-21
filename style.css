@@ -18837,3 +18837,10 @@ html[data-app-theme="light"] .account-action-icon,html[data-app-theme="light"] .
   margin:0 !important;
   line-height:1 !important;
 }
+
+
+/* KELMA AI 2.6.53 — refined single cog mark for the sidebar settings control. */
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{width:24px!important;height:24px!important;stroke-width:1.65!important;stroke-linejoin:round!important;transform-origin:50% 50%;transition:transform .28s ease,filter .28s ease!important;}
+.sidebar .sidebar-settings-gear:hover > .sidebar-settings-symbol.kelma-icon-core > svg{transform:rotate(24deg);filter:drop-shadow(0 0 4px rgba(143,226,196,.28));}
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg .icon-dot{display:none!important;}
+@media(prefers-reduced-motion:reduce){.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{transition:none!important;}}
