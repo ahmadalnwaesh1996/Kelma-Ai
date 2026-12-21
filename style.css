@@ -18522,3 +18522,67 @@ html[data-app-theme="light"] .attachment-file-icon {
     transition:none !important;
   }
 }
+
+
+/* KELMA AI 2.6.39 — refined sidebar settings icon. */
+.sidebar .sidebar-settings-gear {
+  position:relative !important;
+  isolation:isolate;
+  overflow:hidden;
+  border:1px solid rgba(121,223,189,.28) !important;
+  border-radius:14px !important;
+  background:linear-gradient(145deg,rgba(121,223,189,.16),rgba(104,201,255,.055)) !important;
+  color:#91e8ca !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 5px 16px rgba(0,0,0,.12) !important;
+  transition:transform .2s ease,border-color .2s ease,background .2s ease,box-shadow .2s ease !important;
+}
+.sidebar .sidebar-settings-gear::before {
+  content:"";
+  position:absolute;
+  inset:5px;
+  border:1px solid rgba(121,223,189,.10);
+  border-radius:10px;
+  pointer-events:none;
+}
+.sidebar-settings-symbol {
+  position:relative;
+  z-index:1;
+  display:grid;
+  width:23px;
+  height:23px;
+  place-items:center;
+}
+.sidebar-settings-symbol svg {
+  display:block;
+  width:22px;
+  height:22px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.45;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  filter:drop-shadow(0 0 5px rgba(121,223,189,.16));
+  transition:transform .28s ease;
+}
+.sidebar .sidebar-settings-gear:hover {
+  transform:translateY(-2px) !important;
+  border-color:rgba(121,223,189,.55) !important;
+  background:linear-gradient(145deg,rgba(121,223,189,.23),rgba(104,201,255,.09)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 7px 20px rgba(45,169,132,.14) !important;
+}
+.sidebar .sidebar-settings-gear:hover .sidebar-settings-symbol svg {
+  transform:rotate(28deg);
+}
+.sidebar .sidebar-settings-gear:focus-visible {
+  outline:2px solid rgba(121,223,189,.72) !important;
+  outline-offset:3px !important;
+}
+html[data-app-theme="light"] .sidebar .sidebar-settings-gear {
+  color:#287b69 !important;
+  border-color:rgba(45,132,111,.24) !important;
+  background:linear-gradient(145deg,rgba(45,169,132,.12),rgba(55,113,154,.045)) !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .sidebar .sidebar-settings-gear,
+  .sidebar-settings-symbol svg { transition:none !important; }
+}
