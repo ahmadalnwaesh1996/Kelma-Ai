@@ -4924,7 +4924,7 @@ function kelmaActionIcon(name) {
   return '<span class="kelma-ui-icon"><svg viewBox="0 0 32 32" aria-hidden="true">' + shapes[key] + '</svg></span>';
 }
 
-function renderAccountPage() {
+function renderAccountPage(backToSettings = false) {
   const user = currentSession?.user;
   const email = user?.email || '';
   const metadata = user?.user_metadata || {};
@@ -4953,7 +4953,7 @@ function renderAccountPage() {
     </button>`;
   return `
     <main class="standard-page account-page">
-      <button type="button" class="settings-back-button account-back-button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة">← العودة إلى الصفحة السابقة</button>
+      <button type="button" class="settings-back-button account-back-button" onclick="${backToSettings ? 'openSettingsSection(\"main\")' : 'goBack()'}" aria-label="العودة إلى الصفحة السابقة">${backToSettings ? "← العودة إلى الإعدادات" : "← العودة إلى الصفحة السابقة"}</button>
       <div class="page-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
@@ -5004,6 +5004,7 @@ function renderSettingsPage() {
   if (section === 'main') return '<main class="standard-page settings-page"><button type="button" class="settings-back-button settings-main-back-button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة">← العودة إلى الصفحة السابقة</button><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
     row('◇','حسابي','معلومات الحساب وإدارة تسجيل الدخول','account') + row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('✧','الذاكرة الذكية','ملاحظات اختيارية على هذا الجهاز','memory') + row('♧','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('?','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','حول كلمة AI','الإصدار وتفاصيل التطبيق','about') + '</div>' +
     (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
+  if (section === 'account') return renderAccountPage(true);
   if (section === 'memory') {
     const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
     const memory = escapeHtml(safeGetItem(KELMA_MEMORY_KEY) || '');
