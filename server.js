@@ -2886,12 +2886,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     // Do not publish a broad enterprise comparison as verified when it still
     // cites only one publisher (or when the candidate pool has one domain).
-    const finalBusinessDomainCount = citedDomainCount(citedNumbers);
+    const citedNumbersBeforeBusinessFallback = [...citedNumbers];
+    const finalBusinessDomainCount = citedDomainCount(citedNumbersBeforeBusinessFallback);
     let businessFallbackUsed = false;
     if (isBusinessAiToolsQueryRequest &&
         (availableBusinessDomains < 2 || finalBusinessDomainCount < requiredBusinessDomains)) {
       businessFallbackUsed = true;
-      answer = "لم أتمكن من إعداد مقارنة موثوقة ومتعددة الفئات حتى الآن؛ نتائج البحث المتاحة لا توفر مصادر مستقلة كافية للتحقق من الأدوات والأسعار والمميزات. لذلك لن أعرض جدول أسعار أو أنسب مميزات إلى أدوات اعتماداً على مصدر واحد. أعد المحاولة لاحقاً أو حدّد فئة العمل المطلوبة، مثل الإنتاجية أو تحليل البيانات أو أتمتة العمليات أو خدمة العملاء.";
+      answer = "عثر البحث على نتائج من عدة مواقع وفئات، لكن الإجابة لم تتمكن من ربط الادعاءات بثلاثة ناشرين مستقلين يقدم كل منهم دليلاً مباشراً كافياً. لذلك لن أعرض مقارنة عامة أو أسعاراً غير مثبتة. حدّد فئة واحدة مثل الإنتاجية أو تحليل البيانات أو أتمتة العمليات أو خدمة العملاء للحصول على مقارنة أضيق وأكثر قابلية للتحقق.";
       citedNumbers = [];
     }
 
@@ -2909,8 +2910,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         selectedLaneCount: selectedBusinessLanes.length,
         selectedLanes: selectedBusinessLanes,
         selectedIndependentDomains: selectedBusinessDomains.length,
-        citedSourceCount: citedNumbers.length,
+        citedSourceCountBeforeFallback: allSources.filter(source => citedNumbersBeforeBusinessFallback.includes(source.number)).length,
+        citedSourceNumbersBeforeFallback: citedNumbersBeforeBusinessFallback,
         citedIndependentDomains: finalBusinessDomainCount,
+        citedPublisherDomains: allSources.filter(source => citedNumbersBeforeBusinessFallback.includes(source.number)).map(getSourceHost).filter(Boolean),
         requiredIndependentDomains: requiredBusinessDomains,
         uncitedStatementCount: uncitedStatements.length,
         safeFallback: businessFallbackUsed
