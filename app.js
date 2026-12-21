@@ -130,6 +130,7 @@ let sidebarShowAll = false;
 let conversationSearchMatchIds = null;
 let conversationSearchExcerpts = new Map();
 let conversationSearchLoading = false;
+let conversationSearchMessageCount = 0;
 let conversationSearchError = false;
 let conversationSearchRequest = 0;
 let conversationSearchDebounceTimer = null;
@@ -1888,6 +1889,12 @@ function renderHistoryItems() {
     `;
   }
 
+  const searchSummary = conversationSearch.trim() ? `
+    <div class="history-search-summary" role="status" aria-live="polite">
+      <strong>${conversations.length} محادثة مطابقة</strong>
+      <span>${conversationSearchMessageCount} رسالة تحتوي على عبارة البحث</span>
+    </div>` : '';
+
   if (!conversations.length) {
     return `
       <div class="history-empty-state">
@@ -1899,7 +1906,7 @@ function renderHistoryItems() {
     `;
   }
 
-  return conversations.map(item => `
+  return searchSummary + conversations.map(item => `
     <div class="history-card">
       <button class="history-card-main" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="history-icon">▤</span>
@@ -1930,7 +1937,8 @@ function renderSidebarSearchResults() {
     return '<div class="sidebar-empty sidebar-search-status sidebar-search-feedback" role="alert"><span>تعذر إكمال البحث.</span><button type="button" onclick="retryConversationSearch()">إعادة المحاولة</button></div>';
   }
   const visible = sidebarShowAll ? all : all.slice(0, 8);
-  if (visible.length) return visible.map(item => `
+  const summary = query ? `<div class="sidebar-search-summary" role="status" aria-live="polite"><strong>${all.length} محادثة</strong><span>${conversationSearchMessageCount} رسالة مطابقة</span></div>` : '';
+  if (visible.length) return summary + visible.map(item => `
     <div class="sidebar-item${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
       <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
@@ -1948,7 +1956,7 @@ function renderSidebarSearchResults() {
       </details>
     </div>`).join('');
   if (query) {
-    return '<div class="sidebar-empty sidebar-search-status sidebar-search-feedback"><span>لا توجد نتائج مطابقة.</span><button type="button" onclick="clearConversationSearch()">مسح البحث</button></div>';
+    return summary + '<div class="sidebar-empty sidebar-search-status sidebar-search-feedback"><span>لا توجد نتائج مطابقة.</span><button type="button" onclick="clearConversationSearch()">مسح البحث</button></div>';
   }
   return '<div class="sidebar-empty sidebar-search-status">لا توجد محادثات محفوظة بعد.</div>';
 }
@@ -1992,6 +2000,7 @@ async function setConversationSearch(value) {
   const requestId = ++conversationSearchRequest;
   conversationSearchMatchIds = null;
   conversationSearchExcerpts = new Map();
+  conversationSearchMessageCount = 0;
   conversationSearchLoading = Boolean(query && currentSession && sb && savedConversations.length);
   conversationSearchError = false;
 
@@ -2018,6 +2027,7 @@ async function setConversationSearch(value) {
     if (ids.length) {
       try {
         const matches = new Set();
+        let matchedMessages = 0;
         const pageSize = 100;
         let offset = 0;
         const safeQuery = query.replace(/[\\%_]/g, '\\$&');
@@ -2033,6 +2043,7 @@ async function setConversationSearch(value) {
           if (requestId !== conversationSearchRequest) return;
           (data || []).forEach(row => {
             if (!row.conversation_id) return;
+            matchedMessages++;
             matches.add(row.conversation_id);
             if (!conversationSearchExcerpts.has(row.conversation_id)) {
               const excerpt = buildConversationSearchExcerpt(row.content, query);
@@ -2045,6 +2056,7 @@ async function setConversationSearch(value) {
 
         if (requestId !== conversationSearchRequest) return;
         conversationSearchMatchIds = matches;
+        conversationSearchMessageCount = matchedMessages;
       } catch (error) {
         console.warn('Conversation content search error:', error);
         if (requestId === conversationSearchRequest) conversationSearchError = true;
