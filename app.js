@@ -2181,6 +2181,7 @@ async function setConversationSearch(value) {
     });
     const sidebar = document.querySelector('.sidebar-conversations');
     if (sidebar) {
+      sidebar.setAttribute('aria-busy', String(conversationSearchLoading));
       const sidebarScrollTop = sidebar.scrollTop;
       sidebar.innerHTML = renderSidebarSearchResults();
       sidebar.scrollTop = sidebarScrollTop;
@@ -2194,6 +2195,7 @@ async function setConversationSearch(value) {
     }
     const historyList = document.querySelector('.history-list');
     if (historyList) {
+      historyList.setAttribute('aria-busy', String(conversationSearchLoading));
       const historyScrollTop = historyList.scrollTop;
       historyList.innerHTML = renderHistoryItems();
       historyList.scrollTop = historyScrollTop;
