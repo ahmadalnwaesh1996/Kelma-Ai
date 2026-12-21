@@ -18064,3 +18064,92 @@ html[data-app-theme="light"] .message-search-term-highlight{
 @media(prefers-reduced-motion:reduce){
   .message-search-term-highlight{scroll-behavior:auto}
 }
+
+
+/* KELMA AI 2.6.28 — touch-device layout safety, including browser desktop-site mode. */
+@media (hover: none) and (pointer: coarse) {
+  html,
+  body {
+    width:100%;
+    min-width:0;
+    min-height:100%;
+    height:auto;
+    overflow-x:hidden;
+    overflow-y:auto;
+    overscroll-behavior-y:auto;
+    touch-action:pan-y;
+  }
+  #app {
+    width:100% !important;
+    max-width:none !important;
+    min-height:100dvh;
+    margin:0 !important;
+    padding:calc(8px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom)) !important;
+    overflow:visible !important;
+  }
+  #view {
+    width:100%;
+    min-width:0;
+    min-height:100dvh;
+    overflow:visible !important;
+  }
+  .topbar .menu-toggle {
+    display:inline-grid !important;
+    place-items:center;
+  }
+  .sidebar {
+    position:fixed !important;
+    top:0 !important;
+    right:0 !important;
+    bottom:0 !important;
+    left:auto !important;
+    width:min(320px,88vw) !important;
+    max-width:88vw !important;
+    height:100dvh !important;
+    max-height:100dvh !important;
+    overflow-x:hidden !important;
+    overflow-y:auto !important;
+    overscroll-behavior:contain;
+    transform:translate3d(105%,0,0) !important;
+    z-index:1000 !important;
+  }
+  .sidebar.open {
+    transform:translate3d(0,0,0) !important;
+  }
+  .sidebar .sidebar-close {
+    display:inline-grid !important;
+  }
+  .sidebar-backdrop {
+    display:block !important;
+    position:fixed !important;
+    inset:0 !important;
+    z-index:999 !important;
+    visibility:hidden !important;
+    opacity:0 !important;
+    pointer-events:none !important;
+  }
+  .sidebar-backdrop.show {
+    visibility:visible !important;
+    opacity:1 !important;
+    pointer-events:auto !important;
+  }
+  .standard-page,
+  .settings-page,
+  .account-page {
+    width:100% !important;
+    max-width:850px !important;
+    min-width:0 !important;
+    height:auto !important;
+    max-height:none !important;
+    overflow:visible !important;
+    margin-inline:auto !important;
+    padding-bottom:calc(48px + env(safe-area-inset-bottom)) !important;
+  }
+  .settings-page,
+  .account-page {
+    padding-inline:2px !important;
+  }
+  .settings-hub {
+    grid-template-columns:1fr !important;
+  }
+}
