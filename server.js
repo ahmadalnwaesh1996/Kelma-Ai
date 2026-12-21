@@ -2701,6 +2701,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       citedNumbers = getValidCitationNumbers(answer);
     }
 
+    // Re-evaluate the final wording after any news-diversity rewrite.
+    citedNumbers = getValidCitationNumbers(answer);
+    uncitedStatements = findUncitedStatements(answer);
+
     // Invalid citation numbers are never exposed as if they were real sources.
     answer = answer.replace(/\[(\d{1,2})\]/g, (match, rawNumber) => {
       const number = Number(rawNumber);
