@@ -10670,3 +10670,49 @@ html[data-app-theme="light"] .answer-source-open b{border-color:rgba(22,143,168,
   .answer-source-open{font-size:9px;gap:3px}
   .answer-source-open b{width:21px;height:21px}
 }
+
+
+/* KELMA AI — VOICE EXPERIENCE POLISH */
+.voice-recording-panel{
+  border:1px solid rgba(90,207,232,.24) !important;
+  background:linear-gradient(150deg,rgba(18,29,50,.98),rgba(10,16,30,.98)) !important;
+  box-shadow:0 28px 90px rgba(0,0,0,.48),0 0 45px rgba(66,232,244,.08) !important;
+}
+.voice-recording-top{
+  font-weight:800;
+  letter-spacing:.01em;
+}
+.voice-live-transcript{
+  max-height:min(32vh,220px);
+  overflow:auto;
+  line-height:1.9;
+  overflow-wrap:anywhere;
+  overscroll-behavior:contain;
+}
+.voice-recording-actions button{
+  min-height:44px;
+  border-radius:13px !important;
+  font-weight:800;
+  transition:transform .16s ease,filter .16s ease,box-shadow .16s ease;
+}
+.voice-recording-actions button:active{transform:scale(.97)}
+.voice-recording-actions button:focus-visible{
+  outline:2px solid #66eaf5;
+  outline-offset:3px;
+}
+.voice-recording-dot{
+  box-shadow:0 0 0 5px rgba(66,232,244,.10),0 0 18px rgba(66,232,244,.42);
+}
+html[data-app-theme="light"] .voice-recording-panel{
+  background:linear-gradient(150deg,#fff,#f2f6fc) !important;
+  border-color:rgba(22,143,168,.2) !important;
+  box-shadow:0 24px 70px rgba(45,65,110,.18) !important;
+}
+html[data-app-theme="light"] .voice-live-transcript{
+  color:#26334f;
+  background:#f4f7fc;
+  border-color:rgba(70,86,135,.14);
+}
+@media(prefers-reduced-motion:reduce){
+  .voice-recording-actions button{transition:none !important}
+}
