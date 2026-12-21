@@ -2648,15 +2648,30 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         .filter(number => Number.isInteger(number) && number >= 1 && number <= allSources.length)
     )];
 
+    const findUncitedStatements = value => String(value || "")
+      .split(/(?<=[.!؟])\s+|\n+/)
+      .map(part => part.replace(/^\s*(?:[-*•]|\d+[.)、])\s*/, "").trim())
+      .filter(part => {
+        if (!part || /^#{1,6}\s/.test(part)) return false;
+        const plain = part.replace(/[*_~\`>#]/g, "").trim();
+        // Short labels, headings and transitions are not treated as factual statements.
+        return plain.length >= 90 && /[\p{L}\p{N}]/u.test(plain) &&
+          !/\[\d{1,2}\]/.test(part);
+      });
+
     let citedNumbers = getValidCitationNumbers(answer);
-    if (!citedNumbers.length) {
+    let uncitedStatements = findUncitedStatements(answer);
+    if (!citedNumbers.length || uncitedStatements.length) {
       const repairContents = buildContents(
-        "أعد صياغة الإجابة التالية اعتماداً حصراً على الأدلة المعروضة. أضف إحالة [رقم المصدر] مباشرة بعد كل ادعاء واقعي لا يدعمه إلا المصدر الذي يظهر فيه الدليل فعلاً. لا تخترع أرقاماً ولا تضف معلومات جديدة. إذا لم يدعم الدليل ادعاءً، احذفه أو صرّح بعدم كفاية الأدلة. لا تذكر قائمة المصادر في النص.\n\nالإجابة المطلوب تدقيقها:\n" +
-        answer + "\n\nالسؤال:\n" + query + "\n\nالأدلة والمصادر المرقمة:\n" + sourceContext,
+        "دقّق الإجابة التالية على مستوى الجمل، وليس على مستوى وجود قائمة مصادر فقط. أعد صياغتها اعتماداً حصراً على الأدلة المعروضة. ضع إحالة [رقم المصدر] مباشرة بعد كل جملة تتضمن ادعاءً واقعياً، ولا تستخدم إلا رقماً لمصدر يحتوي دليلاً مباشراً على الجملة. لا تعتبر مجرد تشابه الموضوع دعماً كافياً. إذا لم يدعم أي مصدر الادعاء، احذفه أو صرّح بعدم كفاية الأدلة. لا تضف معلومات جديدة ولا تضع قائمة مصادر في النص.\n\nالإجابة المطلوب تدقيقها:\n" +
+        answer + "\n\nالجمل التي لا تحتوي حالياً على إحالة (إن وجدت):\n" +
+        (uncitedStatements.join("\n") || "لا توجد إحالات حالياً.") +
+        "\n\nالسؤال:\n" + query + "\n\nالأدلة والمصادر المرقمة:\n" + sourceContext,
         [], [], ""
       );
       answer = await askGemini(repairContents, controller.signal);
       citedNumbers = getValidCitationNumbers(answer);
+      uncitedStatements = findUncitedStatements(answer);
     }
 
     // For current AI news, check that the final answer actually cites distinct publishers.
@@ -2719,6 +2734,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       answer += sources.length
         ? "\n\nتنبيه: استندت الإحالات المتاحة إلى مقتطفات بحث قصيرة فقط، ولم يتوفر نص صفحات كافٍ للتحقق المستقل؛ تعامل مع التفاصيل بحذر."
         : "\n\nتنبيه: لم يتمكن النظام من ربط الإجابة بإحالات صالحة إلى المصادر؛ لذلك لا تُعد هذه الإجابة موثقة بالبحث المباشر.";
+    }
+    if (uncitedStatements.length) {
+      answer += "\n\nتنبيه: بقيت بعض الجمل التي تتضمن معلومات دون إحالة مباشرة بعد مراجعة التوثيق؛ تحقق منها من المصادر قبل الاعتماد عليها.";
     }
 
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
