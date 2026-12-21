@@ -20,13 +20,23 @@ function normalizeIntentText(value) {
     .trim();
 }
 
+function normalizeArabicAffixes(value) {
+  return normalizeIntentText(value).split(" ").map(token => {
+    let normalized = token;
+    if (/^[وف]/.test(normalized) && normalized.length > 3) normalized = normalized.slice(1);
+    if (/^ال/.test(normalized) && normalized.length > 4) normalized = normalized.slice(2);
+    if (normalized.length > 5 && /ات$/.test(normalized)) normalized = normalized.slice(0, -2);
+    return normalized;
+  }).join(" ");
+}
+
 function classifySearchIntents(query) {
-  const normalizedQuery = normalizeIntentText(query);
+  const normalizedQuery = normalizeArabicAffixes(query);
   if (!normalizedQuery) return ["general"];
   const paddedQuery = " " + normalizedQuery + " ";
   const matched = Object.entries(INTENT_TERMS)
     .filter(([, terms]) => terms.some(term => {
-      const normalizedTerm = normalizeIntentText(term);
+      const normalizedTerm = normalizeArabicAffixes(term);
       return normalizedTerm && paddedQuery.includes(" " + normalizedTerm + " ");
     }))
     .map(([intent]) => intent);
