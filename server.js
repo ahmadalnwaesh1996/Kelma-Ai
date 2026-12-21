@@ -10,7 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
-const { hasCompanyAnnouncementEvent, isOfficialCompanyDomain } = require("./company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isOfficialCompanyDomain } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -3139,7 +3139,6 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // dated announcement. Only direct, dated official announcement pages qualify.
     if (isNamedAiCompanyComparison && requestedDateRange) {
       const verifiedCompanyAnnouncementSources = [];
-      const roundupPattern = /\b(roundup|monthly recap|month in review|latest .* updates|updates in (?:november|december)|news roundup|year in review)\b|ملخص(?:\s+أخبار)?\s+(?:شهر|نوفمبر|ديسمبر)|أبرز تحديثات شهر|اهم تحديثات شهر|أهم تحديثات شهر/i;
       const genericPagePattern = /^(?:news|newsroom|announcements?|about|home|research|blog)$/i;
       for (const company of namedAiCompanyTargets) {
         const companyItems = filteredResults.map((item, index) => {
@@ -3151,15 +3150,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           const pathParts = parsedUrl.pathname.split("/").filter(Boolean);
           const title = String(fields.title || "").trim();
           if (!pathParts.length || genericPagePattern.test(pathParts[pathParts.length - 1]) ||
-              roundupPattern.test(title) ||
-              roundupPattern.test(String(fields.highlights || "").slice(0, 500))) return null;
+              isCompanyMonthlyRoundup(title, fields.highlights, fields.markdown.slice(0, 1800))) return null;
           const publishedDate = parsePublishedDate(item);
           if (!publishedDate || publishedDate < requestedDateRange.startDate ||
               publishedDate > requestedDateRange.endDate) return null;
           const titleAndLead = normalizeArabic([title, fields.highlights, fields.description].join(" "));
           const body = normalizeArabic(fields.markdown.slice(0, 10000));
           if (!hasCompanyAnnouncementEvent(titleAndLead, body)) return null;
-          if (roundupPattern.test(body.slice(0, 1800))) return null;
           return {
             number: index + 1,
             company,
