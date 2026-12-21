@@ -132,7 +132,8 @@ function extractCompanyPublicationDate(item, pageText) {
     const isDateLikeLine = line.length <= 42;
     if (isLabeled || isDateLikeLine) return date;
   }
-  return parseCompanyDate(metadataValue) || "";
+  const metadataDate = String(metadataValue || "").match(/^\s*(20\d{2}[-/]\d{1,2}[-/]\d{1,2})/);
+  return parseCompanyDate(metadataDate ? metadataDate[1] : metadataValue) || "";
 }
 
 function isOfficialCompanyDomain(companyKey, url) {
