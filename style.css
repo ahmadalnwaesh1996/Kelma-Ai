@@ -18796,3 +18796,29 @@ html[data-app-theme="light"] .account-action-icon,html[data-app-theme="light"] .
 .send-button:hover .kelma-send-art{transform:translate(1px,-1px)}
 .composer-add .kelma-attach-art,.composer-mic .kelma-mic-art,.send-button .kelma-send-art{transition:transform .2s ease}
 @media(prefers-reduced-motion:reduce){.composer-add .kelma-attach-art,.composer-mic .kelma-mic-art,.send-button .kelma-send-art{transition:none!important}}
+
+
+/* KELMA AI 2.6.50 — keep send icon and label on one horizontal line. */
+.composer-send-actions > .send-button{
+  display:inline-flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:7px !important;
+  white-space:nowrap !important;
+}
+.composer-send-actions > .send-button > .kelma-send-art{
+  display:block !important;
+  flex:0 0 20px !important;
+  width:20px !important;
+  height:20px !important;
+  margin:0 !important;
+}
+.composer-send-actions > .send-button > span{
+  display:inline-block !important;
+  flex:0 0 auto !important;
+  width:auto !important;
+  margin:0 !important;
+  line-height:1 !important;
+}
