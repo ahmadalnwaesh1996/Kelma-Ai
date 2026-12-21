@@ -1568,6 +1568,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
   }
 
   const controller = new AbortController();
+  const abortIfDisconnected = () => {
+    if (!res.writableEnded) controller.abort();
+  };
+  req.once("aborted", abortIfDisconnected);
+  res.once("close", abortIfDisconnected);
   const timeout = setTimeout(() => controller.abort(), 55000);
   setSearchProgress(searchId, { stage: "searching", received: 0, validated: 0 });
   try {
@@ -2634,7 +2639,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       ""
     );
 
-    let answer = await askGemini(contents);
+    let answer = await askGemini(contents, controller.signal);
 
     // Keep the visible source list strictly aligned with citations present in the answer.    // If the model omitted citations entirely, make one focused repair attempt.
     const getValidCitationNumbers = value => [...new Set(
@@ -2650,7 +2655,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         answer + "\n\nالسؤال:\n" + query + "\n\nالأدلة والمصادر المرقمة:\n" + sourceContext,
         [], [], ""
       );
-      answer = await askGemini(repairContents);
+      answer = await askGemini(repairContents, controller.signal);
       citedNumbers = getValidCitationNumbers(answer);
     }
 
@@ -2677,7 +2682,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         "\n\nالمصادر والأدلة:\n" + sourceContext,
         [], [], ""
       );
-      answer = await askGemini(diversityRepair);
+      answer = await askGemini(diversityRepair, controller.signal);
       citedNumbers = getValidCitationNumbers(answer);
     }
 
@@ -2718,6 +2723,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     });
   } finally {
     clearTimeout(timeout);
+    req.off("aborted", abortIfDisconnected);
+    res.off("close", abortIfDisconnected);
   }
 });
 
