@@ -19234,3 +19234,23 @@ body:has(#view .settings-page) #view {
   padding:0 !important;
   font-size:20px !important;
 }
+
+
+/* Search source evidence quality labels */
+.answer-source-evidence{
+  display:inline-block;
+  width:max-content;
+  max-width:100%;
+  padding:2px 7px;
+  border-radius:6px;
+  font-size:10px !important;
+  line-height:1.6 !important;
+}
+.answer-source-evidence.evidence-full{
+  color:#b9e8c8;
+  background:rgba(72,170,112,.12);
+}
+.answer-source-evidence.evidence-snippet{
+  color:#e8d29a;
+  background:rgba(190,145,55,.13);
+}
