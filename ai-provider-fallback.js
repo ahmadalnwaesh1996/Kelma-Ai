@@ -12,19 +12,30 @@ function createAskGemini({
   logger = console
 }) {
   return async function askGemini(contents, signal) {
+    const useOpenRouter = async context => {
+      if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
+      try {
+        logger.warn(context);
+        const answer = await requestOpenRouter(contents, signal, systemInstruction);
+        if (typeof answer !== "string" || !answer.trim()) {
+          throw new Error("OpenRouter returned an empty response.");
+        }
+        return answer;
+      } catch (fallbackError) {
+        if (signal?.aborted || fallbackError.name === "AbortError") throw fallbackError;
+        logger.error("OpenRouter fallback failed:", fallbackError.message);
+        const error = new Error("تعذر الاتصال بالنموذج الاحتياطي حالياً. يرجى المحاولة مرة أخرى.");
+        error.status = 503;
+        error.code = "AI_FALLBACK_UNAVAILABLE";
+        // Keep diagnostic detail server-side only; API responses use the safe message.
+        error.originalError = fallbackError.message;
+        throw error;
+      }
+    };
+
     if (!getGeminiApiKey()) {
       if (hasOpenRouter()) {
-        logger.warn("Gemini API key is not configured; using configured OpenRouter fallback.");
-        try {
-          return await requestOpenRouter(contents, signal, systemInstruction);
-        } catch (fallbackError) {
-          if (signal?.aborted || fallbackError.name === "AbortError") throw fallbackError;
-          logger.error("OpenRouter fallback failed while Gemini is unconfigured:", fallbackError.message);
-          const error = new Error("تعذر الاتصال بالنموذج الأساسي أو الاحتياطي حالياً. يرجى المحاولة مرة أخرى.");
-          error.status = 503;
-          error.originalError = fallbackError.message;
-          throw error;
-        }
+        return useOpenRouter("Gemini API key is not configured; using configured OpenRouter fallback.");
       }
       const error = new Error("مفتاح Gemini غير مضبوط على الخادم.");
       error.status = 500;
@@ -43,6 +54,9 @@ function createAskGemini({
           if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
           logger.log(`Gemini request: ${model}, attempt ${attempt + 1}/3`);
           const answer = await requestGemini(model, contents, signal);
+          if (typeof answer !== "string" || !answer.trim()) {
+            throw new Error("Gemini returned an empty response.");
+          }
           logger.log(`Gemini response received from ${model}`);
           return answer;
         } catch (error) {
@@ -51,14 +65,15 @@ function createAskGemini({
           logger.error(`Gemini error (${model}, attempt ${attempt + 1}):`, error.message);
           if (!isTemporaryGeminiError(error)) {
             if (hasOpenRouter()) {
-              logger.warn("Gemini failed; switching to configured OpenRouter fallback.");
-              return await requestOpenRouter(contents, signal, systemInstruction);
+              return useOpenRouter("Gemini failed; switching to configured OpenRouter fallback.");
             }
             throw error;
           }
           if (attempt < 2) {
-            const waitTime = error.retryAfter || 1500 * Math.pow(2, attempt);
-            logger.log(`Retrying after ${waitTime}ms`);
+            const requestedWait = Number(error.retryAfter);
+            const waitTime = Number.isFinite(requestedWait) && requestedWait > 0
+              ? Math.min(requestedWait, 30000)
+              : 1500 * Math.pow(2, attempt);
             await sleep(waitTime, signal);
           }
         }
@@ -69,14 +84,7 @@ function createAskGemini({
     }
 
     if (hasOpenRouter()) {
-      try {
-        logger.warn("Gemini models exhausted; trying configured OpenRouter fallback.");
-        return await requestOpenRouter(contents, signal, systemInstruction);
-      } catch (fallbackError) {
-        if (signal?.aborted || fallbackError.name === "AbortError") throw fallbackError;
-        logger.error("OpenRouter fallback failed:", fallbackError.message);
-        lastError = fallbackError;
-      }
+      return useOpenRouter("Gemini models exhausted; trying configured OpenRouter fallback.");
     }
 
     const finalError = new Error("الخدمة مزدحمة حالياً. تعذّر الحصول على إجابة بعد عدة محاولات، يرجى المحاولة مرة أخرى.");
