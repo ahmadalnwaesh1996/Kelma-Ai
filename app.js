@@ -1859,14 +1859,15 @@ function renderHistoryItems() {
 
 function renderSidebarSearchResults() {
   const all = getFilteredConversations();
+  const query = conversationSearch.trim();
   if (conversationSearchLoading) {
-    return '<div class="sidebar-empty sidebar-search-status" role="status">جارٍ البحث في الرسائل...</div>';
+    return '<div class="sidebar-empty sidebar-search-status" role="status"><span class="sidebar-search-status-icon" aria-hidden="true"></span><span>جارٍ البحث في الرسائل...</span></div>';
   }
-  if (conversationSearchError && conversationSearch.trim()) {
-    return '<div class="sidebar-empty sidebar-search-status" role="alert">تعذر البحث. حاول مجدداً.</div>';
+  if (conversationSearchError && query) {
+    return '<div class="sidebar-empty sidebar-search-status sidebar-search-feedback" role="alert"><span>تعذر إكمال البحث.</span><button type="button" onclick="retryConversationSearch()">إعادة المحاولة</button></div>';
   }
   const visible = sidebarShowAll ? all : all.slice(0, 8);
-  return visible.length ? visible.map(item => `
+  if (visible.length) return visible.map(item => `
     <div class="sidebar-item${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
       <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
@@ -1882,7 +1883,25 @@ function renderSidebarSearchResults() {
           <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
         </div>
       </details>
-    </div>`).join('') : '<div class="sidebar-empty">لا توجد نتائج مطابقة.</div>';
+    </div>`).join('');
+  if (query) {
+    return '<div class="sidebar-empty sidebar-search-status sidebar-search-feedback"><span>لا توجد نتائج مطابقة.</span><button type="button" onclick="clearConversationSearch()">مسح البحث</button></div>';
+  }
+  return '<div class="sidebar-empty sidebar-search-status">لا توجد محادثات محفوظة بعد.</div>';
+}
+
+function clearConversationSearch() {
+  if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
+  conversationSearchDebounceTimer = null;
+  document.querySelectorAll('.history-search input, .sidebar-search-active input').forEach(input => {
+    input.value = '';
+  });
+  setConversationSearch('');
+}
+
+function retryConversationSearch() {
+  const input = document.querySelector('.sidebar-search-active input, .history-search input');
+  setConversationSearch(input ? input.value : conversationSearch);
 }
 
 function scheduleConversationSearch(value) {
