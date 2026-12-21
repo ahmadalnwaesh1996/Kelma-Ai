@@ -17908,3 +17908,41 @@ html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
   .message-tools *,
   .message-toolbar * { scroll-behavior: auto !important; transition: none !important; }
 }
+
+/* KELMA AI 2.6.9 — in-conversation search result navigator */
+.conversation-search-navigator {
+  display:flex; align-items:center; justify-content:space-between; gap:12px;
+  width:min(900px,100%); margin:0 auto 10px; padding:10px 12px;
+  border:1px solid rgba(196,245,43,.2); border-radius:14px;
+  background:linear-gradient(110deg,rgba(196,245,43,.075),rgba(18,26,40,.92));
+  box-shadow:0 8px 22px rgba(0,0,0,.12);
+}
+.conversation-search-navigator-copy { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.conversation-search-navigator-copy strong { color:var(--text); font-size:12px; }
+.conversation-search-navigator-copy span { color:var(--muted); font-size:11px; }
+.conversation-search-navigator-actions { display:flex; align-items:center; gap:6px; flex:none; }
+.conversation-search-navigator-actions button {
+  width:34px; height:34px; display:grid; place-items:center;
+  border:1px solid var(--line); border-radius:10px;
+  background:var(--panel); color:var(--text2); font-size:17px;
+}
+.conversation-search-navigator-actions button:hover:not(:disabled) {
+  border-color:var(--line-hover); color:var(--lime);
+}
+.conversation-search-navigator-actions button:disabled { opacity:.35; cursor:not-allowed; }
+.message-search-highlight {
+  outline:1px solid rgba(196,245,43,.55) !important;
+  outline-offset:5px;
+  border-radius:12px;
+  background:rgba(196,245,43,.055) !important;
+  box-shadow:0 0 0 5px rgba(196,245,43,.045),0 0 24px rgba(196,245,43,.09);
+  transition:background .2s ease, box-shadow .2s ease;
+}
+@media(max-width:600px) {
+  .conversation-search-navigator { padding:8px 9px; margin-bottom:8px; border-radius:12px; }
+  .conversation-search-navigator-actions { gap:4px; }
+  .conversation-search-navigator-actions button { width:32px; height:32px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .message-search-highlight { transition:none !important; }
+}
