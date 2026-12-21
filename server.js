@@ -2740,7 +2740,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const selectBusinessEvidence = (value, limit = 4200) => {
       const raw = String(value || "").replace(/\r/g, "");
       if (raw.length <= limit) return raw;
-      const blocks = raw.split(/\n{2,}/).map((block, index) => ({
+      const blocks = raw.split(/\n+/).map((block, index) => ({
         block: block.trim(),
         index
       })).filter(entry => entry.block.length >= 45);
@@ -2774,6 +2774,18 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
       return chosen.join("\n\n").slice(0, limit);
     };
+
+    const businessEvidenceDiagnostics = isBusinessAiToolsQueryRequest ? {
+      sourceCount: filteredResults.length,
+      sourcesWithExtractedText: filteredResults.filter(item => getResultFields(item).markdown.length >= 250).length,
+      averageExtractedChars: Math.round(filteredResults.reduce((sum, item) => sum + getResultFields(item).markdown.length, 0) / Math.max(1, filteredResults.length)),
+      sourcesWithPricingTerms: filteredResults.filter(item => /pricing|price|plans?|\\$|€|£|السعر|الأسعار|شهري|سنوي|اشتراك/i.test(getResultFields(item).markdown)).length,
+      sourcesWithFeatureTerms: filteredResults.filter(item => /features?|integrations?|workflow|brand voice|grammar|proofread|seo|optimization|marketing|مميزات|ميزات|خصائص|تدقيق|تحرير|محركات البحث/i.test(getResultFields(item).markdown)).length,
+      lanes: [...new Set(filteredResults.map(item => item.__searchLane || "general"))]
+    } : null;
+    if (businessEvidenceDiagnostics) {
+      console.info("Business comparison page evidence diagnostics:", businessEvidenceDiagnostics);
+    }
 
     const sourceContext = filteredResults.map((item, index) => {
       const fields = getResultFields(item);
