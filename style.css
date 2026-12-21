@@ -16686,3 +16686,232 @@ html[data-app-theme="light"] .account-action-arrow{color:#66869a !important}
 @media(prefers-reduced-motion:reduce){
   .account-page *{transition:none !important;animation:none !important}
 }
+
+
+/* KELMA AI 2.5.9 — unified authentication experience.
+   CSS-only refinement for login, registration and password recovery/update.
+   All Supabase and form handlers remain unchanged. */
+.auth-page{
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-height:100vh !important;
+  min-height:100dvh !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  padding:clamp(22px,5vh,54px) 18px calc(28px + env(safe-area-inset-bottom)) !important;
+  background:
+    radial-gradient(ellipse at 50% 9%,rgba(64,191,143,.105),transparent 43%),
+    radial-gradient(ellipse at 92% 88%,rgba(52,126,166,.055),transparent 36%) !important;
+}
+.auth-page .auth-card{
+  box-sizing:border-box !important;
+  width:min(100%,468px) !important;
+  margin:auto !important;
+  padding:clamp(25px,4vw,36px) clamp(20px,4vw,34px) !important;
+  border:1px solid rgba(119,171,167,.2) !important;
+  border-radius:25px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%,rgba(62,184,145,.075),transparent 42%),
+    linear-gradient(155deg,rgba(20,33,51,.98),rgba(10,19,33,.99)) !important;
+  box-shadow:0 24px 70px rgba(0,0,0,.23),inset 0 1px rgba(255,255,255,.035) !important;
+  text-align:center !important;
+}
+.auth-page .auth-brand-kicker{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:8px !important;
+  margin:0 0 18px !important;
+  color:#a6b9c8 !important;
+  font-size:11px !important;
+  font-weight:700 !important;
+  letter-spacing:.12px !important;
+}
+.auth-page .auth-brand-dot{
+  width:7px !important;height:7px !important;flex:0 0 7px !important;
+  border-radius:50% !important;background:#70e0b5 !important;
+  box-shadow:0 0 12px rgba(112,224,181,.65) !important;
+}
+.auth-page .auth-card > .brain-logo{
+  width:72px !important;height:72px !important;
+  display:grid !important;place-items:center !important;
+  margin:0 auto 17px !important;
+  overflow:hidden !important;
+  border:1px solid rgba(111,220,177,.25) !important;
+  border-radius:22px !important;
+  background:radial-gradient(circle,rgba(70,191,146,.16),rgba(50,123,105,.045) 72%) !important;
+  box-shadow:0 10px 30px rgba(36,160,116,.12),inset 0 1px rgba(255,255,255,.05) !important;
+}
+.auth-page .auth-card > .brain-logo img{
+  display:block !important;width:76% !important;height:76% !important;
+  object-fit:contain !important;filter:drop-shadow(0 0 10px rgba(102,225,166,.22)) !important;
+}
+.auth-page .auth-card h1{
+  margin:0 0 7px !important;
+  color:#f0f6fc !important;
+  font-size:clamp(22px,4vw,27px) !important;
+  line-height:1.45 !important;font-weight:780 !important;letter-spacing:-.025em !important;
+}
+.auth-page .auth-card > p:not(.auth-switch):not(.auth-security-note){
+  margin:0 0 21px !important;
+  color:#9aacc0 !important;font-size:12px !important;line-height:1.85 !important;
+}
+.auth-page .auth-card .google-login-button{
+  width:100% !important;min-height:48px !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  gap:10px !important;padding:10px 14px !important;
+  border:1px solid rgba(144,169,195,.2) !important;border-radius:12px !important;
+  background:rgba(255,255,255,.045) !important;color:#e8eff7 !important;
+  font-size:12px !important;font-weight:700 !important;
+  transition:background .16s ease,border-color .16s ease,transform .16s ease !important;
+}
+.auth-page .auth-card .google-login-button > span{
+  width:23px !important;height:23px !important;display:grid !important;place-items:center !important;
+  border-radius:7px !important;background:#fff !important;color:#4285f4 !important;
+  font-size:14px !important;font-weight:800 !important;
+}
+.auth-page .auth-card .google-login-button:hover{
+  background:rgba(255,255,255,.075) !important;border-color:rgba(130,203,181,.35) !important;
+  transform:translateY(-1px) !important;
+}
+.auth-page .auth-card .auth-divider{
+  display:flex !important;align-items:center !important;gap:12px !important;
+  margin:19px 0 !important;color:#8194aa !important;font-size:10px !important;
+}
+.auth-page .auth-card .auth-divider::before,
+.auth-page .auth-card .auth-divider::after{
+  content:"" !important;height:1px !important;flex:1 1 auto !important;
+  background:rgba(137,164,194,.17) !important;
+}
+.auth-page .auth-card .auth-form{
+  display:flex !important;flex-direction:column !important;
+  align-items:stretch !important;gap:0 !important;text-align:right !important;
+}
+.auth-page .auth-card .auth-form label,
+.auth-page .auth-card > label{
+  display:block !important;margin:13px 2px 7px !important;
+  color:#c8d5e3 !important;text-align:right !important;
+  font-size:11px !important;font-weight:700 !important;
+}
+.auth-page .auth-card .auth-form > input,
+.auth-page .auth-card .auth-form .auth-password-wrap input,
+.auth-page .auth-card > .auth-password-wrap input{
+  box-sizing:border-box !important;width:100% !important;min-width:0 !important;
+  min-height:48px !important;padding:11px 13px !important;
+  border:1px solid rgba(135,164,194,.22) !important;border-radius:12px !important;
+  outline:none !important;background:rgba(5,13,25,.42) !important;color:#edf4fb !important;
+  font:inherit !important;font-size:13px !important;text-align:right !important;
+  transition:border-color .17s ease,box-shadow .17s ease,background .17s ease !important;
+}
+.auth-page .auth-card .auth-form input::placeholder,
+.auth-page .auth-card > .auth-password-wrap input::placeholder{
+  color:#75879d !important;opacity:1 !important;
+}
+.auth-page .auth-card .auth-form input:focus,
+.auth-page .auth-card > .auth-password-wrap input:focus{
+  border-color:rgba(104,221,174,.72) !important;
+  background:rgba(8,23,35,.72) !important;
+  box-shadow:0 0 0 3px rgba(79,202,155,.11) !important;
+}
+.auth-page .auth-card .auth-form .auth-password-wrap,
+.auth-page .auth-card > .auth-password-wrap{
+  position:relative !important;width:100% !important;min-width:0 !important;margin:0 !important;
+}
+.auth-page .auth-card .auth-form .auth-password-wrap input,
+.auth-page .auth-card > .auth-password-wrap input{
+  padding-inline-end:82px !important;
+}
+.auth-page .auth-card .auth-password-toggle{
+  position:absolute !important;inset-inline-end:8px !important;top:50% !important;
+  transform:translateY(-50%) !important;min-width:58px !important;min-height:32px !important;
+  padding:5px 8px !important;border:1px solid rgba(133,164,190,.16) !important;
+  border-radius:8px !important;background:rgba(120,151,180,.08) !important;
+  color:#b6c8d9 !important;font-size:10px !important;font-weight:650 !important;
+}
+.auth-page .auth-card .auth-submit{
+  width:100% !important;min-height:49px !important;
+  display:flex !important;align-items:center !important;justify-content:center !important;
+  margin:20px 0 0 !important;padding:11px 16px !important;border-radius:12px !important;
+  font-size:13px !important;font-weight:780 !important;letter-spacing:.05px !important;
+  box-shadow:0 8px 22px rgba(54,174,127,.14) !important;
+}
+.auth-page .auth-card .auth-switch{
+  margin:15px 0 0 !important;color:#9aacc0 !important;
+  font-size:11px !important;line-height:1.9 !important;
+}
+.auth-page .auth-card .auth-switch button{
+  padding:2px 3px !important;color:#82e0bd !important;
+  font-size:inherit !important;font-weight:750 !important;
+}
+.auth-page .auth-card .auth-switch button:hover{text-decoration:underline !important}
+.auth-page .auth-card .auth-security-note{
+  margin:20px 0 0 !important;padding-top:14px !important;
+  border-top:1px solid rgba(137,164,194,.14) !important;
+  color:#8295aa !important;font-size:10px !important;line-height:1.85 !important;
+}
+.auth-page .auth-card :is(input,button):focus-visible{
+  outline:2px solid #78e4bd !important;outline-offset:3px !important;
+}
+html[data-app-theme="light"] .auth-page{
+  background:
+    radial-gradient(ellipse at 50% 8%,rgba(67,173,113,.09),transparent 42%),
+    radial-gradient(ellipse at 90% 88%,rgba(50,145,160,.045),transparent 36%) !important;
+}
+html[data-app-theme="light"] .auth-page .auth-card{
+  border-color:#dcebe1 !important;
+  background:linear-gradient(155deg,#fff,#f7fbf8 78%) !important;
+  box-shadow:0 24px 65px rgba(37,72,53,.09),inset 0 1px #fff !important;
+}
+html[data-app-theme="light"] .auth-page .auth-brand-kicker{color:#627b6d !important}
+html[data-app-theme="light"] .auth-page .auth-card h1{color:#20352a !important}
+html[data-app-theme="light"] .auth-page .auth-card > p:not(.auth-switch):not(.auth-security-note){color:#718579 !important}
+html[data-app-theme="light"] .auth-page .auth-card .auth-divider{color:#829287 !important}
+html[data-app-theme="light"] .auth-page .auth-card .auth-form label,
+html[data-app-theme="light"] .auth-page .auth-card > label{color:#43594c !important}
+html[data-app-theme="light"] .auth-page .auth-card .auth-form input,
+html[data-app-theme="light"] .auth-page .auth-card > .auth-password-wrap input{
+  border-color:#dce7e0 !important;background:#fff !important;color:#1c2a22 !important;
+}
+html[data-app-theme="light"] .auth-page .auth-card .auth-form input::placeholder,
+html[data-app-theme="light"] .auth-page .auth-card > .auth-password-wrap input::placeholder{color:#9aa99f !important}
+html[data-app-theme="light"] .auth-page .auth-card .auth-password-toggle{
+  border-color:#e0e9e3 !important;background:#f7faf8 !important;color:#53645a !important;
+}
+html[data-app-theme="light"] .auth-page .auth-card .google-login-button{
+  border-color:#dce7e0 !important;background:#fff !important;color:#26392e !important;
+}
+html[data-app-theme="light"] .auth-page .auth-card .google-login-button:hover{background:#f5faf6 !important}
+html[data-app-theme="light"] .auth-page .auth-card .auth-switch{color:#718579 !important}
+html[data-app-theme="light"] .auth-page .auth-card .auth-switch button{color:#237957 !important}
+html[data-app-theme="light"] .auth-page .auth-card .auth-security-note{
+  border-color:#e4ece6 !important;color:#839187 !important;
+}
+@media(max-width:600px){
+  .auth-page{
+    align-items:flex-start !important;
+    padding:clamp(22px,5vh,42px) 13px calc(22px + env(safe-area-inset-bottom)) !important;
+  }
+  .auth-page .auth-card{
+    width:min(100%,460px) !important;padding:24px 19px !important;border-radius:21px !important;
+  }
+  .auth-page .auth-card > .brain-logo{width:65px !important;height:65px !important;border-radius:20px !important}
+  .auth-page .auth-card h1{font-size:23px !important}
+  .auth-page .auth-card .auth-form input,
+  .auth-page .auth-card .auth-form .auth-password-wrap input,
+  .auth-page .auth-card > .auth-password-wrap input{min-height:50px !important;font-size:16px !important}
+  .auth-page .auth-card .google-login-button,
+  .auth-page .auth-card .auth-submit{min-height:49px !important}
+}
+@media(max-width:380px){
+  .auth-page{padding-inline:10px !important}
+  .auth-page .auth-card{padding:21px 15px !important;border-radius:18px !important}
+  .auth-page .auth-brand-kicker{font-size:10px !important}
+  .auth-page .auth-card .auth-switch{font-size:10.5px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .auth-page .auth-card *,
+  .auth-page .auth-card *::before,
+  .auth-page .auth-card *::after{transition:none !important;animation:none !important}
+  .auth-page .auth-card .google-login-button:hover{transform:none !important}
+}
