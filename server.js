@@ -1597,9 +1597,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const isTimeSensitive = asksForRecentNews || Boolean(monthYearMatch) ||
       /خلال هذا الشهر|هذا الأسبوع|الاسبوع الماضي|الأسبوع الماضي|آخر أسبوع|اخر اسبوع|خلال الأيام السبعة الماضية|خلال الايام السبعة الماضية|آخر 7 أيام|اخر 7 ايام|الأيام السبعة الماضية|اليوم|آخر 24 ساعة|اخر 24 ساعه|هذا العام|this month|this week|last week|past week|last 7 days|past 7 days|today|last 24 hours|this year/i.test(normalizedTemporalQuery);
     const searchQueries = [query];
-    const normalizedQueryForTopic = query.toLowerCase()
-      .replace(/[أإآ]/g, "ا")
-      .replace(/ى/g, "ي");
+    const normalizedQueryForTopic = normalizeArabic(query)
+      .replace(/[^\u0621-\u064A0-9a-z]+/gi, " ")
+      .replace(/\s+/g, " ").trim();
     const isAiTopicQuery =
       (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
       /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic);
@@ -1698,9 +1698,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     for (const group of arabicSearchSynonyms) {
       const matched = group.terms.some(term => {
         const normalizedTerm = normalizeExpansionText(term);
-        return normalizedTerm.length <= 2
+        const escapedTerm = normalizedTerm.replace(/[.*+?^${}()|[\\]\\]/g, "\\        return normalizedTerm.length <= 2
           ? new RegExp("(^|[^a-z0-9])" + normalizedTerm + "([^a-z0-9]|$)", "i").test(normalizedForExpansion)
-          : normalizedForExpansion.includes(normalizedTerm);
+          : normalizedForExpansion.includes(normalizedTerm);").replace(/\\s+/g, "\\s+");
+        const boundaryPattern = new RegExp("(^|[^a-z0-9\\u0621-\\u064A])" + escapedTerm + "([^a-z0-9\\u0621-\\u064A]|$)", "i");
+        return boundaryPattern.test(normalizedForExpansion);
       });
       if (matched) expansionTerms.push(...group.add);
     }
