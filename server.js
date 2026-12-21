@@ -1598,14 +1598,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const isTimeSensitive = asksForRecentNews || Boolean(monthYearMatch) ||
       /خلال هذا الشهر|هذا الأسبوع|الاسبوع الماضي|الأسبوع الماضي|آخر أسبوع|اخر اسبوع|خلال الأيام السبعة الماضية|خلال الايام السبعة الماضية|آخر 7 أيام|اخر 7 ايام|الأيام السبعة الماضية|اليوم|آخر 24 ساعة|اخر 24 ساعه|هذا العام|this month|this week|last week|past week|last 7 days|past 7 days|today|last 24 hours|this year/i.test(normalizedTemporalQuery);
     const searchQueries = [query];
-    const normalizedQueryForTopic = String(query || "")
-      .toLowerCase()
-      .replace(/[\\u064B-\\u065F\\u0670\\u0640]/g, "")
+    const normalizedQueryForTopic = query.toLowerCase()
       .replace(/[أإآٱ]/g, "ا")
       .replace(/ى/g, "ي")
       .replace(/ة/g, "ه")
-      .replace(/[^\\u0621-\\u064A0-9a-z]+/gi, " ")
-      .replace(/\\s+/g, " ").trim()
       .replace(/[^\u0621-\u064A0-9a-z]+/gi, " ")
       .replace(/\s+/g, " ").trim();
     const isAiTopicQuery =
