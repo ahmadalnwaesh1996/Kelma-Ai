@@ -1315,8 +1315,8 @@ function getMarkdownTableRows(answer) {
       const row = lines[rowIndex];
       if (!row.includes("|")) break;
       const values = cells(row);
-      if (values.length >= 2 && values.some(Boolean) &&
-          !values.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")))) {
+      const isSeparatorRow = values.every(cell => /^:?-{3,}:?$/.test(cell.replace(/\s/g, "")));
+      if (values.length === headerCells.length && values.some(Boolean) && !isSeparatorRow) {
         dataRows.push(values);
       }
     }
@@ -1327,8 +1327,12 @@ function getMarkdownTableRows(answer) {
 }
 
 function hasMarkdownTableWithData(answer) {
-  return getMarkdownTableRows(answer).some(table =>
-    table.dataRows.some(row => row.length >= table.headerCells.length - 1)
+  const tables = getMarkdownTableRows(answer);
+  // لا نعتبر الرد مكتملاً إذا كان أحد الجداول المكتشفة بلا صفوف بيانات.
+  return tables.length > 0 && tables.every(table =>
+    table.dataRows.some(row =>
+      row.length === table.headerCells.length && row.some(cell => cell.trim() !== "")
+    )
   );
 }
 
