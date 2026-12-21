@@ -1,11 +1,11 @@
 "use strict";
 
 const INTENT_TERMS = {
-  comparison: ["مقارنة", "قارن", "تقارن", "الفرق بين", "ما الفرق", "ايهما", "مقابل", "مفاضله", "ايهما افضل", "compare", "compare with", "comparison", "versus", "vs", "which is better"],
-  research: ["بحث علمي", "ابحاث", "دراسات", "دراسة", "ورقة بحثية", "اوراق علمية", "research", "scientific", "study", "studies", "research paper", "papers", "journal", "مراجع علميه", "مصادر علميه", "meta analysis", "systematic review"],
-  product: ["مواصفات", "مميزات", "سعر", "اسعار", "منتج", "منتجات", "مراجعة", "تقييم", "تكلفه", "تكاليف", "اشتراك", "اشتراكات", "بدائل", "product", "products", "specifications", "specs", "features", "pricing", "price", "review", "alternatives"],
-  company: ["شركة", "شركات", "معلومات عن الشركة", "نبذة عن الشركة", "خدمات الشركة", "مؤسسه", "مؤسسات", "من نحن", "عن الشركة", "company", "companies", "company profile", "business profile", "services"],
-  definition: ["ما هو", "ما هي", "ما معنى", "معنى", "تعريف", "اشرح", "شرح", "ما المقصود", "كيف يعمل", "كيف تعمل", "what is", "what are", "how does", "how do", "how it works", "define", "definition", "meaning", "explain", "overview"]
+  comparison: ["مقارنة", "قارن", "تقارن", "الفرق بين", "ما الفرق", "ايهما", "مقابل", "مفاضله", "ايهما افضل", "افضل من", "الافضل", "pros and cons", "difference between", "compare", "compare with", "comparison", "versus", "vs", "which is better", "best"],
+  research: ["بحث علمي", "ابحاث", "دراسات", "دراسة", "ورقة بحثية", "اوراق علمية", "مراجع علميه", "مصادر علميه", "احصائيات", "ادله علميه", "نتائج الدراسات", "مراجعة منهجية", "meta analysis", "systematic review", "literature review", "peer reviewed", "research", "scientific", "study", "studies", "research paper", "papers", "journal", "evidence"],
+  product: ["مواصفات", "مميزات", "سعر", "اسعار", "كم سعر", "بكم", "منتج", "منتجات", "مراجعة", "تقييم", "تجارب المستخدمين", "مراجعات المستخدمين", "هل يستحق", "يستاهل", "شراء", "تكلفه", "تكاليف", "اشتراك", "اشتراكات", "بدائل", "product", "products", "specifications", "specs", "features", "pricing", "price", "review", "user reviews", "worth it", "buying", "alternatives"],
+  company: ["شركة", "شركات", "معلومات عن الشركة", "نبذة عن الشركة", "خدمات الشركة", "مؤسسه", "مؤسسات", "من نحن", "عن الشركة", "تاريخ الشركة", "متى تأسست", "المؤسس", "الرئيس التنفيذي", "مقر الشركة", "company", "companies", "company profile", "business profile", "services", "founded", "founder", "headquarters", "ceo"],
+  definition: ["ما هو", "ما هي", "ما معنى", "معنى", "تعريف", "اشرح", "شرح", "ما المقصود", "كيف يعمل", "كيف تعمل", "ما المقصود ب", "ما آلية", "ما الية", "what is", "what are", "how does", "how do", "how it works", "define", "definition", "meaning", "explain", "overview"]
 };
 
 function normalizeIntentText(value) {
