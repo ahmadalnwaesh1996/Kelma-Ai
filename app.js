@@ -5180,8 +5180,12 @@ function renderApp() {
 
         if (restoreSavedPosition !== null && Number.isFinite(restoreSavedPosition)) {
           area.scrollTop = Math.min(restoreSavedPosition, Math.max(0, area.scrollHeight - area.clientHeight));
-        } else if (shouldStickToBottom) {
+        } else if (shouldStickToBottom && messages.length) {
           area.scrollTop = area.scrollHeight;
+        } else if (!messages.length) {
+          // شاشة المحادثة الجديدة تبدأ من أعلى محتوى الترحيب، ولا تنتقل
+          // تلقائياً إلى أسفل حاوية الاقتراحات عند أول عرض.
+          area.scrollTop = 0;
         } else {
           area.scrollTop = previousChatScrollTop;
         }
