@@ -25,8 +25,8 @@ function hasCompanyDatedUpdateHistory(body) {
   // A rolling announcement page can carry a recent page-level date while its
   // actual launch announcement is older. Do not attribute that page date to
   // the original event when the page explicitly lists dated later updates.
-  return /\\bupdates?\\s+on\\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\\s+\\d{1,2},\\s+\\d{4}\\b/i.test(text) ||
-    /تحديث\\s+(?:بتاريخ|في)\\s+\\d{1,2}[\\s/-]+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\\s+\\d{4}/i.test(text);
+  return /\bupdates?\s+on\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},\s+\d{4}\b/i.test(text) ||
+    /تحديث\s+(?:بتاريخ|في)\s+\d{1,2}[\s/-]+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+\d{4}/i.test(text);
 }
 
 function isCompanyUpdatesIndex(title, url) {
