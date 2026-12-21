@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { classifySearchIntents, isBusinessAiToolsQuery } = require("../search-intent");
+const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("../search-intent");
 
 test("classifies one clear search intent", () => {
   assert.deepEqual(classifySearchIntents("ما هي مواصفات الهاتف وسعره"), ["product", "definition"]);
@@ -51,4 +51,11 @@ test("detects broad enterprise AI tool questions without narrowing to presentati
   assert.equal(isBusinessAiToolsQuery("ما أفضل أدوات الذكاء الاصطناعي للشركات؟ قارن بينها من حيث السعر والمميزات."), true);
   assert.equal(isBusinessAiToolsQuery("أفضل أدوات الذكاء الاصطناعي للعروض التقديمية"), false);
   assert.equal(isBusinessAiToolsQuery("Best AI tools for enterprise teams"), true);
+});
+
+test("recognizes AI content-writing tool comparisons as a distinct research category", () => {
+  assert.equal(isAiContentWritingToolsQuery("ما أفضل أدوات الذكاء الاصطناعي لكتابة المحتوى؟"), true);
+  assert.equal(isAiContentWritingToolsQuery("قارن منصات AI content writing من حيث السعر والمميزات"), true);
+  assert.equal(isAiContentWritingToolsQuery("أفضل أدوات الذكاء الاصطناعي للشركات"), false);
+  assert.equal(isAiContentWritingToolsQuery("أفضل أدوات كتابة المحتوى"), false);
 });
