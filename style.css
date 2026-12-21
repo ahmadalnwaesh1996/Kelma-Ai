@@ -18580,3 +18580,54 @@ html[data-app-theme="light"] .sidebar .sidebar-settings-gear {
   .sidebar .sidebar-settings-gear,
   .sidebar-settings-symbol svg { transition:none !important; }
 }
+
+/* KELMA AI 2.6.41 — flatten the sidebar settings control to prevent a double-button appearance. */
+.sidebar .sidebar-settings-gear,
+.sidebar .sidebar-settings-gear:hover {
+  appearance:none !important;
+  -webkit-appearance:none !important;
+  position:relative !important;
+  display:grid !important;
+  place-items:center !important;
+  width:42px !important;
+  min-width:42px !important;
+  height:42px !important;
+  min-height:42px !important;
+  padding:0 !important;
+  border:1px solid rgba(121,223,189,.28) !important;
+  border-radius:12px !important;
+  background:rgba(121,223,189,.10) !important;
+  box-shadow:none !important;
+  outline-offset:3px !important;
+  transform:none !important;
+}
+.sidebar .sidebar-settings-gear::before,
+.sidebar .sidebar-settings-gear::after {
+  content:none !important;
+  display:none !important;
+}
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol {
+  display:grid !important;
+  width:23px !important;
+  height:23px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol::before,
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol::after {
+  content:none !important;
+  display:none !important;
+}
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol svg {
+  display:block !important;
+  width:22px !important;
+  height:22px !important;
+  margin:0 !important;
+  padding:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
