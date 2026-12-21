@@ -20,6 +20,17 @@ const OFFICIAL_COMPANY_DOMAINS = {
   anthropic: ["anthropic.com"]
 };
 
+function buildCompanyOfficialSearchQuery(company, period) {
+  const domains = Array.isArray(company && company.officialDomains)
+    ? company.officialDomains.filter(domain => /^[a-z0-9.-]+$/i.test(String(domain)))
+    : [];
+  const label = String(company && company.label || "").trim();
+  const dateRange = String(period || "").trim();
+  if (!domains.length || !label || !dateRange) return "";
+  const siteClauses = domains.map(domain => "site:" + domain).join(" OR ");
+  return "(" + siteClauses + ") \"" + label + "\" AI model product research agent feature announcement launch release " + dateRange + " official publication date";
+}
+
 function hasCompanyDatedUpdateHistory(body) {
   const text = String(body || "");
   // A rolling announcement page can carry a recent page-level date while its
@@ -39,26 +50,24 @@ function isCompanyUpdatesIndex(title, url) {
 
 
 function cleanCompanyAnnouncementExcerpt(value, title) {
-  const titleKey = String(title || "").replace(/^#+\s*/, "").trim().toLowerCase();
+  const titleKey = String(title || "").replace(/^#+\\s*/, "").trim().toLowerCase();
   return String(value || "")
-    .replace(/\r/g, "")
-    .split(/\n+/)
-    .map(line => line.replace(/^\s*[-*#>]+\s*/, "").trim())
+    .replace(/\\r/g, "")
+    .split(/\\n+/)
+    .map(line => line.replace(/^\\s*[-*#>]+\\s*/, "").trim())
     .filter(line => {
       if (!line) return false;
       if (titleKey && line.toLowerCase() === titleKey) return false;
       if (/^(?:view more|read more|keep reading|related articles?|more stories)$/i.test(line)) return false;
-      // Search snippets sometimes prepend a dated "related story" card to the
-      // actual article summary. Keep the article's own substantive paragraphs.
-      if (/^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) \d{1,2},?\s*20\d{2}\s+.{8,}$/i.test(line)) return false;
+      if (/^(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?) \\d{1,2},?\\s*20\\d{2}\\s+.{8,}$/i.test(line)) return false;
       return true;
     })
     .join(" ")
-    .replace(/\s+/g, " ")
+    .replace(/\\s*\\[\\d{1,2}\\]/g, "")
+    .replace(/\\s+/g, " ")
     .trim()
     .slice(0, 420);
 }
-
 function isOfficialCompanyDomain(companyKey, url) {
   const allowedDomains = OFFICIAL_COMPANY_DOMAINS[companyKey] || [];
   let hostname = "";
@@ -112,4 +121,4 @@ function getMissingCompanyCoverage(answer, companies) {
   return missing;
 }
 
-module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, isOfficialCompanyDomain, getMissingCompanyCoverage };
+module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage };
