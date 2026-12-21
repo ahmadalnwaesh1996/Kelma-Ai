@@ -4,7 +4,7 @@
 // already-configured keys; it never creates keys, purchases credits, or logs secrets.
 function parseApiKeys(...values) {
   const keys = [];
-  for ( (const value of values) ) {
+  for (const value of values) {
     if (typeof value !== "string") continue;
     for (const item of value.split(/[\\,;\\r\\n]+/)) {
       const key = item.trim();
