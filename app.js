@@ -204,7 +204,7 @@ function getArabicSpeechVoice() {
     voices.find(voice => /^ar(-|$)/i.test(voice.lang)) || null;
 }
 
-function speakTextAloud(text, maxLength = 12000) {
+function speakTextAloud(text, maxLength = 12000, forceRestart = false) {
   if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
     showNotice('قراءة النص صوتياً غير مدعومة في هذا المتصفح.');
     return false;
@@ -213,7 +213,7 @@ function speakTextAloud(text, maxLength = 12000) {
   if (!cleanText) return false;
   try {
     const synth = window.speechSynthesis;
-    if (synth.speaking || synth.pending) {
+    if (!forceRestart && (synth.speaking || synth.pending)) {
       synth.cancel();
       showNotice('تم إيقاف القراءة الصوتية.');
       return false;
@@ -241,7 +241,7 @@ function speakTextAloud(text, maxLength = 12000) {
 function speakAssistantReply(text) {
   if (!voiceRepliesEnabled || !text) return;
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  speakTextAloud(text, 5000);
+  speakTextAloud(text, 5000, true);
 }
 
 
