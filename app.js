@@ -4679,7 +4679,7 @@ function renderChatPage() {
                 aria-controls="attachmentMenu"
                 aria-expanded="false"
                 ${isSending || isPreparingAttachments ? "disabled" : ""}>
-                <svg class="kelma-attach-art" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6v20M6 16h20"/><circle cx="16" cy="16" r="12"/></svg>
+                <svg class="kelma-attach-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="m11.5 16.5 8.2-8.2a4.6 4.6 0 0 1 6.5 6.5L14 27a7 7 0 0 1-9.9-9.9L17 4.2"/><path d="m9.1 18.9 10.6-10.6"/></svg>
               </button>
 
             </div>
@@ -4692,9 +4692,7 @@ function renderChatPage() {
                 title="الإملاء الصوتي"
                 aria-label="الإملاء الصوتي"
                 ${isSending || isPreparingAttachments ? "disabled" : ""}>
-                <svg class="kelma-mic-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-                  <path d="M16 5v13M11 9v7a5 5 0 0 0 10 0V9"/><path d="M6 15a10 10 0 0 0 20 0M16 25v3M11 28h10"/><circle cx="16" cy="5" r="2"/>
-                </svg>
+                <svg class="kelma-mic-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><rect x="11" y="3.5" width="10" height="17" rx="5"/><path d="M7 15.5a9 9 0 0 0 18 0M16 24.5V29M11.5 29h9"/></svg>
               </button>
               <button
                 type="button"
@@ -4702,7 +4700,7 @@ function renderChatPage() {
                 onclick="sendPrompt()"
                 aria-label="إرسال الرسالة"
                 ${isSending || isPreparingAttachments ? 'disabled' : ''}>
-                <svg class="kelma-send-art" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 16 26 6l-6 20-4-8z"/><path d="m16 18 10-12"/></svg><span>إرسال</span>
+                <svg class="kelma-send-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M7 16h17M17 8l8 8-8 8"/></svg><span>إرسال</span>
               </button>
             </div>
 
