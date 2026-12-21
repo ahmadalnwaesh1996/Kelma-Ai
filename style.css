@@ -18202,17 +18202,17 @@ html[data-app-theme="light"] .message-search-term-highlight{
 }
 
 
-/* KELMA AI 2.6.33 — slight welcome-position and existing emblem size refinement. */
+/* KELMA AI 2.6.34 — enlarge the existing welcome emblem without changing its artwork. */
 .chat-messages:has(.chat-empty-state) > .chat-empty-state {
   top:18px;
 }
 .chat-empty-state .chat-empty-icon {
-  width:62px !important;
-  height:62px !important;
-  flex-basis:62px !important;
+  width:72px !important;
+  height:72px !important;
+  flex-basis:72px !important;
 }
 .chat-empty-state .chat-empty-icon .chat-welcome-mark {
-  width:56px !important;
-  height:56px !important;
-  flex-basis:56px !important;
+  width:66px !important;
+  height:66px !important;
+  flex-basis:66px !important;
 }
