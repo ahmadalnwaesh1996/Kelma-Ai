@@ -11599,3 +11599,25 @@ html[data-app-theme="light"] .chat-composer{
     bottom:calc(164px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* KELMA AI 2.2.5 — force a stable, visible latest-message shortcut position.
+   Fixed to the viewport so message-flow layout cannot move or cover it. */
+@media (max-width:700px){
+  .chat-scroll-latest{
+    position:fixed !important;
+    left:50% !important;
+    right:auto !important;
+    inset-inline-start:auto !important;
+    inset-inline-end:auto !important;
+    top:auto !important;
+    bottom:calc(116px + env(safe-area-inset-bottom)) !important;
+    transform:translateX(-50%) !important;
+    z-index:80 !important;
+    min-height:40px !important;
+    padding:0 15px !important;
+    border-radius:999px !important;
+    white-space:nowrap !important;
+    box-shadow:0 8px 24px rgba(0,0,0,.32) !important;
+  }
+}
