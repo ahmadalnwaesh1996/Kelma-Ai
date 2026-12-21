@@ -1656,9 +1656,42 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       };
     }
 
+    // Expand recognized Arabic terms inside the existing query instead of
+    // issuing extra searches. This helps dialect/synonym wording and bilingual names
+    // while keeping the Tavily request count unchanged.
+    const arabicSearchSynonyms = [
+      { terms: ["سياره", "سيارات", "عربيه", "مركبه", "مركبات"], add: ["سيارات", "مركبات", "cars", "vehicles"] },
+      { terms: ["جوال", "موبايل", "هاتف", "هواتف", "تلفون"], add: ["هواتف ذكية", "smartphones", "mobile phones"] },
+      { terms: ["ذكاء اصطناعي", "ذكاء صناعي", "ai", "artificial intelligence"], add: ["الذكاء الاصطناعي", "artificial intelligence", "AI"] },
+      { terms: ["تعليم", "مدارس", "جامعات", "تعلم", "دراسه"], add: ["التعليم", "التعلم", "education", "learning"] },
+      { terms: ["صحه", "صحي", "طبي", "طب", "مستشفى", "مستشفيات"], add: ["الرعاية الصحية", "الصحة", "healthcare", "medical"] },
+      { terms: ["وظيفه", "وظائف", "شغل", "عمل", "توظيف"], add: ["التوظيف", "سوق العمل", "jobs", "employment", "careers"] },
+      { terms: ["اسعار", "سعر", "تكلفه", "تكاليف"], add: ["الأسعار", "التكلفة", "price", "cost"] },
+      { terms: ["مشروع", "مشاريع", "شركه", "شركات", "مؤسسه"], add: ["الأعمال", "الشركات", "business", "companies"] },
+      { terms: ["مشكله", "مشاكل", "خلل", "عطل", "اعطال"], add: ["حلول", "استكشاف الأخطاء", "troubleshooting", "solutions"] },
+      { terms: ["برنامج", "برامج", "تطبيق", "تطبيقات", "منصه", "منصات"], add: ["software", "applications", "platform"] },
+      { terms: ["روبوت", "روبوتات", "الي", "اتمته", "اوتوميشن"], add: ["الروبوتات", "الأتمتة", "robotics", "automation"] },
+      { terms: ["طاقه", "كهرباء", "شمسيه", "متجدده"], add: ["الطاقة المتجددة", "الطاقة الشمسية", "renewable energy", "solar energy"] },
+      { terms: ["حمايه", "امان", "امن سيبراني", "اختراق", "خصوصيه"], add: ["الأمن السيبراني", "الخصوصية", "cybersecurity", "privacy"] },
+      { terms: ["اخبار", "اخر", "جديد", "مستجدات"], add: ["آخر التطورات", "latest developments", "recent updates"] }
+    ];
+    const normalizedForExpansion = normalizeArabic(query);
+    const expansionTerms = [];
+    for (const group of arabicSearchSynonyms) {
+      const matched = group.terms.some(term => {
+        const normalizedTerm = normalizeArabic(term);
+        return normalizedTerm.length <= 2
+          ? new RegExp("(^|[^a-z0-9])" + normalizedTerm + "([^a-z0-9]|$)", "i").test(normalizedForExpansion)
+          : normalizedForExpansion.includes(normalizedTerm);
+      });
+      if (matched) expansionTerms.push(...group.add);
+    }
+    const expandedGeneralQuery = expansionTerms.length
+      ? query + " " + [...new Set(expansionTerms)].slice(0, 10).join(" ")
+      : query;
     // Independent research lanes with soft domain preferences. The web remains
     // open to other publishers; preferred domains are boosts, not hard filters.
-    const searchPlan = [{ lane: "general", query: query, topic: isTimeSensitive ? "news" : "general" }];
+    const searchPlan = [{ lane: "general", query: expandedGeneralQuery, topic: isTimeSensitive ? "news" : "general" }];
     if (isAiTopicQuery && (monthYearMatch || isTimeSensitive)) {
       const period = monthYearMatch ? monthYearMatch[0] :
         (requestedDateRange.startDate + " to " + requestedDateRange.endDate);
@@ -1873,6 +1906,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // Normalize Arabic text and require topical overlap before trusting a result.
     const arabicTopicAliases = new Map([
       ["ورود", "ورد"], ["ورده", "ورد"], ["الورود", "ورد"], ["الورده", "ورد"],
+      ["سيارات", "سياره"], ["عربيات", "سياره"], ["مركبات", "سياره"], ["مركبه", "سياره"],
+      ["جوال", "هاتف"], ["جوالات", "هاتف"], ["موبايل", "هاتف"], ["موبايلات", "هاتف"], ["تلفون", "هاتف"],
+      ["تليفون", "هاتف"], ["هواتف", "هاتف"],
+      ["مدارس", "مدرسه"], ["جامعات", "جامعه"], ["تعليم", "تعلم"], ["دراسه", "تعلم"],
+      ["شغل", "عمل"], ["وظايف", "وظيفه"], ["وظائف", "وظيفه"], ["توظيف", "وظيفه"],
+      ["فلوس", "مال"], ["مصاري", "مال"], ["نقود", "مال"], ["اموال", "مال"],
+      ["برامج", "برنامج"], ["تطبيقات", "تطبيق"], ["منصات", "منصه"],
+      ["مستشفيات", "مستشفي"], ["دكاتره", "طبيب"], ["اطباء", "طبيب"], ["دكتور", "طبيب"],
+      ["مشاكل", "مشكله"], ["اعطال", "عطل"], ["حلول", "حل"],
       ["الوان", "لون"],
       ["ازهار", "زهر"], ["زهور", "زهر"], ["زهره", "زهر"], ["الازهار", "زهر"],
       ["الحمراء", "احمر"], ["حمراء", "احمر"],
