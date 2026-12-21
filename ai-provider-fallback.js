@@ -49,11 +49,15 @@ function createAskGemini({
     const selectedModels = models().filter((model, index, array) => model && array.indexOf(model) === index);
     let lastError = null;
 
+    // When OpenRouter is available, avoid long Gemini retry waits: try each configured
+    // Gemini model once, then switch providers. Without a second provider, keep one retry.
+    const attemptsPerModel = hasOpenRouter() ? 1 : 2;
+
     for (let modelIndex = 0; modelIndex < selectedModels.length; modelIndex++) {
       if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
       const model = selectedModels[modelIndex];
 
-      for (let attempt = 0; attempt < 3; attempt++) {
+      for (let attempt = 0; attempt < attemptsPerModel; attempt++) {
         try {
           if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
           logger.log(`Gemini request: ${model}, attempt ${attempt + 1}/3`);
@@ -73,11 +77,11 @@ function createAskGemini({
             }
             throw error;
           }
-          if (attempt < 2) {
+          if (attempt < attemptsPerModel - 1) {
             const requestedWait = Number(error.retryAfter);
             const waitTime = Number.isFinite(requestedWait) && requestedWait > 0
               ? Math.min(requestedWait, 30000)
-              : 1500 * Math.pow(2, attempt);
+              : 1000;
             await sleep(waitTime, signal);
           }
         }
