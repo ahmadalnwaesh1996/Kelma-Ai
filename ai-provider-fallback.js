@@ -60,7 +60,7 @@ function createAskGemini({
       for (let attempt = 0; attempt < attemptsPerModel; attempt++) {
         try {
           if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
-          logger.log(`Gemini request: ${model}, attempt ${attempt + 1}/3`);
+          logger.log(`Gemini request: ${model}, attempt ${attempt + 1}/${attemptsPerModel}`);
           const answer = await requestGemini(model, contents, signal, currentSystemInstruction);
           if (typeof answer !== "string" || !answer.trim()) {
             throw new Error("Gemini returned an empty response.");
