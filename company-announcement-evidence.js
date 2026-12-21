@@ -28,7 +28,10 @@ function buildCompanyOfficialSearchQuery(company, period) {
   const dateRange = String(period || "").trim();
   if (!domains.length || !label || !dateRange) return "";
   const siteClauses = domains.map(domain => "site:" + domain).join(" OR ");
-  return "(" + siteClauses + ") \"" + label + "\" AI model product research agent feature announcement launch release " + dateRange + " official publication date";
+  const searchTerms = String(company && company.searchTerms || "AI model product research agent feature announcement launch release").trim();
+  // Avoid requiring the corporate name as an exact phrase: official articles
+  // often lead with a product, research project, or partner name instead.
+  return "(" + siteClauses + ") " + searchTerms + " announcement launch release research " + dateRange + " published date";
 }
 
 function hasCompanyDatedUpdateHistory(body) {
@@ -38,6 +41,13 @@ function hasCompanyDatedUpdateHistory(body) {
   // the original event when the page explicitly lists dated later updates.
   return /\bupdates?\s+on\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\s+\d{1,2},\s+\d{4}\b/i.test(text) ||
     /تحديث\s+(?:بتاريخ|في)\s+\d{1,2}[\s/-]+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+\d{4}/i.test(text);
+}
+
+function isCompanyModelCardPage(title, url) {
+  const pageTitle = String(title || "").toLowerCase();
+  let pathname = "";
+  try { pathname = new URL(String(url || "")).pathname.toLowerCase(); } catch {}
+  return /model[\s-]?cards?/i.test(pageTitle) || /(?:^|\/)model-cards?(?:\/|$)/i.test(pathname);
 }
 
 function isCompanyUpdatesIndex(title, url) {
@@ -121,4 +131,4 @@ function getMissingCompanyCoverage(answer, companies) {
   return missing;
 }
 
-module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage };
+module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage };
