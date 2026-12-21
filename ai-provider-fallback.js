@@ -5,6 +5,7 @@ function createAskGemini({
   hasOpenRouter,
   models,
   systemInstruction,
+  getSystemInstruction,
   requestGemini,
   requestOpenRouter,
   isTemporaryGeminiError,
@@ -12,11 +13,14 @@ function createAskGemini({
   logger = console
 }) {
   return async function askGemini(contents, signal) {
+    const currentSystemInstruction = typeof getSystemInstruction === "function"
+      ? getSystemInstruction()
+      : systemInstruction;
     const useOpenRouter = async context => {
       if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
       try {
         logger.warn(context);
-        const answer = await requestOpenRouter(contents, signal, systemInstruction);
+        const answer = await requestOpenRouter(contents, signal, currentSystemInstruction);
         if (typeof answer !== "string" || !answer.trim()) {
           throw new Error("OpenRouter returned an empty response.");
         }
@@ -53,7 +57,7 @@ function createAskGemini({
         try {
           if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
           logger.log(`Gemini request: ${model}, attempt ${attempt + 1}/3`);
-          const answer = await requestGemini(model, contents, signal);
+          const answer = await requestGemini(model, contents, signal, currentSystemInstruction);
           if (typeof answer !== "string" || !answer.trim()) {
             throw new Error("Gemini returned an empty response.");
           }
