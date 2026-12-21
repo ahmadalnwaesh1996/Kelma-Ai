@@ -194,3 +194,14 @@ test("falls back to an explicit search publication date when the page prelude ha
     metadata: { publishedTime: "2026-12-15T10:00:00Z" }
   }, "# Research update\nWe are sharing our findings today."), "2026-12-15");
 });
+
+
+test("truncates long announcement excerpts at a sentence boundary", () => {
+  const first = "The company introduced a new agent and explained its capabilities. ";
+  const second = "It will roll out gradually to more regions over the coming weeks. ";
+  const third = "Additional details describe privacy controls and supported integrations. ";
+  const excerpt = cleanCompanyAnnouncementExcerpt(first + second + third.repeat(8), "Announcement");
+  assert.ok(excerpt.length <= 420);
+  assert.match(excerpt, /[.!؟…]$/);
+  assert.doesNotMatch(excerpt, /capabilitie$/);
+});
