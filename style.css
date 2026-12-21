@@ -17980,3 +17980,39 @@ html[data-app-theme="light"] .conversation-loading-caption{color:#687b6d}
   .history-search-summary { padding:9px 11px; font-size:11px; }
   .sidebar-search-summary { flex-wrap:wrap; }
 }
+
+
+/* KELMA AI 2.6.12 — clearer conversation search result metadata */
+.history-page .history-card-date,
+.sidebar-item-date{
+  display:block;
+  color:var(--muted);
+  font-size:10.5px;
+  line-height:1.55;
+  font-weight:500;
+  overflow-wrap:anywhere;
+}
+.history-page .history-card-date{margin-top:1px}
+.sidebar-item-date{margin-top:2px}
+.history-page .history-search-excerpt,
+.sidebar-search-excerpt{
+  display:-webkit-box;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  line-height:1.7;
+  overflow-wrap:anywhere;
+}
+.history-page .history-search-excerpt{-webkit-line-clamp:3}
+.sidebar-search-excerpt{-webkit-line-clamp:2}
+.history-page .history-search-excerpt mark,
+.sidebar-search-excerpt mark{
+  border-radius:3px;
+  padding:0 2px;
+  font-weight:750;
+}
+@media(max-width:640px){
+  .history-page .history-card-date,
+  .sidebar-item-date{font-size:10px}
+  .history-page .history-search-excerpt{-webkit-line-clamp:2}
+  .sidebar-search-excerpt{-webkit-line-clamp:2}
+}
