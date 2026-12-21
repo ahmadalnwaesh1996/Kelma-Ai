@@ -3059,6 +3059,28 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       citedNumbers = getValidCitationNumbers(answer);
     }
 
+    // Validate coverage for every named company after all generic news rewrites.
+    if (isNamedAiCompanyComparison) {
+      const { getMissingCompanyCoverage } = require("./company-announcement-evidence");
+      let missingCompanies = getMissingCompanyCoverage(answer, namedAiCompanyTargets);
+      if (missingCompanies.length) {
+        const missingLabels = namedAiCompanyTargets.filter(company => missingCompanies.includes(company.key)).map(company => company.label);
+        const coverageRepair = buildContents(
+          "أعد تدقيق المقارنة لأن بعض الشركات المطلوبة صُنّفت على أنها بلا مصادر. الشركات التي تحتاج مراجعة: " + missingLabels.join("، ") + ". افحص كل نتيجة تحمل مسار الشركة المستهدف. إذا وجدت إعلاناً مؤرخاً داخل الفترة، اذكره مع تاريخ النشر وتاريخ الحدث كلٌّ على حدة ورابطه وإحالته الصحيحة. إذا كانت الصفحة مرتبطة بالشركة لكنها لا تثبت حدثاً مؤرخاً داخل الفترة، فقل: «عُثر على صفحات مرتبطة بالشركة، لكن لم يمكن التحقق من إعلان مؤرخ ضمن الفترة من النص المتاح»؛ ولا تقل إنه لا توجد مصادر مطلقاً. لا تخترع أسماء منتجات أو تواريخ أو إعلانات. احتفظ بقسم مستقل لكل شركة مطلوبة.\n\nالإجابة السابقة:\n" + answer + "\n\nالسؤال الأصلي:\n" + query + "\n\nالأدلة المرقمة كاملة، مع مسارات الشركات:\n" + sourceContext,
+          [], [], ""
+        );
+        answer = await askGemini(coverageRepair, controller.signal);
+        citedNumbers = getValidCitationNumbers(answer);
+        uncitedStatements = findUncitedStatements(answer);
+        missingCompanies = getMissingCompanyCoverage(answer, namedAiCompanyTargets);
+        if (missingCompanies.length) {
+          const labels = namedAiCompanyTargets.filter(company => missingCompanies.includes(company.key)).map(company => company.label);
+          answer += "\n\n**ملاحظة التحقق:** لم يتمكن النظام من إثبات إعلان مؤرخ ضمن الفترة للشركات التالية من نصوص الصفحات المتاحة: " + labels.join("، ") + ". هذا لا يعني عدم صدور إعلانات؛ بل يعني أن الأدلة المسترجعة لم تكن كافية لتوثيقها.";
+        }
+        citedNumbers = getValidCitationNumbers(answer);
+        uncitedStatements = findUncitedStatements(answer);
+      }
+    }
     // Broad enterprise-tool comparisons must not cite only one publisher when independent evidence exists.
     const availableBusinessDomains = new Set(allSources.map(getSourceHost).filter(Boolean)).size;
     const requiredBusinessDomains = Math.min(3, availableBusinessDomains);
