@@ -1,0 +1,66 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createAskGemini } = require("../ai-provider-fallback");
+
+const silentLogger = { log() {}, warn() {}, error() {} };
+const base = overrides => ({
+  getGeminiApiKey: () => true,
+  hasOpenRouter: () => true,
+  models: () => ["gemini-primary", "gemini-fallback"],
+  systemInstruction: "system",
+  requestGemini: async () => "Gemini answer",
+  requestOpenRouter: async () => "OpenRouter answer",
+  isTemporaryGeminiError: error => [408, 429, 500, 502, 503, 504].includes(error.status) ||
+    error.name === "AbortError" || error.name === "TimeoutError",
+  sleep: async () => {},
+  logger: silentLogger,
+  ...overrides
+});
+
+test("uses OpenRouter when Gemini is not configured", async () => {
+  let called = 0;
+  const ask = createAskGemini(base({
+    getGeminiApiKey: () => false,
+    requestOpenRouter: async (contents, signal, instruction) => {
+      called++;
+      assert.equal(instruction, "system");
+      return "OpenRouter answer";
+    },
+    requestGemini: async () => assert.fail("Gemini must not be called")
+  }));
+  assert.equal(await ask([{ role: "user", parts: [{ text: "hello" }] }]), "OpenRouter answer");
+  assert.equal(called, 1);
+});
+
+test("returns a clear configuration error when neither provider is configured", async () => {
+  const ask = createAskGemini(base({
+    getGeminiApiKey: () => false,
+    hasOpenRouter: () => false,
+    requestGemini: async () => assert.fail("Gemini must not be called"),
+    requestOpenRouter: async () => assert.fail("OpenRouter must not be called")
+  }));
+  await assert.rejects(ask([]), error => error.status === 500 && /Gemini/.test(error.message));
+});
+
+test("uses OpenRouter after a non-temporary Gemini error", async () => {
+  let openRouterCalls = 0;
+  const ask = createAskGemini(base({
+    requestGemini: async () => { const error = new Error("invalid Gemini key"); error.status = 401; throw error; },
+    requestOpenRouter: async () => { openRouterCalls++; return "OpenRouter answer"; }
+  }));
+  assert.equal(await ask([]), "OpenRouter answer");
+  assert.equal(openRouterCalls, 1);
+});
+
+test("uses OpenRouter after all temporary Gemini retries are exhausted", async () => {
+  let geminiCalls = 0, openRouterCalls = 0;
+  const ask = createAskGemini(base({
+    requestGemini: async () => { geminiCalls++; const error = new Error("temporarily unavailable"); error.status = 503; throw error; },
+    requestOpenRouter: async () => { openRouterCalls++; return "OpenRouter answer"; }
+  }));
+  assert.equal(await ask([]), "OpenRouter answer");
+  assert.equal(geminiCalls, 6);
+  assert.equal(openRouterCalls, 1);
+});
