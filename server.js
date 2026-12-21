@@ -1378,6 +1378,25 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
         ? req.body.userPrompt
         : message;
 
+    // Answer current-time questions from the server clock, not from model recall.
+    // This prevents stale example times from appearing in the response.
+    const asksCurrentTime = /(?:كم\s+الساعة|الساعة\s+(?:الآن|هسه|كم)|ما\s+(?:الوقت|الساعة)\s+(?:الآن|حالياً|حاليًا)|الوقت\s+الحالي|what\s+time\s+is\s+it|current\s+time)/i
+      .test(String(userPrompt || message).trim());
+    if (asksCurrentTime) {
+      const now = new Date();
+      const clock = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Asia/Amman",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      }).format(now);
+      const [time, period] = clock.split(" ");
+      const arabicPeriod = period === "AM" ? "صباحاً" : "مساءً";
+      return res.json({
+        answer: "الساعة الآن هي " + time + " " + arabicPeriod + " بتوقيت عمّان، الأردن."
+      });
+    }
+
     const history = req.body.history || [];
     const images = req.body.images || [];
 
