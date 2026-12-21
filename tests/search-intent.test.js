@@ -36,3 +36,11 @@ test("does not classify ordinary queries from partial-word matches", () => {
   assert.deepEqual(classifySearchIntents("معلومات عامة عن السيارات"), ["general"]);
   assert.deepEqual(classifySearchIntents(""), ["general"]);
 });
+
+test("recognizes buying, evaluation, evidence, and company-history wording", () => {
+  assert.deepEqual(classifySearchIntents("هل يستحق هذا الهاتف الشراء؟"), ["product"]);
+  assert.deepEqual(classifySearchIntents("Best AI tools with pros and cons"), ["comparison"]);
+  assert.deepEqual(classifySearchIntents("أريد أدلة علمية ومراجعة منهجية للموضوع"), ["research"]);
+  assert.deepEqual(classifySearchIntents("متى تأسست الشركة ومن هو المؤسس؟"), ["company"]);
+  assert.deepEqual(classifySearchIntents("How does this technology work?"), ["definition"]);
+});
