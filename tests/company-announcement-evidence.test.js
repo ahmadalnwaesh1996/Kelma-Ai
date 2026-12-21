@@ -67,3 +67,22 @@ test("recognizes numbered Arabic company headings and detects only uncited secti
     { key: "anthropic", label: "Anthropic" }
   ]), ["openai"]);
 });
+
+
+test("accepts an official company citation in the dedicated links section", () => {
+  const answer = [
+    "### Google",
+    "لم يمكن التحقق من إعلان مؤرخ ضمن النص المتاح.",
+    "### OpenAI",
+    "لم يمكن التحقق من إعلان مؤرخ ضمن النص المتاح.",
+    "### روابط المصادر الرسمية حسب الشركة",
+    "#### Google",
+    "- [Google Newsroom](https://blog.google/) [1]",
+    "#### OpenAI",
+    "- [OpenAI News](https://openai.com/news/) [2]"
+  ].join("\\n");
+  assert.deepEqual(getMissingCompanyCoverage(answer, [
+    { key: "google", label: "Google" },
+    { key: "openai", label: "OpenAI" }
+  ]), []);
+});
