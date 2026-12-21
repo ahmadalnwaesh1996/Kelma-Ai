@@ -3135,6 +3135,50 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       });
     }
 
+    // Company comparison links are generated from the exact official URLs that
+    // passed the company-lane and event-evidence filters. This keeps the visible
+    // link list, numeric citations, and source cards aligned.
+    const companyOfficialSourceNumbers = new Set();
+    if (isNamedAiCompanyComparison) {
+      const officialCompanySections = namedAiCompanyTargets.map(company => {
+        const officialItems = filteredResults.map((item, index) => {
+          const fields = getResultFields(item);
+          if (item.__searchLane !== "company_" + company.key ||
+              !isOfficialCompanyDomain(company.key, fields.url)) return null;
+          const metadata = item.metadata || {};
+          const publishedDate = metadata.publishedTime || metadata.datePublished ||
+            metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
+          return {
+            number: index + 1,
+            title: fields.title || "صفحة رسمية",
+            url: fields.url,
+            publishedDate
+          };
+        }).filter(Boolean).slice(0, 2);
+        if (!officialItems.length) {
+          return "#### " + company.label + "\\nلم تظهر ضمن النتائج صفحة رسمية مستوفية لشروط التحقق.";
+        }
+        for (const item of officialItems) companyOfficialSourceNumbers.add(item.number);
+        return "#### " + company.label + "\\n" + officialItems.map(item =>
+          "- [" + item.title.replace(/[\\[\\]]/g, "") + "](" + item.url + ")" +
+          (item.publishedDate ? " — تاريخ النشر المسجل: " + String(item.publishedDate).slice(0, 10) : " — تاريخ النشر غير متاح في بيانات البحث") +
+          " [" + item.number + "]"
+        ).join("\\n");
+      });
+      const allowedSourceUrls = new Set(allSources.map(source => {
+        try { return new URL(source.uri).href; } catch { return ""; }
+      }).filter(Boolean));
+      // Remove model-authored links that do not exactly match a retrieved source URL.
+      answer = answer.replace(/\\[([^\\]]+)\\]\\((https?:\\/\\/[^)]+)\\)/g, (match, label, url) => {
+        try { return allowedSourceUrls.has(new URL(url).href) ? match : label; }
+        catch { return label; }
+      });
+      answer += "\\n\\n### روابط المصادر الرسمية حسب الشركة\\n" + officialCompanySections.join("\\n\\n");
+      for (const number of companyOfficialSourceNumbers) {
+        if (!citedNumbers.includes(number)) citedNumbers.push(number);
+      }
+    }
+
     // Invalid citation numbers are never exposed as if they were real sources.
     answer = answer.replace(/\[(\d{1,2})\]/g, (match, rawNumber) => {
       const number = Number(rawNumber);
