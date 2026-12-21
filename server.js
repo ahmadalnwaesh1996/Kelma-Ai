@@ -1373,7 +1373,7 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
         }
       ];
       const completedAnswer = await askGemini(completionContents, requestAbortController.signal);
-      if (hasMarkdownTableWithData(completedAnswer) || !hasHeaderOnlyMarkdownTable(completedAnswer)) {
+      if (hasMarkdownTableWithData(completedAnswer)) {
         answer = completedAnswer;
       } else {
         console.error("Table completion remained incomplete.", { requestId: req.requestId });
