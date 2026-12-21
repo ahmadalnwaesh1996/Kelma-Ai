@@ -9,7 +9,7 @@ const FACT_CUES = [
   /(?:my name|my project|my car|my preference|remember that|keep in mind)/i
 ];
 
-const SENSITIVE_CUES = /(?:كلمة\s*المرور|password|passcode|رمز\s*التحقق|otp|api[_ -]?key|secret|مفتاح\s*سري|بطاقة\s*الائتمان|رقم\s*البطاقة)/i;
+const SENSITIVE_CUES = /(?:كلمة\s*المرور|password|passcode|رمز\s*التحقق|otp|api[_ -]?key|مفتاح\s*api|secret|مفتاح\s*سري|بطاقة\s*الائتمان|رقم\s*البطاقة)/i;
 
 function scoreUserMessage(text) {
   if (SENSITIVE_CUES.test(text)) return -100;
