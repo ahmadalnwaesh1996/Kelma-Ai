@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -131,4 +131,14 @@ test("does not reject a direct announcement without dated update history", () =>
   assert.equal(hasCompanyDatedUpdateHistory(
     "Today we are introducing a new model, available starting now."
   ), false);
+});
+
+test("cleans related-story navigation and dated teasers from company announcement excerpts", () => {
+  const excerpt = cleanCompanyAnnouncementExcerpt([
+    "# Anthropic Economic Index data release: December 2026",
+    "Nov 5, 2026 AI for scientific discovery: How researchers use Claude",
+    "View more",
+    "We launched the Anthropic Economic Index in February 2025 to understand how AI is changing the economy."
+  ].join("\\n"), "Anthropic Economic Index data release: December 2026");
+  assert.equal(excerpt, "We launched the Anthropic Economic Index in February 2025 to understand how AI is changing the economy.");
 });
