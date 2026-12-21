@@ -1925,6 +1925,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .flatMap((result, index) => result.status === "fulfilled"
         ? result.value.map(item => ({ ...item, __searchLane: uniqueSearchPlan[index]?.lane || "general" }))
         : []);
+    // Preserve every result from the dedicated official-company lanes before date, topical,
+    // ranking, and evidence filters. These are shown separately from cited evidence.
+    const companyDiscoveryResults = webResults.filter(item => /^company_(google|openai|anthropic)$/.test(String(item.__searchLane || "")));
     // Apply a second local date guard: a month-specific answer may only use
     // sources with an explicit publication date inside the requested window.
     const parsePublishedDate = item => {
@@ -2860,6 +2863,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }))
     });
 
+    let companySourceInventory = [];
+
     const allSources = filteredResults.map((item, index) => {
       const fields = getResultFields(item);
       return { number: index + 1, title: fields.title.slice(0, 240), uri: fields.url };
@@ -3183,6 +3188,40 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }).filter(Boolean);
         for (const item of companyItems.slice(0, 3)) verifiedCompanyAnnouncementSources.push(item);
       }
+      const verifiedUrls = new Set(verifiedCompanyAnnouncementSources.map(item => {
+        try { return canonicalizeUrl(item.url); } catch { return ""; }
+      }));
+      const inventorySeen = new Set();
+      companySourceInventory = companyDiscoveryResults.map(item => {
+        const fields = getResultFields(item);
+        const companyKey = String(item.__searchLane || "").replace("company_", "");
+        const company = namedAiCompanyCatalog.find(entry => entry.key === companyKey);
+        const urlKey = canonicalizeUrl(fields.url);
+        if (!urlKey || inventorySeen.has(urlKey)) return null;
+        inventorySeen.add(urlKey);
+        const date = extractCompanyPublicationDate(item, fields.markdown);
+        let status = "مستبعد";
+        let reason = "لم يجتز جميع شروط التحقق النهائي.";
+        if (!company || !isOfficialCompanyDomain(companyKey, fields.url)) reason = "النطاق ليس ضمن النطاقات الرسمية المعتمدة للشركة.";
+        else if (isCompanyUpdatesIndex(fields.title, fields.url)) reason = "صفحة فهرس تحديثات أو ملاحظات إصدار، وليست إعلاناً مستقلاً.";
+        else if (isCompanyModelCardPage(fields.title, fields.url)) reason = "صفحة بطاقة نموذج؛ تاريخها لا يثبت إعلاناً جديداً.";
+        else if (isCompanyMonthlyRoundup(fields.title, fields.highlights, fields.markdown.slice(0, 1800))) reason = "ملخص أو تجميعة إعلانات؛ لا تُعامل كإعلان مستقل.";
+        else if (hasCompanyDatedUpdateHistory(fields.markdown.slice(0, 3000))) reason = "صفحة متجددة تحتوي سجل تحديثات مؤرخة.";
+        else if (!date) reason = "لم يُعثر على تاريخ نشر صريح يمكن التحقق منه.";
+        else if (requestedDateRange && (date < requestedDateRange.startDate || date > requestedDateRange.endDate)) reason = "تاريخ النشر خارج الفترة المطلوبة.";
+        else if (!hasCompanyAnnouncementEvent([fields.title, fields.highlights, fields.description].join(" "), fields.markdown)) reason = "لم يظهر في النص حدث أو إعلان واضح.";
+        else if (verifiedUrls.has(urlKey)) { status = "مقبول"; reason = "اجتاز شروط التحقق وأُدرج ضمن الأدلة الرسمية."; }
+        else reason = "صفحة رسمية مؤرخة، لكنها لم تجتز التحقق النهائي أو لم تُستخدم دليلاً في التقرير.";
+        return {
+          company: company?.label || companyKey,
+          title: String(fields.title || fields.url).slice(0, 220),
+          uri: fields.url,
+          publishedDate: date || null,
+          status,
+          reason,
+          evidenceLevel: fields.markdown.length >= 250 ? "full_text" : "search_snippet"
+        };
+      }).filter(Boolean).slice(0, 40);
       citedNumbers = verifiedCompanyAnnouncementSources.map(item => item.number);
       answer = "### مقارنة الإعلانات الرسمية خلال الفترة " +
         requestedDateRange.startDate + " إلى " + requestedDateRange.endDate + "\n\n";
@@ -3257,7 +3296,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }
 
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
-    return res.json({ answer, sources, grounded, provider: "Tavily" });
+    return res.json({ answer, sources, ...(companySourceInventory.length ? { discoveredSources: companySourceInventory } : {}), grounded, provider: "Tavily" });
   } catch (error) {
     setSearchProgress(searchId, { stage: "failed", error: error.name === "AbortError" ? "timeout" : "search_error" });
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
