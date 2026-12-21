@@ -18852,3 +18852,8 @@ html[data-app-theme="light"] .account-action-icon,html[data-app-theme="light"] .
 .sidebar .sidebar-settings-gear:hover > .sidebar-settings-symbol.kelma-icon-core > svg{transform:rotate(18deg)!important;filter:none!important;}
 html[data-app-theme="light"] .sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core{color:#287b69!important;}
 @media(prefers-reduced-motion:reduce){.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{transition:none!important;}}
+
+
+/* KELMA AI 2.6.57 — standard familiar settings gear, clean Lucide-style proportions. */
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{width:23px!important;height:23px!important;view-box:0 0 24 24;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;fill:none!important;transform:none!important;filter:none!important;}
+.sidebar .sidebar-settings-gear:hover > .sidebar-settings-symbol.kelma-icon-core > svg{transform:rotate(18deg)!important;}
