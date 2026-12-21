@@ -1296,6 +1296,21 @@ const askGemini = createAskGemini({
   sleep
 });
 
+// Detect Markdown tables that contain a header and separator but no data rows.
+function hasHeaderOnlyMarkdownTable(answer) {
+  if (typeof answer !== "string") return false;
+  const lines = answer.split(/\r?\n/);
+  for (let index = 0; index < lines.length - 1; index++) {
+    const header = lines[index].trim();
+    const separator = lines[index + 1].trim();
+    if (!/^\|.*\|$/.test(header)) continue;
+    if (!/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(separator)) continue;
+    const next = (lines[index + 2] || "").trim();
+    if (!/^\|.*\|$/.test(next)) return true;
+  }
+  return false;
+}
+
 // ================================
 // واجهة المحادثة الرئيسية
 // ================================
@@ -1329,7 +1344,31 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
       attachmentsText
     );
 
-    const answer = await askGemini(contents, requestAbortController.signal);
+    let answer = await askGemini(contents, requestAbortController.signal);
+
+    // A table request must not silently return only its Markdown header.
+    if (/جدول|جداول|table|tables/i.test(message) && hasHeaderOnlyMarkdownTable(answer)) {
+      console.warn("Incomplete Markdown table detected; requesting one completion pass.", {
+        requestId: req.requestId
+      });
+      const completionContents = [
+        ...contents,
+        { role: "model", parts: [{ text: answer }] },
+        {
+          role: "user",
+          parts: [{
+            text: "الرد السابق يحتوي على عنوان جدول وفواصل فقط دون صفوف بيانات. أكمل الجدول الآن وأدرج جميع صفوف البيانات المطلوبة في الطلب الأصلي. لا تكرر العنوان وحده، ولا تحذف أي صف أو عمود. أعد الجدول كاملاً بصيغة Markdown."
+          }]
+        }
+      ];
+      const completedAnswer = await askGemini(completionContents, requestAbortController.signal);
+      if (!hasHeaderOnlyMarkdownTable(completedAnswer)) {
+        answer = completedAnswer;
+      } else {
+        console.error("Table completion remained incomplete.", { requestId: req.requestId });
+        answer = "تعذّر إنشاء صفوف الجدول كاملة في هذه المحاولة. يرجى إعادة إرسال طلب الجدول.";
+      }
+    }
 
     return res.json({
       answer
