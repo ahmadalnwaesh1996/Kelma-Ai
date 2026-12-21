@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { classifySearchIntents } = require("../search-intent");
+const { classifySearchIntents, isBusinessAiToolsQuery } = require("../search-intent");
 
 test("classifies one clear search intent", () => {
   assert.deepEqual(classifySearchIntents("ما هي مواصفات الهاتف وسعره"), ["product", "definition"]);
@@ -45,4 +45,10 @@ test("recognizes buying, evaluation, evidence, and company-history wording", () 
   assert.deepEqual(classifySearchIntents("أريد أدلة علمية ومراجعة منهجية للموضوع"), ["research"]);
   assert.deepEqual(classifySearchIntents("متى تأسست الشركة ومن هو المؤسس؟"), ["company"]);
   assert.deepEqual(classifySearchIntents("How does this technology work?"), ["definition"]);
+});
+
+test("detects broad enterprise AI tool questions without narrowing to presentations", () => {
+  assert.equal(isBusinessAiToolsQuery("ما أفضل أدوات الذكاء الاصطناعي للشركات؟ قارن بينها من حيث السعر والمميزات."), true);
+  assert.equal(isBusinessAiToolsQuery("أفضل أدوات الذكاء الاصطناعي للعروض التقديمية"), false);
+  assert.equal(isBusinessAiToolsQuery("Best AI tools for enterprise teams"), true);
 });
