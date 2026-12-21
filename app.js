@@ -3218,7 +3218,7 @@ function renderMessages() {
     return `
       <div class="chat-empty-state">
 
-        <div class="chat-empty-icon" aria-hidden="true">✦</div>
+        <div class="chat-empty-icon" aria-hidden="true"><img class="kelma-emblem-image sidebar-brand-mark chat-welcome-mark" src="brain.svg" alt=""></div>
 
         <span class="chat-empty-kicker">مساحة أفكارك تبدأ هنا</span>
 
