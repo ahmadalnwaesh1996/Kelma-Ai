@@ -1549,6 +1549,34 @@ label {
   max-width: 88%;
 }
 
+/* Smooth, stable conversation search updates */
+.history-list,
+.sidebar-conversations {
+  scroll-behavior: auto;
+  transition: opacity .16s ease;
+}
+.history-search[aria-busy="true"] + .history-list,
+.sidebar-search-active[aria-busy="true"] ~ .sidebar-conversations {
+  opacity: .72;
+}
+.history-search-status,
+.sidebar-search-status {
+  animation: searchStatusIn .16s ease both;
+}
+@keyframes searchStatusIn {
+  from { opacity: .45; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .history-list,
+  .sidebar-conversations,
+  .history-search-status,
+  .sidebar-search-status {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
 /* HISTORY */
 
 .standard-page {
