@@ -3510,7 +3510,8 @@ function renderSourceCards(sources) {
       title: title || displayHost,
       url: originalUrl,
       domain: displayHost,
-      publishedDate
+      publishedDate,
+      evidenceLevel: source?.evidenceLevel === 'full_text' ? 'full_text' : 'search_snippet'
     };
   }).filter(Boolean).slice(0, 8);
   if (!safeSources.length) return '';
@@ -3520,6 +3521,7 @@ function renderSourceCards(sources) {
       '<a class="answer-source-card" href="' + escapeHtml(source.url) + '" target="_blank" rel="noopener noreferrer">' +
       '<span class="answer-source-number">' + (index + 1) + '</span>' +
       '<span class="answer-source-copy"><strong>' + escapeHtml(source.title) + '</strong><small class="answer-source-domain" dir="ltr">' + escapeHtml(source.domain) + '</small>' +
+      '<small class="answer-source-evidence">' + (source.evidenceLevel === 'full_text' ? 'تم استخراج نص الصفحة' : 'مقتطف بحث قصير فقط') + '</small>' +
       (source.publishedDate ? '<small class="answer-source-date">نُشر في ' + escapeHtml(source.publishedDate) + '</small>' : '') +
       '</span>' +
       '<span class="answer-source-open"><span>فتح المصدر</span><b aria-hidden="true">↗</b></span></a>'
@@ -3874,7 +3876,8 @@ async function sendPrompt(customPrompt) {
         }).map(source => ({
           title: String(source.title || source.name || 'مصدر').slice(0, 180),
           uri: String(source.uri || source.url),
-          publishedDate: String(source.publishedDate || '').slice(0, 10)
+          publishedDate: String(source.publishedDate || '').slice(0, 10),
+          evidenceLevel: source.evidenceLevel === 'full_text' ? 'full_text' : 'search_snippet'
         }))
       : [];
 
