@@ -1575,7 +1575,7 @@ async function extractTavilyPage(targetUrl, signal) {
       headers: { "Content-Type": "application/json" },
       signal,
       body: JSON.stringify({
-        api_key: process.env.TAVILY_API_KEY,
+        api_key: apiKey,
         urls: [targetUrl],
         extract_depth: "advanced",
         format: "markdown"
