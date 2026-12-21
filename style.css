@@ -18306,3 +18306,219 @@ html[data-app-theme="light"] .sidebar .sidebar-search-toggle {
   border-color:rgba(45,132,111,.2) !important;
   background:linear-gradient(145deg,rgba(45,169,132,.09),rgba(55,113,154,.035)) !important;
 }
+
+
+/* KELMA AI 2.6.38 — unified icon language across the interface.
+   Styling only: preserves every icon's meaning, artwork, placement and click behavior. */
+:root {
+  --kelma-icon-accent:#79dfbd;
+  --kelma-icon-accent-soft:rgba(121,223,189,.10);
+  --kelma-icon-stroke:rgba(121,223,189,.20);
+}
+.sidebar-nav-icon,
+.history-icon,
+.sidebar-conversation-glyph,
+.account-action-icon,
+.settings-link-icon,
+.images-library-intro-icon,
+.library-file-icon,
+.library-image-placeholder,
+.attachment-menu-icon,
+.attachment-icon,
+.file-icon,
+.attachment-file-icon,
+.auth-security-note > span:first-child,
+.history-empty-icon {
+  display:inline-grid;
+  place-items:center;
+  color:var(--kelma-icon-accent);
+  -webkit-font-smoothing:antialiased;
+}
+.sidebar-nav-icon {
+  width:34px !important;
+  height:34px !important;
+  flex:0 0 34px !important;
+  border:1px solid var(--kelma-icon-stroke) !important;
+  border-radius:11px !important;
+  background:linear-gradient(145deg,rgba(121,223,189,.12),rgba(104,201,255,.035)) !important;
+  font-size:18px !important;
+  line-height:1 !important;
+  text-align:center !important;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease !important;
+}
+.sidebar-nav-button {
+  gap:11px !important;
+}
+.sidebar-nav-button:hover .sidebar-nav-icon,
+.sidebar-nav-button.active .sidebar-nav-icon {
+  border-color:rgba(121,223,189,.42) !important;
+  background:rgba(121,223,189,.16) !important;
+  transform:translateY(-1px);
+}
+.sidebar-new-chat .sidebar-nav-icon {
+  font-size:23px !important;
+  font-weight:400 !important;
+}
+.sidebar-conversation-glyph,
+.history-icon {
+  width:35px !important;
+  height:35px !important;
+  flex:0 0 35px !important;
+  border:1px solid rgba(121,223,189,.13) !important;
+  border-radius:11px !important;
+  background:rgba(121,223,189,.07) !important;
+  color:#91d9bd !important;
+  font-size:17px !important;
+}
+.sidebar-item:hover .sidebar-conversation-glyph {
+  border-color:rgba(121,223,189,.32) !important;
+  background:rgba(121,223,189,.13) !important;
+}
+.sidebar-item-menu > summary,
+.history-card-menu > summary {
+  width:34px !important;
+  height:34px !important;
+  display:grid !important;
+  place-items:center !important;
+  border:1px solid transparent !important;
+  border-radius:10px !important;
+  color:var(--text2) !important;
+  font-size:21px !important;
+  line-height:1 !important;
+  transition:all .18s ease !important;
+}
+.sidebar-item-menu > summary:hover,
+.history-card-menu > summary:hover {
+  border-color:var(--kelma-icon-stroke) !important;
+  background:var(--kelma-icon-accent-soft) !important;
+  color:var(--kelma-icon-accent) !important;
+}
+.sidebar-settings-gear {
+  width:40px !important;
+  height:40px !important;
+  display:grid !important;
+  place-items:center !important;
+  border:1px solid var(--kelma-icon-stroke) !important;
+  border-radius:13px !important;
+  background:var(--kelma-icon-accent-soft) !important;
+  color:var(--kelma-icon-accent) !important;
+  font-size:19px !important;
+}
+.chat-more-button,
+.chat-header-menu-wrap .chat-more-button {
+  border:1px solid var(--kelma-icon-stroke) !important;
+  background:linear-gradient(145deg,rgba(121,223,189,.09),rgba(104,201,255,.025)) !important;
+  color:#a9d9d4 !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+.chat-more-button:hover {
+  border-color:rgba(121,223,189,.42) !important;
+  background:rgba(121,223,189,.13) !important;
+  color:#8de9c6 !important;
+}
+.account-action-icon,
+.settings-link-icon {
+  border:1px solid rgba(121,223,189,.16) !important;
+  background:linear-gradient(145deg,rgba(121,223,189,.12),rgba(104,201,255,.035)) !important;
+  color:var(--kelma-icon-accent) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+.settings-hub-row:hover .settings-link-icon,
+.account-card button:hover .account-action-icon {
+  border-color:rgba(121,223,189,.4) !important;
+  background:rgba(121,223,189,.17) !important;
+}
+.history-empty-icon,
+.images-library-intro-icon {
+  border:1px solid rgba(121,223,189,.18) !important;
+  background:linear-gradient(145deg,rgba(121,223,189,.12),rgba(104,201,255,.035)) !important;
+  color:var(--kelma-icon-accent) !important;
+}
+.library-file-icon,
+.library-image-placeholder {
+  border:1px solid rgba(121,223,189,.13) !important;
+  background:rgba(121,223,189,.055) !important;
+  color:#91d9bd !important;
+}
+.attachment-menu-icon,
+.attachment-icon,
+.file-icon,
+.attachment-file-icon {
+  width:36px !important;
+  height:36px !important;
+  flex:0 0 36px !important;
+  border:1px solid rgba(121,223,189,.16) !important;
+  border-radius:11px !important;
+  background:rgba(121,223,189,.09) !important;
+  color:var(--kelma-icon-accent) !important;
+  font-size:18px !important;
+}
+.composer-add,
+.composer-mic {
+  border:1px solid var(--kelma-icon-stroke) !important;
+  background:linear-gradient(145deg,rgba(121,223,189,.10),rgba(104,201,255,.025)) !important;
+  color:#a9d9d4 !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035) !important;
+}
+.composer-add:hover,
+.composer-mic:hover {
+  border-color:rgba(121,223,189,.42) !important;
+  background:rgba(121,223,189,.15) !important;
+  color:#8de9c6 !important;
+}
+.send-button {
+  box-shadow:0 5px 18px rgba(40,170,116,.16),inset 0 1px 0 rgba(255,255,255,.12) !important;
+}
+.send-button span:last-child {
+  font-weight:800 !important;
+}
+.message-actions button,
+.message-tools button,
+.message-toolbar button {
+  border:1px solid transparent !important;
+  border-radius:10px !important;
+  color:var(--text2) !important;
+  transition:background .18s ease,border-color .18s ease,color .18s ease !important;
+}
+.message-actions button:hover,
+.message-tools button:hover,
+.message-toolbar button:hover {
+  border-color:var(--kelma-icon-stroke) !important;
+  background:var(--kelma-icon-accent-soft) !important;
+  color:var(--kelma-icon-accent) !important;
+}
+.auth-security-note > span:first-child {
+  width:28px;
+  height:28px;
+  flex:0 0 28px;
+  border:1px solid var(--kelma-icon-stroke);
+  border-radius:9px;
+  background:var(--kelma-icon-accent-soft);
+}
+.sidebar-more-button span,
+.account-action-arrow,
+.sidebar-account-chevron {
+  color:var(--kelma-icon-accent) !important;
+}
+html[data-app-theme="light"] {
+  --kelma-icon-accent:#287b69;
+  --kelma-icon-accent-soft:rgba(45,169,132,.08);
+  --kelma-icon-stroke:rgba(45,132,111,.18);
+}
+html[data-app-theme="light"] .sidebar-nav-icon,
+html[data-app-theme="light"] .sidebar-conversation-glyph,
+html[data-app-theme="light"] .history-icon,
+html[data-app-theme="light"] .account-action-icon,
+html[data-app-theme="light"] .settings-link-icon,
+html[data-app-theme="light"] .attachment-menu-icon,
+html[data-app-theme="light"] .attachment-icon,
+html[data-app-theme="light"] .file-icon,
+html[data-app-theme="light"] .attachment-file-icon {
+  color:#287b69 !important;
+}
+@media(prefers-reduced-motion:reduce) {
+  .sidebar-nav-icon,.sidebar-item-menu>summary,.history-card-menu>summary,
+  .message-actions button,.message-tools button,.message-toolbar button {
+    transition:none !important;
+  }
+}
