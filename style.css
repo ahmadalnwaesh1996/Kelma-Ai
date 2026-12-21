@@ -12293,3 +12293,164 @@ html[data-app-theme="light"] .message-content .answer-table th{background:rgba(3
 @media(prefers-reduced-motion:reduce){
   .message-content *{scroll-behavior:auto !important}
 }
+
+
+/* KELMA AI 2.3.3 — source cards refinement.
+   Keeps source URLs, dates, titles and click behavior unchanged. */
+.answer-sources{
+  min-width:0 !important;
+  width:100%;
+  margin-top:26px !important;
+  padding-top:17px !important;
+  border-top:1px solid var(--line) !important;
+}
+.answer-sources-heading{
+  display:flex !important;
+  align-items:center !important;
+  flex-wrap:wrap;
+  gap:9px !important;
+  margin:0 0 13px !important;
+}
+.answer-sources-heading strong{
+  font-size:13px !important;
+  letter-spacing:0 !important;
+}
+.answer-sources-heading small{
+  margin-inline-start:auto;
+  padding:3px 8px;
+  border:1px solid var(--line);
+  border-radius:999px;
+  font-size:10px !important;
+  line-height:1.5;
+  white-space:nowrap;
+}
+.answer-sources-list{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  align-items:stretch;
+  gap:10px !important;
+}
+.answer-source-card{
+  display:flex !important;
+  align-items:center !important;
+  min-width:0 !important;
+  min-height:76px !important;
+  padding:12px 13px !important;
+  gap:10px !important;
+  border-radius:14px !important;
+  text-decoration:none !important;
+  -webkit-tap-highlight-color:transparent;
+}
+.answer-source-number{
+  display:grid !important;
+  place-items:center !important;
+  flex:0 0 29px !important;
+  width:29px !important;
+  height:29px !important;
+  font-size:11px !important;
+  font-variant-numeric:tabular-nums;
+}
+.answer-source-copy{
+  display:flex !important;
+  flex:1 1 auto !important;
+  flex-direction:column !important;
+  align-items:flex-start !important;
+  min-width:0 !important;
+  gap:4px !important;
+}
+.answer-source-copy strong{
+  display:-webkit-box;
+  width:100%;
+  min-width:0;
+  overflow:hidden;
+  overflow-wrap:anywhere;
+  -webkit-box-orient:vertical;
+  -webkit-line-clamp:2;
+  font-size:12px !important;
+  line-height:1.6 !important;
+}
+.answer-source-domain{
+  display:block !important;
+  width:100%;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+  font-size:10px !important;
+  line-height:1.5 !important;
+}
+.answer-source-date{
+  display:block;
+  max-width:100%;
+  font-size:10px !important;
+  line-height:1.55 !important;
+}
+.answer-source-open{
+  display:flex !important;
+  align-items:center !important;
+  gap:5px !important;
+  flex:0 0 auto !important;
+  font-size:10px !important;
+  white-space:nowrap;
+}
+.answer-source-open b{
+  display:grid;
+  place-items:center;
+  width:25px !important;
+  height:25px !important;
+  border-radius:9px !important;
+  font-size:12px !important;
+}
+.answer-source-card:focus-visible{
+  outline:2px solid var(--mint,#66eaf5) !important;
+  outline-offset:3px !important;
+}
+.answer-source-card:active{
+  transform:scale(.99);
+}
+@media(max-width:700px){
+  .answer-sources{
+    margin-top:22px !important;
+    padding-top:14px !important;
+  }
+  .answer-sources-list{
+    grid-template-columns:minmax(0,1fr) !important;
+    gap:8px !important;
+  }
+  .answer-source-card{
+    min-height:70px !important;
+    padding:11px 12px !important;
+    border-radius:13px !important;
+  }
+  .answer-source-copy strong{
+    font-size:12px !important;
+    -webkit-line-clamp:2;
+  }
+  .answer-source-open{
+    font-size:10px !important;
+  }
+}
+@media(max-width:380px){
+  .answer-source-card{
+    gap:8px !important;
+    padding:10px !important;
+  }
+  .answer-source-number{
+    flex-basis:26px !important;
+    width:26px !important;
+    height:26px !important;
+  }
+  .answer-source-open span{display:none}
+  .answer-source-open b{
+    width:27px !important;
+    height:27px !important;
+  }
+}
+html[data-app-theme="light"] .answer-sources-heading small{
+  background:rgba(30,55,90,.035);
+  border-color:rgba(65,91,135,.14);
+}
+@media(prefers-reduced-motion:reduce){
+  .answer-source-card{transition:none !important}
+  .answer-source-card:active{transform:none}
+}
