@@ -2694,7 +2694,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     const sources = allSources
       .filter(source => citedNumbers.includes(source.number))
-      .map(({ title, uri }) => {
+      .map(({ number, title, uri }) => {
         const item = filteredResults.find(candidate => {
           const fields = getResultFields(candidate);
           return fields.title.slice(0, 240) === title && fields.url === uri;
@@ -2704,6 +2704,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           metadata.publishedAt || metadata.date || item?.publishedTime || item?.datePublished || null;
         const extractedTextLength = item ? getResultFields(item).markdown.length : 0;
         return {
+          number,
           title,
           uri,
           evidenceLevel: extractedTextLength >= 250 ? "full_text" : "search_snippet",
