@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { parseApiKeys, createApiKeyRotator } = require("../api-key-rotation");
 
 test("parses comma, semicolon, and newline-separated keys without duplicates", () => {
-  assert.deepEqual(parseApiKeys("first, second;third\\nfourth", "first"), [
+  assert.deepEqual(parseApiKeys("first, second;third" + String.fromCharCode(10) + "fourth", "first"), [
     "first", "second", "third", "fourth"
   ]);
 });
