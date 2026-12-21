@@ -36,3 +36,21 @@ test("does not treat unrelated or lookalike domains as official company sources"
   assert.equal(isOfficialCompanyDomain("openai", "https://openai.com.attacker.example/news"), false);
   assert.equal(isOfficialCompanyDomain("anthropic", "https://reuters.com/technology/news"), false);
 });
+
+test("detects company sections that claim no sources despite having a section", () => {
+  const { getMissingCompanyCoverage } = require("../company-announcement-evidence");
+  const answer = "### Google\nإعلان موثق [1].\n### OpenAI\nلم تتوفر أي مصادر [2].\n### Anthropic\nإعلان موثق [3].";
+  assert.deepEqual(getMissingCompanyCoverage(answer, [
+    { key: "google", label: "Google" },
+    { key: "openai", label: "OpenAI" },
+    { key: "anthropic", label: "Anthropic" }
+  ]), ["openai"]);
+});
+
+test("detects omitted company sections", () => {
+  const { getMissingCompanyCoverage } = require("../company-announcement-evidence");
+  assert.deepEqual(getMissingCompanyCoverage("### Google\nUpdate [1].", [
+    { key: "google", label: "Google" },
+    { key: "openai", label: "OpenAI" }
+  ]), ["openai"]);
+});
