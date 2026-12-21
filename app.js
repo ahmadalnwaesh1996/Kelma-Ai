@@ -3801,6 +3801,7 @@ async function sendPrompt(customPrompt) {
   }, CHAT_REQUEST_TIMEOUT_MS);
 
   requestController = controller;
+  let streamingMessage = null;
 
   render();
   if (searchId) startSearchProgressPolling(searchId, controller.signal);
@@ -3837,8 +3838,11 @@ async function sendPrompt(customPrompt) {
     }
 
 
+    const isTablePrompt = /(?:^|\\s)(?:جدول|جداول|جدولاً|جداولاً|table|tables)(?:$|\\s|[،,.!?؟؛:])/i.test(messageText);
+    const useStreamingChat = !webSearchEnabled && !files.length && !images.length &&
+      !attachmentsText.trim() && !isOpenRouterDiagnostic && !isTablePrompt;
     let response = await fetch(
-      API_URL + (webSearchEnabled ? '/api/search' : '/api/chat'),
+      API_URL + (webSearchEnabled ? '/api/search' : (useStreamingChat ? '/api/chat/stream' : '/api/chat')),
       {
         method: 'POST',
         headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
@@ -3846,7 +3850,59 @@ async function sendPrompt(customPrompt) {
         body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, userPrompt: messageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
       }
     );
-    let result = await response.json().catch(() => ({}));
+    let result = {};
+    if (useStreamingChat && response.ok) {
+      const contentType = String(response.headers.get('content-type') || '').toLowerCase();
+      if (!contentType.includes('text/event-stream') || !response.body?.getReader) {
+        throw new Error('تعذر بدء البث المباشر للرد.');
+      }
+      streamingMessage = { role: 'assistant', content: '', isStreaming: true };
+      messages.push(streamingMessage);
+      render();
+      const streamingIndex = messages.length - 1;
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+      let streamedAnswer = '';
+      let streamError = '';
+      const consumeStreamLine = line => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) return;
+        const payload = trimmed.slice(5).trim();
+        if (!payload) return;
+        let event;
+        try { event = JSON.parse(payload); } catch { return; }
+        if (event.error) streamError = String(event.error);
+        if (typeof event.text === 'string' && event.text) {
+          streamedAnswer += event.text;
+          const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
+          if (messageNode) messageNode.textContent = streamedAnswer;
+          const messageArea = document.getElementById('chatMessages');
+          if (messageArea && messageArea.scrollHeight - messageArea.scrollTop - messageArea.clientHeight < 180) {
+            messageArea.scrollTop = messageArea.scrollHeight;
+          }
+        }
+      };
+      while (true) {
+        if (controller.signal.aborted) throw new DOMException('تم إيقاف الطلب', 'AbortError');
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\\r?\\n/);
+        buffer = lines.pop() || '';
+        lines.forEach(consumeStreamLine);
+        if (streamError) throw new Error(streamError);
+      }
+      buffer += decoder.decode();
+      if (buffer.trim()) consumeStreamLine(buffer);
+      if (streamError) throw new Error(streamError);
+      if (!streamedAnswer.trim()) throw new Error('لم يصل رد من المساعد.');
+      streamingMessage.content = streamedAnswer;
+      delete streamingMessage.isStreaming;
+      result = { answer: streamedAnswer };
+    } else {
+      result = await response.json().catch(() => ({}));
+    }
     if (!response.ok && webSearchEnabled && !controller.signal.aborted) {
       // A provider outage is not a search-engine failure: retrying normal chat
       // would call the same unavailable model and leave the thinking state visible.
@@ -3905,12 +3961,19 @@ async function sendPrompt(customPrompt) {
       throw new Error('لم يصل رد من المساعد.');
     }
 
-    messages.push({
-      role: 'assistant',
-      content: answer,
-      sources: responseSources,
-      reportData: files.length ? { attachmentsText } : null
-    });
+    if (streamingMessage) {
+      streamingMessage.content = answer;
+      streamingMessage.sources = responseSources;
+      streamingMessage.reportData = files.length ? { attachmentsText } : null;
+      delete streamingMessage.isStreaming;
+    } else {
+      messages.push({
+        role: 'assistant',
+        content: answer,
+        sources: responseSources,
+        reportData: files.length ? { attachmentsText } : null
+      });
+    }
     speakAssistantReply(answer);
 
     conversationHistory.push(
@@ -3943,6 +4006,11 @@ async function sendPrompt(customPrompt) {
     }
 
   } catch (error) {
+    if (streamingMessage) {
+      const streamingIndex = messages.indexOf(streamingMessage);
+      if (streamingIndex >= 0) messages.splice(streamingIndex, 1);
+      streamingMessage = null;
+    }
     if (error.name === 'AbortError' && requestTimedOut) {
       messages.push({
         role: 'assistant',
