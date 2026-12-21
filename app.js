@@ -134,6 +134,7 @@ let conversationSearchError = false;
 let conversationSearchRequest = 0;
 let conversationSearchDebounceTimer = null;
 let pendingConversationSearchJump = null;
+let activeConversationSearch = null;
 let openConversationRequest = 0;
 const CHAT_SCROLL_POSITIONS_KEY = 'kelma_chat_scroll_positions_v1';
 let chatScrollPositions = (() => {
@@ -1576,6 +1577,9 @@ async function openSavedConversation(id) {
       : null;
     pendingConversationSearchJump = searchJumpQuery
       ? { conversationId: id, query: searchJumpQuery }
+      : null;
+    activeConversationSearch = searchJumpQuery
+      ? { conversationId: id, query: searchJumpQuery, matches: [], index: 0 }
       : null;
     chatMenuOpen = false;
 
@@ -4296,6 +4300,56 @@ function getAuthErrorMessage(error, action) {
 ========================================== */
 
 
+function updateConversationSearchNavigator() {
+  const state = activeConversationSearch;
+  const label = document.getElementById('conversationSearchPosition');
+  if (!state || !label) return;
+  const total = state.matches.length;
+  label.textContent = total
+    ? `النتيجة ${state.index + 1} من ${total}`
+    : 'لا توجد رسائل مطابقة';
+  const buttons = document.querySelectorAll('.conversation-search-navigator-actions button');
+  if (buttons.length >= 2) {
+    buttons[0].disabled = total < 2;
+    buttons[1].disabled = total < 2;
+  }
+}
+
+function focusConversationSearchMatch(index, behavior = 'smooth') {
+  const state = activeConversationSearch;
+  const area = document.getElementById('chatMessages');
+  if (!state || !area || !state.matches.length) return;
+  state.index = (index + state.matches.length) % state.matches.length;
+  const targetIndex = state.matches[state.index];
+  const target = area.querySelector(`[data-message-index="${targetIndex}"]`);
+  if (!target) return;
+  area.querySelectorAll('.message-search-highlight').forEach(node => node.classList.remove('message-search-highlight'));
+  target.classList.add('message-search-highlight');
+  target.setAttribute('tabindex', '-1');
+  target.setAttribute('aria-label', 'رسالة مطابقة لعبارة البحث');
+  target.focus({ preventScroll: true });
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  target.scrollIntoView({ behavior: reduceMotion ? 'auto' : behavior, block: 'center' });
+  updateConversationSearchNavigator();
+  updateChatScrollButton(area);
+}
+
+function navigateConversationSearch(direction) {
+  const state = activeConversationSearch;
+  if (!state || !state.matches.length) return;
+  focusConversationSearchMatch(state.index + (Number(direction) < 0 ? -1 : 1));
+}
+
+function clearActiveConversationSearch() {
+  activeConversationSearch = null;
+  document.querySelectorAll('.message-search-highlight').forEach(node => {
+    node.classList.remove('message-search-highlight');
+    node.removeAttribute('aria-label');
+    node.removeAttribute('tabindex');
+  });
+  document.getElementById('conversationSearchNavigator')?.remove();
+}
+
 function renderChatPage() {
   const title = savedConversations.find(
     item => item.id === currentConversationId
@@ -4320,6 +4374,19 @@ function renderChatPage() {
             </div>` : ''}
         </div>
       </div>
+
+      ${activeConversationSearch?.conversationId === currentConversationId ? `
+        <div class="conversation-search-navigator" id="conversationSearchNavigator" role="region" aria-label="نتائج البحث داخل المحادثة">
+          <div class="conversation-search-navigator-copy">
+            <strong>نتائج البحث</strong>
+            <span id="conversationSearchPosition" aria-live="polite">جارٍ تحديد النتائج...</span>
+          </div>
+          <div class="conversation-search-navigator-actions">
+            <button type="button" onclick="navigateConversationSearch(-1)" aria-label="النتيجة السابقة" title="النتيجة السابقة">↑</button>
+            <button type="button" onclick="navigateConversationSearch(1)" aria-label="النتيجة التالية" title="النتيجة التالية">↓</button>
+            <button type="button" onclick="clearActiveConversationSearch()" aria-label="إغلاق البحث" title="إغلاق البحث">×</button>
+          </div>
+        </div>` : ''}
 
       <section
         class="chat-messages"
@@ -4825,30 +4892,17 @@ function renderApp() {
       // البحث يحدد موضع الرسالة صراحةً، لذلك يتقدم على موضع القراءة المحفوظ.
       pendingConversationScrollRestore = null;
       requestAnimationFrame(() => {
-        const targetIndex = messages.findIndex(message =>
-          String(message.content || '').toLocaleLowerCase().includes(searchJump.query.toLocaleLowerCase())
-        );
-        const target = targetIndex >= 0
-          ? document.querySelector(`[data-message-index="${targetIndex}"]`)
-          : null;
-        const area = document.getElementById('chatMessages');
-        if (!target || !area) return;
-        // اجعل الرسالة المستهدفة قابلة للوصول بلوحة المفاتيح أيضاً.
-        target.setAttribute('tabindex', '-1');
-        target.setAttribute('aria-label', 'الرسالة التي تطابق عبارة البحث');
-        target.focus({ preventScroll: true });
-        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        target.scrollIntoView({
-          behavior: reduceMotion ? 'auto' : 'smooth',
-          block: 'center'
-        });
-        target.classList.add('message-search-highlight');
-        window.setTimeout(() => {
-          target.classList.remove('message-search-highlight');
-          target.removeAttribute('aria-label');
-          target.removeAttribute('tabindex');
-        }, 2600);
-        updateChatScrollButton(area);
+        const query = searchJump.query.toLocaleLowerCase();
+        const state = activeConversationSearch;
+        if (!state || state.conversationId !== currentConversationId) return;
+        state.matches = messages.reduce((matches, message, index) => {
+          if (String(message.content || '').toLocaleLowerCase().includes(query)) matches.push(index);
+          return matches;
+        }, []);
+        state.index = 0;
+        updateConversationSearchNavigator();
+        if (state.matches.length) focusConversationSearchMatch(0);
+        else showNotice('لم تعد هناك رسائل مطابقة داخل هذه المحادثة.');
       });
     } else {
       const restoreSavedPosition = pendingConversationScrollRestore;
