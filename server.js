@@ -2734,9 +2734,50 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       });
     }
 
+    // For product comparisons, the useful evidence is often below a long hero/navigation
+    // section (especially pricing tables). Select relevant page paragraphs across the
+    // whole extracted page instead of blindly taking only its first 2,800 characters.
+    const selectBusinessEvidence = (value, limit = 4200) => {
+      const raw = String(value || "").replace(/\r/g, "");
+      if (raw.length <= limit) return raw;
+      const blocks = raw.split(/\n{2,}/).map((block, index) => ({
+        block: block.trim(),
+        index
+      })).filter(entry => entry.block.length >= 45);
+      const evidencePattern = /pricing|price|plans?|per\s+(?:user|seat|month|year)|\$|€|£|features?|integrations?|workflow|brand voice|content|writing|editor|grammar|proofread|seo|optimization|marketing|social|team|enterprise|free trial|credits|word limit|\bjasper\b|\bcopy\.ai\b|\bwritesonic\b|\bwriter\.com\b|\bgrammarly\b|\blanguagetool\b|\bprowritingaid\b|\bsurfer\b|\bsemrush\b|\bclearscope\b|\bcanva\b|\badobe express\b|\bbuffer\b|\bchatgpt\b|\bclaude\b|\bgemini\b|السعر|الأسعار|الخطة|الخطط|شهري|سنوي|مميزات|ميزات|خصائص|كتابة|تحرير|تدقيق|تسويق|محركات البحث|اشتراك|مجاني|مؤسسات/ig;
+      const navigationPattern = /^(?:home|menu|sign in|log in|contact|privacy|terms|الرئيسية|القائمة|تسجيل الدخول|اتصل بنا|سياسة الخصوصية)\b/i;
+      const ranked = blocks.map(entry => {
+        const text = entry.block;
+        let score = 0;
+        if (evidencePattern.test(text)) score += 4;
+        if (/pricing|price|\$|€|£|per\s+(?:user|seat|month|year)|السعر|الأسعار|شهري|سنوي|اشتراك/i.test(text)) score += 5;
+        if (/features?|integrations?|workflow|brand voice|grammar|proofread|seo|optimization|marketing|مميزات|ميزات|خصائص|تدقيق|تحرير|محركات البحث/i.test(text)) score += 3;
+        if (navigationPattern.test(text)) score -= 8;
+        if (text.length > 1400) score -= 2;
+        return { ...entry, score };
+      }).filter(entry => entry.score > 0)
+        .sort((a, b) => b.score - a.score || a.index - b.index);
+      const chosen = [];
+      let used = 0;
+      const intro = blocks.slice(0, 2).map(entry => entry.block).join("\n\n");
+      if (intro) {
+        chosen.push(intro);
+        used = intro.length;
+      }
+      for (const entry of ranked) {
+        if (chosen.includes(entry.block)) continue;
+        const remaining = limit - used - 2;
+        if (remaining <= 0) break;
+        const part = entry.block.slice(0, remaining);
+        chosen.push(part);
+        used += part.length + 2;
+      }
+      return chosen.join("\n\n").slice(0, limit);
+    };
+
     const sourceContext = filteredResults.map((item, index) => {
       const fields = getResultFields(item);
-      const pageBody = fields.markdown.slice(0, isBusinessAiToolsQueryRequest ? 2800 : 6500);
+      const pageBody = selectBusinessEvidence(fields.markdown, isBusinessAiToolsQueryRequest ? 4200 : 6500);
       const snippets = [fields.highlights, fields.description].filter(Boolean).join("\n");
       const hasFullText = pageBody.length >= 250;
       const evidence = hasFullText
