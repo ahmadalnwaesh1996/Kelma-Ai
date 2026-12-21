@@ -1693,16 +1693,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const normalizeExpansionText = value => String(value || "").toLowerCase()
       .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
       .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
-    const normalizedForExpansion = normalizeExpansionText(query);
+    const normalizedForExpansion = " " + normalizeExpansionText(query)
+      .replace(/[^\u0621-\u064A0-9a-z]+/gi, " ").replace(/\s+/g, " ").trim() + " ";
     const expansionTerms = [];
     for (const group of arabicSearchSynonyms) {
       const matched = group.terms.some(term => {
-        const normalizedTerm = normalizeExpansionText(term);
-        const escapedTerm = normalizedTerm.replace(/[.*+?^${}()|[\\]\\]/g, "\\        return normalizedTerm.length <= 2
-          ? new RegExp("(^|[^a-z0-9])" + normalizedTerm + "([^a-z0-9]|$)", "i").test(normalizedForExpansion)
-          : normalizedForExpansion.includes(normalizedTerm);").replace(/\\s+/g, "\\s+");
-        const boundaryPattern = new RegExp("(^|[^a-z0-9\\u0621-\\u064A])" + escapedTerm + "([^a-z0-9\\u0621-\\u064A]|$)", "i");
-        return boundaryPattern.test(normalizedForExpansion);
+        const normalizedTerm = " " + normalizeExpansionText(term)
+          .replace(/[^\u0621-\u064A0-9a-z]+/gi, " ").replace(/\s+/g, " ").trim() + " ";
+        return normalizedTerm.length > 2 && normalizedForExpansion.includes(normalizedTerm);
       });
       if (matched) expansionTerms.push(...group.add);
     }
