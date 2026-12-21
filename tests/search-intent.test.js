@@ -1,0 +1,31 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { classifySearchIntents } = require("../search-intent");
+
+test("classifies one clear search intent", () => {
+  assert.deepEqual(classifySearchIntents("ما هي مواصفات الهاتف وسعره"), ["product"]);
+  assert.deepEqual(classifySearchIntents("أحدث الدراسات العلمية عن الطاقة"), ["research"]);
+  assert.deepEqual(classifySearchIntents("قارن بين المنتجين"), ["comparison"]);
+});
+
+test("preserves multiple intents in compound Arabic and English questions", () => {
+  assert.deepEqual(
+    classifySearchIntents("قارن أحدث نماذج الذكاء الاصطناعي من حيث الأداء والأسعار"),
+    ["comparison", "product"]
+  );
+  assert.deepEqual(
+    classifySearchIntents("Compare the latest AI products and explain their pricing"),
+    ["comparison", "product", "definition"]
+  );
+  assert.deepEqual(
+    classifySearchIntents("دراسة علمية تقارن مواصفات المنتجات"),
+    ["comparison", "research", "product"]
+  );
+});
+
+test("does not classify ordinary queries from partial-word matches", () => {
+  assert.deepEqual(classifySearchIntents("معلومات عامة عن السيارات"), ["general"]);
+  assert.deepEqual(classifySearchIntents(""), ["general"]);
+});
