@@ -10,7 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain } = require("./company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, extractCompanyPublicationDate } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -1939,9 +1939,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     };
     const isWithinRequestedDateRange = item => {
       if (!requestedDateRange) return true;
-      const publishedDate = parsePublishedDate(item);
-      // A date-bounded request requires an explicit publication date for every
-      // source, including official company pages. Undated pages cannot prove recency.
+      const publishedDate = isNamedAiCompanyComparison
+        ? extractCompanyPublicationDate(item, item.markdown || item.content || item.raw_content || "")
+        : parsePublishedDate(item);
+      // For official-company comparisons, the date explicitly printed in the
+      // page prelude overrides search-engine metadata when the two disagree.
       if (!publishedDate) return false;
       return publishedDate >= requestedDateRange.startDate &&
         publishedDate <= requestedDateRange.endDate;
@@ -2934,8 +2936,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         ? roseColourTargets.filter(({ key }) => item.__roseEvidenceKeys?.includes(key)).map(({ label }) => label).join("، ")
         : "";
       const metadata = item.metadata || {};
-      const publishedDate = metadata.publishedTime || metadata.datePublished ||
-        metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
+      const publishedDate = isNamedAiCompanyComparison
+        ? extractCompanyPublicationDate(item, fields.markdown)
+        : (metadata.publishedTime || metadata.datePublished ||
+          metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "");
       let sourceHost = "";
       try { sourceHost = new URL(fields.url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
       return "[" + (index + 1) + "] " + fields.title +
@@ -3162,7 +3166,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           const title = String(fields.title || "").trim();
           if (!pathParts.length || genericPagePattern.test(pathParts[pathParts.length - 1]) ||
               isCompanyMonthlyRoundup(title, fields.highlights, fields.markdown.slice(0, 1800))) return null;
-          const publishedDate = parsePublishedDate(item);
+          const publishedDate = extractCompanyPublicationDate(item, fields.markdown);
           if (!publishedDate || publishedDate < requestedDateRange.startDate ||
               publishedDate > requestedDateRange.endDate) return null;
           const titleAndLead = normalizeArabic([title, fields.highlights, fields.description].join(" "));
@@ -3174,7 +3178,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
             title,
             url: fields.url,
             publishedDate,
-            excerpt: cleanCompanyAnnouncementExcerpt(fields.highlights || fields.description || fields.markdown, title)
+            excerpt: cleanCompanyAnnouncementExcerpt(fields.markdown || fields.highlights || fields.description, title)
           };
         }).filter(Boolean);
         for (const item of companyItems.slice(0, 3)) verifiedCompanyAnnouncementSources.push(item);
