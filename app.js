@@ -3838,7 +3838,7 @@ async function sendPrompt(customPrompt) {
     }
 
 
-    const isTablePrompt = /(?:^|\\s)(?:جدول|جداول|جدولاً|جداولاً|table|tables)(?:$|\\s|[،,.!?؟؛:])/i.test(messageText);
+    const isTablePrompt = /(?:^|\s)(?:جدول|جداول|جدولاً|جداولاً|table|tables)(?:$|\s|[،,.!?؟؛:])/i.test(messageText);
     const useStreamingChat = !webSearchEnabled && !files.length && !images.length &&
       !attachmentsText.trim() && !isOpenRouterDiagnostic && !isTablePrompt;
     let response = await fetch(
@@ -3888,7 +3888,7 @@ async function sendPrompt(customPrompt) {
         const { value, done } = await reader.read();
         if (done) break;
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split(/\\r?\\n/);
+        const lines = buffer.split(/\r?\n/);
         buffer = lines.pop() || '';
         lines.forEach(consumeStreamLine);
         if (streamError) throw new Error(streamError);
