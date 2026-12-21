@@ -18779,3 +18779,20 @@ html[data-app-theme="light"] .sidebar .sidebar-settings-gear > .sidebar-settings
 .library-file-icon,.library-image-placeholder{display:grid!important;place-items:center!important;font-size:19px!important}
 html[data-app-theme="light"] .account-action-icon svg,html[data-app-theme="light"] .settings-link-icon svg{stroke:#287b69!important}
 @media(prefers-reduced-motion:reduce){.account-action-icon,.settings-link-icon,.images-library-intro-icon,.library-file-icon,.library-image-placeholder,.attachment-menu-icon,.attachment-icon,.file-icon,.attachment-file-icon,.chat-more-button,.menu-toggle,.composer-add,.composer-mic,.send-button,.attachment-remove,.attachment-download-button,.chat-scroll-latest,.conversation-search-navigator-actions button{transition:none!important;transform:none!important}}
+
+
+/* KELMA AI 2.6.47 — visible custom artwork for composer, account and settings actions. */
+.composer-add,.composer-mic,.send-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:7px!important}
+.composer-add{font-size:0!important;line-height:0!important}
+.composer-add .kelma-attach-art{display:block!important;width:23px!important;height:23px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important}
+.composer-mic .kelma-mic-art{display:block!important;width:25px!important;height:25px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.send-button .kelma-send-art{display:block!important;width:22px!important;height:22px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.8!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.account-action-icon .kelma-ui-icon,.settings-link-icon .kelma-ui-icon{display:inline-grid!important;place-items:center!important;width:27px!important;height:27px!important}
+.account-action-icon .kelma-ui-icon svg,.settings-link-icon .kelma-ui-icon svg{display:block!important;width:25px!important;height:25px!important;fill:none!important;stroke:currentColor!important;stroke-width:1.65!important;stroke-linecap:round!important;stroke-linejoin:round!important}
+.account-action-icon,.settings-link-icon{color:#8fe2c4!important}
+html[data-app-theme="light"] .account-action-icon,html[data-app-theme="light"] .settings-link-icon{color:#287b69!important}
+.composer-add:hover .kelma-attach-art{transform:rotate(90deg)}
+.composer-mic:hover .kelma-mic-art{transform:scale(1.08)}
+.send-button:hover .kelma-send-art{transform:translate(1px,-1px)}
+.composer-add .kelma-attach-art,.composer-mic .kelma-mic-art,.send-button .kelma-send-art{transition:transform .2s ease}
+@media(prefers-reduced-motion:reduce){.composer-add .kelma-attach-art,.composer-mic .kelma-mic-art,.send-button .kelma-send-art{transition:none!important}}
