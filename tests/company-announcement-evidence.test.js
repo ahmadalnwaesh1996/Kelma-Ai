@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isOfficialCompanyDomain } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -38,7 +38,6 @@ test("does not treat unrelated or lookalike domains as official company sources"
 });
 
 test("detects company sections that claim no sources despite having a section", () => {
-  const { getMissingCompanyCoverage } = require("../company-announcement-evidence");
   const answer = "### Google\nإعلان موثق [1].\n### OpenAI\nلم تتوفر أي مصادر [2].\n### Anthropic\nإعلان موثق [3].";
   assert.deepEqual(getMissingCompanyCoverage(answer, [
     { key: "google", label: "Google" },
@@ -48,9 +47,23 @@ test("detects company sections that claim no sources despite having a section", 
 });
 
 test("detects omitted company sections", () => {
-  const { getMissingCompanyCoverage } = require("../company-announcement-evidence");
   assert.deepEqual(getMissingCompanyCoverage("### Google\nUpdate [1].", [
     { key: "google", label: "Google" },
     { key: "openai", label: "OpenAI" }
+  ]), ["openai"]);
+});
+test("recognizes numbered Arabic company headings and detects only uncited sections", () => {
+  const answer = [
+    "### 1. شركة Google",
+    "إعلان موثق [1].",
+    "### 2. شركة OpenAI",
+    "عُثر على صفحة مرتبطة بالشركة دون إحالة أو إعلان مؤرخ.",
+    "### 3. شركة Anthropic",
+    "إعلان موثق [3]."
+  ].join("\\n");
+  assert.deepEqual(getMissingCompanyCoverage(answer, [
+    { key: "google", label: "Google" },
+    { key: "openai", label: "OpenAI" },
+    { key: "anthropic", label: "Anthropic" }
   ]), ["openai"]);
 });
