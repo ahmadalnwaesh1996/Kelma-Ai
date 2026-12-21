@@ -197,13 +197,51 @@ function toggleVoiceReplies() {
   render();
   showNotice(voiceRepliesEnabled ? 'تم تفعيل قراءة الردود صوتياً.' : 'تم إيقاف قراءة الردود صوتياً.');
 }
+function getArabicSpeechVoice() {
+  if (!('speechSynthesis' in window)) return null;
+  const voices = window.speechSynthesis.getVoices?.() || [];
+  return voices.find(voice => /^ar-JO$/i.test(voice.lang)) ||
+    voices.find(voice => /^ar(-|$)/i.test(voice.lang)) || null;
+}
+
+function speakTextAloud(text, maxLength = 12000) {
+  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+    showNotice('قراءة النص صوتياً غير مدعومة في هذا المتصفح.');
+    return false;
+  }
+  const cleanText = String(text || '').trim().slice(0, maxLength);
+  if (!cleanText) return false;
+  try {
+    const synth = window.speechSynthesis;
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      showNotice('تم إيقاف القراءة الصوتية.');
+      return false;
+    }
+    const utterance = new SpeechSynthesisUtterance(cleanText);
+    utterance.lang = 'ar-JO';
+    utterance.rate = 1;
+    const arabicVoice = getArabicSpeechVoice();
+    if (arabicVoice) utterance.voice = arabicVoice;
+    utterance.onstart = () => showNotice('تتم قراءة النص صوتياً.');
+    utterance.onerror = event => {
+      if (event.error !== 'canceled' && event.error !== 'interrupted') {
+        showNotice('تعذرت قراءة النص صوتياً. تحقق من إعدادات الصوت في الجهاز.');
+      }
+    };
+    synth.speak(utterance);
+    return true;
+  } catch (error) {
+    console.warn('Speech playback error:', error);
+    showNotice('تعذرت قراءة النص صوتياً.');
+    return false;
+  }
+}
+
 function speakAssistantReply(text) {
-  if (!voiceRepliesEnabled || !('speechSynthesis' in window) || !text) return;
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(String(text).slice(0, 5000));
-  utterance.lang = 'ar-JO';
-  utterance.rate = 1;
-  window.speechSynthesis.speak(utterance);
+  if (!voiceRepliesEnabled || !text) return;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  speakTextAloud(text, 5000);
 }
 
 
@@ -3751,23 +3789,11 @@ function copyMessage(index) {
 
 function readMessageAloud(index) {
   const message = messages[index];
-  if (!message?.content) return;
-  if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-    showNotice('قراءة النص صوتياً غير مدعومة في هذا المتصفح.');
+  if (!message?.content) {
+    showNotice('لا يوجد نص لقراءته صوتياً.');
     return;
   }
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(String(message.content).slice(0, 12000));
-    utterance.lang = 'ar-JO';
-    utterance.rate = 1;
-    utterance.onstart = () => showNotice('تتم قراءة الإجابة صوتياً.');
-    utterance.onerror = () => showNotice('تعذرت قراءة الإجابة صوتياً.');
-    window.speechSynthesis.speak(utterance);
-  } catch (error) {
-    console.warn('Speech playback error:', error);
-    showNotice('تعذرت قراءة الإجابة صوتياً.');
-  }
+  speakTextAloud(message.content, 12000);
 }
 
 /* ==========================================
