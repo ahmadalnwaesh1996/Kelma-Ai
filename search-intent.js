@@ -51,4 +51,13 @@ function isBusinessAiToolsQuery(query) {
   return mentionsAi && mentionsBusiness && mentionsTools;
 }
 
-module.exports = { classifySearchIntents, isBusinessAiToolsQuery };
+
+function isAiContentWritingToolsQuery(query) {
+  const normalized = normalizeIntentText(query);
+  const mentionsAi = /(?:ذكاء|الذكاء)\s*(?:اصطناعي|الاصطناعي)|artificial\s+intelligence|\bai\b/.test(normalized);
+  const mentionsWriting = /كتابه\s*(?:المحتوي|محتوي)|انشاء\s*(?:المحتوي|محتوي)|توليد\s*(?:المحتوي|محتوي)|تحرير\s*(?:المحتوي|محتوي)|صياغه\s*(?:النصوص|المحتوي)|content\s+writing|writing\s+assistant|copywriting|ai\s+writer|content\s+creation/.test(normalized);
+  const mentionsTools = /ادوات|منصات|حلول|برامج|tools|platforms|solutions|software|assistant/.test(normalized);
+  return mentionsAi && mentionsWriting && mentionsTools;
+}
+
+module.exports = { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery };
