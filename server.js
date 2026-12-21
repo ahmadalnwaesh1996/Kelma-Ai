@@ -1675,11 +1675,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       { terms: ["حمايه", "امان", "امن سيبراني", "اختراق", "خصوصيه"], add: ["الأمن السيبراني", "الخصوصية", "cybersecurity", "privacy"] },
       { terms: ["اخبار", "اخر", "جديد", "مستجدات"], add: ["آخر التطورات", "latest developments", "recent updates"] }
     ];
-    const normalizedForExpansion = normalizeArabic(query);
+    const normalizeExpansionText = value => String(value || "").toLowerCase()
+      .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+    const normalizedForExpansion = normalizeExpansionText(query);
     const expansionTerms = [];
     for (const group of arabicSearchSynonyms) {
       const matched = group.terms.some(term => {
-        const normalizedTerm = normalizeArabic(term);
+        const normalizedTerm = normalizeExpansionText(term);
         return normalizedTerm.length <= 2
           ? new RegExp("(^|[^a-z0-9])" + normalizedTerm + "([^a-z0-9]|$)", "i").test(normalizedForExpansion)
           : normalizedForExpansion.includes(normalizedTerm);
