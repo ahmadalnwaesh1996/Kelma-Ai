@@ -9,7 +9,7 @@ function hasCompanyAnnouncementEvent(titleAndLead, body) {
 
 function isCompanyMonthlyRoundup(title, highlights, body) {
   const text = [title, highlights, body].map(value => String(value || "")).join(" ");
-  return /\b(round[\s-]?up|monthly recap|month in review|year in review|look back at|recap of)\b/i.test(text) ||
+  return /\b(round[\s-]?up|monthly recap|month in review|year in review|look back at|recap of)\b/i.test(text) || /\brecap\b/i.test(String(title || "")) ||
     /\b(?:news|updates|announcements?)\b.{0,120}\b(?:from|in|during)\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\b/i.test(text) ||
     /ملخص(?:\s+أخبار)?\s+(?:شهر|نوفمبر|ديسمبر)|أبرز تحديثات شهر|اهم تحديثات شهر|أهم تحديثات شهر/i.test(text);
 }
@@ -78,6 +78,55 @@ function cleanCompanyAnnouncementExcerpt(value, title) {
     .trim()
     .slice(0, 420);
 }
+const COMPANY_MONTH_NUMBERS = {
+  jan: 1, january: 1, feb: 2, february: 2, mar: 3, march: 3,
+  apr: 4, april: 4, may: 5, jun: 6, june: 6, jul: 7, july: 7,
+  aug: 8, august: 8, sep: 9, sept: 9, september: 9,
+  oct: 10, october: 10, nov: 11, november: 11, dec: 12, december: 12
+};
+
+function parseCompanyDate(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  let match = raw.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/);
+  if (match) {
+    const year = Number(match[1]), month = Number(match[2]), day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month - 1, day));
+    return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+      ? date.toISOString().slice(0, 10) : "";
+  }
+  const monthPattern = Object.keys(COMPANY_MONTH_NUMBERS).sort((a, b) => b.length - a.length).join("|");
+  match = raw.match(new RegExp("\\b(" + monthPattern + ")\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?[,]?\\s+(20\\d{2})\\b", "i"));
+  if (!match) {
+    match = raw.match(new RegExp("\\b(\\d{1,2})\\s+(" + monthPattern + ")\\.?[,]?\\s+(20\\d{2})\\b", "i"));
+    if (match) match = [match[0], match[2], match[1], match[3]];
+  }
+  if (!match) return "";
+  const month = COMPANY_MONTH_NUMBERS[match[1].toLowerCase().replace(/\.$/, "")];
+  const day = Number(match[2]), year = Number(match[3]);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return date.getUTCFullYear() === year && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+    ? date.toISOString().slice(0, 10) : "";
+}
+
+function extractCompanyPublicationDate(item, pageText) {
+  const metadata = item && item.metadata || {};
+  const metadataValue = metadata.publishedTime || metadata.datePublished ||
+    metadata.publishedAt || metadata.date || item?.publishedTime || item?.datePublished || "";
+  const lines = String(pageText || item?.markdown || item?.content || "")
+    .replace(/\r/g, "").slice(0, 1800).split(/\n+/).slice(0, 14);
+  for (const rawLine of lines) {
+    const line = rawLine.replace(/^\s{0,3}#{1,6}\s*/, "").replace(/[*_]/g, "").trim();
+    if (!line || line.length > 160 || /\bupdated?\s+(?:on|at)\b|تحديث\s+(?:بتاريخ|في)/i.test(line)) continue;
+    const date = parseCompanyDate(line);
+    if (!date) continue;
+    const isLabeled = /\b(?:published|publication date|date published|posted|date)\b/i.test(line);
+    const isDateLikeLine = line.length <= 42;
+    if (isLabeled || isDateLikeLine) return date;
+  }
+  return parseCompanyDate(metadataValue) || "";
+}
+
 function isOfficialCompanyDomain(companyKey, url) {
   const allowedDomains = OFFICIAL_COMPANY_DOMAINS[companyKey] || [];
   let hostname = "";
@@ -131,4 +180,4 @@ function getMissingCompanyCoverage(answer, companies) {
   return missing;
 }
 
-module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage };
+module.exports = { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage, parseCompanyDate, extractCompanyPublicationDate };
