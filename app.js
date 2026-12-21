@@ -1829,10 +1829,30 @@ function getFilteredConversations() {
     .trim()
     .toLowerCase();
 
-  return savedConversations.filter(item =>
+  const conversations = savedConversations.filter(item =>
+    !query ||
     String(item.title || '').toLowerCase().includes(query) ||
     (conversationSearchMatchIds && conversationSearchMatchIds.has(item.id))
   );
+
+  // أثناء البحث فقط: اعرض أحدث المحادثات تحديثاً أولاً،
+  // مع الحفاظ على ترتيب السجل الأصلي عند تساوي التواريخ أو غيابها.
+  if (query) {
+    return conversations
+      .map((item, index) => ({
+        item,
+        index,
+        updatedAt: item.updated_at ? Date.parse(item.updated_at) : 0
+      }))
+      .sort((a, b) => {
+        const aTime = Number.isFinite(a.updatedAt) ? a.updatedAt : 0;
+        const bTime = Number.isFinite(b.updatedAt) ? b.updatedAt : 0;
+        return (bTime - aTime) || (a.index - b.index);
+      })
+      .map(entry => entry.item);
+  }
+
+  return conversations;
 }
 
 function getConversationSearchExcerpt(conversationId) {
