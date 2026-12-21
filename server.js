@@ -8,6 +8,7 @@ const { PDFParse } = require("pdf-parse");
 const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
+const { searchExa, requestOpenRouter } = require("./provider-adapters");
 
 const app = express();
 
@@ -1326,6 +1327,10 @@ async function askGemini(contents, signal) {
         );
 
         if (!isTemporaryGeminiError(error)) {
+          if (process.env.OPENROUTER_API_KEY) {
+            console.warn("Gemini failed; switching to configured OpenRouter fallback.");
+            return await requestOpenRouter(contents, signal, SYSTEM_INSTRUCTION);
+          }
           throw error;
         }
 
@@ -1348,6 +1353,17 @@ async function askGemini(contents, signal) {
       console.log(
         `Switching to fallback model: ${models[modelIndex + 1]}`
       );
+    }
+  }
+
+  if (process.env.OPENROUTER_API_KEY) {
+    try {
+      console.warn("Gemini models exhausted; trying configured OpenRouter fallback.");
+      return await requestOpenRouter(contents, signal, SYSTEM_INSTRUCTION);
+    } catch (fallbackError) {
+      if (signal?.aborted || fallbackError.name === "AbortError") throw fallbackError;
+      console.error("OpenRouter fallback failed:", fallbackError.message);
+      lastError = fallbackError;
     }
   }
 
@@ -1528,6 +1544,29 @@ async function searchTavily(query, limit, signal, options = {}) {
     },
     score: item.score
   }));
+}
+
+async function searchWithProviders(query, limit, signal, options = {}) {
+  const tasks = [searchTavily(query, limit, signal, options)];
+  if (process.env.EXA_API_KEY && process.env.EXA_SEARCH_ENABLED !== "false") {
+    tasks.push(searchExa(query, Math.min(limit, 5), signal, options));
+  }
+  const settled = await Promise.allSettled(tasks);
+  const combined = settled.flatMap(result => result.status === "fulfilled" ? result.value : []);
+  const providerFailures = settled.filter(result => result.status === "rejected").length;
+  if (!combined.length) {
+    const failed = settled.find(result => result.status === "rejected");
+    throw failed?.reason || new Error("لم تُرجع خدمات البحث أي نتائج.");
+  }
+  if (tasks.length > 1) {
+    console.log("Search provider diagnostics:", {
+      tavily: settled[0].status,
+      exa: settled[1].status,
+      combinedResults: combined.length,
+      providerFailures
+    });
+  }
+  return combined;
 }
 
 async function extractTavilyPage(targetUrl, signal) {
@@ -1835,7 +1874,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       : isBusinessAiToolsQueryRequest ? 6 : 3);
     const uniqueSearchQueries = uniqueSearchPlan.map(item => item.query);
     const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(item =>
-      searchTavily(item.query, 8, controller.signal, {
+      searchWithProviders(item.query, 8, controller.signal, {
         topic: item.topic || (isTimeSensitive ? "news" : "general"),
         ...(item.includeDomains ? { includeDomains: item.includeDomains, includeDomainsMode: "prefer" } : {}),
         ...(requestedDateRange ? {
@@ -1915,7 +1954,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         ] : [])
       ];
       const recoveryAttempts = await Promise.allSettled(recoveryQueries.map(searchTerm =>
-        searchTavily(searchTerm, 8, controller.signal, {
+        searchWithProviders(searchTerm, 8, controller.signal, {
           topic: "general",
           startDate: requestedDateRange.startDate,
           endDate: requestedDateRange.endDate,
@@ -2041,7 +2080,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         })[label] || label;
         const focusedQuery = `("${englishLabel} rose meaning" OR "${englishLabel} roses meaning" OR "${englishLabel} rose symbolism" OR "${englishLabel} roses symbolize") OR (معنى الورد ${label} OR دلالة الوردة ${label} OR ماذا ترمز الوردة ${label}) -shop -store -florist -flowerdelivery -market -wikipedia -forum -floward -flowwow -interflora -teleflora -ftd -proflowers -bloomandwild -serenataflowers`;
         try {
-          const results = await searchTavily(focusedQuery, 4, controller.signal);
+          const results = await searchWithProviders(focusedQuery, 4, controller.signal);
           return results.map(item => ({
             ...item,
             __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), roseColourTargets.find(target => target.label === label)?.key].filter(Boolean))],
@@ -2129,7 +2168,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
       const targetedResults = await Promise.all(targetedSearches.map(async target => {
         try {
-          const results = await searchTavily(target.query, 6, controller.signal);
+          const results = await searchWithProviders(target.query, 6, controller.signal);
           return results.map(item => ({
             ...item,
             __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), target.key])],
