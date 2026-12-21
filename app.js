@@ -3666,8 +3666,13 @@ function startSearchProgressPolling(searchId, signal) {
         API_URL + '/api/search/progress/' + encodeURIComponent(searchId),
         { method: 'GET', cache: 'no-store', signal }
       );
+      // Ignore an in-flight poll after the search UI has been cleared or
+      // the request has moved to its normal-chat fallback.
+      if (signal.aborted || !isSending || !searchProgress) return;
       if (response.ok) {
         const payload = await response.json().catch(() => ({}));
+        // The POST request may have failed while this poll was awaiting JSON.
+        if (signal.aborted || !isSending || !searchProgress) return;
         const progress = payload.progress;
         if (progress && typeof progress.stage === 'string') {
           searchProgress = {
