@@ -18857,3 +18857,120 @@ html[data-app-theme="light"] .sidebar .sidebar-settings-gear > .sidebar-settings
 /* KELMA AI 2.6.57 — standard familiar settings gear, clean Lucide-style proportions. */
 .sidebar .sidebar-settings-gear > .sidebar-settings-symbol.kelma-icon-core > svg{width:23px!important;height:23px!important;view-box:0 0 24 24;stroke:currentColor!important;stroke-width:1.7!important;stroke-linecap:round!important;stroke-linejoin:round!important;fill:none!important;transform:none!important;filter:none!important;}
 .sidebar .sidebar-settings-gear:hover > .sidebar-settings-symbol.kelma-icon-core > svg{transform:rotate(18deg)!important;}
+
+
+/* KELMA AI 2.6.58 — reliable account/settings scrolling and responsive layout.
+   Scoped to these pages so the chat viewport and composer remain unchanged. */
+html:has(#view .account-page),
+html:has(#view .settings-page),
+body:has(#view .account-page),
+body:has(#view .settings-page) {
+  min-height:100% !important;
+  height:auto !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  overscroll-behavior-y:auto !important;
+  -webkit-overflow-scrolling:touch;
+}
+body:has(#view .account-page) #app,
+body:has(#view .settings-page) #app,
+body:has(#view .account-page) #view,
+body:has(#view .settings-page) #view {
+  min-height:100dvh !important;
+  height:auto !important;
+  max-height:none !important;
+  overflow:visible !important;
+}
+#view > .account-page,
+#view > .settings-page {
+  box-sizing:border-box !important;
+  min-height:0 !important;
+  height:auto !important;
+  max-height:none !important;
+  overflow:visible !important;
+  overscroll-behavior:contain;
+  padding-bottom:calc(64px + env(safe-area-inset-bottom)) !important;
+}
+.account-page .account-profile-panel,
+.settings-page .settings-card,
+.settings-page .settings-hub {
+  min-width:0 !important;
+}
+.account-page .account-profile-top {
+  flex-wrap:wrap;
+}
+.account-page .account-info {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.account-page .account-email {
+  overflow-wrap:anywhere;
+  word-break:break-word;
+}
+.account-page .account-meta {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));
+  gap:10px;
+}
+.account-page .account-actions-panel {
+  min-width:0;
+}
+.account-page .account-action-row {
+  min-width:0;
+}
+.account-page .account-action-copy {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.settings-page .settings-hub-row,
+.settings-page .settings-choice-row,
+.settings-page .settings-preference-row {
+  min-width:0;
+}
+.settings-page .settings-row-copy,
+.settings-page .settings-choice-row > div,
+.settings-page .settings-preference-row > div {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.settings-page .settings-memory-input {
+  max-width:100%;
+}
+@media (hover:none) and (pointer:coarse) {
+  html:has(#view .account-page),
+  html:has(#view .settings-page),
+  body:has(#view .account-page),
+  body:has(#view .settings-page) {
+    touch-action:pan-y !important;
+  }
+  #view > .account-page,
+  #view > .settings-page {
+    touch-action:pan-y !important;
+    -webkit-overflow-scrolling:touch !important;
+  }
+}
+@media (max-width:520px) {
+  #view > .account-page,
+  #view > .settings-page {
+    width:100% !important;
+    padding-inline:12px !important;
+  }
+  .account-page .account-profile-top {
+    align-items:flex-start;
+  }
+  .account-page .account-meta {
+    grid-template-columns:1fr;
+  }
+  .settings-page .settings-card {
+    overflow:visible;
+  }
+  .settings-page .settings-choice-row {
+    align-items:flex-start !important;
+  }
+}
+@media (prefers-reduced-motion:reduce) {
+  .account-page *,
+  .settings-page * {
+    scroll-behavior:auto !important;
+  }
+}
