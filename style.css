@@ -3498,6 +3498,9 @@ body {
   color: #eaffad;
 }
 .sidebar-nav-icon { width: 22px; text-align: center; font-size: 19px; color: var(--lime); }
+.sidebar-nav-button .sidebar-nav-arrow { margin-inline-start:auto; color:rgba(196,245,43,.72); font-size:17px; line-height:1; opacity:.82; transition:transform .18s ease,opacity .18s ease; }
+.sidebar-nav-button:hover .sidebar-nav-arrow { opacity:1; transform:translateX(-2px); }
+.settings-link-arrow,.account-action-arrow,.sidebar-account-chevron { display:inline-flex; align-items:center; justify-content:center; line-height:1; }
 .sidebar .sidebar-new-chat {
   min-height: 46px; justify-content: flex-start; text-align: right;
   background: rgba(196,245,43,.09); border: 1px solid rgba(196,245,43,.2);
