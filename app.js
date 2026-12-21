@@ -4692,9 +4692,8 @@ function renderChatPage() {
                 title="الإملاء الصوتي"
                 aria-label="الإملاء الصوتي"
                 ${isSending || isPreparingAttachments ? "disabled" : ""}>
-                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <rect x="9" y="2.5" width="6" height="12" rx="3"></rect>
-                  <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3.5M8.5 21.5h7"></path>
+                <svg class="kelma-mic-art" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+                  <path d="M16 5v13M11 9v7a5 5 0 0 0 10 0V9"/><path d="M6 15a10 10 0 0 0 20 0M16 25v3M11 28h10"/><circle cx="16" cy="5" r="2"/>
                 </svg>
               </button>
               <button
@@ -4703,7 +4702,7 @@ function renderChatPage() {
                 onclick="sendPrompt()"
                 aria-label="إرسال الرسالة"
                 ${isSending || isPreparingAttachments ? 'disabled' : ''}>
-                <span>إرسال</span><span aria-hidden="true">↑</span>
+                <svg class="kelma-send-art" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 16 26 6l-6 20-4-8z"/><path d="m16 18 10-12"/></svg><span>إرسال</span>
               </button>
             </div>
 
@@ -4910,6 +4909,23 @@ function renderCustomizePage() {
    24. الحساب
 ========================================== */
 
+
+function kelmaActionIcon(name) {
+  const shapes = {
+    settings:'<circle cx="16" cy="16" r="4"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3.5 3.5M21.5 21.5 25 25M25 7l-3.5 3.5M10.5 21.5 7 25"/>',
+    customize:'<path d="M5 8h22M5 16h22M5 24h22"/><circle cx="12" cy="8" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="15" cy="24" r="3"/>',
+    history:'<path d="M6 13a10 10 0 1 1 2 9M6 6v7h7M16 10v7l5 3"/>',
+    language:'<circle cx="16" cy="16" r="11"/><path d="M5 16h22M16 5c5 5 5 17 0 22M16 5c-5 5-5 17 0 22"/>',
+    appearance:'<path d="M16 4a12 12 0 1 0 12 12A10 10 0 0 1 16 4z"/>',
+    memory:'<path d="M16 5c-5-4-11 1-9 6-4 3-2 9 2 10-1 5 4 8 7 5 3 3 8 0 7-5 4-1 6-7 2-10 2-5-4-10-9-6zM16 7v18"/>',
+    privacy:'<path d="M16 4 26 8v7c0 7-4 11-10 14C10 26 6 22 6 15V8zM11 16l3.5 3.5L21 13"/>',
+    help:'<circle cx="16" cy="16" r="11"/><path d="M12.5 12a3.6 3.6 0 1 1 5.7 2.9c-1.5 1-2.2 1.7-2.2 3.6M16 23v.2"/>',
+    about:'<circle cx="16" cy="16" r="11"/><path d="M16 14v7M16 10v.2"/>'
+  };
+  const key = shapes[name] ? name : 'about';
+  return '<span class="kelma-ui-icon"><svg viewBox="0 0 32 32" aria-hidden="true">' + shapes[key] + '</svg></span>';
+}
+
 function renderAccountPage() {
   const user = currentSession?.user;
   const email = user?.email || '';
@@ -4933,7 +4949,7 @@ function renderAccountPage() {
     ? joinedDate.toLocaleDateString('ar') : '';
   const action = (icon, title, description, target) => `
     <button type="button" class="account-action-row" onclick="go('${target}')">
-      <span class="account-action-icon" aria-hidden="true">${icon}</span>
+      <span class="account-action-icon" aria-hidden="true">${kelmaActionIcon(icon === "⚙" ? "settings" : icon === "✧" ? "customize" : "history")}</span>
       <span class="account-action-copy"><strong>${title}</strong><small>${description}</small></span>
       <span class="account-action-arrow" aria-hidden="true">‹</span>
     </button>`;
@@ -4985,7 +5001,7 @@ function renderSettingsPage() {
   const section = settingsSection || 'main';
   const theme = safeGetItem('kelma_app_theme') || 'dark';
   const back = '<button class="settings-back-button" onclick="openSettingsSection(&quot;main&quot;)">← العودة إلى الإعدادات</button>';
-  const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + icon + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
+  const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + kelmaActionIcon(({ "文":"language", "◐":"appearance", "✧":"memory", "♧":"privacy", "?":"help", "ⓘ":"about" })[icon] || "about") + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
   if (section === 'main') return '<main class="standard-page settings-page"><div class="page-heading"><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div><div class="settings-hub">' +
     row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('✧','الذاكرة الذكية','ملاحظات اختيارية على هذا الجهاز','memory') + row('♧','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('?','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','حول كلمة AI','الإصدار وتفاصيل التطبيق','about') + '</div>' +
     (currentSession ? '<div class="settings-card"><strong>إدارة بيانات المحادثات</strong><p>حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً.</p><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div>' : '<div class="settings-card"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div>') + '</main>';
