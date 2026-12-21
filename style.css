@@ -18153,3 +18153,31 @@ html[data-app-theme="light"] .message-search-term-highlight{
     grid-template-columns:1fr !important;
   }
 }
+
+
+/* KELMA AI 2.6.30 — keep the empty new-chat welcome screen stationary. */
+.chat-page:has(.chat-messages .chat-empty-state) {
+  height:calc(100dvh - 118px);
+  min-height:0;
+  overflow:hidden;
+}
+.chat-messages:has(.chat-empty-state) {
+  flex:1 1 auto;
+  min-height:0;
+  max-height:none;
+  overflow:hidden;
+  overscroll-behavior:none;
+  touch-action:pan-x;
+  -webkit-overflow-scrolling:auto;
+}
+@media(max-width:640px) {
+  .chat-page:has(.chat-messages .chat-empty-state) {
+    height:calc(100dvh - 92px);
+    min-height:0;
+    overflow:hidden;
+  }
+  .chat-messages:has(.chat-empty-state) {
+    max-height:none;
+    padding-bottom:12px;
+  }
+}
