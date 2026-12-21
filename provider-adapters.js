@@ -1,5 +1,9 @@
 "use strict";
 
+const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
+const exaKeys = createApiKeyRotator();
+const openRouterKeys = createApiKeyRotator();
+
 function createHttpError(message, status) {
   const error = new Error(message);
   error.status = status;
@@ -7,8 +11,9 @@ function createHttpError(message, status) {
 }
 
 async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fetch) {
-  const apiKey = process.env.EXA_API_KEY;
-  if (!apiKey) return [];
+  const keys = parseApiKeys(process.env.EXA_API_KEYS, process.env.EXA_API_KEY);
+  if (!keys.length) return [];
+  return exaKeys.run(keys, async apiKey => {
   const response = await fetchImpl("https://api.exa.ai/search", {
     method: "POST",
     headers: {
@@ -49,11 +54,12 @@ async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fet
       score: item.score
     };
   }).filter(item => item.url);
+  });
 }
 
 async function requestOpenRouter(contents, signal, systemInstruction = "", fetchImpl = fetch) {
-  const apiKey = process.env.OPENROUTER_API_KEY;
-  if (!apiKey) throw createHttpError("OpenRouter is not configured.", 503);
+  const keys = parseApiKeys(process.env.OPENROUTER_API_KEYS, process.env.OPENROUTER_API_KEY);
+  if (!keys.length) throw createHttpError("OpenRouter is not configured.", 503);
 
   const messages = [];
   if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
@@ -78,6 +84,7 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
   try {
+    return await openRouterKeys.run(keys, async apiKey => {
     const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -104,6 +111,7 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
       : String(content || "").trim();
     if (!answer) throw createHttpError("OpenRouter returned an empty response.", 502);
     return answer;
+    });
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", abortFromCaller);
