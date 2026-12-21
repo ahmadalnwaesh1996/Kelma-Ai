@@ -3367,7 +3367,7 @@ function renderMarkdown(content) {
     (_, label, url) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
   );
   // جداول Markdown: دعم المحاذاة والأنابيب المهروبة وتوحيد عدد الخلايا.
-  text = text.replace(/(^|\n)(\|[^\n]+\|\n\|[\s:|\-]+\|(?:\n\|[^\n]+\|?)*)/g, (_, prefix, block) => {
+  text = text.replace(/(^|\n)(\|[^\n]+\|\n\|[ \t:|\-]+\|(?:\n\|[^\n]+\|?)*)/g, (_, prefix, block) => {
     const rows = block.trim().split('\n').filter(Boolean);
     const cells = row => row.trim().replace(/^\||\|$/g, '')
       .replace(/\\\|/g, '\uE002')
