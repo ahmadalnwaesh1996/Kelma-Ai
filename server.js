@@ -1311,6 +1311,17 @@ function hasHeaderOnlyMarkdownTable(answer) {
   return false;
 }
 
+function hasMarkdownTableWithData(answer) {
+  if (typeof answer !== "string") return false;
+  const lines = answer.split(/\r?\n/);
+  for (let index = 0; index < lines.length - 2; index++) {
+    if (!/^\|.*\|$/.test(lines[index].trim())) continue;
+    if (!/^\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)+\|?$/.test(lines[index + 1].trim())) continue;
+    if (/^\|.*\|$/.test(lines[index + 2].trim())) return true;
+  }
+  return false;
+}
+
 // ================================
 // واجهة المحادثة الرئيسية
 // ================================
@@ -1362,7 +1373,7 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
         }
       ];
       const completedAnswer = await askGemini(completionContents, requestAbortController.signal);
-      if (!hasHeaderOnlyMarkdownTable(completedAnswer)) {
+      if (hasMarkdownTableWithData(completedAnswer) || !hasHeaderOnlyMarkdownTable(completedAnswer)) {
         answer = completedAnswer;
       } else {
         console.error("Table completion remained incomplete.", { requestId: req.requestId });
