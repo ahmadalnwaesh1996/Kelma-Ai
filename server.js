@@ -2275,9 +2275,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const { title, url, markdown, highlights, description } = result.fields;
       // Rebuild the normalized searchable text in this filter scope; the map callback above has its own scope.
       const searchableText = normalizeArabic([title, highlights, description, markdown].join(" "));
-      if (isNamedAiCompanyComparison && !namedAiCompanyTargets.some(company =>
-        company.aliases.some(alias => searchableText.includes(normalizeArabic(alias)))
-      )) return false;
+      if (isNamedAiCompanyComparison && !namedAiCompanyTargets.some(company => {
+        const laneMatch = String(result.item.__searchLane || "").match(/^company_(google|openai|anthropic)$/);
+        const belongsToCompanyLane = laneMatch && laneMatch[1] === company.key;
+        const companyMention = company.aliases.some(alias => searchableText.includes(normalizeArabic(alias)));
+        const officialCompanyDomain = belongsToCompanyLane && isOfficialCompanyDomain(company.key, url);
+        return belongsToCompanyLane && (companyMention || officialCompanyDomain);
+      })) return false;
       if (!/^https?:\/\//i.test(url) || !title || /^untitled$/i.test(title)) return false;
       try { if (net.isIP(new URL(url).hostname)) return false; } catch { return false; }
       const resultHost = new URL(url).hostname.toLowerCase().replace(/^www\./, "");
