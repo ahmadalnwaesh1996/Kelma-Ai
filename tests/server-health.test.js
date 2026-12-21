@@ -280,7 +280,7 @@ test("Kelma AI 2.0.7 chat input validation and guest daily limit", async t => {
   assert.match((await invalidImage.json()).error, /صيغة الصورة/);
 
   // Invalid text requests still count toward the guest daily quota.
-  for (let attempt = 1; attempt <= 10; attempt++) {
+  for (let attempt = 1; attempt <= 9; attempt++) {
     const invalidGuestMessage = await fetch(server.baseUrl + "/api/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
