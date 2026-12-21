@@ -2096,7 +2096,7 @@ function handleConversationSearchKeydown(event) {
       const count = getFilteredConversations().length;
       if (more) {
         more.hidden = conversationSearchLoading || conversationSearchError || count <= 8;
-        more.innerHTML = '${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span aria-hidden="true">⌄</span>';
+        more.innerHTML = (sidebarShowAll ? 'عرض أقل' : 'عرض المزيد') + ' <span aria-hidden="true">⌄</span>';
         more.setAttribute('aria-expanded', String(sidebarShowAll));
       }
     }
