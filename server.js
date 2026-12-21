@@ -9,6 +9,9 @@ const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
+const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
+const geminiKeys = createApiKeyRotator();
+const tavilyKeys = createApiKeyRotator();
 
 const app = express();
 
@@ -18,7 +21,9 @@ app.set("trust proxy", 1);
 
 const PORT = process.env.PORT || 3000;
 const SERVER_VERSION = require("./package.json").version;
-const GEMINI_API_KEY = process.env.GEMINI_API_KEY;
+const getGeminiKeys = () => parseApiKeys(process.env.GEMINI_API_KEYS, process.env.GEMINI_API_KEY);
+const getTavilyKeys = () => parseApiKeys(process.env.TAVILY_API_KEYS, process.env.TAVILY_API_KEY);
+const getOpenRouterKeys = () => parseApiKeys(process.env.OPENROUTER_API_KEYS, process.env.OPENROUTER_API_KEY);
 
 const GEMINI_MODEL =
   process.env.GEMINI_MODEL || "gemini-3.8-flash";
@@ -374,7 +379,7 @@ app.get("/health", (req, res) => {
     version: SERVER_VERSION,
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
-    aiConfigured: Boolean(GEMINI_API_KEY),
+    aiConfigured: getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0,
     model: GEMINI_MODEL,
     fallbackModel: GEMINI_FALLBACK_MODEL,
     limits: {
@@ -388,7 +393,7 @@ app.get("/health", (req, res) => {
 
 // Readiness: reports whether the service has the minimum configuration to serve AI requests.
 app.get("/ready", (req, res) => {
-  const ready = Boolean(GEMINI_API_KEY);
+  const ready = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
   res.setHeader("Cache-Control", "no-store");
   return res.status(ready ? 200 : 503).json({
     status: ready ? "ready" : "not_ready",
@@ -1187,6 +1192,9 @@ function isTemporaryGeminiError(error) {
 // ================================
 
 async function requestGemini(model, contents, externalSignal, systemInstruction = SYSTEM_INSTRUCTION) {
+  const keys = getGeminiKeys();
+  if (!keys.length) { const error = new Error("Gemini API key is not configured."); error.status = 503; throw error; }
+  return geminiKeys.run(keys, async apiKey => {
   const endpoint =
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -1205,7 +1213,7 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
 
       headers: {
         "Content-Type": "application/json",
-        "x-goog-api-key": GEMINI_API_KEY
+        "x-goog-api-key": apiKey
       },
 
       signal: controller.signal,
@@ -1268,6 +1276,7 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
     clearTimeout(timeout);
     externalSignal?.removeEventListener("abort", abortFromCaller);
   }
+  });
 }
 
 // ================================
@@ -1277,8 +1286,8 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
 const { createAskGemini } = require("./ai-provider-fallback");
 
 const askGemini = createAskGemini({
-  getGeminiApiKey: () => Boolean(GEMINI_API_KEY),
-  hasOpenRouter: () => Boolean(process.env.OPENROUTER_API_KEY),
+  getGeminiApiKey: () => getGeminiKeys().length > 0,
+  hasOpenRouter: () => getOpenRouterKeys().length > 0,
   models: () => [GEMINI_MODEL, GEMINI_FALLBACK_MODEL],
   systemInstruction: SYSTEM_INSTRUCTION,
   getSystemInstruction: () => {
@@ -1479,17 +1488,19 @@ function setSearchProgress(searchId, progress) {
   activeSearchProgress.set(searchId, { ...progress, updatedAt: now });
 }
 async function searchTavily(query, limit, signal, options = {}) {
-  if (!process.env.TAVILY_API_KEY) {
+  const keys = getTavilyKeys();
+  if (!keys.length) {
     const error = new Error("مفتاح Tavily غير مضبوط على الخادم.");
     error.status = 503;
     throw error;
   }
+  return tavilyKeys.run(keys, async apiKey => {
   const response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal,
     body: JSON.stringify({
-      api_key: process.env.TAVILY_API_KEY,
+      api_key: apiKey,
       query,
       search_depth: "advanced",
       topic: options.topic || "general",
@@ -1512,7 +1523,7 @@ async function searchTavily(query, limit, signal, options = {}) {
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const error = new Error(String(data.detail || data.error || "Tavily search request failed").slice(0, 400));
-    error.status = response.status === 429 ? 429 : response.status === 401 || response.status === 403 ? 503 : 502;
+    error.status = response.status;
     throw error;
   }
   return (Array.isArray(data.results) ? data.results : []).map(item => ({
@@ -1528,11 +1539,12 @@ async function searchTavily(query, limit, signal, options = {}) {
     },
     score: item.score
   }));
+  });
 }
 
 async function searchWithProviders(query, limit, signal, options = {}) {
   const tasks = [searchTavily(query, limit, signal, options)];
-  if (process.env.EXA_API_KEY && process.env.EXA_SEARCH_ENABLED !== "false") {
+  if (parseApiKeys(process.env.EXA_API_KEYS, process.env.EXA_API_KEY).length && process.env.EXA_SEARCH_ENABLED !== "false") {
     tasks.push(searchExa(query, Math.min(limit, 5), signal, options));
   }
   const settled = await Promise.allSettled(tasks);
@@ -1554,8 +1566,10 @@ async function searchWithProviders(query, limit, signal, options = {}) {
 }
 
 async function extractTavilyPage(targetUrl, signal) {
-  if (!process.env.TAVILY_API_KEY) return null;
+  const keys = getTavilyKeys();
+  if (!keys.length) return null;
   try {
+    return await tavilyKeys.run(keys, async apiKey => {
     const response = await fetch("https://api.tavily.com/extract", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -1571,6 +1585,7 @@ async function extractTavilyPage(targetUrl, signal) {
     const data = await response.json().catch(() => ({}));
     const item = (Array.isArray(data.results) ? data.results : []).find(result => result.url === targetUrl) || data.results?.[0];
     return item ? String(item.raw_content || item.content || "").trim() : null;
+    });
   } catch {
     return null;
   }
