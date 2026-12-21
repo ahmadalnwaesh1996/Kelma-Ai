@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, getMissingCompanyCoverage } = require("../company-announcement-evidence");
 
 test("accepts an announcement event found in the extracted page body", () => {
   assert.equal(
@@ -141,4 +141,23 @@ test("cleans related-story navigation and dated teasers from company announcemen
     "We launched the Anthropic Economic Index in February 2025 to understand how AI is changing the economy."
   ].join("\n"), "Anthropic Economic Index data release: December 2026");
   assert.equal(excerpt, "We launched the Anthropic Economic Index in February 2025 to understand how AI is changing the economy.");
+});
+
+
+test("builds an official-company search query across every Google AI newsroom domain", () => {
+  const query = buildCompanyOfficialSearchQuery({
+    label: "Google",
+    officialDomains: ["blog.google", "deepmind.google", "ai.google"]
+  }, "2026-12-01 to 2026-12-21");
+  assert.match(query, /site:blog\\.google/);
+  assert.match(query, /site:deepmind\\.google/);
+  assert.match(query, /site:ai\\.google/);
+  assert.match(query, /2026-12-01 to 2026-12-21/);
+});
+
+test("removes extracted numeric citation markers from announcement excerpts", () => {
+  assert.equal(cleanCompanyAnnouncementExcerpt(
+    "A new voice model supports full-duplex video. Live [2]",
+    "Introducing GPT-Live-1.2"
+  ), "A new voice model supports full-duplex video. Live");
 });
