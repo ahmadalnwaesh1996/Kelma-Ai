@@ -186,7 +186,7 @@ const KELMA_MEMORY_KEY = 'kelma_smart_memory';
 const KELMA_MEMORY_CONSENT_KEY = 'kelma_smart_memory_consent';
 function shouldUseAutomaticSearch(message) {
   const value = String(message || '').toLowerCase();
-  return /(ابحث|بحث|مصادر|مراجع|روابط|تحقق من|تأكد من|آخر الأخبار|أحدث|حالياً|اليوم|هذا الأسبوع|هذا الشهر|سعر اليوم|الطقس|نتائج اليوم|قارن بين|وفقاً للدراسات|الثقاف|ثقافات|تاريخ|دلالات|ألوان.{0,30}(الورود|الورد)|معاني.{0,30}(ألوان|الورود|الورد)|قانون|طب|دواء|علمي|إحصائ|انتخابات|مباراة|ترتيب|إصدار|نسخة جديدة)/i.test(value) ||
+  return /(ابحث|بحث|مصادر|مراجع|روابط|تحقق من|تأكد من|آخر\s+الأخبار|آخر\s+أخبار|اخر\s+الاخبار|اخر\s+اخبار|اخبار|أخبار|أحدث|حالياً|اليوم|هذا الأسبوع|هذا الشهر|سعر اليوم|الطقس|نتائج اليوم|تطورات|مستجدات|قارن بين|وفقاً للدراسات|الثقاف|ثقافات|تاريخ|دلالات|ألوان.{0,30}(الورود|الورد)|معاني.{0,30}(ألوان|الورود|الورد)|قانون|طب|دواء|علمي|إحصائ|انتخابات|مباراة|ترتيب|إصدار|نسخة جديدة)/i.test(value) ||
     /\b(latest|today|current|recent|sources|references|research|studies|compare|cultural meaning|history of|price today|weather|news)\b/i.test(value);
 }
 function buildAssistantPrompt(message) {
