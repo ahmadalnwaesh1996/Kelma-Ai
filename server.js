@@ -1612,7 +1612,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // Detect every clearly expressed search intent so compound questions retain
     // comparison, research, product, company, and definition requirements together.
     const searchIntents = classifySearchIntents(normalizedQueryForTopic);
-    const isAiContentWritingToolsQueryRequest = isAiContentWritingToolsQuery(normalizedQueryForTopic);\n    const isBusinessAiToolsQueryRequest = isBusinessAiToolsQuery(normalizedQueryForTopic) || isAiContentWritingToolsQueryRequest;
+    const isAiContentWritingToolsQueryRequest = isAiContentWritingToolsQuery(normalizedQueryForTopic);
+    const isBusinessAiToolsQueryRequest = isBusinessAiToolsQuery(normalizedQueryForTopic) || isAiContentWritingToolsQueryRequest;
     const intentSearchTerms = {
       comparison: ["comparison", "differences", "pros and cons"],
       research: ["scientific research", "studies", "research papers"],
