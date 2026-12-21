@@ -1885,6 +1885,18 @@ function normalizeArabicSearchText(value) {
     .toLocaleLowerCase();
 }
 
+function buildArabicSearchPattern(query) {
+  const normalized = [...normalizeArabicSearchText(query).trim()];
+  if (!normalized.length) return '';
+  const parts = normalized.map(character => {
+    // هذه الحروف لها أشكال إملائية عربية شائعة؛ نوسّع مرشح قاعدة البيانات
+    // ثم نتحقق من التطابق الحقيقي بعد التطبيع محلياً.
+    if (/[اويك]/.test(character)) return '_';
+    return character.replace(/[\\%_]/g, '\\function findArabicSearchMatch(source, query) {');
+  });
+  return '%' + parts.join('%') + '%';
+}
+
 function findArabicSearchMatch(source, query) {
   const original = String(source || '');
   const normalizedQuery = normalizeArabicSearchText(query).trim();
@@ -2097,13 +2109,19 @@ async function setConversationSearch(value) {
         let matchedMessages = 0;
         const pageSize = 100;
         let offset = 0;
-        const normalizedQuery = normalizeArabicSearchText(query).trim();
+        const hasArabic = /[\u0600-\u06FF]/.test(query);
+        const safeQuery = query.replace(/[\\%_]/g, '\\        const normalizedQuery = normalizeArabicSearchText(query).trim();
         const hasArabic = /[\u0600-\u06FF]/.test(query);
         const safeQuery = (hasArabic ? normalizedQuery : query).replace(/[\\%_]/g, '\\$&');
         // يسمح فاصل wildcard بوجود تشكيل أو تطويل بين الحروف؛
         // تتم المطابقة الدقيقة محلياً بعد تطبيع النص لتجنب النتائج الزائفة.
         const searchPattern = hasArabic && [...safeQuery].length >= 3
           ? '%' + [...safeQuery].join('%') + '%'
+          : '%' + safeQuery + '%';');
+        // يسمح wildcard بوجود التشكيل بين الحروف وبالأشكال الإملائية الشائعة.
+        // المطابقة النهائية تتم محلياً بعد التطبيع لمنع النتائج الزائفة.
+        const searchPattern = hasArabic && [...normalizeArabicSearchText(query).trim()].length >= 2
+          ? buildArabicSearchPattern(query)
           : '%' + safeQuery + '%';
 
         while (true) {
