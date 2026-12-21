@@ -15338,10 +15338,10 @@ html[data-app-theme="light"] .chat-empty-state .suggestion-chip:hover{
 .chat-empty-icon::before{
   content:"" !important;
   display:block !important;
-  width:68% !important;
-  height:68% !important;
+  width:88% !important;
+  height:88% !important;
   flex:none !important;
-  background-image:url("brain.svg") !important;
+  background-image:url("welcome-brain.svg") !important;
   background-position:center !important;
   background-size:contain !important;
   background-repeat:no-repeat !important;
