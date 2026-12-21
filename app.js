@@ -1867,8 +1867,8 @@ function renderSidebarSearchResults() {
   }
   const visible = sidebarShowAll ? all : all.slice(0, 8);
   return visible.length ? visible.map(item => `
-    <div class="sidebar-item">
-      <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+    <div class="sidebar-item${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
+      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
         <span class="sidebar-item-copy">
           <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
