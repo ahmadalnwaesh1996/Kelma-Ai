@@ -1673,7 +1673,22 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       { terms: ["روبوت", "روبوتات", "الي", "اتمته", "اوتوميشن"], add: ["الروبوتات", "الأتمتة", "robotics", "automation"] },
       { terms: ["طاقه", "كهرباء", "شمسيه", "متجدده"], add: ["الطاقة المتجددة", "الطاقة الشمسية", "renewable energy", "solar energy"] },
       { terms: ["حمايه", "امان", "امن سيبراني", "اختراق", "خصوصيه"], add: ["الأمن السيبراني", "الخصوصية", "cybersecurity", "privacy"] },
-      { terms: ["اخبار", "اخر", "جديد", "مستجدات"], add: ["آخر التطورات", "latest developments", "recent updates"] }
+      { terms: ["اخبار", "اخر", "جديد", "مستجدات"], add: ["آخر التطورات", "latest developments", "recent updates"] },
+      // Arabic spellings and common transliterations of major AI publishers/products.
+      { terms: ["اوبن اي اي", "اوبن ايه اي", "شات جي بي تي", "تشات جي بي تي", "chatgpt", "openai"], add: ["OpenAI", "ChatGPT"] },
+      { terms: ["جيميني", "غيميني", "gemini"], add: ["Google Gemini", "Google AI"] },
+      { terms: ["كلود", "انثروبيك", "انثروبيك", "claude", "anthropic"], add: ["Anthropic Claude"] },
+      { terms: ["كوبايلوت", "كوبيلوت", "copilot"], add: ["Microsoft Copilot", "Microsoft AI"] },
+      { terms: ["لاما", "لياما", "ميتا", "llama", "meta ai"], add: ["Meta AI", "Llama models"] },
+      { terms: ["غروك", "جروك", "xai", "grok"], add: ["xAI Grok"] },
+      { terms: ["ديب سيك", "ديبسيك", "deepseek"], add: ["DeepSeek AI"] },
+      { terms: ["ميسترال", "مسترال", "mistral"], add: ["Mistral AI"] },
+      { terms: ["انفيديا", "نفيديا", "nvidia"], add: ["NVIDIA AI"] },
+      { terms: ["بيربلكسيتي", "بربلكسيتي", "perplexity"], add: ["Perplexity AI"] },
+      { terms: ["ابل", "آبل", "ايفون", "اى فون", "apple", "iphone"], add: ["Apple Intelligence", "Apple"] },
+      { terms: ["مايكروسوفت", "ميكروسوفت", "microsoft"], add: ["Microsoft"] },
+      { terms: ["جوجل", "غوغل", "قوقل", "google"], add: ["Google"] },
+      { terms: ["امازون", "أمازون", "اي دبليو اس", "aws"], add: ["Amazon AWS"] }
     ];
     const normalizeExpansionText = value => String(value || "").toLowerCase()
       .replace(/[\u064B-\u065F\u0670\u0640]/g, "")
@@ -1690,7 +1705,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (matched) expansionTerms.push(...group.add);
     }
     const expandedGeneralQuery = expansionTerms.length
-      ? query + " " + [...new Set(expansionTerms)].slice(0, 10).join(" ")
+      ? query + " " + [...new Set(expansionTerms)].slice(0, 14).join(" ")
       : query;
     // Independent research lanes with soft domain preferences. The web remains
     // open to other publishers; preferred domains are boosts, not hard filters.
