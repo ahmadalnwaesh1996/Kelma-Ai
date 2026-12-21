@@ -3253,7 +3253,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     return res.status(timedOut ? 504 : (error.status || 500)).json({
       error: timedOut
         ? "انتهت مهلة البحث المباشر؛ حاول مرة أخرى."
-        : "تعذر إكمال البحث أو صياغة الإجابة حالياً."
+        : "تعذر إكمال البحث أو صياغة الإجابة حالياً.",
+      ...(error.code ? { code: String(error.code).slice(0, 80) } : {})
     });
   } finally {
     clearTimeout(timeout);
