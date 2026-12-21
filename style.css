@@ -18216,3 +18216,10 @@ html[data-app-theme="light"] .message-search-term-highlight{
   height:66px !important;
   flex-basis:66px !important;
 }
+
+
+/* KELMA AI 2.6.35 — bring the existing welcome emblem slightly closer to its heading. */
+.chat-empty-state .chat-empty-icon {
+  position:relative;
+  top:6px;
+}
