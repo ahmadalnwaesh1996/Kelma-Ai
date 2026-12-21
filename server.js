@@ -2702,12 +2702,22 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         const metadata = item?.metadata || {};
         const publishedDate = metadata.publishedTime || metadata.datePublished ||
           metadata.publishedAt || metadata.date || item?.publishedTime || item?.datePublished || null;
-        return { title, uri, ...(publishedDate ? { publishedDate: String(publishedDate) } : {}) };
+        const extractedTextLength = item ? getResultFields(item).markdown.length : 0;
+        return {
+          title,
+          uri,
+          evidenceLevel: extractedTextLength >= 250 ? "full_text" : "search_snippet",
+          ...(publishedDate ? { publishedDate: String(publishedDate) } : {})
+        };
       });
 
-    const grounded = citedNumbers.length > 0;
+    // A numeric citation alone does not prove that a source contained enough page text.
+    // Keep snippet-only citations visible, but never label them as fully grounded.
+    const grounded = sources.some(source => source.evidenceLevel === "full_text");
     if (!grounded) {
-      answer += "\n\nتنبيه: لم يتمكن النظام من ربط الإجابة بإحالات صالحة إلى المصادر؛ لذلك لا تُعد هذه الإجابة موثقة بالبحث المباشر.";
+      answer += sources.length
+        ? "\n\nتنبيه: استندت الإحالات المتاحة إلى مقتطفات بحث قصيرة فقط، ولم يتوفر نص صفحات كافٍ للتحقق المستقل؛ تعامل مع التفاصيل بحذر."
+        : "\n\nتنبيه: لم يتمكن النظام من ربط الإجابة بإحالات صالحة إلى المصادر؛ لذلك لا تُعد هذه الإجابة موثقة بالبحث المباشر.";
     }
 
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
