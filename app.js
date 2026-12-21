@@ -55,11 +55,11 @@ const SIGNED_URL_TTL = 60 * 60; // ساعة واحدة
 // روابط مؤقتة داخل الذاكرة فقط، وتنتهي صلاحيتها قبل الرابط الفعلي بدقيقة.
 const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
-let attachmentUrlCacheGeneration = 0;
+const attachmentUrlGuard = window.KelmaAttachmentUrlGuard.create();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
 function clearAttachmentUrlCaches() {
-  attachmentUrlCacheGeneration++;
+  attachmentUrlGuard.advance();
   attachmentUrlCache.clear();
   attachmentUrlInflight.clear();
 
@@ -2558,10 +2558,7 @@ function rememberAttachmentUrl(path, url) {
   if (!path || !url) return;
   attachmentUrlCache.set(path, {
     url,
-    expiresAt: Date.now() + Math.max(
-      1000,
-      (SIGNED_URL_TTL * 1000) - ATTACHMENT_URL_CACHE_MARGIN
-    )
+    expiresAt: attachmentUrlGuard.expiresAt(SIGNED_URL_TTL, ATTACHMENT_URL_CACHE_MARGIN)
   });
   // حدّ أعلى بسيط يمنع نمو الكاش بلا حدود في الجلسات الطويلة.
   while (attachmentUrlCache.size > 500) {
@@ -2580,10 +2577,10 @@ async function createSignedAttachmentUrl(path) {
   const pending = attachmentUrlInflight.get(path);
   if (pending) return pending;
 
-  const generation = attachmentUrlCacheGeneration;
+  const generation = attachmentUrlGuard.generation();
   const request = requestSignedAttachmentUrl(path)
     .then(url => {
-      if (generation !== attachmentUrlCacheGeneration) return null;
+      if (!attachmentUrlGuard.isCurrent(generation)) return null;
       if (url) rememberAttachmentUrl(path, url);
       return url;
     })
@@ -2599,7 +2596,7 @@ async function createSignedAttachmentUrl(path) {
 
 /* توليد عدة روابط دفعة واحدة مع كاش مؤقت ومنع الطلبات المكررة */
 async function createSignedAttachmentUrls(paths) {
-  const generation = attachmentUrlCacheGeneration;
+  const generation = attachmentUrlGuard.generation();
   const unique = [...new Set((paths || []).filter(Boolean))];
   const map = {};
 
@@ -2619,7 +2616,7 @@ async function createSignedAttachmentUrls(paths) {
     if (pending) {
       waiting.push(
         pending.then(result => {
-          if (generation !== attachmentUrlCacheGeneration) return;
+          if (!attachmentUrlGuard.isCurrent(generation)) return;
           const url = result?.[path] || null;
           if (url) map[path] = url;
         })
@@ -2632,7 +2629,7 @@ async function createSignedAttachmentUrls(paths) {
 
   const batchSize = 100;
   for (let index = 0; index < uncached.length; index += batchSize) {
-    if (generation !== attachmentUrlCacheGeneration) return {};
+    if (!attachmentUrlGuard.isCurrent(generation)) return {};
     const batch = uncached.slice(index, index + batchSize);
     let resolveBatch;
     const batchPromise = new Promise(resolve => { resolveBatch = resolve; });
@@ -2656,7 +2653,7 @@ async function createSignedAttachmentUrls(paths) {
       console.error('Batch signed URLs error:', error);
     }
 
-    if (generation !== attachmentUrlCacheGeneration) {
+    if (!attachmentUrlGuard.isCurrent(generation)) {
       resolveBatch({});
       batch.forEach(path => {
         if (attachmentUrlInflight.get(path) === batchPromise) {
@@ -2668,10 +2665,10 @@ async function createSignedAttachmentUrls(paths) {
 
     // المسارات التي فشلت في الدفعة تحصل على محاولة فردية.
     for (const path of batch) {
-      if (generation !== attachmentUrlCacheGeneration) break;
+      if (!attachmentUrlGuard.isCurrent(generation)) break;
       let url = batchResult[path] || null;
       if (!url) url = await requestSignedAttachmentUrl(path);
-      if (generation !== attachmentUrlCacheGeneration) break;
+      if (!attachmentUrlGuard.isCurrent(generation)) break;
       if (url) {
         batchResult[path] = url;
         rememberAttachmentUrl(path, url);
@@ -2679,7 +2676,7 @@ async function createSignedAttachmentUrls(paths) {
       }
     }
 
-    if (generation === attachmentUrlCacheGeneration) resolveBatch(batchResult);
+    if (attachmentUrlGuard.isCurrent(generation)) resolveBatch(batchResult);
     else resolveBatch({});
 
     batch.forEach(path => {
@@ -2690,7 +2687,7 @@ async function createSignedAttachmentUrls(paths) {
   }
 
   if (waiting.length) await Promise.all(waiting);
-  return generation === attachmentUrlCacheGeneration ? map : {};
+  return attachmentUrlGuard.isCurrent(generation) ? map : {};
 }
 
 /* إعادة المحاولة دون فقدان بيانات المرفق أو المحادثة */
