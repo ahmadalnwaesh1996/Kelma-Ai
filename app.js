@@ -3477,7 +3477,7 @@ function renderMarkdown(content) {
 ========================================== */
 
 function renderSourceCards(sources, discoveredSources = []) {
-  if (!Array.isArray(sources) || !sources.length) return '';
+  if (!Array.isArray(sources)) sources = [];
   const seen = new Set();
   const safeSources = sources.map(source => {
     const rawUrl = String(source?.uri || source?.url || '').trim();
@@ -3527,9 +3527,9 @@ function renderSourceCards(sources, discoveredSources = []) {
     try { parsed = new URL(rawUrl); } catch { return null; }
     if (!['https:', 'http:'].includes(parsed.protocol) || parsed.username || parsed.password) return null;
     return {
-      title: String(source?.title || parsed.hostname).replace(/\\s+/g, ' ').trim().slice(0, 180),
+      title: String(source?.title || parsed.hostname).replace(/\s+/g, ' ').trim().slice(0, 180),
       url: parsed.href,
-      domain: parsed.hostname.toLowerCase().replace(/^www\\./, ''),
+      domain: parsed.hostname.toLowerCase().replace(/^www\./, ''),
       company: String(source?.company || '').slice(0, 40),
       status: source?.status === 'مقبول' ? 'مقبول' : 'مستبعد',
       reason: String(source?.reason || '').slice(0, 220),
