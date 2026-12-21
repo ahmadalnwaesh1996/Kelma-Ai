@@ -1,0 +1,52 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { buildArchivedConversationMemory, scoreUserMessage } = require("../conversation-memory");
+
+test("prioritizes older user-provided facts over generic conversation", () => {
+  const history = [
+    { role: "user", text: "اسم مشروعي النسر الأزرق ورقمه 731." },
+    { role: "model", text: "اسم المشروع النسر الأزرق ورقمه 731." },
+    { role: "user", text: "اشرح لي معنى الطاقة المتجددة." },
+    { role: "model", text: "الطاقة المتجددة هي..." },
+    { role: "user", text: "ما الفرق بين الطقس والمناخ؟" },
+    { role: "model", text: "الطقس..." }
+  ];
+  const memory = buildArchivedConversationMemory(history);
+  const joined = memory.map(item => item.parts[0].text).join(" ");
+  assert.match(joined, /النسر الأزرق/);
+  assert.match(joined, /731/);
+});
+
+test("keeps selected memory within a bounded character budget", () => {
+  const history = [];
+  for (let index = 0; index < 12; index++) {
+    history.push({ role: "user", text: "اسم مشروعي رقم " + index + " هو المشروع التجريبي." });
+    history.push({ role: "model", text: "تم حفظ معلومات المشروع رقم " + index + ". ".repeat(100) });
+  }
+  const memory = buildArchivedConversationMemory(history, { maxPairs: 3, maxChars: 700 });
+  const size = memory.reduce((total, item) => total + item.parts[0].text.length, 0);
+  assert.ok(size <= 900);
+  assert.ok(memory.length <= 6);
+});
+
+test("does not retain messages that appear to contain credentials", () => {
+  assert.equal(scoreUserMessage("مفتاح API الخاص بي هو abc123"), -100);
+  const memory = buildArchivedConversationMemory([
+    { role: "user", text: "كلمة المرور الخاصة بي هي example-secret." },
+    { role: "model", text: "تم." }
+  ]);
+  assert.deepEqual(memory, []);
+});
+
+test("preserves chronological order among selected memory pairs", () => {
+  const memory = buildArchivedConversationMemory([
+    { role: "user", text: "اسم سيارتي الصقر ولونها أسود." },
+    { role: "model", text: "سيارتك الصقر ولونها أسود." },
+    { role: "user", text: "اسم مشروعي النسر الأزرق." },
+    { role: "model", text: "مشروعك النسر الأزرق." }
+  ]);
+  assert.match(memory[0].parts[0].text, /سيارتي/);
+  assert.match(memory[2].parts[0].text, /مشروعي/);
+});
