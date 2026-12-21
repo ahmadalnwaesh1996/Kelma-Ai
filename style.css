@@ -19132,3 +19132,105 @@ body:has(#view .settings-page) #view {
   .selected-attachment-actions{gap:4px !important}
   .selected-attachment .attachment-change{min-width:44px !important}
 }
+
+
+/* KELMA AI — compact attachment rows with always-visible controls (mobile + desktop). */
+.chat-composer > .selected-attachments{
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  flex-wrap:nowrap !important;
+  gap:7px !important;
+  width:100% !important;
+  max-width:100% !important;
+  max-height:124px !important;
+  overflow-x:hidden !important;
+  overflow-y:auto !important;
+  padding:7px 4px !important;
+  box-sizing:border-box !important;
+}
+.chat-composer > .selected-attachments > .attachment-summary{
+  flex:0 0 auto !important;
+}
+.chat-composer > .selected-attachments > .selected-attachment{
+  display:grid !important;
+  grid-template-columns:42px minmax(0,1fr) auto !important;
+  flex:0 0 auto !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  gap:9px !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  min-height:56px !important;
+  height:auto !important;
+  padding:7px !important;
+  overflow:visible !important;
+  box-sizing:border-box !important;
+}
+.chat-composer .selected-attachment > .selected-attachment-preview,
+.chat-composer .selected-attachment > .attachment-icon{
+  display:grid !important;
+  width:42px !important;
+  height:42px !important;
+  min-width:42px !important;
+  max-width:42px !important;
+  flex:none !important;
+  object-fit:cover !important;
+  border-radius:8px !important;
+}
+.chat-composer .selected-attachment > .attachment-info{
+  display:flex !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:none !important;
+  overflow:hidden !important;
+}
+.chat-composer .selected-attachment .attachment-name{
+  max-width:100% !important;
+  font-size:12px !important;
+}
+.chat-composer .selected-attachment .attachment-info small{
+  font-size:10px !important;
+}
+.chat-composer .selected-attachment > .selected-attachment-actions{
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  flex:0 0 auto !important;
+  position:static !important;
+  width:auto !important;
+  min-width:max-content !important;
+  max-width:none !important;
+  gap:5px !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  pointer-events:auto !important;
+  z-index:20 !important;
+}
+.chat-composer .selected-attachment .attachment-change,
+.chat-composer .selected-attachment .attachment-remove{
+  position:static !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex:0 0 auto !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  pointer-events:auto !important;
+  min-height:34px !important;
+  height:34px !important;
+  touch-action:manipulation !important;
+  z-index:21 !important;
+}
+.chat-composer .selected-attachment .attachment-change{
+  min-width:48px !important;
+  padding:0 8px !important;
+}
+.chat-composer .selected-attachment .attachment-remove{
+  width:34px !important;
+  min-width:34px !important;
+  padding:0 !important;
+  font-size:20px !important;
+}
