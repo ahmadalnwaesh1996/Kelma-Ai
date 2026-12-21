@@ -1905,7 +1905,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       searchWithProviders(item.query, 8, controller.signal, {
         topic: item.topic || (isTimeSensitive ? "news" : "general"),
         ...(item.includeDomains ? { includeDomains: item.includeDomains, includeDomainsMode: "prefer" } : {}),
-        ...(requestedDateRange && !String(item.lane || "").startsWith("company_") ? {
+        ...(requestedDateRange ? {
           startDate: requestedDateRange.startDate,
           endDate: requestedDateRange.endDate,
           strictPublishedDate: true
@@ -1936,10 +1936,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const isWithinRequestedDateRange = item => {
       if (!requestedDateRange) return true;
       const publishedDate = parsePublishedDate(item);
-      // Official company newsroom pages are often returned without an index
-      // publication timestamp. Keep those candidates for page-content date
-      // verification by the evidence prompt; still reject explicit out-of-range dates.
-      if (!publishedDate) return String(item.__searchLane || "").startsWith("company_");
+      // A date-bounded request requires an explicit publication date for every
+      // source, including official company pages. Undated pages cannot prove recency.
+      if (!publishedDate) return false;
       return publishedDate >= requestedDateRange.startDate &&
         publishedDate <= requestedDateRange.endDate;
     };
