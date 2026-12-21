@@ -2300,6 +2300,17 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         return result.roseColourMatch && result.roseSubjectMatch;
       }
       const minimumMatches = queryTerms.length >= 2 ? 2 : 1;
+      if (isNamedAiCompanyComparison) {
+        // Company-specific lanes already encode the target organization. Do not
+        // require every valid corporate announcement to repeat "AI" in its title.
+        const laneMatch = String(result.item.__searchLane || "").match(/^company_(google|openai|anthropic)$/);
+        if (!laneMatch) return false;
+        const company = namedAiCompanyCatalog.find(entry => entry.key === laneMatch[1]);
+        const body = normalizeArabic([title, highlights, description, markdown].join(" "));
+        const eventEvidence = /\b(announc(?:e|ed|ement)|launch(?:ed)?|release(?:d)?|introduc(?:e|ed)|unveil(?:ed)?|grant|fund|program|agreement|partnership|available)\b|اعلن|أعلن|إطلاق|اطلاق|كشف|طرح|منح|برنامج|اتفاقيه|اتفاقية|شراكه|شراكة|تمويل|صندوق/.test(body);
+        const companyMention = company && company.aliases.some(alias => body.includes(normalizeArabic(alias)));
+        return Boolean(companyMention && eventEvidence);
+      }
       if (isAiTopicQuery) {
         const aiTermPattern = /الذكاء\s*الاصطناعي|ذكاء\s*اصطناعي|artificial\s+intelligence|\bgenerative ai\b|\bmachine learning\b|\bdeep learning\b|\bneural network\b|\bfoundation model\b|\blarge language model\b|\bllm\b|\bchatbot\b|\bai\s+(?:model|models|research|system|systems|technology|tool|tools|company|companies|agent|agents|chip|chips|policy|release|launch|announced|announces|breakthrough|update)\b/gi;
         const aiMatches = searchableText.match(aiTermPattern) || [];
@@ -2553,6 +2564,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const body = normalizeArabic(fields.markdown.slice(0, 8000));
       const titleAndLead = title + " " + lead;
       const fullText = titleAndLead + " " + body;
+      if (isNamedAiCompanyComparison) {
+        // A company comparison is not commentary filtering: keep a documented
+        // corporate event even when the announcement is not labelled "AI" in
+        // its headline (for example grants, research programs, or agreements).
+        const eventInLead = /\b(announc(?:e|ed|ement)|launch(?:ed)?|release(?:d)?|introduc(?:e|ed)|unveil(?:ed)?|grant|fund|program|agreement|partnership|available)\b|اعلن|أعلن|إطلاق|اطلاق|كشف|طرح|منح|برنامج|اتفاقيه|اتفاقية|شراكه|شراكة|تمويل|صندوق/.test(titleAndLead);
+        return !eventInLead;
+      }
       // A roundup's page date is not the release date of every item it lists.
       const roundupFraming = /\b(live list|rolling list|complete list|master list|roundup|year in review|greatest innovations|top \d+|best \d+|all the new|every ai model|model releases in|models released in|weekly roundup)\b|قائمة شاملة|قائمة محدثة|حصاد العام|أفضل \d+|ابرز ابتكارات العام|أبرز ابتكارات العام/.test(title);
       if (roundupFraming) return true;
