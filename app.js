@@ -2160,6 +2160,10 @@ async function setConversationSearch(value) {
   conversationSearchError = false;
 
   const updateVisibleSearch = () => {
+    document.querySelectorAll('.history-search, .sidebar-search-active').forEach(container => {
+      container.classList.toggle('search-pending', conversationSearchLoading);
+      container.setAttribute('aria-busy', String(conversationSearchLoading));
+    });
     const sidebar = document.querySelector('.sidebar-conversations');
     if (sidebar) {
       sidebar.innerHTML = renderSidebarSearchResults();
