@@ -1980,7 +1980,7 @@ function renderHistoryItems() {
   const searchSummary = conversationSearch.trim() ? `
     <div class="history-search-summary" role="status" aria-live="polite">
       <strong>${conversations.length} محادثة مطابقة</strong>
-      <span>${conversationSearchMessageCount} رسالة تحتوي على عبارة البحث</span>
+      <span>${conversationSearchMessageCount} رسالة تطابق جميع كلمات البحث</span>
     </div>` : '';
 
   if (!conversations.length) {
