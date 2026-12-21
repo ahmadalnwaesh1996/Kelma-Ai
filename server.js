@@ -1848,9 +1848,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       if (isNamedAiCompanyComparison && (monthYearMatch || isTimeSensitive)) {
         for (const company of namedAiCompanyTargets) searchPlan.push({
           lane: "company_" + company.key,
-          query: '"' + company.label + '" AI announcement model product release launch ' + period +
-            " official newsroom dated " + period,
-          topic: "news",
+          query: 'site:' + company.domains[0] + ' "' + company.label + '" AI announcement product release launch ' + period +
+            " official newsroom publication date",
+          topic: "general",
           includeDomains: company.domains,
           includeDomainsMode: "prefer"
         });
@@ -1899,7 +1899,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       searchWithProviders(item.query, 8, controller.signal, {
         topic: item.topic || (isTimeSensitive ? "news" : "general"),
         ...(item.includeDomains ? { includeDomains: item.includeDomains, includeDomainsMode: "prefer" } : {}),
-        ...(requestedDateRange ? {
+        ...(requestedDateRange && !String(item.lane || "").startsWith("company_") ? {
           startDate: requestedDateRange.startDate,
           endDate: requestedDateRange.endDate,
           strictPublishedDate: true
@@ -1930,9 +1930,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const isWithinRequestedDateRange = item => {
       if (!requestedDateRange) return true;
       const publishedDate = parsePublishedDate(item);
-      return Boolean(publishedDate &&
-        publishedDate >= requestedDateRange.startDate &&
-        publishedDate <= requestedDateRange.endDate);
+      // Official company newsroom pages are often returned without an index
+      // publication timestamp. Keep those candidates for page-content date
+      // verification by the evidence prompt; still reject explicit out-of-range dates.
+      if (!publishedDate) return String(item.__searchLane || "").startsWith("company_");
+      return publishedDate >= requestedDateRange.startDate &&
+        publishedDate <= requestedDateRange.endDate;
     };
     const healthcareDiagnostics = asksHealthcareAi ? {
       dateGateInput: webResults.length, dateGatePassed: 0, dateGateRejected: 0,
