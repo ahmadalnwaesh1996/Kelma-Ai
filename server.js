@@ -10,7 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isOfficialCompanyDomain } = require("./company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, isCompanyUpdatesIndex, isOfficialCompanyDomain } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -2272,6 +2272,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       };
     }).filter(result => {
       const { title, url, markdown, highlights, description } = result.fields;
+      // Aggregate release-notes/changelog pages carry a page-level date that
+      // must never be attributed to every dated entry inside the index.
+      if (isNamedAiCompanyComparison && isCompanyUpdatesIndex(title, url)) return false;
       // Rebuild the normalized searchable text in this filter scope; the map callback above has its own scope.
       const searchableText = normalizeArabic([title, highlights, description, markdown].join(" "));
       if (isNamedAiCompanyComparison && !namedAiCompanyTargets.some(company => {
