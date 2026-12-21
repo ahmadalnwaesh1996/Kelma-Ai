@@ -11287,3 +11287,210 @@ html[data-app-theme="light"] .sidebar-settings-gear{
 @media(prefers-reduced-motion:reduce){
   .sidebar-backdrop{transition:none !important}
 }
+
+
+/* =========================================================
+   KELMA AI — CHAT & COMPOSER MOBILE COMFORT PASS
+   CSS-only: keeps send, voice input and attachment handlers intact.
+========================================================= */
+@media(max-width:700px){
+  .chat-page{
+    display:flex !important;
+    flex-direction:column !important;
+    min-height:calc(100dvh - 64px) !important;
+    min-height:calc(100svh - 64px) !important;
+    padding-bottom:0 !important;
+    gap:0 !important;
+  }
+  .chat-header{
+    flex:0 0 auto !important;
+    min-height:54px;
+    padding:8px 10px !important;
+    margin-bottom:8px !important;
+    border-radius:14px !important;
+    gap:8px !important;
+  }
+  .chat-header-info{
+    min-width:0;
+    flex:1 1 auto;
+  }
+  .chat-header-info h2{
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+    font-size:13px !important;
+  }
+  .chat-header-brand{
+    font-size:10px !important;
+  }
+  .chat-more-button{
+    width:40px !important;
+    height:40px !important;
+    min-width:40px !important;
+    display:grid !important;
+    place-items:center !important;
+    border-radius:12px !important;
+    touch-action:manipulation;
+  }
+  .chat-messages{
+    flex:1 1 auto !important;
+    min-height:160px !important;
+    width:100% !important;
+    max-width:900px !important;
+    margin-inline:auto !important;
+    padding:12px 3px 18px !important;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+  }
+  .chat-composer{
+    position:sticky !important;
+    bottom:0 !important;
+    z-index:30 !important;
+    flex:0 0 auto !important;
+    display:flex !important;
+    flex-direction:column !important;
+    align-items:stretch !important;
+    gap:7px !important;
+    width:100% !important;
+    max-width:100% !important;
+    padding:8px 8px max(9px,env(safe-area-inset-bottom)) !important;
+    margin:0 !important;
+    border-radius:20px 20px 14px 14px !important;
+    background:rgba(12,18,31,.96) !important;
+    -webkit-backdrop-filter:blur(18px);
+    backdrop-filter:blur(18px);
+    box-shadow:0 -8px 28px rgba(0,0,0,.16) !important;
+  }
+  .selected-attachments{
+    width:100% !important;
+    max-width:100% !important;
+    min-width:0 !important;
+    display:flex !important;
+    flex-wrap:wrap !important;
+    gap:7px !important;
+    padding:2px 1px 3px !important;
+    margin:0 !important;
+  }
+  .selected-attachment{
+    min-width:0 !important;
+    max-width:100% !important;
+    flex:1 1 190px;
+    gap:8px !important;
+    padding:7px 9px !important;
+    border-radius:12px !important;
+  }
+  .selected-attachment .attachment-info{
+    min-width:0 !important;
+    flex:1 1 auto !important;
+  }
+  .selected-attachment .attachment-name{
+    display:block;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .composer-box{
+    width:100% !important;
+    min-width:0 !important;
+    display:flex !important;
+    flex-direction:column !important;
+    gap:5px !important;
+    padding:8px 9px !important;
+    border-radius:19px !important;
+  }
+  .composer-box textarea{
+    display:block !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:42px !important;
+    max-height:144px !important;
+    padding:8px 4px !important;
+    margin:0 !important;
+    resize:none !important;
+    overflow-y:auto !important;
+    font-size:16px !important;
+    line-height:1.65 !important;
+    direction:rtl;
+    overscroll-behavior:contain;
+    -webkit-user-select:text;
+    user-select:text;
+  }
+  .composer-actions{
+    flex:0 0 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    display:flex !important;
+    align-items:center !important;
+    justify-content:space-between !important;
+    gap:8px !important;
+    padding-top:2px;
+  }
+  .composer-tools,
+  .composer-send-actions{
+    display:flex !important;
+    align-items:center !important;
+    gap:7px !important;
+    min-width:0;
+  }
+  .composer-add,
+  .composer-mic,
+  .send-button{
+    width:42px !important;
+    min-width:42px !important;
+    height:42px !important;
+    min-height:42px !important;
+    padding:0 !important;
+    flex:0 0 42px !important;
+    display:grid !important;
+    place-items:center !important;
+    border-radius:50% !important;
+    touch-action:manipulation;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .composer-mic svg{
+    width:20px !important;
+    height:20px !important;
+    fill:none;
+    stroke:currentColor;
+    stroke-width:1.8;
+    stroke-linecap:round;
+    stroke-linejoin:round;
+  }
+  .send-button{
+    font-size:18px !important;
+    line-height:1 !important;
+  }
+  .send-button span:last-child{
+    font-size:21px !important;
+  }
+  .attachment-menu{
+    z-index:60 !important;
+    max-width:min(280px,calc(100vw - 34px)) !important;
+  }
+  .chat-scroll-latest{
+    bottom:calc(108px + env(safe-area-inset-bottom)) !important;
+  }
+}
+@media(max-width:380px){
+  .chat-page{min-height:calc(100dvh - 58px) !important}
+  .chat-composer{padding-inline:6px !important}
+  .composer-box{padding:7px 8px !important}
+  .composer-actions,.composer-tools,.composer-send-actions{gap:5px !important}
+  .composer-add,.composer-mic,.send-button{
+    width:40px !important;
+    min-width:40px !important;
+    height:40px !important;
+    min-height:40px !important;
+    flex-basis:40px !important;
+  }
+  .selected-attachment{flex-basis:100%}
+}
+html[data-app-theme="light"] .chat-composer{
+  background:rgba(248,250,255,.97) !important;
+  box-shadow:0 -8px 26px rgba(45,65,110,.08) !important;
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-composer,.composer-add,.composer-mic,.send-button,.chat-more-button{
+    transition:none !important;
+  }
+}
