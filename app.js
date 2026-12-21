@@ -1916,6 +1916,41 @@ function findArabicSearchMatch(source, query) {
   return first && last ? { start: first.start, end: last.end } : null;
 }
 
+function findAllArabicSearchMatches(source, terms) {
+  const original = String(source || '');
+  const normalizedSource = [];
+  const offsets = [];
+  let originalOffset = 0;
+  for (const character of original) {
+    const nextOffset = originalOffset + character.length;
+    const normalizedCharacter = normalizeArabicSearchText(character);
+    for (let index = 0; index < normalizedCharacter.length; index++) {
+      normalizedSource.push(normalizedCharacter[index]);
+      offsets.push({ start: originalOffset, end: nextOffset });
+    }
+    originalOffset = nextOffset;
+  }
+  const normalized = normalizedSource.join('');
+  const ranges = [];
+  for (const term of terms || []) {
+    const query = normalizeArabicSearchText(term).trim();
+    if (!query) continue;
+    let from = 0;
+    while (from <= normalized.length - query.length) {
+      const at = normalized.indexOf(query, from);
+      if (at < 0) break;
+      const first = offsets[at];
+      const last = offsets[at + query.length - 1];
+      if (first && last) ranges.push({ start: first.start, end: last.end, term });
+      from = at + Math.max(1, query.length);
+    }
+  }
+  ranges.sort((a, b) => a.start - b.start || b.end - a.end);
+  return ranges.filter((range, index) =>
+    !ranges.slice(0, index).some(previous => range.start < previous.end && range.end > previous.start)
+  );
+}
+
 function findArabicSearchMatches(source, terms) {
   const matches = [];
   for (const term of terms || []) {
@@ -4409,8 +4444,9 @@ function updateConversationSearchNavigator() {
   const label = document.getElementById('conversationSearchPosition');
   if (!state || !label) return;
   const total = state.matches.length;
+  const currentCount = state.occurrenceCounts?.[state.index] || 0;
   label.textContent = total
-    ? `النتيجة ${state.index + 1} من ${total}`
+    ? `الرسالة ${state.index + 1} من ${total} · ${currentCount} مواضع مطابقة داخلها`
     : 'لا توجد رسائل مطابقة';
   const buttons = document.querySelectorAll('.conversation-search-navigator-actions button');
   if (buttons.length >= 2) {
@@ -4428,7 +4464,6 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
   const target = area.querySelector(`[data-message-index="${targetIndex}"]`);
   if (!target) return;
 
-  // أزل تمييز العبارة السابقة دون المساس ببنية Markdown داخل الرسائل.
   area.querySelectorAll('.message-search-term-highlight').forEach(mark => {
     mark.replaceWith(...Array.from(mark.childNodes));
   });
@@ -4436,14 +4471,14 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
 
   target.classList.add('message-search-highlight');
   target.setAttribute('tabindex', '-1');
-  target.setAttribute('aria-label', 'رسالة مطابقة لعبارة البحث');
+  target.setAttribute('aria-label', 'رسالة تحتوي على مواضع مطابقة لكلمات البحث');
   target.focus({ preventScroll: true });
 
-  // ميّز العبارة نفسها داخل أول عقدة نصية مطابقة، لا الرسالة كاملة فقط.
-  const query = getConversationSearchTerms(state.query || '')[0] || '';
+  const terms = getConversationSearchTerms(state.query || '');
   const content = target.querySelector('.message-content');
-  let exactMatch = null;
-  if (query && content) {
+  let firstHighlight = null;
+  let highlightedCount = 0;
+  if (content && terms.length) {
     const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         return node.parentElement?.closest('script,style,code,pre,.message-search-term-highlight')
@@ -4451,28 +4486,33 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
           : NodeFilter.FILTER_ACCEPT;
       }
     });
+    const textNodes = [];
     let textNode;
-    while ((textNode = walker.nextNode())) {
-      const value = textNode.nodeValue || '';
-      const matchRange = findArabicSearchMatch(value, query);
-      if (!matchRange) continue;
-      const range = document.createRange();
-      range.setStart(textNode, matchRange.start);
-      range.setEnd(textNode, matchRange.end);
-      const mark = document.createElement('mark');
-      mark.className = 'message-search-term-highlight';
-      try {
-        range.surroundContents(mark);
-        exactMatch = mark;
-      } catch (error) {
-        console.warn('Could not highlight exact search text:', error);
+    while ((textNode = walker.nextNode())) textNodes.push(textNode);
+    textNodes.forEach(node => {
+      const ranges = findAllArabicSearchMatches(node.nodeValue || '', terms);
+      for (let index = ranges.length - 1; index >= 0; index--) {
+        const match = ranges[index];
+        const range = document.createRange();
+        range.setStart(node, match.start);
+        range.setEnd(node, match.end);
+        const mark = document.createElement('mark');
+        mark.className = 'message-search-term-highlight';
+        mark.setAttribute('aria-label', 'كلمة مطابقة');
+        try {
+          range.surroundContents(mark);
+          firstHighlight = mark;
+          highlightedCount++;
+        } catch (error) {
+          console.warn('Could not highlight search occurrence:', error);
+        }
       }
-      break;
-    }
+    });
   }
+  if (state.occurrenceCounts) state.occurrenceCounts[state.index] = highlightedCount || state.occurrenceCounts[state.index] || 0;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (exactMatch || target).scrollIntoView({
+  (firstHighlight || target).scrollIntoView({
     behavior: reduceMotion ? 'auto' : behavior,
     block: 'center',
     inline: 'nearest'
@@ -5043,10 +5083,16 @@ function renderApp() {
         const state = activeConversationSearch;
         if (!state || state.conversationId !== currentConversationId) return;
         const searchTerms = getConversationSearchTerms(query);
+        state.occurrenceCounts = [];
         state.matches = messages.reduce((matches, message, index) => {
-          if (searchTerms.length && searchTerms.every(term => findArabicSearchMatch(message.content, term))) matches.push(index);
+          const occurrences = findAllArabicSearchMatches(message.content, searchTerms);
+          if (searchTerms.length && searchTerms.every(term => findArabicSearchMatch(message.content, term))) {
+            matches.push(index);
+            state.occurrenceCounts.push(occurrences.length);
+          }
           return matches;
         }, []);
+        state.totalOccurrences = state.occurrenceCounts.reduce((sum, count) => sum + count, 0);
         state.index = 0;
         updateConversationSearchNavigator();
         if (state.matches.length) focusConversationSearchMatch(0);
