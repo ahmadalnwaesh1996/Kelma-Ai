@@ -15355,3 +15355,37 @@ html[data-app-theme="light"] .chat-empty-state .suggestion-chip:hover{
   font-size:25px !important;
   line-height:1 !important;
 }
+
+
+/* KELMA AI 2.5.3 — use the existing signature brand mark on welcome.
+   Match the exact emblem treatment used in the sidebar; no brain illustration. */
+.chat-empty-icon{
+  width:58px !important;
+  height:58px !important;
+  padding:5px !important;
+  display:grid !important;
+  place-items:center !important;
+  overflow:visible !important;
+  border:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+.chat-empty-icon::before{content:none !important;display:none !important}
+.chat-empty-icon .chat-welcome-mark{
+  display:block !important;
+  width:48px !important;
+  height:48px !important;
+  flex:0 0 48px !important;
+  object-fit:contain !important;
+  border-radius:15px !important;
+  border:1px solid rgba(105,245,190,.58) !important;
+  background:
+    radial-gradient(circle at 28% 20%,rgba(177,255,224,.3),transparent 38%),
+    linear-gradient(145deg,rgba(43,211,145,.3),rgba(11,54,40,.92)) !important;
+  box-shadow:0 0 0 3px rgba(46,222,151,.06),0 0 25px rgba(44,226,155,.22),
+    inset 0 1px 0 rgba(255,255,255,.22) !important;
+}
+@media(max-width:700px){
+  .chat-empty-icon{width:58px !important;height:58px !important}
+  .chat-empty-icon .chat-welcome-mark{width:48px !important;height:48px !important;flex-basis:48px !important}
+}
