@@ -4679,7 +4679,7 @@ function renderChatPage() {
                 aria-controls="attachmentMenu"
                 aria-expanded="false"
                 ${isSending || isPreparingAttachments ? "disabled" : ""}>
-                ＋
+                <svg class="kelma-attach-art" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 6v20M6 16h20"/><circle cx="16" cy="16" r="12"/></svg>
               </button>
 
             </div>
