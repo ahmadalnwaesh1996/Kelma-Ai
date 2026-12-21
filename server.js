@@ -1043,14 +1043,39 @@ function buildContents(
     ? Math.max(500, Math.min(6000, Math.floor(historyOptions.maxCharsPerMessage)))
     : 6000;
 
-  const previousMessages = Array.isArray(history)
+  const allPreviousMessages = Array.isArray(history)
     ? history.filter(item =>
         item &&
         ["user", "model"].includes(item.role) &&
         typeof item.text === "string" &&
         item.text.trim()
-      ).slice(-maxHistoryMessages)
+      )
     : [];
+  const previousMessages = allPreviousMessages.slice(-maxHistoryMessages);
+  const archivedMessages = allPreviousMessages.slice(0, -maxHistoryMessages);
+
+  // Preserve a tiny, bounded trace of earlier exchanges so useful details
+  // from the beginning of a long chat remain available without resending it all.
+  const archivePairs = [];
+  for (let index = archivedMessages.length - 1; index >= 1 && archivePairs.length < 2; index--) {
+    const answer = archivedMessages[index];
+    const question = archivedMessages[index - 1];
+    if (answer.role === "model" && question.role === "user") {
+      archivePairs.unshift({ question, answer });
+      index--;
+    }
+  }
+  const archiveContents = [];
+  let remainingArchiveChars = 1800;
+  for (const pair of archivePairs) {
+    if (remainingArchiveChars <= 0) break;
+    const questionText = pair.question.text.trim().slice(0, Math.min(420, Math.floor(remainingArchiveChars / 2)));
+    remainingArchiveChars -= questionText.length;
+    const answerText = pair.answer.text.trim().slice(0, Math.min(480, remainingArchiveChars));
+    remainingArchiveChars -= answerText.length;
+    if (questionText) archiveContents.push({ role: "user", parts: [{ text: "من سياق أقدم في المحادثة: " + questionText }] });
+    if (answerText) archiveContents.push({ role: "model", parts: [{ text: answerText }] });
+  }
 
   // Keep the most recent context while preventing long transcripts from
   // inflating every model request and slowing down time-to-first-token.
@@ -1066,7 +1091,7 @@ function buildContents(
     });
     remainingHistoryChars -= text.length;
   }
-  contents.push(...selectedHistory);
+  contents.push(...archiveContents, ...selectedHistory);
 
   const parts = [];
 
