@@ -135,6 +135,7 @@ let conversationSearchMessageCount = 0;
 let conversationSearchError = false;
 let conversationSearchRequest = 0;
 let conversationSearchDebounceTimer = null;
+let conversationSearchComposing = false;
 let pendingConversationSearchJump = null;
 let activeConversationSearch = null;
 let openConversationRequest = 0;
@@ -2108,6 +2109,7 @@ function renderSidebarSearchResults() {
 }
 
 function clearConversationSearch() {
+  conversationSearchComposing = false;
   if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
   conversationSearchDebounceTimer = null;
   document.querySelectorAll('.history-search input, .sidebar-search-active input').forEach(input => {
@@ -2121,7 +2123,20 @@ function retryConversationSearch() {
   setConversationSearch(input ? input.value : conversationSearch);
 }
 
+function beginConversationSearchComposition() {
+  conversationSearchComposing = true;
+  if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
+  conversationSearchDebounceTimer = null;
+  conversationSearchRequest++;
+}
+
+function endConversationSearchComposition(value) {
+  conversationSearchComposing = false;
+  scheduleConversationSearch(value);
+}
+
 function scheduleConversationSearch(value) {
+  if (conversationSearchComposing) return;
   conversationSearch = value || '';
   if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
 
@@ -4292,7 +4307,7 @@ function renderSidebar() {
         <div class="sidebar-search sidebar-search-active">
           <input id="conversationSearch" type="search" aria-label="البحث في المحادثات"
             placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}"
-            oninput="scheduleConversationSearch(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off">
+            oninput="scheduleConversationSearch(this.value)" oncompositionstart="beginConversationSearchComposition()" oncompositionend="endConversationSearchComposition(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off">
         </div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
         <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()"><span class="sidebar-nav-icon" aria-hidden="true">＋</span><span>محادثة جديدة</span></button>
@@ -4722,6 +4737,8 @@ function renderHistoryPage() {
           placeholder="ابحث عن محادثة أو كلمة داخلها..."
           value="${escapeHtml(conversationSearch)}"
           oninput="scheduleConversationSearch(this.value)"
+          oncompositionstart="beginConversationSearchComposition()"
+          oncompositionend="endConversationSearchComposition(this.value)"
           onkeydown="handleConversationSearchKeydown(event)"
           autocomplete="off">
 
