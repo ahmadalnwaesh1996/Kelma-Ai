@@ -3419,6 +3419,21 @@ function renderMarkdown(content) {
   return text;
 }
 
+
+// أثناء البث: لا نعيد تفسير الفقرة التي ما زال النموذج يكتبها.
+// ننسّق فقط الكتل المكتملة، ونُبقي الكتلة الحالية كنص آمن حتى تكتمل.
+function renderStreamingMarkdown(content) {
+  const value = String(content || '');
+  const blocks = value.split(/\n{2,}/);
+  if (blocks.length < 2) {
+    return '<span class="streaming-markdown-tail">' + escapeHtml(value) + '</span>';
+  }
+  const completed = blocks.slice(0, -1).join('\n\n');
+  const pending = blocks[blocks.length - 1];
+  return renderMarkdown(completed) +
+    (pending ? '<div class="streaming-markdown-tail">' + escapeHtml(pending) + '</div>' : '');
+}
+
 /* تنسيقات أساسية لمعاينات المرفقات */
 (function ensureAttachmentStyles() {
   if (document.getElementById('kelma-attachment-styles')) return;
@@ -3876,17 +3891,29 @@ async function sendPrompt(customPrompt) {
         if (typeof event.text === 'string' && event.text) {
           streamedAnswer += event.text;
           const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
-          // Render streamed chunks with the same Markdown renderer used by
-          // the final message, avoiding a plain-text-to-rich-text layout jump.
-          if (messageNode) messageNode.innerHTML = renderMarkdown(streamedAnswer);
+          // Keep completed Markdown blocks stable; leave the unfinished block
+          // as escaped text until its paragraph boundary arrives.
+          // This prevents half-written emphasis/list markers from reflowing the reply.
+          const messageArea = document.getElementById('chatMessages');
+          const wasFollowingLatest = document.documentElement.scrollHeight -
+            (window.scrollY + window.innerHeight) < 180;
+          const messageTopBefore = messageNode
+            ? messageNode.getBoundingClientRect().top
+            : 0;
+          if (messageNode) messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
 
-          // The transcript is page-scrolling on mobile; follow only while the
-          // reader is already near the bottom, and never pull them from older messages.
-          const distanceFromPageBottom = document.documentElement.scrollHeight -
-            (window.scrollY + window.innerHeight);
-          if (distanceFromPageBottom < 180) {
+          // Preserve the reader's visual anchor. Only follow the bottom if they
+          // were already there; otherwise compensate for growth above the viewport.
+          if (wasFollowingLatest) {
             window.scrollTo(0, document.documentElement.scrollHeight);
+          } else if (messageNode) {
+            const messageTopAfter = messageNode.getBoundingClientRect().top;
+            const delta = messageTopAfter - messageTopBefore;
+            if (Math.abs(delta) > 0.5 && messageTopBefore < window.innerHeight) {
+              window.scrollBy(0, delta);
+            }
           }
+          if (messageArea) updateChatScrollButton(messageArea);
         }
       };
       while (true) {
