@@ -10,7 +10,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
-const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain } = require("./company-announcement-evidence");
+const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
@@ -1649,9 +1649,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic);
 
     const namedAiCompanyCatalog = [
-      { key: "google", label: "Google", aliases: ["google", "جوجل", "غوغل", "قوقل", "gemini", "جيميني", "غيميني"], officialDomains: ["blog.google", "deepmind.google", "ai.google"] },
-      { key: "openai", label: "OpenAI", aliases: ["openai", "open ai", "اوبن اي اي", "اوبن ايه اي", "شات جي بي تي", "chatgpt"], officialDomains: ["openai.com"] },
-      { key: "anthropic", label: "Anthropic", aliases: ["anthropic", "انثروبيك", "claude", "كلود"], officialDomains: ["anthropic.com"] }
+      { key: "google", label: "Google", aliases: ["google", "جوجل", "غوغل", "قوقل", "gemini", "جيميني", "غيميني"], searchTerms: "Gemini Google AI model product research agent feature", officialDomains: ["blog.google", "deepmind.google", "ai.google"] },
+      { key: "openai", label: "OpenAI", aliases: ["openai", "open ai", "اوبن اي اي", "اوبن ايه اي", "شات جي بي تي", "chatgpt"], searchTerms: "OpenAI ChatGPT GPT AI model product research agent feature", officialDomains: ["openai.com"] },
+      { key: "anthropic", label: "Anthropic", aliases: ["anthropic", "انثروبيك", "claude", "كلود"], searchTerms: "Claude Anthropic AI model research science safety policy product agent", officialDomains: ["anthropic.com"] }
     ];
     const namedAiCompanyTargets = namedAiCompanyCatalog.filter(company =>
       company.aliases.some(alias => normalizedQueryForTopic.includes(alias.toLowerCase()
@@ -2274,6 +2274,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       // Aggregate release-notes/changelog pages carry a page-level date that
       // must never be attributed to every dated entry inside the index.
       if (isNamedAiCompanyComparison && isCompanyUpdatesIndex(title, url)) return false;
+      // A model card's publication/update date is not, by itself, evidence of a new announcement.
+      if (isNamedAiCompanyComparison && isCompanyModelCardPage(title, url)) return false;
       // Do not use a rolling article page date as the date of its original announcement.
       if (isNamedAiCompanyComparison && hasCompanyDatedUpdateHistory([title, highlights, markdown.slice(0, 3000)].join(" "))) return false;
       // Rebuild the normalized searchable text in this filter scope; the map callback above has its own scope.
