@@ -18193,3 +18193,10 @@ html[data-app-theme="light"] .message-search-term-highlight{
   width:0 !important;
   height:0 !important;
 }
+
+
+/* KELMA AI 2.6.32 — move the stationary new-chat welcome content slightly lower. */
+.chat-messages:has(.chat-empty-state) > .chat-empty-state {
+  position:relative;
+  top:12px;
+}
