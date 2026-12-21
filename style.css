@@ -12741,3 +12741,172 @@ html[data-app-theme="light"] .sidebar-conversation-glyph{
 @media(prefers-reduced-motion:reduce){
   .sidebar-item,.sidebar-item-open{transition:none !important}
 }
+
+
+/* KELMA AI 2.3.6 — clearer conversation search experience. */
+.history-search,
+.sidebar-search-active{
+  position:relative !important;
+  padding:5px !important;
+  border:1px solid rgba(125,153,190,.18) !important;
+  border-radius:15px !important;
+  background:linear-gradient(145deg,rgba(31,44,65,.58),rgba(17,27,43,.72)) !important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 8px 24px rgba(0,0,0,.08) !important;
+  transition:border-color .18s ease,box-shadow .18s ease,background .18s ease !important;
+}
+.history-search:focus-within,
+.sidebar-search-active:focus-within{
+  border-color:rgba(102,211,221,.48) !important;
+  box-shadow:0 0 0 3px rgba(85,198,211,.09),0 10px 28px rgba(0,0,0,.10) !important;
+}
+.history-search input,
+.sidebar-search-active input{
+  display:block !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:44px !important;
+  padding:10px 13px !important;
+  border:0 !important;
+  border-radius:10px !important;
+  outline:0 !important;
+  background:transparent !important;
+  color:var(--text-primary,#eef3fb) !important;
+  font:inherit !important;
+  font-size:13px !important;
+  line-height:1.6 !important;
+  text-align:start !important;
+  box-shadow:none !important;
+}
+.history-search input::placeholder,
+.sidebar-search-active input::placeholder{
+  color:#8796ac !important;
+  opacity:1 !important;
+}
+.history-search input:focus,
+.sidebar-search-active input:focus{
+  outline:0 !important;
+  box-shadow:none !important;
+}
+.history-search input::-webkit-search-cancel-button,
+.sidebar-search-active input::-webkit-search-cancel-button{
+  cursor:pointer;
+  opacity:.72;
+}
+.history-search-status{
+  border:1px solid rgba(105,190,207,.13) !important;
+  border-radius:16px !important;
+  background:linear-gradient(145deg,rgba(42,68,88,.16),rgba(27,39,60,.10)) !important;
+}
+.history-search-status strong{
+  color:var(--text-primary,#eef3fb) !important;
+}
+.history-search-status p{
+  max-width:390px !important;
+  margin-inline:auto !important;
+  color:var(--text-muted,#9aa9bd) !important;
+}
+.history-search-spinner{
+  width:25px !important;
+  height:25px !important;
+  border:2px solid rgba(111,197,211,.18) !important;
+  border-top-color:#72dce0 !important;
+  border-radius:50% !important;
+  box-shadow:0 0 15px rgba(89,205,218,.10) !important;
+}
+.sidebar-search-status{
+  margin:7px 4px !important;
+  padding:13px 11px !important;
+  border:1px solid rgba(111,197,211,.13) !important;
+  border-radius:12px !important;
+  color:var(--text-muted,#9aa9bd) !important;
+  background:rgba(77,139,164,.055) !important;
+  font-size:11px !important;
+  line-height:1.8 !important;
+  text-align:center !important;
+}
+.history-search-excerpt,
+.sidebar-search-excerpt{
+  color:var(--text-muted,#a0aec0) !important;
+  overflow-wrap:anywhere !important;
+  word-break:normal !important;
+}
+.history-search-excerpt{
+  margin-top:7px !important;
+  padding:7px 9px !important;
+  border-inline-start:2px solid rgba(100,204,216,.45) !important;
+  border-radius:7px 10px 10px 7px !important;
+  background:rgba(93,160,178,.055) !important;
+  line-height:1.7 !important;
+}
+.sidebar-search-excerpt{
+  margin-top:2px !important;
+  padding-inline-start:1px !important;
+  line-height:1.55 !important;
+}
+.search-match-highlight{
+  color:#e9ffff !important;
+  background:rgba(55,183,188,.27) !important;
+  outline:1px solid rgba(99,221,220,.13) !important;
+  border-radius:4px !important;
+  font-weight:750 !important;
+}
+html[data-app-theme="light"] .history-search,
+html[data-app-theme="light"] .sidebar-search-active{
+  border-color:rgba(76,103,145,.17) !important;
+  background:linear-gradient(145deg,#fff,#f5f8fc) !important;
+  box-shadow:0 7px 22px rgba(38,60,95,.045) !important;
+}
+html[data-app-theme="light"] .history-search:focus-within,
+html[data-app-theme="light"] .sidebar-search-active:focus-within{
+  border-color:rgba(39,145,160,.42) !important;
+  box-shadow:0 0 0 3px rgba(39,145,160,.08) !important;
+}
+html[data-app-theme="light"] .history-search input,
+html[data-app-theme="light"] .sidebar-search-active input{
+  color:#24344c !important;
+}
+html[data-app-theme="light"] .history-search input::placeholder,
+html[data-app-theme="light"] .sidebar-search-active input::placeholder{
+  color:#8290a5 !important;
+}
+html[data-app-theme="light"] .history-search-status{
+  border-color:rgba(61,142,157,.15) !important;
+  background:linear-gradient(145deg,rgba(68,166,180,.055),rgba(83,111,158,.035)) !important;
+}
+html[data-app-theme="light"] .history-search-status strong{color:#263a55 !important}
+html[data-app-theme="light"] .history-search-status p{color:#718098 !important}
+html[data-app-theme="light"] .sidebar-search-status{
+  color:#64748b !important;
+  border-color:rgba(61,142,157,.13) !important;
+  background:rgba(61,142,157,.045) !important;
+}
+html[data-app-theme="light"] .history-search-excerpt{
+  color:#687991 !important;
+  border-inline-start-color:rgba(39,145,160,.42) !important;
+  background:rgba(39,145,160,.045) !important;
+}
+html[data-app-theme="light"] .search-match-highlight{
+  color:#15545b !important;
+  background:rgba(50,165,165,.17) !important;
+  outline-color:rgba(39,145,160,.12) !important;
+}
+@media(max-width:700px){
+  .history-search{margin-bottom:14px !important;padding:4px !important}
+  .history-search input,.sidebar-search-active input{
+    min-height:46px !important;
+    padding-inline:12px !important;
+    font-size:16px !important;
+  }
+  .history-search-excerpt{
+    padding:7px 8px !important;
+    font-size:11.5px !important;
+    -webkit-line-clamp:3 !important;
+  }
+  .sidebar-search-active{margin-block:2px !important;padding:4px !important}
+  .sidebar-search-excerpt{font-size:10.5px !important}
+  .history-search-status{padding:25px 14px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  .history-search,.sidebar-search-active{transition:none !important}
+  .history-search-spinner{animation:none !important}
+}
