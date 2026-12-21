@@ -14625,3 +14625,119 @@ html[data-app-theme="light"] .history-page .history-search-excerpt mark{
   .history-page .history-card:hover{transform:none !important}
   .history-page .history-search-spinner{animation:none !important;border-top-color:var(--lime)}
 }
+
+
+/* KELMA AI 2.4.7 — conversation sharing interaction polish.
+   Keeps native share and clipboard fallback behavior unchanged. */
+.chat-header-menu-wrap{position:relative}
+.chat-more-button{
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease;
+}
+.chat-more-button:hover,
+.chat-more-button[aria-expanded="true"]{
+  border-color:var(--line-hover);
+  background:var(--panel2);
+  box-shadow:0 5px 16px rgba(0,0,0,.09);
+}
+.chat-more-button:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:3px;
+}
+.chat-more-menu{
+  display:flex;
+  flex-direction:column;
+  gap:3px;
+  padding:7px;
+  border-color:var(--line);
+  background:var(--panel);
+  color:var(--text);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  animation:shareMenuEnter .16s ease-out;
+}
+@keyframes shareMenuEnter{
+  from{opacity:0;transform:translateY(-5px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.chat-more-menu button{
+  min-height:42px;
+  padding:10px 12px;
+  border:1px solid transparent;
+  border-radius:10px;
+  color:var(--text2);
+  font:inherit;
+  font-size:12px;
+  line-height:1.5;
+  text-align:right;
+  cursor:pointer;
+  transition:background .16s ease,border-color .16s ease,color .16s ease;
+}
+.chat-more-menu button:hover{
+  border-color:var(--line);
+  background:var(--panel2);
+  color:var(--text);
+}
+.chat-more-menu button[onclick="shareCurrentConversation()"]{
+  margin:3px 0;
+  border-color:rgba(93,215,146,.18);
+  background:linear-gradient(105deg,rgba(65,174,119,.14),rgba(65,174,119,.055));
+  color:var(--lime);
+  font-weight:700;
+}
+.chat-more-menu button[onclick="shareCurrentConversation()"]:hover{
+  border-color:rgba(93,215,146,.34);
+  background:rgba(65,174,119,.17);
+}
+.chat-more-menu button:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:2px;
+}
+.message-actions button[aria-label="مشاركة الإجابة"]{
+  border-color:rgba(93,215,146,.13);
+  background:rgba(65,174,119,.055);
+  color:var(--lime);
+}
+.message-actions button[aria-label="مشاركة الإجابة"]:hover{
+  border-color:rgba(93,215,146,.3);
+  background:rgba(65,174,119,.13);
+  color:var(--text);
+}
+.message-actions button[aria-label="مشاركة الإجابة"]:focus-visible{
+  outline:2px solid var(--lime);
+  outline-offset:2px;
+}
+html[data-app-theme="light"] .chat-more-menu{
+  border-color:#dce7e0;
+  background:rgba(255,255,255,.97);
+  box-shadow:0 16px 38px rgba(33,57,47,.16);
+}
+html[data-app-theme="light"] .chat-more-menu button{
+  color:#52635b;
+}
+html[data-app-theme="light"] .chat-more-menu button:hover{
+  border-color:#e1ece5;
+  background:#f2f8f4;
+  color:#203d2d;
+}
+html[data-app-theme="light"] .chat-more-menu button[onclick="shareCurrentConversation()"]{
+  border-color:#d5ecdf;
+  background:linear-gradient(105deg,#e8f7ee,#f2faf5);
+  color:#24764b;
+}
+html[data-app-theme="light"] .message-actions button[aria-label="مشاركة الإجابة"]{
+  border-color:#d9eee2;
+  background:#f0faf4;
+  color:#24764b;
+}
+@media(max-width:640px){
+  .chat-more-menu{
+    width:min(260px,calc(100vw - 34px));
+    padding:7px;
+    border-radius:15px;
+  }
+  .chat-more-menu button{min-height:44px;padding:11px 12px}
+}
+@media(prefers-reduced-motion:reduce){
+  .chat-more-button,.chat-more-menu button,.message-actions button[aria-label="مشاركة الإجابة"]{transition:none!important}
+  .chat-more-menu{animation:none!important}
+}
