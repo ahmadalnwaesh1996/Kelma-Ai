@@ -1642,11 +1642,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .replace(/ة/g, "ه")
       .replace(/[^\u0621-\u064A0-9a-z]+/gi, " ")
       .replace(/\s+/g, " ").trim();
-    const isAiTopicQuery =
+    let isAiTopicQuery =
       (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
       /\\bartificial\\s+intelligence\\b|\\bai\\b/i.test(normalizedQueryForTopic) ||
-      /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic) ||
-      hasNamedAiCompanyIntent;
+      /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic);
 
     const namedAiCompanyCatalog = [
       { key: "google", label: "Google", aliases: ["google", "جوجل", "غوغل", "قوقل", "gemini", "جيميني", "غيميني"], domains: ["blog.google", "deepmind.google", "ai.google", "reuters.com", "apnews.com"] },
@@ -1660,6 +1659,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // A named-company comparison is an AI search intent even when the user
     // does not explicitly write "AI" or "artificial intelligence".
     const hasNamedAiCompanyIntent = namedAiCompanyTargets.length > 0;
+    isAiTopicQuery = isAiTopicQuery || hasNamedAiCompanyIntent;
     const isNamedAiCompanyComparison = namedAiCompanyTargets.length >= 2 &&
       /قارن|مقارنه|مقارنة|compare|comparison|بين|اعلانات|إعلانات|announcements|releases/i.test(normalizedQueryForTopic);
     const asksHealthcareAi = /طب|طبي|صحي|صحة|مستشفى|مستشفيات|دواء|ادويه|تشخيص|علاج|رعايه صحيه|healthcare|medical|medicine|clinical|hospital|drug discovery|diagnostic/i.test(normalizedQueryForTopic);
