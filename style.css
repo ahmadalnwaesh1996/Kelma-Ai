@@ -11587,3 +11587,15 @@ html[data-app-theme="light"] .chat-composer{
     z-index:34 !important;
   }
 }
+
+
+/* Keep the latest-message shortcut away from right-aligned Arabic messages. */
+@media(max-width:700px){
+  .chat-scroll-latest{
+    left:12px !important;
+    right:auto !important;
+    inset-inline-start:auto !important;
+    inset-inline-end:auto !important;
+    bottom:calc(164px + env(safe-area-inset-bottom)) !important;
+  }
+}
