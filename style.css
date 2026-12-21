@@ -18631,3 +18631,17 @@ html[data-app-theme="light"] .sidebar .sidebar-settings-gear {
   background:transparent !important;
   box-shadow:none !important;
 }
+
+/* KELMA AI 2.6.42 — use one clear typographic gear glyph in the sidebar. */
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol {
+  display:grid !important;
+  place-items:center !important;
+  width:25px !important;
+  height:25px !important;
+  font-family:Arial,sans-serif !important;
+  font-size:23px !important;
+  font-weight:400 !important;
+  line-height:1 !important;
+  color:currentColor !important;
+}
+.sidebar .sidebar-settings-gear > .sidebar-settings-symbol svg { display:none !important; }
