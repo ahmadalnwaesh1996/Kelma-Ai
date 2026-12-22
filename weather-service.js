@@ -337,7 +337,7 @@ async function getWeatherAnswer(userText, signal) {
           " | " + day.max + "°C | " + day.min + "°C | " + (day.rain === "غير متاح" ? day.rain : day.rain + "%") + " |";
       }
     }
-    answer += "\n\n**جودة الهواء:** غير متاحة ضمن بيانات الطقس الحالية.\n\n<small>المصدر: " + weatherSource + ". قد تختلف الظروف الفعلية محلياً.</small>";
+    answer += "\n\n**جودة الهواء:** غير متاحة ضمن بيانات الطقس الحالية.\n\n**المصدر:** " + weatherSource + ". قد تختلف الظروف الفعلية محلياً.";
     return { handled: true, answer };
   } catch (error) {
     if (error.name === "AbortError") throw error;
