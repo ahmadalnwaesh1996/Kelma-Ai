@@ -3894,10 +3894,6 @@ async function sendPrompt(customPrompt) {
         if (typeof event.text === 'string' && event.text) {
           streamedAnswer += event.text;
           const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
-          // Keep completed Markdown blocks stable; leave the unfinished block
-          // as escaped text until its paragraph boundary arrives.
-          // This prevents half-written emphasis/list markers from reflowing the reply.
-          const messageArea = document.getElementById('chatMessages');
           if (
             requestConversationVersion !== openConversationRequest ||
             requestConversationId !== currentConversationId ||
@@ -3907,27 +3903,9 @@ async function sendPrompt(customPrompt) {
             streamError = 'تغيّر سياق المحادثة أثناء وصول الرد. أعد المحاولة داخل المحادثة المطلوبة.';
             return;
           }
-          // The transcript is its own scroll container. Track its position,
-          // not the document viewport, while streamed text changes its height.
-          const wasFollowingLatest = messageArea
-            ? messageArea.scrollHeight - messageArea.scrollTop - messageArea.clientHeight < 180
-            : false;
-          const previousChatScrollTop = messageArea?.scrollTop || 0;
-          messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
-
-          // Avoid repeated smooth-scroll animations on the inner transcript.
-          if (messageArea) {
-            const previousScrollBehavior = messageArea.style.scrollBehavior;
-            messageArea.style.scrollBehavior = 'auto';
-            try {
-              messageArea.scrollTop = wasFollowingLatest
-                ? messageArea.scrollHeight
-                : previousChatScrollTop;
-            } finally {
-              messageArea.style.scrollBehavior = previousScrollBehavior;
-            }
-            updateChatScrollButton(messageArea);
-          }
+          // أثناء البث نعرض النص كما يصل دون إعادة بناء Markdown أو تحريك
+          // حاوية التمرير برمجياً مع كل جزء؛ التنسيق يطبّق مرة واحدة بعد الاكتمال.
+          messageNode.textContent = streamedAnswer;
         }
       };
       while (true) {
@@ -3945,6 +3923,10 @@ async function sendPrompt(customPrompt) {
       if (streamError) throw new Error(streamError);
       if (!streamedAnswer.trim()) throw new Error('لم يصل رد من المساعد.');
       streamingMessage.content = streamedAnswer;
+      const completedMessageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
+      if (completedMessageNode?.isConnected) {
+        completedMessageNode.innerHTML = renderMarkdown(streamedAnswer);
+      }
       delete streamingMessage.isStreaming;
       result = { answer: streamedAnswer };
     } else {
