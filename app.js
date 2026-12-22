@@ -22,15 +22,31 @@ const API_URL = 'https://kelma-ai-test.onrender.com';
 
 async function getApiAuthHeaders(extraHeaders = {}) {
   const headers = { ...extraHeaders };
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const cachedToken = currentSession?.access_token;
+  const cachedExpiry = Number(currentSession?.expires_at || 0);
+
+  // Reuse the in-memory token while it is safely valid. The auth listener
+  // updates currentSession when Supabase renews the session.
+  if (cachedToken && cachedExpiry > nowSeconds + 60) {
+    headers.Authorization = 'Bearer ' + cachedToken;
+    return headers;
+  }
+
   if (!sb) {
     if (currentSession) throw new Error('تعذر تأكيد جلسة حسابك. أعد تسجيل الدخول قبل المتابعة.');
     return headers;
   }
 
+  // A confirmed guest does not need a Supabase session lookup for each chat.
+  if (authInitializationComplete && !currentSession) return headers;
+
   try {
     const { data, error } = await sb.auth.getSession();
     if (error) throw error;
-    const token = data?.session?.access_token;
+    const refreshedSession = data?.session || null;
+    if (refreshedSession) currentSession = refreshedSession;
+    const token = refreshedSession?.access_token || currentSession?.access_token;
     if (token) {
       headers.Authorization = 'Bearer ' + token;
     } else if (currentSession) {
