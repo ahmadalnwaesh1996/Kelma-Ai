@@ -21400,3 +21400,23 @@ html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
 #view .customize-page.settings-subpage .settings-subpage-heading { margin:0 0 22px!important; padding:0 2px 17px!important; border-bottom:1px solid rgba(145,165,157,.14)!important; }
 #view .customize-page.settings-subpage .customize-section { margin-inline:0!important; }
 #view .customize-page.settings-subpage .customize-note { margin-top:18px!important; }
+
+
+/* Center the settings title and its supporting description. */
+#view .settings-page.settings-overview .settings-page-heading{
+  justify-content:center;
+  align-items:center;
+  text-align:center;
+}
+#view .settings-page.settings-overview .settings-page-heading > div{
+  width:100%;
+  text-align:center;
+}
+#view .settings-page.settings-overview .settings-page-heading h1{
+  text-align:center;
+}
+#view .settings-page.settings-overview .settings-page-heading p{
+  margin-inline:auto;
+  text-align:center;
+  max-width:42rem;
+}
