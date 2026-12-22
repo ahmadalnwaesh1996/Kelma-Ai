@@ -22508,3 +22508,37 @@ html[data-app-theme="light"] .sidebar-conversations::-webkit-scrollbar-thumb:hov
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
 }
+
+
+/* KELMA AI 2.7.29 — clearer message context in search results. */
+.sidebar .sidebar-search-excerpt{
+  margin-top:5px !important;
+  padding:5px 7px !important;
+  border-inline-start:2px solid rgba(196,245,43,.38);
+  border-radius:6px;
+  background:rgba(196,245,43,.045);
+  color:var(--text-muted,#aab5c6) !important;
+}
+.sidebar .sidebar-search-excerpt::before,
+.history-page .history-search-excerpt::before{
+  content:"من الرسالة";
+  display:inline-block;
+  margin-inline-end:6px;
+  color:var(--lime,#c4f52b);
+  font-size:.88em;
+  font-weight:700;
+  white-space:nowrap;
+  opacity:.9;
+}
+html[data-app-theme="light"] .sidebar .sidebar-search-excerpt{
+  border-inline-start-color:rgba(91,128,31,.38);
+  background:rgba(91,128,31,.045);
+  color:#687568 !important;
+}
+html[data-app-theme="light"] .sidebar .sidebar-search-excerpt::before,
+html[data-app-theme="light"] .history-page .history-search-excerpt::before{
+  color:#587b24;
+}
+@media(max-width:700px){
+  .sidebar .sidebar-search-excerpt{padding:4px 6px !important}
+}
