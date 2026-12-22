@@ -79,7 +79,7 @@ async function loadDeveloperDiagnostics() {
     const result = await response.json().catch(() => ({}));
     if (response.status === 423) {
       developerPanelToken = null;
-      developerUnlockError = result.error || 'انتهت صلاحية فتح اللوحة. أدخل الرقم السري مجدداً.';
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
       page = 'developer-lock';
       developerDiagnostics = null;
       return;
@@ -5833,15 +5833,15 @@ function renderSettingsPage() {
 function renderDeveloperUnlockPage() {
   return `
     <main class="standard-page developer-page">
-      <div class="page-heading">
+      <div class="page-heading" style="text-align:center">
         <h1>حماية لوحة المطوّر</h1>
-        <p>أدخل الرقم السري الخاص بك للمتابعة. تنتهي صلاحية فتح اللوحة تلقائياً بعد 15 دقيقة.</p>
+        <p>أدخل الرقم السري الخاص بك للمتابعة</p>
       </div>
-      <section class="settings-card" style="max-width:460px;margin:24px auto">
-        <div class="developer-mark" aria-hidden="true">🔒</div>
-        <label for="developerPanelPin"><strong>الرقم السري</strong></label>
+      <section class="settings-card" style="max-width:460px;margin:24px auto;text-align:center">
+        <div class="developer-mark" aria-hidden="true" style="margin-left:auto;margin-right:auto">🔒</div>
+        <label for="developerPanelPin" style="display:block;text-align:center;margin:12px 0"><strong>الرقم السري</strong></label>
         <input id="developerPanelPin" class="settings-input" type="password"
-          maxlength="128"
+          maxlength="128" style="text-align:center"
           autocomplete="off" placeholder="أدخل الرقم السري" aria-describedby="developerPinError">
         <p id="developerPinError" class="settings-note" role="alert">${escapeHtml(developerUnlockError)}</p>
         <button type="button" class="primary-button" onclick="unlockDeveloperPanel()"
