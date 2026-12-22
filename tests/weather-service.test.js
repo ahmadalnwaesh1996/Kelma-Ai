@@ -19,6 +19,19 @@ test("recognizes a forecast request for London", () => {
   assert.equal(result.forecast, true);
 });
 
+test("extracts city separately from Arabic upcoming-days wording", () => {
+  const result = extractWeatherIntent("كيف الطقس في العقبة خلال الأيام القادمة؟");
+  assert.equal(result.location, "العقبة");
+  assert.equal(result.forecast, true);
+});
+
+test("recognizes upcoming-days wording without the definite article", () => {
+  const result = extractWeatherIntent("حالة الجو بالعقبة خلال الايام القادمة");
+  assert.equal(result.location, "عقبة");
+  assert.equal(result.forecast, true);
+});
+
+
 test("does not classify unrelated questions as weather", () => {
   assert.equal(extractWeatherIntent("اشرح لي الذكاء الاصطناعي"), null);
 });
