@@ -4306,10 +4306,23 @@ async function sendPrompt(customPrompt) {
           if (streamRenderStopped) return;
           const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
           if (!messageNode?.isConnected) return;
+
+          // تابع نهاية الرد فقط إذا كان المستخدم يقرأ قرب أسفل الصفحة.
+          // إذا تحرك للأعلى أثناء البث، لا نغيّر موضع قراءته.
+          const previousScrollY = window.scrollY || window.pageYOffset || 0;
+          const previousPageHeight = document.documentElement.scrollHeight;
+          const wasFollowingLatest = previousPageHeight -
+            (previousScrollY + window.innerHeight) <= 180;
+
           messageNode.classList.add('is-streaming');
           messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
           const statusCopy = document.querySelector('.generation-status-copy');
           if (statusCopy) statusCopy.textContent = 'تُكتب الإجابة الآن...';
+
+          if (wasFollowingLatest &&
+              Math.abs((window.scrollY || window.pageYOffset || 0) - previousScrollY) <= 2) {
+            window.scrollTo(0, document.documentElement.scrollHeight);
+          }
         });
       };
       const consumeStreamLine = line => {
@@ -4354,8 +4367,18 @@ async function sendPrompt(customPrompt) {
       streamingMessage.content = streamedAnswer;
       const completedMessageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
       if (completedMessageNode?.isConnected) {
+        const previousScrollY = window.scrollY || window.pageYOffset || 0;
+        const previousPageHeight = document.documentElement.scrollHeight;
+        const wasFollowingLatest = previousPageHeight -
+          (previousScrollY + window.innerHeight) <= 180;
+
         completedMessageNode.classList.remove('is-streaming');
         completedMessageNode.innerHTML = renderMarkdown(streamedAnswer);
+
+        if (wasFollowingLatest &&
+            Math.abs((window.scrollY || window.pageYOffset || 0) - previousScrollY) <= 2) {
+          window.scrollTo(0, document.documentElement.scrollHeight);
+        }
       }
       delete streamingMessage.isStreaming;
       result = { answer: streamedAnswer };
