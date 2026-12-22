@@ -5699,15 +5699,29 @@ function renderDeveloperPage() {
 function updateChatScrollButton(area) {
   const button = document.getElementById('chatScrollLatest');
   if (!area || !button) return;
-  const distance = area.scrollHeight - area.scrollTop - area.clientHeight;
+
+  // المحادثة تتمدد مع الصفحة؛ لذلك نحسب المسافة من نافذة العرض
+  // وليس من scrollTop الداخلي لقسم الرسائل.
+  const pageHeight = Math.max(
+    document.documentElement.scrollHeight,
+    document.body?.scrollHeight || 0
+  );
+  const distance = pageHeight - ((window.scrollY || window.pageYOffset || 0) + window.innerHeight);
   button.hidden = distance <= 180;
+}
+
+function handleChatWindowScroll() {
+  updateChatScrollButton(document.getElementById('chatMessages'));
 }
 
 function scrollChatToLatest() {
   const area = document.getElementById('chatMessages');
   if (!area) return;
-  area.scrollTo({ top: area.scrollHeight, behavior: 'smooth' });
-  requestAnimationFrame(() => updateChatScrollButton(area));
+  window.scrollTo({
+    top: Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight || 0),
+    behavior: 'smooth'
+  });
+  requestAnimationFrame(handleChatWindowScroll);
 }
 
 function renderApp() {
@@ -5869,9 +5883,11 @@ function renderApp() {
         }
         rememberCurrentConversationScroll(area);
         updateChatScrollButton(area);
+        // نافذة المتصفح هي حاوية التمرير الفعلية للمحادثة.
+        window.removeEventListener('scroll', handleChatWindowScroll);
+        window.addEventListener('scroll', handleChatWindowScroll, { passive: true });
         area.addEventListener('scroll', () => {
           rememberCurrentConversationScroll(area);
-          updateChatScrollButton(area);
         }, { passive: true });
       });
     }
