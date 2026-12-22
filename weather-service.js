@@ -1,0 +1,117 @@
+const WEATHER_CODES_AR = {
+  0: "سماء صافية", 1: "صحو غالباً", 2: "غائم جزئياً", 3: "غائم",
+  45: "ضباب", 48: "ضباب متجمد",
+  51: "رذاذ خفيف", 53: "رذاذ متوسط", 55: "رذاذ كثيف",
+  56: "رذاذ متجمد خفيف", 57: "رذاذ متجمد كثيف",
+  61: "أمطار خفيفة", 63: "أمطار متوسطة", 65: "أمطار غزيرة",
+  66: "مطر متجمد خفيف", 67: "مطر متجمد غزير",
+  71: "ثلوج خفيفة", 73: "ثلوج متوسطة", 75: "ثلوج كثيفة", 77: "حبيبات ثلجية",
+  80: "زخات مطر خفيفة", 81: "زخات مطر متوسطة", 82: "زخات مطر قوية",
+  85: "زخات ثلج خفيفة", 86: "زخات ثلج كثيفة",
+  95: "عواصف رعدية", 96: "عواصف رعدية مع بَرَد خفيف", 99: "عواصف رعدية مع بَرَد كثيف"
+};
+
+function extractWeatherIntent(value) {
+  const raw = String(value || "").trim();
+  if (!raw || raw.length > 500) return null;
+  const normalized = raw.toLowerCase();
+  const intent = /(?:الطقس|الجو|درجة\s*الحرارة|درجات\s*الحرارة|تمطر|أمطار|امطار|ثلوج|رياح|الرطوبة|weather|forecast|temperature|rain(?:ing)?|snow(?:ing)?|wind|humidity)/i.test(normalized);
+  if (!intent) return null;
+
+  let location = "";
+  const patterns = [
+    /(?:الطقس|الجو|درجة\s*الحرارة|درجات\s*الحرارة)\s*(?:في|بمدينة|بمنطقة|بـ)?\s+(.+?)(?=\s+(?:الآن|حاليا|حاليًا|اليوم|غدا|غداً|بكرة|غدًا|هذا الأسبوع|هذا الاسبوع|now|today|tomorrow|this week)\b|[؟?!.،,]|$)/i,
+    /(?:weather|forecast|temperature|rain|snow)\s+(?:in|for|at)\s+(.+?)(?=\s+(?:now|today|tomorrow|this week)\b|[؟?!.،,]|$)/i,
+    /(?:في|بمدينة|بمنطقة)\s+(.+?)(?=\s+(?:الآن|حاليا|حاليًا|اليوم|غدا|غداً|بكرة|غدًا|هذا الأسبوع|هذا الاسبوع)\b|[؟?!.،,]|$)/i,
+    /\b(?:in|for|at)\s+([a-z][a-z .'-]{1,70}?)(?=\s+(?:now|today|tomorrow|this week)\b|[؟?!.،,]|$)/i
+  ];
+  for (const pattern of patterns) {
+    const match = raw.match(pattern);
+    if (match?.[1]) { location = match[1].trim(); break; }
+  }
+  if (!location) {
+    const compact = raw.replace(/[؟?!.،,]/g, " ").replace(/\s+/g, " ").trim();
+    const stripped = compact
+      .replace(/^(?:ما|كيف|كم|هل|اعطني|أعطني|اريد|أريد)\s+/i, "")
+      .replace(/^(?:حالة\s+)?(?:الطقس|الجو|درجة\s*الحرارة|weather|forecast|temperature)\s*/i, "")
+      .replace(/^(?:في|بمدينة|بمنطقة|in|for|at)\s*/i, "").trim();
+    if (stripped && stripped.length <= 80 && !/^(?:الآن|اليوم|غدا|غداً|now|today|tomorrow)$/i.test(stripped)) location = stripped;
+  }
+  location = location.replace(/^(?:بال|ب|المدينة\s+)?/i, "").trim();
+  location = location.replace(/\s+(?:الآن|حاليا|حاليًا|اليوم|غدا|غداً|بكرة|غدًا|now|today|tomorrow|this week)$/i, "").trim();
+  if (!location || location.length > 80 || /^(?:الآن|اليوم|غدا|غداً|now|today|tomorrow)$/i.test(location)) return { location: "", forecast: /غدا|غداً|بكرة|غدًا|tomorrow|هذا الأسبوع|this week/i.test(raw) };
+  return {
+    location,
+    forecast: /غدا|غداً|بكرة|غدًا|توقعات|الأسبوع|الاسبوع|tomorrow|forecast|this week|next week/i.test(raw)
+  };
+}
+
+async function getWeatherAnswer(userText, signal) {
+  const intent = extractWeatherIntent(userText);
+  if (!intent) return null;
+  if (!intent.location) {
+    return { handled: true, answer: "ما المدينة أو المنطقة التي تريد معرفة الطقس فيها؟ اكتب اسم أي مدينة حول العالم." };
+  }
+  try {
+    const geoUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
+    geoUrl.search = new URLSearchParams({
+      name: intent.location, count: "5", language: "ar", format: "json"
+    }).toString();
+    const geoResponse = await fetch(geoUrl, { signal: signal || AbortSignal.timeout(9000) });
+    if (!geoResponse.ok) throw new Error("geocoding_unavailable");
+    const geo = await geoResponse.json();
+    const places = Array.isArray(geo.results) ? geo.results : [];
+    if (!places.length) {
+      return { handled: true, answer: "لم أتمكن من العثور على موقع باسم «" + intent.location + "». جرّب كتابة اسم المدينة مع الدولة." };
+    }
+    const place = places[0];
+    const forecastUrl = new URL("https://api.open-meteo.com/v1/forecast");
+    forecastUrl.search = new URLSearchParams({
+      latitude: String(place.latitude),
+      longitude: String(place.longitude),
+      current: "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m",
+      daily: "weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max",
+      forecast_days: "7",
+      timezone: "auto"
+    }).toString();
+    const weatherResponse = await fetch(forecastUrl, { signal: signal || AbortSignal.timeout(9000) });
+    if (!weatherResponse.ok) throw new Error("weather_unavailable");
+    const weather = await weatherResponse.json();
+    const current = weather.current;
+    if (!current) throw new Error("weather_missing");
+    const description = WEATHER_CODES_AR[current.weather_code] || "حالة جوية غير محددة";
+    const placeName = [place.name, place.admin1, place.country].filter(Boolean).join("، ");
+    const units = weather.current_units || {};
+    const temp = Math.round(Number(current.temperature_2m) * 10) / 10;
+    const feels = Math.round(Number(current.apparent_temperature) * 10) / 10;
+    const humidity = Math.round(Number(current.relative_humidity_2m));
+    const wind = Math.round(Number(current.wind_speed_10m) * 10) / 10;
+    const updatedAt = String(current.time || "").replace("T", " ");
+    let answer = "### الطقس الآن في " + placeName + "\n\n" +
+      "**الحالة:** " + description + "\n" +
+      "**درجة الحرارة:** " + temp + (units.temperature_2m || "°C") + "\n" +
+      "**المحسوسة:** " + feels + (units.apparent_temperature || "°C") + "\n" +
+      "**الرطوبة:** " + humidity + "%\n" +
+      "**سرعة الرياح:** " + wind + " " + (units.wind_speed_10m || "كم/س") + "\n" +
+      "**الهطول الحالي:** " + current.precipitation + " " + (units.precipitation || "مم") + "\n" +
+      "**آخر تحديث:** " + updatedAt + " (التوقيت المحلي للمدينة)";
+    if (intent.forecast && weather.daily?.time?.length) {
+      answer += "\n\n### توقعات الأيام السبعة القادمة\n\n| اليوم | الحالة | العظمى | الصغرى | احتمال الهطول |\n|---|---|---:|---:|---:|";
+      for (let i = 0; i < Math.min(7, weather.daily.time.length); i++) {
+        const code = weather.daily.weather_code?.[i];
+        answer += "\n| " + weather.daily.time[i] + " | " + (WEATHER_CODES_AR[code] || "غير محدد") +
+          " | " + weather.daily.temperature_2m_max?.[i] + "°C | " +
+          weather.daily.temperature_2m_min?.[i] + "°C | " +
+          (weather.daily.precipitation_probability_max?.[i] ?? "—") + "% |";
+      }
+    }
+    answer += "\n\n<small>المصدر: Open-Meteo. قد تختلف الظروف الفعلية محلياً.</small>";
+    return { handled: true, answer };
+  } catch (error) {
+    if (error.name === "AbortError") throw error;
+    console.warn("Weather lookup unavailable:", { message: error.message });
+    return { handled: true, answer: "تعذر جلب بيانات الطقس المباشرة لـ«" + intent.location + "» حالياً. حاول مرة أخرى بعد قليل." };
+  }
+}
+
+module.exports = { extractWeatherIntent, getWeatherAnswer };
