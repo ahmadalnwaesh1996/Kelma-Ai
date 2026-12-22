@@ -5069,7 +5069,7 @@ function renderTopbar() {
   const activeConversation = savedConversations.find(item => item.id === currentConversationId);
   const activePinned = Boolean(activeConversation?.is_pinned);
   const activeArchived = Boolean(activeConversation?.is_archived);
-  const showTopbarBack = ['settings', 'account', 'customize'].includes(page);
+  const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images'].includes(page);
   return `
     <header class="topbar">
 
