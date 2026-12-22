@@ -5069,6 +5069,7 @@ function renderTopbar() {
   const activeConversation = savedConversations.find(item => item.id === currentConversationId);
   const activePinned = Boolean(activeConversation?.is_pinned);
   const activeArchived = Boolean(activeConversation?.is_archived);
+  const showTopbarBack = ['settings', 'account', 'customize'].includes(page);
   return `
     <header class="topbar">
 
@@ -5083,8 +5084,9 @@ function renderTopbar() {
         </button>
       </div>
 
-      ${(page === 'chat' || !currentSession) ? `
+      ${(showTopbarBack || page === 'chat' || !currentSession) ? `
         <div class="topbar-left">
+          ${showTopbarBack ? `<button class="topbar-back-button" type="button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة" title="رجوع"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>` : ''}
           ${!currentSession ? `<button class="topbar-login" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>` : ''}
           ${page === 'chat' ? `
             <div class="topbar-chat-actions" aria-label="أدوات المحادثة">
