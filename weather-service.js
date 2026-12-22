@@ -98,33 +98,80 @@ async function getWeatherAnswer(userText, signal) {
       forecast_days: "7",
       timezone: "auto"
     }).toString();
-    const weather = await fetchWeatherJson(forecastUrl, signal, "forecast");
-    const current = weather.current;
-    if (!current) throw new Error("weather_missing");
-    const description = WEATHER_CODES_AR[current.weather_code] || "حالة جوية غير محددة";
+    let weather;
+    let current;
+    let description;
+    let temp;
+    let feels;
+    let humidity;
+    let wind;
+    let precipitation;
+    let updatedAt;
+    let dailyRows = [];
+    let temperatureUnit = "°C";
+    let windUnit = "كم/س";
+    let precipitationUnit = "مم";
+    try {
+      weather = await fetchWeatherJson(forecastUrl, signal, "forecast");
+      current = weather.current;
+      if (!current) throw new Error("weather_missing");
+      description = WEATHER_CODES_AR[current.weather_code] || "حالة جوية غير محددة";
+      temp = Math.round(Number(current.temperature_2m) * 10) / 10;
+      feels = Math.round(Number(current.apparent_temperature) * 10) / 10;
+      humidity = Math.round(Number(current.relative_humidity_2m));
+      wind = Math.round(Number(current.wind_speed_10m) * 10) / 10;
+      precipitation = current.precipitation;
+      updatedAt = String(current.time || "").replace("T", " ");
+      temperatureUnit = weather.current_units?.temperature_2m || temperatureUnit;
+      windUnit = weather.current_units?.wind_speed_10m || windUnit;
+      precipitationUnit = weather.current_units?.precipitation || precipitationUnit;
+      if (intent.forecast && weather.daily?.time?.length) {
+        dailyRows = weather.daily.time.slice(0, 7).map((day, i) => ({
+          day,
+          description: WEATHER_CODES_AR[weather.daily.weather_code?.[i]] || "غير محدد",
+          max: weather.daily.temperature_2m_max?.[i],
+          min: weather.daily.temperature_2m_min?.[i],
+          rain: weather.daily.precipitation_probability_max?.[i] ?? "—"
+        }));
+      }
+    } catch (primaryError) {
+      // Open-Meteo may temporarily rate-limit shared hosting IPs; use wttr.in as a keyless backup.
+      const backupUrl = "https://wttr.in/" + encodeURIComponent([place.name, place.country].filter(Boolean).join(",")) + "?format=j1";
+      const backup = await fetchWeatherJson(backupUrl, signal, "weather_backup");
+      const condition = backup.current_condition?.[0];
+      if (!condition) throw primaryError;
+      current = condition;
+      description = String(condition.lang_ar?.[0]?.value || condition.weatherDesc?.[0]?.value || "حالة جوية غير محددة");
+      temp = Number(condition.temp_C);
+      feels = Number(condition.FeelsLikeC);
+      humidity = Number(condition.humidity);
+      wind = Number(condition.windspeedKmph);
+      precipitation = Number(condition.precipMM || 0);
+      updatedAt = String(condition.localObsDateTime || "");
+      if (intent.forecast && Array.isArray(backup.weather)) {
+        dailyRows = backup.weather.slice(0, 7).map(day => ({
+          day: day.date,
+          description: String(day.hourly?.[4]?.lang_ar?.[0]?.value || day.hourly?.[4]?.weatherDesc?.[0]?.value || "غير محدد"),
+          max: day.maxtempC,
+          min: day.mintempC,
+          rain: day.hourly?.reduce((max, hour) => Math.max(max, Number(hour.chanceofrain || 0)), 0) ?? "—"
+        }));
+      }
+    }
     const placeName = [place.name, place.admin1, place.country].filter(Boolean).join("، ");
-    const units = weather.current_units || {};
-    const temp = Math.round(Number(current.temperature_2m) * 10) / 10;
-    const feels = Math.round(Number(current.apparent_temperature) * 10) / 10;
-    const humidity = Math.round(Number(current.relative_humidity_2m));
-    const wind = Math.round(Number(current.wind_speed_10m) * 10) / 10;
-    const updatedAt = String(current.time || "").replace("T", " ");
     let answer = "### الطقس الآن في " + placeName + "\n\n" +
       "**الحالة:** " + description + "\n" +
-      "**درجة الحرارة:** " + temp + (units.temperature_2m || "°C") + "\n" +
-      "**المحسوسة:** " + feels + (units.apparent_temperature || "°C") + "\n" +
+      "**درجة الحرارة:** " + temp + temperatureUnit + "\n" +
+      "**المحسوسة:** " + feels + temperatureUnit + "\n" +
       "**الرطوبة:** " + humidity + "%\n" +
-      "**سرعة الرياح:** " + wind + " " + (units.wind_speed_10m || "كم/س") + "\n" +
-      "**الهطول الحالي:** " + current.precipitation + " " + (units.precipitation || "مم") + "\n" +
+      "**سرعة الرياح:** " + wind + " " + windUnit + "\n" +
+      "**الهطول الحالي:** " + precipitation + " " + precipitationUnit + "\n" +
       "**آخر تحديث:** " + updatedAt + " (التوقيت المحلي للمدينة)";
-    if (intent.forecast && weather.daily?.time?.length) {
+    if (intent.forecast && dailyRows.length) {
       answer += "\n\n### توقعات الأيام السبعة القادمة\n\n| اليوم | الحالة | العظمى | الصغرى | احتمال الهطول |\n|---|---|---:|---:|---:|";
-      for (let i = 0; i < Math.min(7, weather.daily.time.length); i++) {
-        const code = weather.daily.weather_code?.[i];
-        answer += "\n| " + weather.daily.time[i] + " | " + (WEATHER_CODES_AR[code] || "غير محدد") +
-          " | " + weather.daily.temperature_2m_max?.[i] + "°C | " +
-          weather.daily.temperature_2m_min?.[i] + "°C | " +
-          (weather.daily.precipitation_probability_max?.[i] ?? "—") + "% |";
+      for (const day of dailyRows) {
+        answer += "\n| " + day.day + " | " + day.description +
+          " | " + day.max + "°C | " + day.min + "°C | " + day.rain + "% |";
       }
     }
     answer += "\n\n<small>المصدر: Open-Meteo. قد تختلف الظروف الفعلية محلياً.</small>";
