@@ -957,6 +957,18 @@ function openSettingsSection(section) {
 
 function goBack() {
   stopVoiceChat();
+
+  // داخل الإعدادات: ارجع من القسم الفرعي إلى قائمة الإعدادات أولاً.
+  // ومن قائمة الإعدادات الرئيسية: ارجع إلى الشاشة التي سبقت فتح الإعدادات.
+  if (page === 'settings' && settingsSection !== 'main') {
+    settingsSection = 'main';
+    sidebarOpen = false;
+    chatMenuOpen = false;
+    persistNavigationState();
+    render();
+    return;
+  }
+
   const previous = pageHistory.pop();
   page = previous && previous !== page ? previous : 'home';
   if (page !== 'settings') settingsSection = 'main';
