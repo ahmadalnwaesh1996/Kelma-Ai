@@ -22031,3 +22031,10 @@ html[data-app-theme="light"] #view .guest-usage-counter-only{
 html[data-app-theme="light"] #view .guest-usage-counter-only .guest-signup-progress-heading{color:#344437}
 html[data-app-theme="light"] #view .guest-usage-counter-only .guest-signup-progress-heading small,
 html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
+
+
+/* KELMA AI — center the guest login action beneath account creation */
+#view .guest-signup-card .guest-signup-actions{grid-template-columns:minmax(0,1fr)}
+#view .guest-signup-card .guest-signup-primary{grid-column:1/-1}
+#view .guest-signup-card .guest-signup-secondary{grid-column:1/-1;width:min(100%,220px);justify-self:center}
+#view .guest-signup-card .guest-signup-dismiss{grid-column:1/-1}
