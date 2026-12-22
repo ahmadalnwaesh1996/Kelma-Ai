@@ -256,6 +256,7 @@ const COMPOSER_DRAFT_KEY = 'kelma_composer_draft_v1';
 let composerDraft = safeGetSessionItem(COMPOSER_DRAFT_KEY) || '';
 
 let authListenerRegistered = false;
+let authInitializationComplete = false;
 // Ignore auth events emitted during the initial getSession() bootstrap.
 // The initial session is rendered once by initAuth() below.
 
