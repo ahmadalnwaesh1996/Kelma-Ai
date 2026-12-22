@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { extractWeatherIntent } = require("../weather-service");
+const { extractWeatherIntent, translateBackupCondition } = require("../weather-service");
 
 test("recognizes Arabic weather request for Aqaba", () => {
   const result = extractWeatherIntent("كيف الجو بالعقبة؟");
@@ -26,4 +26,15 @@ test("does not classify unrelated questions as weather", () => {
 test("asks for a city when weather is requested without a location", () => {
   const result = extractWeatherIntent("كيف الطقس اليوم؟");
   assert.equal(result.location, "");
+});
+
+
+test("translates English conditions returned by backup forecast", () => {
+  assert.equal(translateBackupCondition("Partly cloudy"), "غائم جزئياً");
+  assert.equal(translateBackupCondition("Moderate rain"), "أمطار متوسطة");
+  assert.equal(translateBackupCondition("Thunderstorm"), "عواصف رعدية");
+});
+
+test("keeps an unknown backup condition readable instead of inventing a translation", () => {
+  assert.equal(translateBackupCondition("Dust storm"), "Dust storm");
 });
