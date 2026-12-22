@@ -4296,6 +4296,22 @@ async function sendPrompt(customPrompt) {
       let buffer = '';
       let streamedAnswer = '';
       let streamError = '';
+      let streamRenderQueued = false;
+      let streamRenderStopped = false;
+      const scheduleStreamRender = () => {
+        if (streamRenderQueued || streamRenderStopped) return;
+        streamRenderQueued = true;
+        requestAnimationFrame(() => {
+          streamRenderQueued = false;
+          if (streamRenderStopped) return;
+          const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
+          if (!messageNode?.isConnected) return;
+          messageNode.classList.add('is-streaming');
+          messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
+          const statusCopy = document.querySelector('.generation-status-copy');
+          if (statusCopy) statusCopy.textContent = 'تُكتب الإجابة الآن...';
+        });
+      };
       const consumeStreamLine = line => {
         const trimmed = line.trim();
         if (!trimmed.startsWith('data:')) return;
@@ -4316,12 +4332,8 @@ async function sendPrompt(customPrompt) {
             streamError = 'تغيّر سياق المحادثة أثناء وصول الرد. أعد المحاولة داخل المحادثة المطلوبة.';
             return;
           }
-          // أثناء البث نعرض النص كما يصل دون إعادة بناء Markdown أو تحريك
-          // حاوية التمرير برمجياً مع كل جزء؛ التنسيق يطبّق مرة واحدة بعد الاكتمال.
-          messageNode.classList.add('is-streaming');
-           messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
-           const statusCopy = document.querySelector('.generation-status-copy');
-           if (statusCopy) statusCopy.textContent = 'تُكتب الإجابة الآن...';
+          // نجمع أجزاء البث في تحديث إطار واحد لتقليل إعادة الرسم في الردود الطويلة.
+          scheduleStreamRender();
         }
       };
       while (true) {
@@ -4338,6 +4350,7 @@ async function sendPrompt(customPrompt) {
       if (buffer.trim()) consumeStreamLine(buffer);
       if (streamError) throw new Error(streamError);
       if (!streamedAnswer.trim()) throw new Error('لم يصل رد من المساعد.');
+      streamRenderStopped = true;
       streamingMessage.content = streamedAnswer;
       const completedMessageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
       if (completedMessageNode?.isConnected) {
