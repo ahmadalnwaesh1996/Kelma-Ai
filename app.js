@@ -783,6 +783,7 @@ function useSuggestion(index) {
 ========================================== */
 
 function go(target) {
+  if (page === 'developer' && target !== 'developer') developerPanelToken = null;
   if (target === 'developer' && !isDeveloperAdmin) {
     showNotice('هذه الصفحة مخصصة لمسؤول التطبيق.');
     target = 'settings';
