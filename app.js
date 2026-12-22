@@ -4724,7 +4724,6 @@ function renderTopbar() {
                       <button onclick="startNewChat()">＋ محادثة جديدة</button>
                       <button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>
                       <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
-                      <button onclick="go('customize')">✧ تخصيص المظهر</button>
                     </div>` : ''}
                 </div>` : ''}
             </div>` : ''}
