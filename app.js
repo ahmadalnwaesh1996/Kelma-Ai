@@ -6346,6 +6346,11 @@ cameraPicker.addEventListener(
   }
 );
 
+// قفل لوحة المطوّر أيضاً عند إغلاق الصفحة أو تحديثها أو مغادرة التبويب.
+window.addEventListener('pagehide', () => {
+  if (page === 'developer') revokeDeveloperPanelAccess();
+});
+
 /* معالجة الأخطاء العامة حتى لا يتعطل التطبيق بصمت */
 let lastGlobalNoticeAt = 0;
 
