@@ -21710,3 +21710,58 @@ html[data-app-theme="light"] #view .sidebar-guest-actions button:last-child{colo
   #view .sidebar-account-area { row-gap: 9px !important; }
   #view .sidebar-account-area .sidebar-guest-actions { gap: 8px !important; }
 }
+
+
+/* KELMA AI 2.7.04 — explain attachment sign-in to guests */
+.auth-page .auth-attachment-info{
+  display:grid;
+  gap:9px;
+  margin:0 0 12px;
+  padding:14px 15px;
+  border:1px solid rgba(111,222,157,.18);
+  border-radius:14px;
+  background:rgba(93,215,146,.055);
+}
+.auth-page .auth-attachment-info > div{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  color:var(--text2);
+  font-size:11.5px;
+  line-height:1.7;
+}
+.auth-page .auth-attachment-info > div > span:first-child{
+  display:grid;
+  place-items:center;
+  width:25px;
+  height:25px;
+  flex:0 0 25px;
+  border:1px solid rgba(111,222,157,.18);
+  border-radius:8px;
+  color:var(--lime);
+  background:rgba(93,215,146,.07);
+  font-size:14px;
+}
+.auth-page .auth-card .auth-attachment-hint{
+  margin:0 0 17px!important;
+  padding-inline:4px;
+  font-size:10.5px!important;
+  line-height:1.85!important;
+}
+.auth-page .auth-card .auth-guest-return button{
+  color:var(--text2);
+  text-decoration:underline;
+  text-underline-offset:3px;
+}
+html[data-app-theme="light"] .auth-page .auth-attachment-info{
+  border-color:#dcebe1;
+  background:#f2f8f4;
+}
+html[data-app-theme="light"] .auth-page .auth-attachment-info > div > span:first-child{
+  border-color:#dcebe1;
+  background:#eaf5ed;
+  color:#477b56;
+}
+@media(max-width:600px){
+  .auth-page .auth-attachment-info{gap:7px;padding:12px}
+}
