@@ -20651,3 +20651,39 @@ html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon *
 html[data-app-theme="light"] .topbar button.menu-toggle {
   color:#287B69 !important;
 }
+
+
+/* 2.6.82 — sidebar toggle uses Kelma AI's primary lime accent */
+.topbar button.menu-toggle {
+  color:var(--lime,#C4F52B) !important;
+  background:transparent !important;
+  border-color:transparent !important;
+}
+.topbar button.menu-toggle > svg.menu-toggle-icon,
+.topbar button.menu-toggle > svg.menu-toggle-icon * {
+  stroke:var(--lime,#C4F52B) !important;
+}
+.topbar button.menu-toggle:hover,
+.topbar button.menu-toggle:focus-visible {
+  color:var(--lime,#C4F52B) !important;
+  background:var(--lime-soft,rgba(196,245,43,.11)) !important;
+  border-color:rgba(196,245,43,.22) !important;
+  box-shadow:0 0 14px rgba(196,245,43,.08) !important;
+}
+.topbar button.menu-toggle:active {
+  background:rgba(196,245,43,.16) !important;
+}
+html[data-app-theme="light"] .topbar button.menu-toggle {
+  color:#668C20 !important;
+}
+html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon,
+html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon * {
+  stroke:#668C20 !important;
+}
+html[data-app-theme="light"] .topbar button.menu-toggle:hover,
+html[data-app-theme="light"] .topbar button.menu-toggle:focus-visible {
+  color:#557A19 !important;
+  background:rgba(102,140,32,.09) !important;
+  border-color:rgba(102,140,32,.2) !important;
+  box-shadow:0 0 14px rgba(102,140,32,.07) !important;
+}
