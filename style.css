@@ -22594,3 +22594,23 @@ html[data-app-theme="light"] .history-card:focus-within{
   min-height:40px;
   border-radius:9px;
 }
+
+/* KELMA AI 2.7.33 — clearer archive actions on touch and keyboard. */
+.archived-card-actions button{
+  min-height:42px;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+}
+.archived-card-actions button:focus-visible{
+  outline:2px solid var(--lime,#c4f52b);
+  outline-offset:3px;
+  position:relative;
+  z-index:1;
+}
+html[data-app-theme="light"] .archived-card-actions button:focus-visible{
+  outline-color:#668d27;
+}
+@media(max-width:600px){
+  .archived-card-actions{gap:9px}
+  .archived-card-actions button{min-height:44px;padding-inline:14px}
+}
