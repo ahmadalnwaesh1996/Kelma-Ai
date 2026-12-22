@@ -20890,3 +20890,58 @@ html[data-app-theme="dark"] .topbar {
 .archived-card-actions button{border:1px solid rgba(196,245,43,.2);border-radius:9px;background:rgba(196,245,43,.07);color:inherit;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
 .archived-card-actions button:hover{background:rgba(196,245,43,.14)}
 html[data-app-theme="light"] .sidebar-archived-link:hover,html[data-app-theme="light"] .sidebar-archived-link.active{color:#557716}
+
+
+/* 2.6.88 — account hub and settings navigation refinement */
+.account-page .page-heading{margin-bottom:18px}
+.account-page .account-actions-panel{
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  margin-top:16px;
+  border:1px solid rgba(143,226,196,.14);
+  border-radius:19px;
+  background:var(--panel,rgba(16,35,26,.72));
+}
+.account-page .account-action-row{
+  min-height:68px;
+  padding:11px 15px;
+  gap:12px;
+  border:0;
+  border-bottom:1px solid var(--line,rgba(143,226,196,.12));
+  border-radius:0;
+  background:transparent;
+  transition:background .18s ease;
+}
+.account-page .account-action-row:last-child{border-bottom:0}
+.account-page .account-action-row:hover,
+.account-page .account-action-row:focus-visible{
+  background:rgba(196,245,43,.055);
+  outline:none;
+}
+.account-page .account-action-icon{
+  color:#C4F52B;
+  background:rgba(196,245,43,.075);
+  border:1px solid rgba(196,245,43,.12);
+}
+.account-page .account-action-copy strong{font-size:13px;font-weight:650}
+.account-page .account-action-copy small{font-size:11px;line-height:1.55}
+.account-page .account-action-arrow{font-size:22px;color:var(--muted)}
+[data-app-theme="light"] .account-page .account-actions-panel{
+  background:#fff;
+  border-color:rgba(102,140,32,.16);
+}
+[data-app-theme="light"] .account-page .account-action-icon{
+  color:#668C20;
+  background:rgba(102,140,32,.08);
+  border-color:rgba(102,140,32,.13);
+}
+[data-app-theme="light"] .account-page .account-action-row:hover,
+[data-app-theme="light"] .account-page .account-action-row:focus-visible{
+  background:rgba(102,140,32,.055);
+}
+@media(max-width:600px){
+  .account-page .account-action-row{min-height:64px;padding:10px 12px;gap:10px}
+  .account-page .account-action-icon{width:36px;height:36px;flex-basis:36px}
+}
