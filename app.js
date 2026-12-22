@@ -3907,29 +3907,27 @@ async function sendPrompt(customPrompt) {
             streamError = 'تغيّر سياق المحادثة أثناء وصول الرد. أعد المحاولة داخل المحادثة المطلوبة.';
             return;
           }
-          const wasFollowingLatest = document.documentElement.scrollHeight -
-            (window.scrollY + window.innerHeight) < 180;
-          const messageTopBefore = messageNode.getBoundingClientRect().top;
+          // The transcript is its own scroll container. Track its position,
+          // not the document viewport, while streamed text changes its height.
+          const wasFollowingLatest = messageArea
+            ? messageArea.scrollHeight - messageArea.scrollTop - messageArea.clientHeight < 180
+            : false;
+          const previousChatScrollTop = messageArea?.scrollTop || 0;
           messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
 
-          // Avoid repeated smooth-scroll animations while streaming chunks.
-          const root = document.documentElement;
-          const previousScrollBehavior = root.style.scrollBehavior;
-          root.style.scrollBehavior = 'auto';
-          try {
-            if (wasFollowingLatest) {
-              window.scrollTo(0, document.documentElement.scrollHeight);
-            } else {
-              const messageTopAfter = messageNode.getBoundingClientRect().top;
-              const delta = messageTopAfter - messageTopBefore;
-              if (Math.abs(delta) > 0.5 && messageTopBefore < window.innerHeight) {
-                window.scrollBy(0, delta);
-              }
+          // Avoid repeated smooth-scroll animations on the inner transcript.
+          if (messageArea) {
+            const previousScrollBehavior = messageArea.style.scrollBehavior;
+            messageArea.style.scrollBehavior = 'auto';
+            try {
+              messageArea.scrollTop = wasFollowingLatest
+                ? messageArea.scrollHeight
+                : previousChatScrollTop;
+            } finally {
+              messageArea.style.scrollBehavior = previousScrollBehavior;
             }
-          } finally {
-            root.style.scrollBehavior = previousScrollBehavior;
+            updateChatScrollButton(messageArea);
           }
-          if (messageArea) updateChatScrollButton(messageArea);
         }
       };
       while (true) {
