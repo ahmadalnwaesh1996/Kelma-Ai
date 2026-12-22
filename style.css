@@ -21608,3 +21608,56 @@ html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
     margin-bottom:15px !important;
   }
 }
+
+
+/* KELMA AI 2.7.02 — guest experience: quota, signup invitation and account access */
+#view .guest-usage-panel{
+  width:min(100% - 28px,760px);
+  margin:10px auto 14px;
+  padding:13px 15px;
+  border:1px solid rgba(196,245,43,.18);
+  border-radius:16px;
+  background:linear-gradient(120deg,rgba(196,245,43,.055),rgba(105,223,189,.035));
+  box-shadow:0 8px 24px rgba(0,0,0,.08);
+}
+#view .guest-usage-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  color:var(--text,#f4f6fc);
+  font-size:12px;
+  font-weight:650;
+}
+#view .guest-usage-heading>span{display:flex;align-items:center;gap:8px}
+#view .guest-usage-dot{width:7px;height:7px;border-radius:50%;background:var(--lime,#c4f52b);box-shadow:0 0 10px rgba(196,245,43,.55)}
+#view .guest-usage-heading strong{font-size:14px;font-variant-numeric:tabular-nums;color:var(--lime,#c4f52b)}
+#view .guest-usage-heading strong small{font-size:11px;color:var(--muted,#8996ad);font-weight:500}
+#view .guest-usage-track{height:5px;margin-top:9px;overflow:hidden;border-radius:20px;background:rgba(150,165,180,.16)}
+#view .guest-usage-track>span{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#69dfbd,#c4f52b);transition:width .25s ease}
+#view .guest-usage-panel>p{margin:7px 0 0;color:var(--muted,#8996ad);font-size:11px;line-height:1.6}
+#view .guest-signup-invite{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:12px;padding-top:12px;border-top:1px solid rgba(145,165,157,.13)}
+#view .guest-signup-copy{display:flex;flex:1;flex-direction:column;gap:4px;min-width:0}
+#view .guest-signup-copy strong{font-size:12px;color:var(--text,#f4f6fc)}
+#view .guest-signup-copy span{font-size:11px;line-height:1.6;color:var(--muted,#8996ad)}
+#view .guest-signup-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
+#view .guest-signup-actions button{min-height:34px;padding:7px 11px;border-radius:9px;font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+#view .guest-signup-primary{border:1px solid rgba(196,245,43,.42);background:rgba(196,245,43,.13);color:var(--lime,#c4f52b)}
+#view .guest-signup-secondary{border:1px solid var(--line,rgba(166,185,215,.12));background:rgba(255,255,255,.025);color:var(--text2,#d5dced)}
+#view .guest-signup-dismiss{border:0;background:transparent;color:var(--muted,#8996ad)}
+#view .sidebar-guest-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:9px 0 5px}
+#view .sidebar-guest-actions button{min-height:37px;padding:7px 8px;border:1px solid rgba(196,245,43,.2);border-radius:10px;background:rgba(196,245,43,.055);color:var(--text,#f4f6fc);font:inherit;font-size:11px;font-weight:650;cursor:pointer}
+#view .sidebar-guest-actions button:last-child{background:rgba(196,245,43,.13);color:var(--lime,#c4f52b);border-color:rgba(196,245,43,.35)}
+#view .auth-guest-restore-note{margin:12px 0 0;padding:10px 12px;border:1px solid rgba(105,223,189,.2);border-radius:10px;background:rgba(105,223,189,.055);color:var(--text2,#d5dced);font-size:11px;line-height:1.7;text-align:right}
+html[data-app-theme="light"] #view .guest-usage-panel{background:rgba(90,125,40,.045);border-color:rgba(95,130,45,.2)}
+html[data-app-theme="light"] #view .guest-usage-heading,
+html[data-app-theme="light"] #view .guest-signup-copy strong{color:#26332b}
+html[data-app-theme="light"] #view .sidebar-guest-actions button{color:#26332b}
+html[data-app-theme="light"] #view .sidebar-guest-actions button:last-child{color:#587b1e}
+@media(max-width:640px){
+  #view .guest-usage-panel{width:calc(100% - 20px);margin:8px auto 10px;padding:11px 12px}
+  #view .guest-signup-invite{align-items:stretch;flex-direction:column;gap:10px}
+  #view .guest-signup-actions{display:grid;grid-template-columns:1fr 1fr;justify-content:stretch}
+  #view .guest-signup-actions .guest-signup-primary{grid-column:1/-1}
+  #view .guest-signup-actions button{width:100%;min-height:36px}
+}
