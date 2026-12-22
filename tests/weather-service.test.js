@@ -76,7 +76,7 @@ test("falls back to MET Norway forecast when Open-Meteo is unavailable", async (
     const url = String(input);
     requested.push(url);
     if (url.includes("geocoding-api.open-meteo.com")) {
-      return new Response(JSON.stringify({ results: [{ name: "Fallback Test City", country: "Test", latitude: 31.0, longitude: 35.0 }] }), { status: 200, headers: { "content-type": "application/json" } });
+      return new Response(JSON.stringify({ results: [{ name: "Fallback Test City", country: "Test", latitude: 31.0, longitude: 35.0, timezone: "Asia/Amman" }] }), { status: 200, headers: { "content-type": "application/json" } });
     }
     if (url.includes("api.open-meteo.com/v1/forecast")) {
       return new Response("temporarily unavailable", { status: 503 });
@@ -92,9 +92,9 @@ test("falls back to MET Norway forecast when Open-Meteo is unavailable", async (
     }
     if (url.includes("api.met.no/weatherapi/locationforecast")) {
       return new Response(JSON.stringify({ properties: { timeseries: [
-        { time: "2026-12-22T06:00:00Z", data: { instant: { details: { air_temperature: 14 } }, next_6_hours: { summary: { symbol_code: "partlycloudy_day" }, details: { precipitation_amount: 0 } } } },
-        { time: "2026-12-22T12:00:00Z", data: { instant: { details: { air_temperature: 22 } }, next_6_hours: { summary: { symbol_code: "cloudy_day" }, details: { precipitation_amount: 0 } } } },
-        { time: "2026-12-23T06:00:00Z", data: { instant: { details: { air_temperature: 16 } }, next_6_hours: { summary: { symbol_code: "lightrain_day" }, details: { precipitation_amount: 1 } } } }
+        { time: "2026-12-22T20:00:00Z", data: { instant: { details: { air_temperature: 14 } }, next_6_hours: { summary: { symbol_code: "partlycloudy_day" }, details: { precipitation_amount: 0 } } } },
+        { time: "2026-12-22T22:30:00Z", data: { instant: { details: { air_temperature: 22 } }, next_1_hours: { summary: { symbol_code: "cloudy_day" }, details: { precipitation_amount: 0.5 } } } },
+        { time: "2026-12-23T03:00:00Z", data: { instant: { details: { air_temperature: 16 } }, next_1_hours: { summary: { symbol_code: "lightrain_day" }, details: { precipitation_amount: 1.2 } } } }
       ] } }), { status: 200, headers: { "content-type": "application/json" } });
     }
     throw new Error("Unexpected weather request: " + url);
