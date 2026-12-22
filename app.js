@@ -6084,13 +6084,16 @@ function renderApp() {
       content = renderChatPage();
   }
 
+  // Apply persisted appearance before inserting the screen to avoid a
+  // dark-to-saved-theme repaint on normal browser reloads.
+  document.documentElement.dataset.chatAppearance = safeGetItem('kelma_chat_appearance') || 'comfortable';
+  document.documentElement.dataset.appTheme = safeGetItem('kelma_app_theme') || 'dark';
+
   view.innerHTML = `
     ${renderTopbar()}
     ${content}
     ${renderSidebar()}
   `;
-  document.documentElement.dataset.chatAppearance = safeGetItem('kelma_chat_appearance') || 'comfortable';
-  document.documentElement.dataset.appTheme = safeGetItem('kelma_app_theme') || 'dark';
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
 
   if (page === 'chat') {
