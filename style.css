@@ -45,7 +45,7 @@
 html {
   min-height: 100%;
   background: var(--bg);
-  scroll-behavior: smooth;
+  scroll-behavior: auto;
   scrollbar-color: #344158 transparent;
 }
 
@@ -4315,7 +4315,7 @@ button{touch-action:manipulation}
 .chat-header-info h2{font-size:14px;font-weight:800;line-height:1.4}
 .chat-header-brand{display:inline-flex;align-items:center;gap:6px;color:#86b99d!important;font-size:10px!important}
 .chat-header-brand i{width:6px;height:6px;border-radius:50%;background:#54dfa0;box-shadow:0 0 10px rgba(84,223,160,.6)}
-.chat-messages{width:100%;max-width:850px;margin-inline:auto;padding:clamp(18px,4vw,38px) clamp(14px,3vw,28px) 150px;scroll-behavior:smooth}
+.chat-messages{width:100%;max-width:850px;margin-inline:auto;padding:clamp(18px,4vw,38px) clamp(14px,3vw,28px) 150px;scroll-behavior:auto!important;overflow-anchor:none}
 .messages-list{width:100%;max-width:790px;margin-inline:auto;gap:26px}
 .message-row{gap:13px;align-items:flex-start}
 .message-content-wrap{min-width:0;max-width:100%}
