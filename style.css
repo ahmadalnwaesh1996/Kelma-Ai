@@ -21393,3 +21393,10 @@ html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
 /* زر الرجوع في شريط الإعدادات العلوي — بنفس مساحة زر القائمة */
 .menu-toggle-back { color: #8FE2C4; }
 .menu-toggle-back .menu-toggle-back-icon { display: block; width: 25px; height: 25px; min-width: 25px; }
+
+
+/* Align customization screen with the unified settings subpages */
+#view .customize-page.settings-subpage { width:min(100%,820px)!important; max-width:820px!important; margin-inline:auto!important; padding:clamp(16px,3vw,30px)!important; box-sizing:border-box!important; }
+#view .customize-page.settings-subpage .settings-subpage-heading { margin:0 0 22px!important; padding:0 2px 17px!important; border-bottom:1px solid rgba(145,165,157,.14)!important; }
+#view .customize-page.settings-subpage .customize-section { margin-inline:0!important; }
+#view .customize-page.settings-subpage .customize-note { margin-top:18px!important; }
