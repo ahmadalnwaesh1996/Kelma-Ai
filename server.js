@@ -273,13 +273,31 @@ app.get("/api/developer/diagnostics", (req, res) => {
 
   if (!verifyDeveloperPanelToken(req)) return res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
 
+  const diagnosticStartedAt = Date.now();
+  let authServiceStatus = "unavailable";
+  try {
+    const authHealth = await fetch(SUPABASE_URL + "/auth/v1/settings", {
+      method: "GET",
+      headers: { apikey: SUPABASE_ANON_KEY },
+      signal: AbortSignal.timeout(5000)
+    });
+    authServiceStatus = authHealth.ok ? "connected" : "unavailable";
+    if (authHealth.body) await authHealth.body.cancel().catch(() => {});
+  } catch {
+    authServiceStatus = "unavailable";
+  }
+
   const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
   return res.json({
     checkedAt: new Date().toISOString(),
     server: {
       status: "running",
       version: SERVER_VERSION,
-      uptimeSeconds: Math.floor(process.uptime())
+      uptimeSeconds: Math.floor(process.uptime()),
+      responseTimeMs: Date.now() - diagnosticStartedAt
+    },
+    supabase: {
+      authStatus: authServiceStatus
     },
     ai: {
       status: aiConfigured ? "configured" : "not_configured",
