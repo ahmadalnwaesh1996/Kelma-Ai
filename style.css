@@ -19351,3 +19351,49 @@ body:has(#view .settings-page) #view {
     font-size: 12px;
   }
 }
+
+
+/* KELMA AI — tighter, balanced spacing between chat turns. */
+.messages-list {
+  gap: 17px;
+}
+.message-row {
+  row-gap: 8px;
+}
+.assistant-row .message-content h1,
+.assistant-row .message-content h2,
+.assistant-row .message-content h3,
+.assistant-row .message-content h4 {
+  margin-top: 11px;
+  margin-bottom: 7px;
+}
+.assistant-row .message-content p {
+  margin-bottom: 8px;
+  line-height: 1.85;
+}
+.assistant-row .message-content p:last-child {
+  margin-bottom: 0;
+}
+.assistant-row .message-content ul,
+.assistant-row .message-content ol {
+  margin-top: 6px;
+  margin-bottom: 10px;
+}
+@media (max-width: 640px) {
+  .chat-messages {
+    padding-top: 14px;
+  }
+  .messages-list {
+    gap: 13px;
+  }
+  .assistant-row .message-content {
+    line-height: 1.82;
+  }
+  .assistant-row .message-content h1,
+  .assistant-row .message-content h2,
+  .assistant-row .message-content h3,
+  .assistant-row .message-content h4 {
+    margin-top: 9px;
+    margin-bottom: 6px;
+  }
+}
