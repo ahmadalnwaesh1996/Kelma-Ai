@@ -19457,3 +19457,27 @@ body:has(#view .settings-page) #view {
     margin-top: -118px !important;
   }
 }
+
+
+/* Definitive override: the later mobile layout was restoring a 25px gap. */
+.chat-messages > .messages-list {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 9px !important;
+  row-gap: 9px !important;
+}
+.chat-messages > .messages-list > .message-row {
+  margin-block: 0 !important;
+}
+.chat-messages > .messages-list > .message-row + .message-row {
+  margin-block-start: 0 !important;
+}
+@media (max-width: 640px) {
+  .chat-messages > .messages-list {
+    gap: 7px !important;
+    row-gap: 7px !important;
+  }
+  .chat-messages > .messages-list > .message-row {
+    margin-block: 0 !important;
+  }
+}
