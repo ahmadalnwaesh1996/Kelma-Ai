@@ -95,6 +95,11 @@ h1 span{background:linear-gradient(100deg,#fff6d5 8%,#d9f879 48%,#e7c56a 92%);-w
 @keyframes countdownSparkle{50%{transform:scale(.86) rotate(12deg);opacity:.72}}
 @media(max-width:420px){.countdown{padding:21px 11px 16px;margin-top:30px}.countdown h2{gap:7px;margin-bottom:15px}.time-grid{gap:5px}.time-unit{min-height:78px;padding:8px 2px;border-radius:13px}.time-unit strong{font-size:25px}.time-unit span{font-size:11px}.countdown-sparkle{font-size:27px;margin-bottom:9px}}
 
+
+/* Countdown units read from left to right: days, hours, minutes, seconds */
+.time-grid{direction:ltr}
+.time-unit{direction:rtl}
+
 </style>
 </head>
 <body>
