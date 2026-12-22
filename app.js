@@ -2441,7 +2441,7 @@ function renderSidebarSearchResults() {
   const summary = query ? `<div class="sidebar-search-summary" role="status" aria-live="polite"><strong>${all.length} محادثة</strong><span>${conversationSearchMessageCount} رسالة مطابقة</span></div>` : '';
   if (visible.length) return summary + visible.map(item => `
     <div class="sidebar-item${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
-      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" aria-label="فتح المحادثة: ${escapeHtml(item.title || 'محادثة')}" title="${escapeHtml(item.title || 'محادثة')}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/><path class="icon-spark" d="m23 4 1.2 2.8L27 8l-2.8 1.2L23 12l-1.2-2.8L19 8l2.8-1.2z"/></svg></span>
         <span class="sidebar-item-copy">
           <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
