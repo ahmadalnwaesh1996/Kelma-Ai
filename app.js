@@ -1828,7 +1828,8 @@ function hideConversationLoading() {
 
 function rememberCurrentConversationScroll(area = document.getElementById('chatMessages'), conversationId = currentConversationId) {
   if (!conversationId || !area) return;
-  chatScrollPositions[conversationId] = Math.max(0, Math.round(area.scrollTop));
+  // The transcript currently scrolls with the document, not inside the section.
+  chatScrollPositions[conversationId] = Math.max(0, Math.round(window.scrollY || window.pageYOffset || 0));
   const ids = Object.keys(chatScrollPositions);
   if (ids.length > 80) {
     ids.slice(0, ids.length - 80).forEach(id => delete chatScrollPositions[id]);
@@ -5863,20 +5864,25 @@ function renderApp() {
         const area = document.getElementById('chatMessages');
         if (!area) return;
 
-        if (restoreSavedPosition !== null && Number.isFinite(restoreSavedPosition)) {
-          area.scrollTop = Math.min(restoreSavedPosition, Math.max(0, area.scrollHeight - area.clientHeight));
-        } else if (shouldStickToBottom && messages.length) {
-          area.scrollTop = area.scrollHeight;
-        } else if (!messages.length) {
-          // شاشة المحادثة الجديدة تبدأ من أعلى محتوى الترحيب، ولا تنتقل
-          // تلقائياً إلى أسفل حاوية الاقتراحات عند أول عرض.
-          area.scrollTop = 0;
+        if (restoreSavedPosition === null || !Number.isFinite(restoreSavedPosition)) {
+          if (shouldStickToBottom && messages.length) {
+            area.scrollTop = area.scrollHeight;
+          } else if (!messages.length) {
+            // شاشة المحادثة الجديدة تبدأ من أعلى محتوى الترحيب.
+            area.scrollTop = 0;
+          } else {
+            area.scrollTop = previousChatScrollTop;
+          }
         } else {
-          area.scrollTop = previousChatScrollTop;
+          area.scrollTop = 0;
         }
-        // Restore the page viewport after rebuilding the chat DOM. When the
-        // reader was following the latest reply, keep the newest content in view.
-        if (messages.length && wasNearPageBottom) {
+        // Restore the saved document position for this conversation. The chat
+        // currently scrolls with the page, so area.scrollTop alone is ineffective.
+        if (restoreSavedPosition !== null && Number.isFinite(restoreSavedPosition)) {
+          const maxPageScroll = Math.max(0,
+            document.documentElement.scrollHeight - window.innerHeight);
+          window.scrollTo(0, Math.min(restoreSavedPosition, maxPageScroll));
+        } else if (messages.length && wasNearPageBottom) {
           window.scrollTo(0, document.documentElement.scrollHeight);
         } else {
           window.scrollTo(0, previousWindowScrollY);
