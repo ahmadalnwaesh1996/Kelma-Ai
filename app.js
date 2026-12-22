@@ -3958,7 +3958,7 @@ function renderMessages() {
       ${isSending ? `
         <div class="generation-status">
           <img class="brain-thinking" src="brain.svg" alt="" aria-hidden="true">
-          <span>كلمة AI تفكر وتكتب الآن...</span>
+          <span class="generation-status-copy">كلمة AI تفكر في سؤالك...</span>
           <button onclick="stopGeneration()">إيقاف</button>
         </div>
       ` : ''}
@@ -4318,7 +4318,10 @@ async function sendPrompt(customPrompt) {
           }
           // أثناء البث نعرض النص كما يصل دون إعادة بناء Markdown أو تحريك
           // حاوية التمرير برمجياً مع كل جزء؛ التنسيق يطبّق مرة واحدة بعد الاكتمال.
-          messageNode.textContent = streamedAnswer;
+          messageNode.classList.add('is-streaming');
+           messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
+           const statusCopy = document.querySelector('.generation-status-copy');
+           if (statusCopy) statusCopy.textContent = 'تُكتب الإجابة الآن...';
         }
       };
       while (true) {
@@ -4338,6 +4341,7 @@ async function sendPrompt(customPrompt) {
       streamingMessage.content = streamedAnswer;
       const completedMessageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
       if (completedMessageNode?.isConnected) {
+        completedMessageNode.classList.remove('is-streaming');
         completedMessageNode.innerHTML = renderMarkdown(streamedAnswer);
       }
       delete streamingMessage.isStreaming;
