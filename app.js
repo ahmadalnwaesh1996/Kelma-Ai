@@ -327,7 +327,7 @@ function persistNavigationState() {
 async function restoreNavigationState() {
   if (safeGetItem('kelma_restore_last_page') === 'false') return;
   const remembered = safeGetItem(LAST_PAGE_KEY);
-  if (!['home','chat','history','account','settings','developer'].includes(remembered)) return;
+  if (!['home','chat','history','archived','account','settings','developer'].includes(remembered)) return;
   if (remembered === 'history' && !currentSession) { page = 'chat'; return; }
   page = remembered === 'home' ? 'chat' : remembered;
   if (remembered === 'chat') {
@@ -835,41 +835,66 @@ function toggleChatMenu() {
   });
 }
 
-function getLocalConversationFlag(key) {
+function isConversationPinned(id) {
+  return Boolean(savedConversations.find(item => item.id === id)?.is_pinned);
+}
+function isConversationArchived(id) {
+  return Boolean(savedConversations.find(item => item.id === id)?.is_archived);
+}
+async function updateConversationFlag(id, field, enabled) {
+  if (!currentSession || !sb || !id || !['is_pinned', 'is_archived'].includes(field)) return false;
+  const userId = getCurrentUserId();
   try {
-    const value = JSON.parse(safeGetItem(key) || '[]');
-    return Array.isArray(value) ? value : [];
-  } catch { return []; }
+    const { data, error } = await sb.from('conversations')
+      .update({ [field]: enabled, updated_at: new Date().toISOString() })
+      .eq('id', id).eq('user_id', userId)
+      .select('id,title,created_at,updated_at,is_pinned,is_archived').maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية تعديلها.');
+    if (getCurrentUserId() !== userId) return false;
+    savedConversations = savedConversations.map(item => item.id === id ? data : item);
+    return true;
+  } catch (error) {
+    console.error('Update conversation flag:', error);
+    showNotice('تعذر تحديث المحادثة: ' + (error.message || 'خطأ غير معروف'));
+    return false;
+  }
 }
-
-function setLocalConversationFlag(key, id, enabled) {
-  const values = new Set(getLocalConversationFlag(key));
-  if (enabled) values.add(id); else values.delete(id);
-  safeSetItem(key, JSON.stringify([...values]));
-}
-
-function togglePinnedConversation(id) {
+async function togglePinnedConversation(id) {
   if (!id) return;
-  const key = 'kelma_pinned_conversations_v1';
-  const pinned = getLocalConversationFlag(key);
-  const enabled = !pinned.includes(id);
-  setLocalConversationFlag(key, id, enabled);
+  const enabled = !isConversationPinned(id);
   chatMenuOpen = false;
+  if (!await updateConversationFlag(id, 'is_pinned', enabled)) return;
   render();
-  showNotice(enabled ? 'تم تثبيت المحادثة على هذا الجهاز.' : 'تم إلغاء تثبيت المحادثة.');
+  showNotice(enabled ? 'تم تثبيت المحادثة في أعلى القائمة.' : 'تم إلغاء تثبيت المحادثة.');
 }
-
-function archiveCurrentConversation(id) {
+async function archiveCurrentConversation(id) {
   if (!id) return;
-  const key = 'kelma_archived_conversations_v1';
-  const archived = getLocalConversationFlag(key);
-  const enabled = !archived.includes(id);
-  setLocalConversationFlag(key, id, enabled);
+  const enabled = !isConversationArchived(id);
   chatMenuOpen = false;
+  if (!await updateConversationFlag(id, 'is_archived', enabled)) return;
+  if (enabled && currentConversationId === id) {
+    currentConversationId = null;
+    messages = [];
+    conversationHistory = [];
+    activeConversationSearch = null;
+    pendingConversationSearchJump = null;
+    composerDraft = '';
+    safeRemoveSessionItem(COMPOSER_DRAFT_KEY);
+    page = 'chat';
+  }
   render();
-  showNotice(enabled ? 'تم وضع علامة الأرشفة على المحادثة على هذا الجهاز.' : 'تم إلغاء أرشفة المحادثة.');
+  showNotice(enabled ? 'تمت أرشفة المحادثة ونقلها إلى المحادثات المؤرشفة.' : 'تمت استعادة المحادثة إلى السجل.');
 }
-
+async function restoreArchivedConversation(id) {
+  if (!id || !await updateConversationFlag(id, 'is_archived', false)) return;
+  render();
+  showNotice('تمت استعادة المحادثة إلى سجل المحادثات.');
+}
+function openArchivedConversations() {
+  if (!currentSession) { showNotice('سجّل الدخول لعرض المحادثات المؤرشفة.'); go('login'); return; }
+  go('archived');
+}
 function searchInCurrentConversation() {
   const query = (prompt('اكتب كلمة أو عبارة للبحث في هذه المحادثة:') || '').trim();
   if (!query) return;
@@ -1371,7 +1396,7 @@ async function loadSavedConversations(shouldRender = true) {
   try {
     const { data, error } = await sb
       .from('conversations')
-      .select('id,title,created_at,updated_at')
+      .select('id,title,created_at,updated_at,is_pinned,is_archived')
       .eq('user_id', userId)
       .order('updated_at', { ascending: false });
 
@@ -1387,7 +1412,7 @@ async function loadSavedConversations(shouldRender = true) {
 
     if (
       shouldRender &&
-      (page === 'history' || page === 'chat')
+      (page === 'history' || page === 'archived' || page === 'chat')
     ) {
       render();
     }
@@ -1932,7 +1957,7 @@ async function renameConversation(id) {
       })
       .eq('id', id)
       .eq('user_id', userId)
-      .select('id,title,created_at,updated_at')
+      .select('id,title,created_at,updated_at,is_pinned,is_archived')
       .maybeSingle();
 
     if (error) throw error;
@@ -2005,28 +2030,28 @@ async function deleteAllConversations() {
    10. البحث في المحادثات
 ========================================== */
 
-function getFilteredConversations() {
+function getFilteredConversations(includeArchived = false) {
   const terms = getConversationSearchTerms(conversationSearch);
   const conversations = savedConversations.filter(item => {
+    if (Boolean(item.is_archived) !== Boolean(includeArchived)) return false;
     if (!terms.length) return true;
     const title = normalizeArabicSearchText(item.title || '');
     const titleMatches = terms.every(term => title.includes(term));
     return titleMatches || Boolean(conversationSearchMatchIds && conversationSearchMatchIds.has(item.id));
   });
-
   if (terms.length) {
-    return conversations
-      .map((item, index) => {
-        const title = normalizeArabicSearchText(item.title || '');
-        const titleCoverage = terms.filter(term => title.includes(term)).length;
-        const contentScore = conversationSearchScores?.get(item.id) || 0;
-        const updatedAt = item.updated_at ? Date.parse(item.updated_at) : 0;
-        return { item, index, score: titleCoverage * 4 + contentScore, updatedAt: Number.isFinite(updatedAt) ? updatedAt : 0 };
-      })
-      .sort((a, b) => (b.score - a.score) || (b.updatedAt - a.updatedAt) || (a.index - b.index))
-      .map(entry => entry.item);
+    return conversations.map((item, index) => {
+      const title = normalizeArabicSearchText(item.title || '');
+      const titleCoverage = terms.filter(term => title.includes(term)).length;
+      const contentScore = conversationSearchScores?.get(item.id) || 0;
+      const updatedAt = item.updated_at ? Date.parse(item.updated_at) : 0;
+      return { item, index, score: titleCoverage * 4 + contentScore, updatedAt: Number.isFinite(updatedAt) ? updatedAt : 0 };
+    }).sort((a,b) => (b.score-a.score)||(b.updatedAt-a.updatedAt)||(a.index-b.index)).map(entry=>entry.item);
   }
-  return conversations;
+  return conversations.sort((a,b) =>
+    Number(Boolean(b.is_pinned))-Number(Boolean(a.is_pinned)) ||
+    (Date.parse(b.updated_at || 0)-Date.parse(a.updated_at || 0))
+  );
 }
 function formatConversationActivityDate(value) {
   if (!value) return '';
@@ -4701,69 +4726,60 @@ function handleSidebarBrandKeydown(event) {
   startNewChat();
 }
 
-function renderSidebar() {
-  const all = getFilteredConversations();
-  const visible = sidebarShowAll ? all : all.slice(0, 8);
-  const items = visible.length ? visible.map(item => `
+function renderSidebarConversationItem(item, archived = false) {
+  const pinned = Boolean(item.is_pinned);
+  return `
     <div class="sidebar-item${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
       <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/></svg></span>
-        <span class="sidebar-item-copy"><span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span></span>
+        <span class="sidebar-item-copy"><span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}${pinned && !archived ? ' <span class="conversation-pin-mark">📌</span>' : ''}</span></span>
       </button>
-      <details class="sidebar-item-menu">
-        <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
+      <details class="sidebar-item-menu"><summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="sidebar-item-menu-popover">
+          ${!archived ? `<button type="button" onclick="togglePinnedConversation('${escapeHtml(item.id)}')">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="archiveCurrentConversation('${escapeHtml(item.id)}')">أرشفة المحادثة</button>` : `<button type="button" onclick="restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة إلى السجل</button>`}
           <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
           <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
         </div>
       </details>
-    </div>`).join('') : (conversationSearch.trim() ? '<div class="sidebar-empty sidebar-search-empty">لا توجد نتائج مطابقة.<button type="button" onclick="setConversationSearch(&quot;&quot;)">مسح البحث</button></div>' : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>');
-
+    </div>`;
+}
+function renderSidebar() {
+  const all = getFilteredConversations();
+  const pinned = all.filter(item => item.is_pinned);
+  const regular = all.filter(item => !item.is_pinned);
+  const visibleRegular = sidebarShowAll ? regular : regular.slice(0, Math.max(0, 8 - pinned.length));
+  const items = [
+    pinned.length ? `<div class="sidebar-section-label">المثبتة</div>${pinned.map(item => renderSidebarConversationItem(item)).join('')}` : '',
+    regular.length ? `<div class="sidebar-section-label">${pinned.length ? 'محادثات أخرى' : 'محادثاتك'}</div>${visibleRegular.map(item => renderSidebarConversationItem(item)).join('')}` : ''
+  ].filter(Boolean).join('') || (conversationSearch.trim() ? '<div class="sidebar-empty sidebar-search-empty">لا توجد نتائج مطابقة.<button type="button" onclick="setConversationSearch(&quot;&quot;)">مسح البحث</button></div>' : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>');
   return `
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
     <aside id="kelmaSidebar" class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية" aria-hidden="${!sidebarOpen}" ${sidebarOpen ? "" : "inert"}>
       <div class="sidebar-header">
         <div class="sidebar-brand" role="button" tabindex="0" aria-label="بدء محادثة جديدة" title="محادثة جديدة" onclick="startNewChat()" onkeydown="handleSidebarBrandKeydown(event)">
-          <img class="kelma-emblem-image kelma-emblem-top sidebar-brand-mark" src="brain.svg" alt="" aria-hidden="true">
-          <span class="sidebar-brand-name">كــلــمــة <b>AI</b></span>
+          <img class="kelma-emblem-image kelma-emblem-top sidebar-brand-mark" src="brain.svg" alt="" aria-hidden="true"><span class="sidebar-brand-name">كــلــمــة <b>AI</b></span>
         </div>
         <div class="sidebar-head-actions">
           <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" aria-expanded="${sidebarSearchOpen}" aria-controls="conversationSearch" title="بحث"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg></button>
           <button class="sidebar-close" type="button" onclick="closeSidebar()" aria-label="إغلاق القائمة" title="إغلاق">×</button>
         </div>
       </div>
-      ${sidebarSearchOpen ? `
-        <div class="sidebar-search sidebar-search-active">
-          <input id="conversationSearch" type="search" aria-label="البحث في المحادثات"
-            placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}"
-            oninput="scheduleConversationSearch(this.value)" oncompositionstart="beginConversationSearchComposition()" oncompositionend="endConversationSearchComposition(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off">
-        </div>` : ''}
+      ${sidebarSearchOpen ? `<div class="sidebar-search sidebar-search-active"><input id="conversationSearch" type="search" aria-label="البحث في المحادثات" placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}" oninput="scheduleConversationSearch(this.value)" oncompositionstart="beginConversationSearchComposition()" oncompositionend="endConversationSearchComposition(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off"></div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
-        <button class="sidebar-nav-button ${page === 'images' ? 'active' : ''}" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')">
-          <span class="sidebar-nav-icon kelma-icon kelma-icon-images" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="icon-line" x="5" y="6" width="22" height="20" rx="5"/><circle class="icon-line icon-detail" cx="12" cy="13" r="2.3"/><path class="icon-line" d="m7 23 6-6 4 4 3-3 5 5"/></svg></span><span>الصور</span>
-        </button>
-        <button class="sidebar-nav-button ${page === 'library' ? 'active' : ''}" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')">
-          <span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span>
-        </button>
-        <button class="sidebar-nav-button ${page === 'customize' ? 'active' : ''}" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')">
-          <span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/></svg></span><span>تخصيص</span>
-        </button>
+        <button class="sidebar-nav-button ${page === 'images' ? 'active' : ''}" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon kelma-icon kelma-icon-images" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="icon-line" x="5" y="6" width="22" height="20" rx="5"/><circle class="icon-line icon-detail" cx="12" cy="13" r="2.3"/><path class="icon-line" d="m7 23 6-6 4 4 3-3 5 5"/></svg></span><span>الصور</span></button>
+        <button class="sidebar-nav-button ${page === 'library' ? 'active' : ''}" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span></button>
+        <button class="sidebar-nav-button ${page === 'customize' ? 'active' : ''}" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')"><span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/></svg></span><span>تخصيص</span></button>
       </nav>
       <div class="sidebar-divider" role="separator"></div>
-      <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">
-        ${items}
-      </div>
-      ${all.length > 8 ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">${sidebarShowAll ? 'عرض أقل' : 'عرض الكل'} <span>⌄</span></button>` : ''}
+      <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
+      ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">${sidebarShowAll ? 'عرض أقل' : 'عرض الكل'} <span>⌄</span></button>` : ''}
+      <button class="sidebar-archived-link ${page === 'archived' ? 'active' : ''}" type="button" onclick="openArchivedConversations()" aria-current="${page === 'archived' ? 'page' : 'false'"><span aria-hidden="true">📦</span> المحادثات المؤرشفة</button>
       <div class="sidebar-account-area">
         <button class="sidebar-account-card" type="button" onclick="go('account')" aria-label="فتح الحساب">
           <span class="sidebar-account-avatar" aria-hidden="true">${currentSession ? escapeHtml((currentSession.user?.email || 'ك').trim().charAt(0).toUpperCase()) : '👤'}</span>
-          <span class="sidebar-account-copy">
-            <strong>${currentSession ? escapeHtml(currentSession.user?.user_metadata?.full_name || currentSession.user?.user_metadata?.name || 'حسابي') : 'حساب زائر'}</strong>
-            <small>${currentSession ? escapeHtml(currentSession.user?.email || 'إدارة الحساب') : 'سجّل الدخول لحفظ محادثاتك'}</small>
-          </span>
+          <span class="sidebar-account-copy"><strong>${currentSession ? escapeHtml(currentSession.user?.user_metadata?.full_name || currentSession.user?.user_metadata?.name || 'حسابي') : 'حساب زائر'}</strong><small>${currentSession ? escapeHtml(currentSession.user?.email || 'إدارة الحساب') : 'سجّل الدخول لحفظ محادثاتك'}</small></span>
         </button>
         <button class="sidebar-dock-chat" type="button" onclick="startNewChat()"><span aria-hidden="true">＋</span> الدردشة</button>
-        
       </div>
     </aside>
   `;
@@ -4774,6 +4790,9 @@ function renderSidebar() {
 ========================================== */
 
 function renderTopbar() {
+  const activeConversation = savedConversations.find(item => item.id === currentConversationId);
+  const activePinned = Boolean(activeConversation?.is_pinned);
+  const activeArchived = Boolean(activeConversation?.is_archived);
   return `
     <header class="topbar">
 
@@ -4801,8 +4820,8 @@ function renderTopbar() {
                       <button type="button" onclick="renameConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">✎</span><span>إعادة تسمية المحادثة</span></button>
                       <button type="button" onclick="shareCurrentConversation()"><span aria-hidden="true">↗</span><span>مشاركة المحادثة</span></button>
                       <button type="button" onclick="showCurrentConversationAttachments()"><span aria-hidden="true">📎</span><span>الملفات والمرفقات</span></button>
-                      <button type="button" onclick="togglePinnedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📌</span><span>تثبيت المحادثة</span></button>
-                      <button type="button" onclick="archiveCurrentConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📦</span><span>أرشفة المحادثة</span></button>
+                      <button type="button" onclick="togglePinnedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📌</span><span>${activePinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</span></button>
+                      <button type="button" onclick="archiveCurrentConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📦</span><span>${activeArchived ? 'إلغاء الأرشفة' : 'أرشفة المحادثة'}</span></button>
                       <div class="chat-menu-divider" role="separator" aria-hidden="true"></div>
                       <button type="button" class="chat-menu-danger" onclick="deleteSavedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">🗑</span><span>حذف المحادثة</span></button>
                     </div>` : ''}
@@ -5140,6 +5159,21 @@ function renderChatPage() {
 /* ==========================================
    23. سجل المحادثات
 ========================================== */
+
+function renderArchivedPage() {
+  const conversations = getFilteredConversations(true);
+  return `
+    <main class="standard-page history-page archived-page">
+      <div class="page-heading"><h1>المحادثات المؤرشفة</h1><p>محادثاتك المؤرشفة محفوظة هنا، ويمكنك استعادتها في أي وقت.</p></div>
+      <div class="history-list">
+        ${conversations.length ? conversations.map(item => `
+          <div class="history-card">
+            <button class="history-card-main" onclick="openSavedConversation('${escapeHtml(item.id)}')"><span class="history-icon">▤</span><span><strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong><small class="history-card-date">${escapeHtml(formatConversationActivityDate(item.updated_at))}</small></span></button>
+            <div class="archived-card-actions"><button type="button" onclick="restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة</button><button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button></div>
+          </div>`).join('') : `<div class="history-empty-state"><span class="history-empty-icon" aria-hidden="true">📦</span><strong>لا توجد محادثات مؤرشفة</strong><p>عندما تؤرشف محادثة، ستظهر هنا ويمكنك استعادتها لاحقاً.</p></div>`}
+      </div>
+    </main>`;
+}
 
 function renderHistoryPage() {
   return `
@@ -5544,6 +5578,10 @@ function renderApp() {
 
     case 'history':
       content = renderHistoryPage();
+      break;
+
+    case 'archived':
+      content = renderArchivedPage();
       break;
 
     case 'library':
