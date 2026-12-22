@@ -44,6 +44,22 @@ app.use(helmet({
 
 // Give every request a server-generated correlation ID for support and diagnostics.
 // Never log request bodies, prompts, uploaded content, or authorization headers.
+const recentDeveloperErrors = [];
+let developerErrorTotal = 0;
+
+function recordDeveloperError(req, status, category) {
+  if (!req || status < 500) return;
+  developerErrorTotal++;
+  recentDeveloperErrors.unshift({
+    at: new Date().toISOString(),
+    status: Number(status) || 500,
+    endpoint: String(req.path || "/").slice(0, 100),
+    category: String(category || "خطأ في الخادم").slice(0, 80),
+    requestId: String(req.requestId || "").slice(0, 8)
+  });
+  if (recentDeveloperErrors.length > 20) recentDeveloperErrors.length = 20;
+}
+
 app.use((req, res, next) => {
   req.requestId = randomUUID();
   res.setHeader("X-Request-ID", req.requestId);
@@ -308,6 +324,10 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       guestMessagesPerDay: 10,
       filesPerRequest: 5,
       maxFileSizeMB: 15
+    },
+    errors: {
+      totalSinceRestart: developerErrorTotal,
+      recent: recentDeveloperErrors.slice(0, 10)
     },
     environment: "test"
   });
@@ -1717,6 +1737,8 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
     ) {
       status = 400;
     }
+
+    if (status >= 500) recordDeveloperError(req, status, "تعذر إكمال طلب المحادثة");
 
     return res.status(status).json({
       error:
@@ -5188,6 +5210,7 @@ app.use((error, req, res, next) => {
     });
   }
 
+  recordDeveloperError(req, 500, "خطأ أثناء معالجة الطلب");
   return res.status(500).json({
     error: "حدث خطأ في الخادم.",
     requestId: req.requestId
