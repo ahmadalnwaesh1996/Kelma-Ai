@@ -334,7 +334,7 @@ async function getWeatherAnswer(userText, signal) {
       answer += "\n\n### توقعات الأيام القادمة (" + availableDaysLabel + " متاحة)\n\n| اليوم | الحالة | العظمى | الصغرى | احتمال الهطول |\n|---|---|---:|---:|---:|";
       for (const day of dailyRows) {
         answer += "\n| " + day.day + " | " + day.description +
-          " | " + day.max + "°C | " + day.min + "°C | " + day.rain + "% |";
+          " | " + day.max + "°C | " + day.min + "°C | " + (day.rain === "غير متاح" ? day.rain : day.rain + "%") + " |";
       }
     }
     answer += "\n\n**جودة الهواء:** غير متاحة ضمن بيانات الطقس الحالية.\n\n<small>المصدر: " + weatherSource + ". قد تختلف الظروف الفعلية محلياً.</small>";
