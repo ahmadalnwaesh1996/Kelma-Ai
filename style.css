@@ -22331,3 +22331,27 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
   .sidebar .sidebar-section-label,
   .sidebar .sidebar-section-label::after{transition:none;}
 }
+
+
+/* KELMA AI 2.7.23 — clearer show-more control and stable list position. */
+.sidebar .sidebar-more-button{
+  min-height:40px;
+  margin-inline:12px;
+  border-color:rgba(196,245,43,.18) !important;
+  background:rgba(196,245,43,.045) !important;
+  color:#d5e9a0 !important;
+  font-weight:650;
+}
+.sidebar .sidebar-more-button:hover{
+  border-color:rgba(196,245,43,.34) !important;
+  background:rgba(196,245,43,.09) !important;
+  color:#efffbf !important;
+}
+.sidebar .sidebar-more-button[aria-expanded="true"] span{transform:rotate(180deg);}
+.sidebar .sidebar-more-button span{display:inline-block;transition:transform .18s ease;}
+html[data-app-theme="light"] .sidebar .sidebar-more-button{
+  color:#58731d !important;
+  border-color:rgba(91,128,31,.2) !important;
+  background:rgba(196,245,43,.09) !important;
+}
+@media(prefers-reduced-motion:reduce){.sidebar .sidebar-more-button span{transition:none;}}
