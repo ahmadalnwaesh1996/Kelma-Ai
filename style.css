@@ -19435,3 +19435,25 @@ body:has(#view .settings-page) #view {
  .message-actions{margin-top:7px!important;gap:5px!important}
  .message-actions .message-action-icon{width:36px!important;height:36px!important}
 }
+
+
+/* Final pass: bring the assistant reply closer to the prompt and keep
+   the sticky composer from covering the last lines of a long answer. */
+@media (max-width: 640px) {
+  .messages-list {
+    gap: 8px !important;
+  }
+  .message-row.user-row .message-actions {
+    margin-top: 2px !important;
+  }
+  .message-row.assistant-row .message-content > :first-child {
+    margin-top: 0 !important;
+  }
+  .chat-messages {
+    padding-bottom: 230px !important;
+    scroll-padding-bottom: 230px;
+  }
+  .chat-composer {
+    margin-top: -118px !important;
+  }
+}
