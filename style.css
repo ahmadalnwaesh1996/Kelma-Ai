@@ -22071,3 +22071,19 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
 #view .message-content.is-streaming{contain:layout style}
 #view .message-content.is-streaming p,
 #view .message-content.is-streaming li{overflow-wrap:anywhere}
+
+
+/* KELMA AI 2.7.18 — align the active conversation marker with the brand accent. */
+.sidebar-item-active{
+  background:linear-gradient(100deg,rgba(196,245,43,.105),rgba(196,245,43,.035)) !important;
+  border-color:rgba(196,245,43,.22) !important;
+}
+.sidebar-item-active::before{
+  background:linear-gradient(180deg,#e0ff75,#c4f52b) !important;
+  box-shadow:0 0 13px rgba(196,245,43,.28) !important;
+}
+.sidebar-item-active .sidebar-conversation-glyph{
+  color:#d8f77a !important;
+  border-color:rgba(196,245,43,.27) !important;
+  background:rgba(196,245,43,.10) !important;
+}
