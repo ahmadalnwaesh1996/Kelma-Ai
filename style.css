@@ -20687,3 +20687,64 @@ html[data-app-theme="light"] .topbar button.menu-toggle:focus-visible {
   border-color:rgba(102,140,32,.2) !important;
   box-shadow:0 0 14px rgba(102,140,32,.07) !important;
 }
+
+
+/* 2.6.83 — unify temporary chat and vertical menu controls with Kelma AI lime */
+.topbar-chat-actions .topbar-temporary-button,
+.topbar-chat-actions .topbar-temporary-button .temporary-chat-label,
+.topbar-chat-actions .topbar-temporary-button .temporary-chat-icon {
+  color:#C4F52B !important;
+  border-color:rgba(196,245,43,.48) !important;
+}
+.topbar-chat-actions .topbar-temporary-button .temporary-chat-icon {
+  stroke:#C4F52B !important;
+}
+.topbar-chat-actions .topbar-temporary-button:hover,
+.topbar-chat-actions .topbar-temporary-button:focus-visible {
+  color:#C4F52B !important;
+  background:rgba(196,245,43,.09) !important;
+  border-color:rgba(196,245,43,.78) !important;
+  box-shadow:0 0 14px rgba(196,245,43,.08) !important;
+}
+.topbar-chat-actions .topbar-temporary-button.is-active {
+  color:#C4F52B !important;
+  background:rgba(196,245,43,.14) !important;
+  border-color:rgba(196,245,43,.82) !important;
+  box-shadow:0 0 0 2px rgba(196,245,43,.08) !important;
+}
+.topbar-chat-actions .chat-more-button {
+  color:#C4F52B !important;
+  border-color:rgba(196,245,43,.42) !important;
+  background:transparent !important;
+}
+.topbar-chat-actions .chat-more-button:hover,
+.topbar-chat-actions .chat-more-button:focus-visible {
+  color:#C4F52B !important;
+  background:rgba(196,245,43,.09) !important;
+  border-color:rgba(196,245,43,.78) !important;
+  box-shadow:0 0 14px rgba(196,245,43,.08) !important;
+  outline:none !important;
+}
+.topbar-chat-actions .chat-more-button:active {
+  background:rgba(196,245,43,.15) !important;
+}
+html[data-app-theme="light"] .topbar-chat-actions .topbar-temporary-button,
+html[data-app-theme="light"] .topbar-chat-actions .topbar-temporary-button .temporary-chat-label,
+html[data-app-theme="light"] .topbar-chat-actions .topbar-temporary-button .temporary-chat-icon,
+html[data-app-theme="light"] .topbar-chat-actions .chat-more-button {
+  color:#668C20 !important;
+  border-color:rgba(102,140,32,.42) !important;
+}
+html[data-app-theme="light"] .topbar-chat-actions .topbar-temporary-button .temporary-chat-icon {
+  stroke:#668C20 !important;
+}
+html[data-app-theme="light"] .topbar-chat-actions .topbar-temporary-button:hover,
+html[data-app-theme="light"] .topbar-chat-actions .chat-more-button:hover {
+  background:rgba(102,140,32,.09) !important;
+  border-color:rgba(102,140,32,.72) !important;
+}
+html[data-app-theme="light"] .topbar-chat-actions .topbar-temporary-button.is-active {
+  color:#557A19 !important;
+  background:rgba(102,140,32,.13) !important;
+  border-color:rgba(102,140,32,.72) !important;
+}
