@@ -1502,13 +1502,6 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
       });
     }
 
-    const images = req.body.images || [];
-    const attachmentsText = typeof req.body.attachmentsText === "string" ? req.body.attachmentsText : "";
-    if (!images.length && !attachmentsText.trim()) {
-      const weatherResult = await getWeatherAnswer(userPrompt || message, requestAbortController.signal);
-      if (weatherResult?.handled) return res.json({ answer: weatherResult.answer });
-    }
-
     const history = req.body.history || [];
     const images = req.body.images || [];
 
@@ -1516,6 +1509,11 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
       typeof req.body.attachmentsText === "string"
         ? req.body.attachmentsText
         : "";
+
+    if (!images.length && !attachmentsText.trim()) {
+      const weatherResult = await getWeatherAnswer(userPrompt || message, requestAbortController.signal);
+      if (weatherResult?.handled) return res.json({ answer: weatherResult.answer });
+    }
 
     // The normal chat endpoint is independent of web-search progress state.
     const contents = buildContents(
