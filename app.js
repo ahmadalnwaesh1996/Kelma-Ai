@@ -377,14 +377,27 @@ function saveGuestDailyUsage() {
 function renderGuestUsagePanel() {
   if (currentSession) return '';
   const used = Math.min(GUEST_MESSAGE_LIMIT, Math.max(0, Number(guestMessages) || 0));
-  if (used < 7) return '';
+  if (used <= 0) return '';
 
   const remaining = Math.max(0, GUEST_MESSAGE_LIMIT - used);
   const today = getLocalDateKey();
-  // لا نسجل الدعوة على أنها أُغلقت عند رسمها؛ تبقى ظاهرة حتى يختار الزائر إغلاقها.
   const inviteDismissed = safeGetItem(GUEST_INVITE_SHOWN_KEY) === today;
-  const showInvite = used >= GUEST_MESSAGE_LIMIT || !inviteDismissed;
-  if (!showInvite) return '';
+  const showInvite = used >= GUEST_MESSAGE_LIMIT || (used >= 7 && !inviteDismissed);
+
+  // يبقى عداد الاستخدام ظاهراً حتى بعد إغلاق دعوة التسجيل.
+  const counter = `
+    <aside class="guest-usage-panel guest-usage-counter-only" aria-label="عداد رسائل الزائر">
+      <div class="guest-signup-progress-heading">
+        <span>استخدامك للمحادثة كزائر</span>
+        <strong>${used}<small> / ${GUEST_MESSAGE_LIMIT}</small></strong>
+      </div>
+      <div class="guest-usage-track" role="progressbar" aria-label="الرسائل المستخدمة" aria-valuemin="0" aria-valuemax="${GUEST_MESSAGE_LIMIT}" aria-valuenow="${used}">
+        <span style="width:${(used / GUEST_MESSAGE_LIMIT) * 100}%"></span>
+      </div>
+      <p>${remaining > 0 ? 'متبقي لك ' + remaining + ' رسائل كزائر.' : 'وصلت إلى الحد المخصص للزائر.'}</p>
+    </aside>
+  `;
+  if (!showInvite) return counter;
 
   const limitReached = used >= GUEST_MESSAGE_LIMIT;
   return `
