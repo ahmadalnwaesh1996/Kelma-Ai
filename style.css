@@ -20618,3 +20618,36 @@ html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon,
 html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon * {
   stroke: #527B24 !important;
 }
+
+
+/* 2.6.81 — soft emerald sidebar menu icon */
+.topbar button.menu-toggle {
+  color:#8FE2C4 !important;
+  background:transparent !important;
+  border-color:transparent !important;
+  box-shadow:none !important;
+}
+.topbar button.menu-toggle > svg.menu-toggle-icon,
+.topbar button.menu-toggle > svg.menu-toggle-icon * {
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  stroke:#8FE2C4 !important;
+}
+.topbar button.menu-toggle:hover,
+.topbar button.menu-toggle:focus-visible {
+  color:#A5EBD1 !important;
+  background:rgba(143,226,196,.08) !important;
+  border-color:rgba(143,226,196,.18) !important;
+  box-shadow:0 0 13px rgba(143,226,196,.07) !important;
+}
+.topbar button.menu-toggle:active {
+  background:rgba(143,226,196,.13) !important;
+}
+html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon,
+html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon * {
+  stroke:#287B69 !important;
+}
+html[data-app-theme="light"] .topbar button.menu-toggle {
+  color:#287B69 !important;
+}
