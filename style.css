@@ -20214,52 +20214,34 @@ html[data-app-theme="light"] .sidebar-dock-chat span { color: #21845e !important
   .sidebar-dock-chat { min-width: 108px !important; min-height: 43px !important; padding-inline: 12px !important; }
 }
 
-/* Home chat choices: primary new chat + discreet temporary chat. */
-.home-chat-actions {
-  width: min(100%, 430px);
-  display: flex;
-  align-items: stretch;
-  justify-content: center;
-  gap: 10px;
-  margin: 18px auto 0;
-}
-.home-chat-actions .home-start-button {
-  flex: 1 1 0;
-  width: auto;
-  max-width: none;
-  min-width: 0;
-}
-.home-temporary-button {
-  flex: 0 1 175px;
-  min-width: 0;
-  min-height: 49px;
+
+/* Temporary chat toggle in the new conversation header. */
+.chat-temporary-toggle {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border: 1px solid rgba(104,220,166,.28);
-  border-radius: 15px;
-  background: rgba(44,153,105,.10);
-  color: #bcebd3;
+  gap: 7px;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid rgba(91, 205, 151, .30);
+  border-radius: 11px;
+  background: rgba(44, 153, 105, .10);
+  color: #aee6c9;
   font: inherit;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 700;
-  transition: background .18s ease, border-color .18s ease, transform .18s ease;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
 }
-.home-temporary-button:hover {
-  background: rgba(44,169,112,.18);
-  border-color: rgba(104,230,171,.48);
-  transform: translateY(-1px);
+.chat-temporary-toggle:hover {
+  background: rgba(44, 169, 112, .19);
+  border-color: rgba(104, 230, 171, .5);
 }
-.home-temporary-icon { font-size: 21px; line-height: 1; }
+.chat-temporary-toggle span { font-size: 17px; line-height: 1; }
 .temporary-end-action { color: #ffb4a9 !important; }
-@media (max-width: 420px) {
-  .home-chat-actions { gap: 8px; }
-  .home-temporary-button { flex-basis: 145px; padding-inline: 9px; font-size: 13px; }
-}
-html[data-app-theme="light"] .home-temporary-button {
+html[data-app-theme="light"] .chat-temporary-toggle {
   color: #17624b;
-  background: rgba(57,177,125,.08);
-  border-color: rgba(39,139,101,.24);
+  background: rgba(57, 177, 125, .08);
+  border-color: rgba(39, 139, 101, .24);
 }
