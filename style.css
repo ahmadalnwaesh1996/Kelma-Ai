@@ -22261,3 +22261,34 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
 @media (prefers-reduced-motion:reduce){
   .sidebar .sidebar-search{transition:none;}
 }
+
+
+/* KELMA AI 2.7.21 — subtle pinned conversation distinction. */
+.sidebar .sidebar-item-pinned:not(.sidebar-item-active){
+  border-color:rgba(196,245,43,.13);
+  background:linear-gradient(105deg,rgba(196,245,43,.045),rgba(255,255,255,.012));
+}
+.sidebar .sidebar-item-pinned:not(.sidebar-item-active) .sidebar-conversation-glyph{
+  color:#c9e879;
+  border-color:rgba(196,245,43,.18);
+  background:rgba(196,245,43,.055);
+}
+.sidebar .conversation-pin-mark{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:18px;
+  height:18px;
+  margin-inline-start:6px;
+  border:1px solid rgba(196,245,43,.2);
+  border-radius:6px;
+  background:rgba(196,245,43,.075);
+  color:#d7ef91;
+  font-size:10px;
+  line-height:1;
+  vertical-align:middle;
+}
+.sidebar .sidebar-item-pinned.sidebar-item-active .conversation-pin-mark{
+  border-color:rgba(196,245,43,.3);
+  background:rgba(196,245,43,.13);
+}
