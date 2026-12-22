@@ -5993,6 +5993,11 @@ function renderDeveloperPage() {
   const performanceStateLabel = performanceState === 'good' ? 'استجابة سريعة' : performanceState === 'moderate' ? 'استجابة متوسطة' : performanceState === 'slow' ? 'استجابة بطيئة' : 'بانتظار الفحوصات';
   const performanceSuccessState = performanceSuccessRate === null ? 'unknown' : performanceSuccessRate === 100 ? 'good' : performanceSuccessRate >= 80 ? 'moderate' : 'slow';
   const performanceSuccessLabel = performanceSuccessState === 'good' ? 'ممتاز' : performanceSuccessState === 'moderate' ? 'يحتاج متابعة' : performanceSuccessState === 'slow' ? 'توجد إخفاقات' : 'غير متاح';
+  const stability = data.stability || {};
+  const stabilityState = ['stable', 'warning', 'critical'].includes(stability.status) ? stability.status : 'unknown';
+  const stabilityLabel = stabilityState === 'stable' ? 'الخادم مستقر' : stabilityState === 'warning' ? 'يحتاج متابعة' : stabilityState === 'critical' ? 'مؤشر خطر' : 'بانتظار الفحص';
+  const stabilityMessage = stabilityState === 'stable' ? 'لم تُسجل أخطاء داخلية في الخادم خلال آخر 15 دقيقة.' : stabilityState === 'warning' ? 'رُصدت أخطاء داخلية محدودة خلال آخر 15 دقيقة؛ راجع سجل الأخطاء.' : stabilityState === 'critical' ? 'تكررت أخطاء الخادم خلال آخر 15 دقيقة؛ يلزم فحص السجلات.' : 'تظهر مؤشرات الاستقرار بعد تحديث بيانات التشخيص.';
+  const stabilityMemory = stability.memory || {};
   const checked = data.checkedAt ? new Date(data.checkedAt).toLocaleString('ar-JO') : 'لم يتم الفحص بعد';
   const uptime = Number(server.uptimeSeconds || 0);
   const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
@@ -6057,6 +6062,19 @@ function renderDeveloperPage() {
         <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small></div>
         <div class="settings-card developer-check-history">
           ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص النظام أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
+        </div>
+      </section>
+      <section class="settings-group">
+        <div class="settings-group-heading"><strong>مراقبة استقرار الخادم</strong><small>مؤشرات متجددة خلال آخر 15 دقيقة</small></div>
+        <div class="settings-card developer-stability-card">
+          <div class="developer-stability-banner is-${stabilityState}">
+            <strong>${stabilityLabel}</strong>
+            <span>${stabilityMessage}</span>
+          </div>
+          <div class="settings-preference-row"><div><strong>أخطاء الخادم الداخلية</strong><p>${escapeHtml(String(stability.serverErrorsLast15Minutes ?? '—'))} خلال آخر 15 دقيقة</p></div></div>
+          <div class="settings-preference-row"><div><strong>إخفاقات مزوّد الذكاء الاصطناعي</strong><p>${escapeHtml(String(stability.providerFailuresLast15Minutes ?? '—'))} خلال آخر 15 دقيقة · تُعرض منفصلة عن أعطال الخادم</p></div></div>
+          <div class="settings-preference-row"><div><strong>استهلاك ذاكرة العملية</strong><p>الإجمالي ${escapeHtml(String(stabilityMemory.rssMb ?? '—'))} MB · الذاكرة النشطة ${escapeHtml(String(stabilityMemory.heapUsedMb ?? '—'))} MB من ${escapeHtml(String(stabilityMemory.heapTotalMb ?? '—'))} MB</p></div></div>
+          <div class="settings-preference-row"><div><strong>آخر خطأ خلال الفترة</strong><p>${escapeHtml(stability.lastErrorAt ? new Date(stability.lastErrorAt).toLocaleString('ar-JO') : 'لا توجد أخطاء مسجلة')}</p></div></div>
         </div>
       </section>
       <section class="settings-group">
