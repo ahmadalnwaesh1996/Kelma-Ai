@@ -256,6 +256,8 @@ const COMPOSER_DRAFT_KEY = 'kelma_composer_draft_v1';
 let composerDraft = safeGetSessionItem(COMPOSER_DRAFT_KEY) || '';
 
 let authListenerRegistered = false;
+// Ignore auth events emitted during the initial getSession() bootstrap.
+// The initial session is rendered once by initAuth() below.
 
 /* الذاكرة المحلية الاختيارية */
 let webSearchEnabled = false; // يُحدَّد تلقائياً لكل رسالة حسب حاجتها إلى معلومات حديثة.
@@ -1240,9 +1242,11 @@ async function initAuth() {
       authListenerRegistered = true;
 
       sb.auth.onAuthStateChange((event, session) => {
-        // INITIAL_SESSION is handled once by getSession() below. Processing it
-        // here as well causes duplicate renders and visible viewport jumps.
+        // Initial auth state is handled once by getSession() below. Supabase may
+        // emit additional startup events before that promise resolves; processing
+        // them here would render the same signed-in screen repeatedly.
         if (event === 'INITIAL_SESSION') return;
+        if (!authInitializationComplete && event !== 'PASSWORD_RECOVERY') return;
 
         const previousUserId = currentSession?.user?.id || null;
 
@@ -1350,6 +1354,8 @@ async function initAuth() {
 
     if (error) throw error;
 
+    // From this point onward, auth events represent changes after bootstrap.
+    authInitializationComplete = true;
     currentSession = data.session || currentSession || null;
 
     if (currentSession && (page === 'login' || page === 'register')) {
