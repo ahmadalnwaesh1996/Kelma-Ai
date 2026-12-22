@@ -6030,6 +6030,12 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group">
+        <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small></div>
+        <div class="settings-card developer-check-history">
+          ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص النظام أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
+        </div>
+      </section>
+      <section class="settings-group">
         <div class="settings-group-heading"><strong>حدود الاستخدام الحالية</strong><small>القيم المعلنة في الخادم</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>رسائل الزائر</strong><p>${escapeHtml(String(limits.guestMessagesPerDay ?? '—'))} رسالة يومياً</p></div></div>
