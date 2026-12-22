@@ -318,7 +318,7 @@ function safeRemoveSessionItem(key) {
 }
 
 function persistNavigationState() {
-  if (['home','chat','history','archived','account','settings','developer'].includes(page)) {
+  if (['chat','history','archived','account','settings','developer'].includes(page)) {
     safeSetItem(LAST_PAGE_KEY, page);
     safeSetItem(LAST_CONVERSATION_KEY, page === 'chat' ? (currentConversationId || '') : (safeGetItem(LAST_CONVERSATION_KEY) || ''));
   }
@@ -327,9 +327,9 @@ function persistNavigationState() {
 async function restoreNavigationState() {
   if (safeGetItem('kelma_restore_last_page') === 'false') return;
   const remembered = safeGetItem(LAST_PAGE_KEY);
-  if (!['home','chat','history','archived','account','settings','developer'].includes(remembered)) return;
+  if (!['chat','history','archived','account','settings','developer'].includes(remembered)) return;
   if ((remembered === 'history' || remembered === 'archived') && !currentSession) { page = 'chat'; return; }
-  page = remembered === 'home' ? 'chat' : remembered;
+  page = remembered;
   if (remembered === 'chat') {
     const id = safeGetItem(LAST_CONVERSATION_KEY);
     if (currentSession && id && savedConversations.some(item => item.id === id)) {
@@ -583,7 +583,6 @@ function useSuggestion(index) {
 
 function go(target) {
   const publicPages = [
-    'home',
     'welcome',
     'login',
     'register',
@@ -671,8 +670,8 @@ function startNewChat(temporary = false) {
   page = 'chat';
   sidebarOpen = false;
   if (isTemporaryChat) {
-    // Refreshing the tab must return to the home screen, never restore a temporary transcript.
-    safeSetItem(LAST_PAGE_KEY, 'home');
+    // Refreshing a temporary chat opens a fresh empty chat, never restores its transcript.
+    safeSetItem(LAST_PAGE_KEY, 'chat');
     safeRemoveItem(LAST_CONVERSATION_KEY);
   } else {
     persistNavigationState();
@@ -697,7 +696,7 @@ function toggleTemporaryChat() {
       return;
     }
     isTemporaryChat = true;
-    safeSetItem(LAST_PAGE_KEY, 'home');
+    safeSetItem(LAST_PAGE_KEY, 'chat');
     safeRemoveItem(LAST_CONVERSATION_KEY);
     chatMenuOpen = false;
     render();
@@ -970,7 +969,7 @@ function goBack() {
   }
 
   const previous = pageHistory.pop();
-  page = previous && previous !== page ? previous : 'home';
+  page = previous && previous !== page && previous !== 'home' ? previous : 'chat';
   if (page !== 'settings') settingsSection = 'main';
   sidebarOpen = false;
   chatMenuOpen = false;
@@ -4848,28 +4847,6 @@ function renderTopbar() {
 }
 
 /* ==========================================
-   19. الصفحة الرئيسية
-========================================== */
-
-function renderHomePage() {
-  return `
-    <main class="home-page">
-      <div class="home-content home-content-minimal">
-        <div class="home-logo brain-logo" aria-label="كلمة AI">
-          <img src="brain.svg" alt="" aria-hidden="true">
-        </div>
-        <h1>كيف يمكنني مساعدتك اليوم؟</h1>
-        <p>اكتب سؤالك أو ابدأ محادثة جديدة، وسأساعدك في التفكير والكتابة وتحليل ملفاتك.</p>
-        <button class="primary-button home-start-button" type="button" onclick="startNewChat()">
-          <span>ابدأ محادثة</span>
-          <span aria-hidden="true">←</span>
-        </button>
-      </div>
-    </main>
-  `;
-}
-
-/* ==========================================
    20. تسجيل الدخول
 ========================================== */
 
@@ -5617,7 +5594,8 @@ function renderApp() {
       break;
 
     default:
-      content = renderHomePage();
+      page = 'chat';
+      content = renderChatPage();
   }
 
   view.innerHTML = `
