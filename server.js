@@ -1061,7 +1061,8 @@ function buildContents(
   // character bounds and excludes messages that look like credentials.
   const archiveContents = buildArchivedConversationMemory(archivedMessages, {
     maxPairs: 4,
-    maxChars: 2600
+    maxChars: 2600,
+    currentMessage: message
   });
 
   // Keep the most recent context while preventing long transcripts from
