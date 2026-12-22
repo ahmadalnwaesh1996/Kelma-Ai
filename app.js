@@ -3938,6 +3938,8 @@ function renderMessages() {
 
               ${message.role === 'assistant' && message.content
                 ? `
+                  <button type="button" class="message-action-icon message-feedback-button" data-message-feedback="positive" aria-label="إجابة مفيدة" title="إجابة مفيدة" aria-pressed="${message.feedback === 'positive' ? 'true' : 'false'}" onclick="setMessageFeedback(${index}, 'positive', this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10v11H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3Zm0 0 5-8c2 0 3 2 2 4l-1 4h6a2 2 0 0 1 2 2l-2 7a2 2 0 0 1-2 2H7"></path></svg></button>
+                  <button type="button" class="message-action-icon message-feedback-button" data-message-feedback="negative" aria-label="إجابة غير مفيدة" title="إجابة غير مفيدة" aria-pressed="${message.feedback === 'negative' ? 'true' : 'false'}" onclick="setMessageFeedback(${index}, 'negative', this)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 14V3H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h3Zm0 0 5 8c2 0 3-2 2-4l-1-4h6a2 2 0 0 0 2-2l-2-7a2 2 0 0 0-2-2H7"></path></svg></button>
                   <button type="button" class="message-action-icon" aria-label="مشاركة الإجابة" title="مشاركة" onclick="shareMessage(${index})"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"></path></svg></button>
                   ${message.reportData
                     ? `<button type="button" onclick="downloadAnalysisReport(${index})">تنزيل تقرير Excel</button>`
@@ -4666,6 +4668,19 @@ function readMessageAloud(index) {
     return;
   }
   speakTextAloud(message.content, 12000);
+}
+
+function setMessageFeedback(index, rating, button) {
+  const message = messages[index];
+  if (!message || message.role !== 'assistant' || (rating !== 'positive' && rating !== 'negative')) return;
+  message.feedback = message.feedback === rating ? null : rating;
+  const row = button && button.closest('.message-row');
+  if (row) row.querySelectorAll('[data-message-feedback]').forEach(control => {
+    const selected = control.getAttribute('data-message-feedback') === message.feedback;
+    control.classList.toggle('is-selected', selected);
+    control.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  });
+  showNotice(message.feedback === 'positive' ? 'شكراً لك، يسعدنا أن الإجابة أفادتك.' : message.feedback === 'negative' ? 'شكراً لملاحظتك، سنستفيد منها لتحسين التجربة.' : 'تم إلغاء تقييمك.');
 }
 
 /* ==========================================
