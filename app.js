@@ -162,7 +162,8 @@ let conversationSearchComposing = false;
 let pendingConversationSearchJump = null;
 let activeConversationSearch = null;
 let openConversationRequest = 0;
-const CHAT_SCROLL_POSITIONS_KEY = 'kelma_chat_scroll_positions_v1';
+// v2 stores document page offsets; v1 stored section-local offsets.
+const CHAT_SCROLL_POSITIONS_KEY = 'kelma_chat_scroll_positions_v2';
 let chatScrollPositions = (() => {
   try {
     const saved = JSON.parse(safeGetSessionItem(CHAT_SCROLL_POSITIONS_KEY) || '{}');
