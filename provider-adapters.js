@@ -105,11 +105,28 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
     if (!response.ok) {
       throw createHttpError(String(data.error?.message || "OpenRouter request failed").slice(0, 300), response.status);
     }
-    const content = data.choices?.[0]?.message?.content;
-    const answer = Array.isArray(content)
-      ? content.map(part => part.text || "").join("\n").trim()
-      : String(content || "").trim();
-    if (!answer) throw createHttpError("OpenRouter returned an empty response.", 502);
+
+    const choice = Array.isArray(data.choices) ? data.choices[0] : null;
+    const message = choice?.message || {};
+    const rawContent = message.content ?? choice?.text ?? data.output_text ?? "";
+    const answer = Array.isArray(rawContent)
+      ? rawContent.map(part => typeof part === "string" ? part : (part?.text || "")).join("\n").trim()
+      : String(rawContent || "").trim();
+
+    if (!answer) {
+      // Keep diagnostics useful without logging prompts, responses, or credentials.
+      console.warn("OpenRouter returned no text:", {
+        responseId: data.id || null,
+        model: data.model || process.env.OPENROUTER_MODEL || "openrouter/free",
+        choiceCount: Array.isArray(data.choices) ? data.choices.length : 0,
+        finishReason: choice?.finish_reason || null,
+        messageKeys: Object.keys(message).slice(0, 12),
+        hasRefusal: Boolean(message.refusal),
+        hasOutputText: Boolean(data.output_text)
+      });
+      if (typeof message.refusal === "string" && message.refusal.trim()) return message.refusal.trim();
+      throw createHttpError("OpenRouter returned an empty response.", 502);
+    }
     return answer;
     });
   } finally {
