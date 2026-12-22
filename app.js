@@ -301,6 +301,10 @@ function safeSetItem(key, value) {
   try { localStorage.setItem(key, value); } catch { /* تجاهل */ }
 }
 
+function safeRemoveItem(key) {
+  try { localStorage.removeItem(key); } catch { /* تجاهل */ }
+}
+
 // Keep unfinished prompts for this tab only: survive refreshes without
 // persisting private drafts across browser sessions or devices.
 function safeGetSessionItem(key) {
