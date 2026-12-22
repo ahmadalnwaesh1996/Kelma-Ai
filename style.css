@@ -4186,8 +4186,9 @@ body { background:radial-gradient(ellipse at 50% -25%,rgba(22,210,144,.09),trans
   padding:0 12px !important; border-radius:12px !important;
 }
 .sidebar-settings-label { font-size:12px; font-weight:700; }
+/* Prevent page re-entry animation from replaying on auth/startup re-renders. */
 #view > main, #view > .home-page, #view > .auth-page {
-  animation:kelma-page-enter .28s cubic-bezier(.2,.75,.25,1) both;
+  animation: none !important;
 }
 @keyframes kelma-page-enter {
   from { opacity:0; transform:translateY(8px); }
