@@ -22056,3 +22056,12 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
 #view .message-actions .message-feedback-button{transition:background .18s ease,border-color .18s ease,color .18s ease}
 #view .message-actions .message-feedback-button.is-selected{color:var(--lime,#c4f52b)!important;background:rgba(196,245,43,.12)!important;border-color:rgba(196,245,43,.42)!important}
 #view .message-actions .message-feedback-button:focus-visible{outline:2px solid var(--lime,#c4f52b);outline-offset:2px}
+
+
+/* KELMA AI 2.7.12 — polished live response reveal and typing caret. */
+#view .message-content.is-streaming{min-height:1.65em}
+#view .message-content.is-streaming::after{content:"";display:inline-block;width:2px;height:1.05em;margin-inline-start:4px;vertical-align:-.16em;border-radius:2px;background:var(--lime,#c4f52b);box-shadow:0 0 8px rgba(196,245,43,.48);animation:kelma-stream-caret .9s steps(2,end) infinite}
+#view .message-content.is-streaming .streaming-markdown-tail{white-space:pre-wrap;overflow-wrap:anywhere}
+#view .generation-status-copy{transition:opacity .18s ease}
+@keyframes kelma-stream-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#view .message-content.is-streaming::after{animation:none;opacity:1}}
