@@ -1377,15 +1377,22 @@ async function initAuth() {
 
     // هذه البيانات لا تمنع ظهور الصفحة؛ تُحمّل في الخلفية بعد الرسم الأول.
     refreshDeveloperAccess({ renderWhenDone: false }).then(isAdmin => {
-      if (isAdmin && currentSession?.user?.id === startupUserId) render();
+      // لا نُعد بناء واجهة الدردشة لمجرد اكتمال فحص صلاحية المطوّر؛
+      // إعادة بناء view.innerHTML بعد ظهور الصفحة هي سبب وميض محتمل.
+      // نحدّث الشاشات الإدارية فقط عند الحاجة.
+      if (
+        isAdmin &&
+        currentSession?.user?.id === startupUserId &&
+        page !== 'chat'
+      ) render();
     });
 
     await loadSavedConversations(false);
     if (currentSession?.user?.id !== startupUserId) return;
 
-    // استعادة المحادثة السابقة بعد جاهزية قائمة المحادثات.
-    const navigationAlreadyRendered = await restoreNavigationState();
-    if (!navigationAlreadyRendered) render();
+    // الصفحة الحالية رُسمت بالفعل قبل تحميل المحادثات.
+    // لا نكرر الرسم إذا لم توجد محادثة سابقة تحتاج إلى فتح.
+    await restoreNavigationState();
 
   } catch (error) {
     console.error('Auth error:', error);
