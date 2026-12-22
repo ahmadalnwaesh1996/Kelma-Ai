@@ -3608,11 +3608,11 @@ function renderMessages() {
             <div class="message-actions" aria-label="إجراءات الرسالة">
 
               ${message.content
-                ? `<button type="button" aria-label="نسخ الرسالة" title="نسخ الرسالة" onclick="copyMessage(${index})">نسخ</button>`
+                ? `<button type="button" class="message-action-icon" aria-label="نسخ الرسالة" title="نسخ" onclick="copyMessage(${index})"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg></button>`
                 : ''}
 
               ${message.role === 'assistant' && message.content && !message.isError && !message.isCancelled
-                ? `<button type="button" aria-label="الاستماع إلى الإجابة" title="قراءة الإجابة صوتياً" onclick="readMessageAloud(${index})">استماع</button>`
+                ? `<button type="button" class="message-action-icon" aria-label="الاستماع إلى الإجابة" title="استماع" onclick="readMessageAloud(${index})"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"></path></svg></button>`
                 : ''}
 
               ${message.role === 'assistant' && (message.isError || message.isCancelled)
@@ -3621,7 +3621,7 @@ function renderMessages() {
 
               ${message.role === 'assistant' && message.content
                 ? `
-                  <button type="button" aria-label="مشاركة الإجابة" onclick="shareMessage(${index})">مشاركة</button>
+                  <button type="button" class="message-action-icon" aria-label="مشاركة الإجابة" title="مشاركة" onclick="shareMessage(${index})"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"></path></svg></button>
                   ${message.reportData
                     ? `<button type="button" onclick="downloadAnalysisReport(${index})">تنزيل تقرير Excel</button>`
                     : ''}
