@@ -22733,3 +22733,59 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
   }
 }
 
+
+
+/* Center and refine the settings overview hierarchy */
+#view .settings-page.settings-overview .settings-page-heading{
+  display:block;
+  text-align:center;
+  padding:8px 8px 20px;
+  margin-bottom:24px;
+}
+#view .settings-page.settings-overview .settings-page-heading h1{
+  text-align:center;
+  letter-spacing:-.25px;
+}
+#view .settings-page.settings-overview .settings-page-heading p{
+  max-width:520px;
+  margin:9px auto 0;
+  text-align:center;
+  line-height:1.85;
+}
+#view .settings-page.settings-overview .settings-group-heading{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:4px;
+  margin:0 0 11px;
+  text-align:center;
+}
+#view .settings-page.settings-overview .settings-group-heading strong{
+  font-size:14px;
+  text-align:center;
+}
+#view .settings-page.settings-overview .settings-group-heading small{
+  font-size:11px;
+  line-height:1.7;
+  text-align:center;
+}
+#view .settings-page.settings-overview .settings-danger-copy strong,
+#view .settings-page.settings-overview .settings-danger-copy p{
+  text-align:right;
+}
+@media(max-width:560px){
+  #view .settings-page.settings-overview .settings-danger-card{
+    align-items:stretch;
+    flex-direction:column;
+    text-align:center;
+  }
+  #view .settings-page.settings-overview .settings-danger-copy strong,
+  #view .settings-page.settings-overview .settings-danger-copy p{
+    text-align:center;
+  }
+  #view .settings-page.settings-overview .settings-danger-card .danger-button{
+    width:100%;
+    min-height:42px;
+  }
+}
