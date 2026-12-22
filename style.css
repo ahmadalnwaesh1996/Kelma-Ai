@@ -21488,3 +21488,101 @@ html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
     margin-bottom:15px;
   }
 }
+
+
+/* KELMA AI 2.7.00 — compact, balanced spacing across every settings screen */
+#view .settings-page,
+#view .account-page.settings-subpage,
+#view .customize-page.settings-subpage{
+  padding-top:4px !important;
+  padding-bottom:28px !important;
+}
+#view .settings-page.settings-overview{
+  padding-inline:clamp(12px,2.5vw,24px) !important;
+}
+#view .settings-page-heading,
+#view .settings-page > .page-heading,
+#view .settings-subpage .settings-subpage-heading,
+#view .account-page > .page-heading,
+#view .customize-page > .page-heading{
+  margin-top:0 !important;
+  margin-bottom:14px !important;
+}
+#view .settings-subpage .settings-subpage-back{
+  margin-top:0 !important;
+  margin-bottom:12px !important;
+}
+#view .settings-page.settings-overview .settings-group{
+  margin-top:12px !important;
+  margin-bottom:14px !important;
+}
+#view .settings-page.settings-overview .settings-group-heading{
+  margin-bottom:7px !important;
+}
+#view .settings-page.settings-overview .settings-hub{
+  display:flex !important;
+  flex-direction:column !important;
+  gap:8px !important;
+}
+#view .settings-page.settings-overview .settings-hub-row{
+  min-height:58px !important;
+  margin:0 !important;
+  padding:9px 11px !important;
+}
+#view .settings-subpage > .settings-card,
+#view .settings-subpage > .settings-choice-row,
+#view .settings-subpage > .settings-preference-row,
+#view .settings-subpage > .account-profile-panel,
+#view .settings-subpage > .account-actions-panel{
+  margin-top:0 !important;
+  margin-bottom:9px !important;
+}
+#view .settings-subpage > .settings-card,
+#view .settings-subpage > .settings-choice-row,
+#view .settings-subpage > .settings-preference-row{
+  padding:13px 15px !important;
+}
+#view .settings-subpage .settings-card p,
+#view .settings-subpage .settings-choice-row p,
+#view .settings-subpage .settings-preference-row p{
+  margin-top:4px !important;
+}
+#view .settings-subpage .settings-card .primary-button,
+#view .settings-subpage .settings-card .danger-button{
+  margin-top:9px !important;
+}
+#view .customize-page.settings-subpage .customize-section{
+  margin-top:0 !important;
+  margin-bottom:12px !important;
+}
+@media(max-width:600px){
+  #view .settings-page,
+  #view .account-page.settings-subpage,
+  #view .customize-page.settings-subpage{
+    padding:3px 12px 24px !important;
+  }
+  #view .settings-page-heading,
+  #view .settings-page > .page-heading,
+  #view .settings-subpage .settings-subpage-heading,
+  #view .account-page > .page-heading,
+  #view .customize-page > .page-heading{
+    margin-bottom:12px !important;
+  }
+  #view .settings-page.settings-overview .settings-group{
+    margin-top:10px !important;
+    margin-bottom:12px !important;
+  }
+  #view .settings-page.settings-overview .settings-hub{
+    gap:7px !important;
+  }
+  #view .settings-page.settings-overview .settings-hub-row{
+    min-height:55px !important;
+    padding:8px 10px !important;
+  }
+  #view .settings-subpage > .settings-card,
+  #view .settings-subpage > .settings-choice-row,
+  #view .settings-subpage > .settings-preference-row{
+    margin-bottom:8px !important;
+    padding:12px !important;
+  }
+}
