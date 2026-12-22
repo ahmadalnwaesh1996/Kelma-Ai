@@ -1,15 +1,36 @@
 "use strict";
 
 const FACT_CUES = [
-  /(?:اسمي|اسم(?:ي|ه|ها)?|لقبي|رقمي|رقم\s+(?:المشروع|السيارة|الطلب|الحساب))/i,
+  /(?:اسمي|اسم(?:ي|ه|ها)?|لقبي|رقمي|رقم\\s+(?:المشروع|السيارة|الطلب|الحساب))/i,
   /(?:سيارتي|مشروعي|عملي|وظيفتي|دراستي|مدينتي|بلدي|شركتي|متجري)/i,
-  /(?:أفضل|افضل|أفضّل|لا\s+أفضل|أحب|اكره|أكره|أفضّل عادة)/i,
-  /(?:تذكر|تذكّر|احفظ|احتفظ|لا\s+تنس|من\s+الآن|دائماً|دائمًا|عادةً)/i,
+  /(?:أفضل|افضل|أفضّل|لا\\s+أفضل|أحب|اكره|أكره|أفضّل عادة)/i,
+  /(?:تذكر|تذكّر|احفظ|احتفظ|لا\\s+تنس|من\\s+الآن|دائماً|دائمًا|عادةً)/i,
   /(?:هدفي|خطتي|ميزانيتي|موعدي|لوني|عنواني|مشروع|سيارة)/i,
   /(?:my name|my project|my car|my preference|remember that|keep in mind)/i
 ];
 
-const SENSITIVE_CUES = /(?:كلمة\s*المرور|password|passcode|رمز\s*التحقق|رمز\s*الوصول|رمز\s*الجلسة|otp|api[_ -]?key|مفتاح\s*api|access[_ -]?token|refresh[_ -]?token|auth[_ -]?token|session[_ -]?token|client[_ -]?secret|private[_ -]?key|مفتاح\s*(?:سري|خاص)|secret|بطاقة\s*الائتمان|رقم\s*البطاقة|\bbearer\s+[a-z0-9._~+\/-]{12,}|\bAKIA[0-9A-Z]{16}\b|\bgh[pousr]_[a-z0-9_]{20,}\b|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i;
+const SENSITIVE_CUES = /(?:كلمة\\s*المرور|password|passcode|رمز\\s*التحقق|رمز\\s*الوصول|رمز\\s*الجلسة|otp|api[_ -]?key|مفتاح\\s*api|access[_ -]?token|refresh[_ -]?token|auth[_ -]?token|session[_ -]?token|client[_ -]?secret|private[_ -]?key|مفتاح\\s*(?:سري|خاص)|secret|بطاقة\\s*الائتمان|رقم\\s*البطاقة|\\bbearer\\s+[a-z0-9._~+\\/-]{12,}|\\bAKIA[0-9A-Z]{16}\\b|\\bgh[pousr]_[a-z0-9_]{20,}\\b|-----BEGIN [A-Z ]*PRIVATE KEY-----)/i;
+
+const QUERY_STOP_WORDS = new Set([
+  "ما","ماذا","كيف","هل","كم","متى","اين","أين","لماذا","عن","في","من","الى","إلى",
+  "على","هو","هي","هذا","هذه","ذلك","تلك","لي","لدي","عندي","كان","كانت","يكون",
+  "الذي","التي","مع","ثم","او","أو","و","يا","the","what","which","is","are","my","me","about"
+]);
+
+function normalizeForMatch(value) {
+  return String(value || "").toLowerCase()
+    .replace(/[أإآٱ]/g, "ا")
+    .replace(/ى/g, "ي")
+    .replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/[ًٌٍَُِّْـ]/g, "")
+    .replace(/[^\\p{L}\\p{N}]+/gu, " ")
+    .trim();
+}
+
+function getMeaningfulTokens(value) {
+  return normalizeForMatch(value).split(/\\s+/)
+    .filter(token => token.length >= 2 && !QUERY_STOP_WORDS.has(token));
+}
 
 function scoreUserMessage(text) {
   if (SENSITIVE_CUES.test(text)) return -100;
@@ -17,9 +38,20 @@ function scoreUserMessage(text) {
   for (const pattern of FACT_CUES) {
     if (pattern.test(text)) score += 3;
   }
-  if (/(?:احفظ|تذكر|تذكّر|احتفظ|من\s+الآن)/i.test(text)) score += 4;
+  if (/(?:احفظ|تذكر|تذكّر|احتفظ|من\\s+الآن)/i.test(text)) score += 4;
   if (text.length >= 20 && text.length <= 900) score += 1;
   return score;
+}
+
+function scoreRelevance(text, currentMessage) {
+  const queryTokens = [...new Set(getMeaningfulTokens(currentMessage))];
+  if (!queryTokens.length) return 0;
+  const memoryTokens = new Set(getMeaningfulTokens(text));
+  let matches = 0;
+  for (const token of queryTokens) {
+    if (memoryTokens.has(token)) matches += 1;
+  }
+  return matches;
 }
 
 function buildArchivedConversationMemory(messages, options = {}) {
@@ -27,6 +59,8 @@ function buildArchivedConversationMemory(messages, options = {}) {
     ? Math.max(1, Math.min(6, Math.floor(options.maxPairs))) : 4;
   const maxChars = Number.isFinite(options.maxChars)
     ? Math.max(500, Math.min(4000, Math.floor(options.maxChars))) : 2600;
+  const currentMessage = typeof options.currentMessage === "string"
+    ? options.currentMessage.trim() : "";
   const pairs = [];
 
   for (let index = 0; index < messages.length - 1; index++) {
@@ -35,18 +69,25 @@ function buildArchivedConversationMemory(messages, options = {}) {
     if (question?.role !== "user" || answer?.role !== "model" ||
         typeof question.text !== "string" || typeof answer.text !== "string" ||
         !question.text.trim() || !answer.text.trim()) continue;
-    if (SENSITIVE_CUES.test(question.text + "\n" + answer.text)) continue;
+    if (SENSITIVE_CUES.test(question.text + "\\n" + answer.text)) continue;
+    const questionText = question.text.trim();
+    const answerText = answer.text.trim();
+    const relevance = scoreRelevance(questionText + " " + answerText, currentMessage);
     pairs.push({
-      question: question.text.trim(),
-      answer: answer.text.trim(),
-      score: scoreUserMessage(question.text.trim()),
+      question: questionText,
+      answer: answerText,
+      score: scoreUserMessage(questionText),
+      relevance,
       index
     });
   }
 
   const selected = pairs
     .filter(pair => pair.score > 0)
-    .sort((a, b) => b.score - a.score || b.index - a.index)
+    .sort((a, b) => {
+      if (currentMessage && b.relevance !== a.relevance) return b.relevance - a.relevance;
+      return b.score - a.score || b.index - a.index;
+    })
     .slice(0, maxPairs)
     .sort((a, b) => a.index - b.index);
 
@@ -58,7 +99,7 @@ function buildArchivedConversationMemory(messages, options = {}) {
     const answer = pair.answer.slice(0, Math.min(640, remaining - question.length));
     if (!question || !answer) continue;
     output.push(
-      { role: "user", parts: [{ text: "مقتطف مهم من سياق أقدم للمحادثة: " + question }] },
+      { role: "user", parts: [{ text: "معلومة سابقة ذات صلة من سياق المحادثة: " + question }] },
       { role: "model", parts: [{ text: answer }] }
     );
     remaining -= question.length + answer.length;
@@ -66,4 +107,4 @@ function buildArchivedConversationMemory(messages, options = {}) {
   return output;
 }
 
-module.exports = { buildArchivedConversationMemory, scoreUserMessage };
+module.exports = { buildArchivedConversationMemory, scoreUserMessage, scoreRelevance };
