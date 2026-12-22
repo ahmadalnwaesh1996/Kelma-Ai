@@ -3752,13 +3752,29 @@ async function loadCrossConversationMemory(currentMessage) {
         pairs.push({ createdAt: String(user.created_at || ''), question: question.slice(0, 700), answer: answer.slice(0, 900) });
       }
     }
-    const queryWords = String(currentMessage || '').toLowerCase()
+    const normalizeMemoryTokens = value => String(value || '').toLowerCase()
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
-      .split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1);
+      .replace(/[ًٌٍَُِّْـ]/g, '')
+      .split(/[^\\p{L}\\p{N}]+/u)
+      .map(word => word.replace(/^[وف]/, '').replace(/^ال(?=.{3,})/, ''))
+      .filter(word => word.length > 1);
+    const queryText = String(currentMessage || '').toLowerCase()
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي');
+    const queryWords = [...new Set(normalizeMemoryTokens(queryText))];
+    const asksAboutCar = /(?:سيار|السيارة|سياره|لونها|لون السيارة|الصقر)/i.test(queryText);
+    const asksAboutProject = /(?:مشروع|المشروع|مشروعي|النسر|رقم المشروع)/i.test(queryText);
+    const asksAboutIdentity = /(?:اسمي|عمري|عملي|وظيفتي|دراستي)/i.test(queryText);
     const ranked = pairs.map(pair => {
-      const normalized = (pair.question + ' ' + pair.answer).toLowerCase()
-        .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي');
-      return { ...pair, relevance: queryWords.filter(word => normalized.includes(word)).length };
+      const combined = pair.question + ' ' + pair.answer;
+      const memoryTokens = new Set(normalizeMemoryTokens(combined));
+      const matches = queryWords.reduce((count, word) => count + (memoryTokens.has(word) ? 1 : 0), 0);
+      const carFact = /(?:سيارتي|سيارتك|السيارة|سيارة)/i.test(combined);
+      const projectFact = /(?:مشروعي|مشروعك|المشروع|مشروع)/i.test(combined);
+      const identityFact = /(?:اسمي|اسمه|عمري|وظيفتي|عملي)/i.test(combined);
+      const intentBonus = (asksAboutCar && carFact ? 8 : 0) +
+        (asksAboutProject && projectFact ? 8 : 0) +
+        (asksAboutIdentity && identityFact ? 6 : 0);
+      return { ...pair, relevance: matches * 2 + intentBonus };
     }).sort((a, b) => b.relevance - a.relevance || b.createdAt.localeCompare(a.createdAt))
       .slice(0, 4).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
     return ranked.flatMap(pair => [
