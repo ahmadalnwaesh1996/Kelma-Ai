@@ -63,9 +63,28 @@ h1 span{background:linear-gradient(100deg,#fff6d5 8%,#d9f879 48%,#e7c56a 92%);-w
 .christmas-label{color:#e7c56a;font-weight:800;letter-spacing:.4px;margin-bottom:12px}
 @media(max-width:600px){.socials{grid-template-columns:1fr}.social{justify-content:flex-start;padding-inline:20px}.countdown{padding:15px}.time-grid{gap:6px}.time-unit{padding:9px 3px}}
 
+
+/* Festive scenery: decorative elements are real page elements, not a flattened poster */
+.holiday-frame{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+.hanging-ornament{position:absolute;top:0;width:2px;height:100px;background:linear-gradient(#b8d86a,transparent);opacity:.8}
+.hanging-ornament:after{content:"";position:absolute;bottom:-13px;left:-10px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff3c4 0 5%,#d9a53e 18%,#a52e24 72%);box-shadow:0 0 20px rgba(231,197,106,.42)}
+.hanging-ornament.one{left:8%;height:118px}.hanging-ornament.two{left:17%;height:76px}.hanging-ornament.three{right:9%;height:92px}.hanging-ornament.four{right:19%;height:132px}
+.edge-tree{position:fixed;bottom:8px;font-size:clamp(54px,8vw,100px);opacity:.23;filter:drop-shadow(0 0 18px rgba(197,243,74,.22));z-index:0;pointer-events:none}
+.edge-tree.left{left:-12px}.edge-tree.right{right:-12px}
+.holiday-scene{position:relative;min-height:160px;margin:5px auto 0;display:flex;align-items:flex-end;justify-content:space-between;padding:0 clamp(8px,5vw,55px);overflow:hidden}
+.holiday-scene:before{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,rgba(242,255,239,.04),rgba(224,245,219,.17));border-radius:50% 50% 0 0;filter:blur(2px)}
+.scene-tree{font-size:clamp(65px,10vw,112px);line-height:1;filter:drop-shadow(0 0 18px rgba(197,243,74,.24));position:relative;z-index:1}
+.scene-snowman{font-size:clamp(72px,11vw,118px);line-height:1;filter:drop-shadow(0 0 15px rgba(255,255,255,.18));position:relative;z-index:1}
+.scene-gifts{font-size:clamp(34px,6vw,60px);letter-spacing:-10px;position:relative;z-index:1;filter:drop-shadow(0 0 12px rgba(231,197,106,.22));padding-bottom:4px}
+.scene-sparkle{position:absolute;color:#e7c56a;text-shadow:0 0 14px #e7c56a;animation:twinkle 2.4s ease-in-out infinite}
+.scene-sparkle.a{left:34%;top:20px}.scene-sparkle.b{right:31%;top:45px;animation-delay:.8s}
+@keyframes twinkle{50%{opacity:.25;transform:scale(.72)}}
+@media(max-width:600px){.edge-tree{font-size:54px;opacity:.13}.holiday-scene{min-height:112px;padding-inline:0}.scene-tree{font-size:65px}.scene-snowman{font-size:72px}.scene-gifts{font-size:32px}.hanging-ornament{height:60px!important}.hanging-ornament.two{display:none}}
+
 </style>
 </head>
 <body>
+<div class="holiday-frame" aria-hidden="true"><span class="hanging-ornament one"></span><span class="hanging-ornament two"></span><span class="hanging-ornament three"></span><span class="hanging-ornament four"></span></div><div class="edge-tree left" aria-hidden="true">🎄</div><div class="edge-tree right" aria-hidden="true">🎄</div>
 <div class="snow" aria-hidden="true"><i style="left:8%;animation-duration:13s"></i><i style="left:19%;animation-duration:17s;animation-delay:-5s"></i><i style="left:37%;animation-duration:15s;animation-delay:-9s"></i><i style="left:62%;animation-duration:18s;animation-delay:-3s"></i><i style="left:79%;animation-duration:14s;animation-delay:-7s"></i><i style="left:93%;animation-duration:19s;animation-delay:-11s"></i></div>
 <div class="wrap">
 <header class="top">
@@ -96,6 +115,7 @@ h1 span{background:linear-gradient(100deg,#fff6d5 8%,#d9f879 48%,#e7c56a 92%);-w
   </div>
 </section>
 <section class="contact" id="contact"><h2 class="section-title">يسعدنا تواصلك معنا 💚</h2><p class="section-sub" style="margin-bottom:0">تابع كلمة AI وكن قريباً من كل جديد.</p><div class="socials"><a class="social" href="https://www.facebook.com/share/1Fq8ke4wan/" target="_blank" rel="noopener noreferrer" aria-label="صفحة كلمة AI على فيسبوك"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z"/></svg>Facebook</a><a class="social" href="https://www.instagram.com/ahmadalnawiseh?hvrq=MXF3a2pya2hoYzdhbg==" target="_blank" rel="noopener noreferrer" aria-label="حساب كلمة AI على إنستغرام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Instagram</a><a class="social" href="https://www.snapchat.com/add/ahmad.alnawiseh?share_id=cB3lz2flRvY&locale=ar-EG" target="_blank" rel="noopener noreferrer" aria-label="حساب كلمة AI على سناب شات"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c-2.7 0-4.4 2-4.4 5.2 0 .8.1 1.7.2 2.4-.4.3-1.1.5-1.8.5-.4 0-.8-.1-1.1-.2-.2-.1-.5 0-.6.3-.1.3.1.6.4.7.6.3 1.3.4 2 .4.6 0 1.2-.1 1.7-.3-.7 1.8-2.1 3.1-4.3 4.1-.3.1-.4.4-.3.7.1.2.3.3.5.3.7 0 1.1.4 1.5 1 .5.7 1.1 1.4 2.7 1.4.8 0 1.5-.2 2.1-.4.5-.2 1-.3 1.4-.3s.9.1 1.4.3c.6.2 1.3.4 2.1.4 1.6 0 2.2-.7 2.7-1.4.4-.6.8-1 1.5-1 .2 0 .4-.1.5-.3.1-.3 0-.6-.3-.7-2.2-1-3.6-2.3-4.3-4.1.5.2 1.1.3 1.7.3.7 0 1.4-.1 2-.4.3-.1.5-.4.4-.7-.1-.3-.4-.4-.6-.3-.3.1-.7.2-1.1.2-.7 0-1.4-.2-1.8-.5.1-.7.2-1.6.2-2.4 0-3.2-1.7-5.2-4.4-5.2Z"/></svg>Snapchat</a></div></section>
+<div class="holiday-scene" aria-hidden="true"><span class="scene-tree">🎄</span><span class="scene-gifts">🎁🎁</span><span class="scene-snowman">☃️</span><span class="scene-gifts">🎁🎁</span><span class="scene-tree">🎄</span><span class="scene-sparkle a">✦</span><span class="scene-sparkle b">✧</span></div>
 <footer class="footer"><span>© كلمة AI — كل فكرة تبدأ بكلمة.</span><strong>قريباً… وبشيء يستحق الانتظار</strong></footer>
 </div>
 <script>
