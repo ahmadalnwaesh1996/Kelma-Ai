@@ -835,6 +835,48 @@ function toggleChatMenu() {
   });
 }
 
+function searchInCurrentConversation() {
+  const query = (prompt('اكتب كلمة أو عبارة للبحث في هذه المحادثة:') || '').trim();
+  if (!query) return;
+  const matches = messages.map((item, index) => ({ item, index }))
+    .filter(({ item }) => String(item.content || '').toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  if (!matches.length) {
+    showNotice('لم يتم العثور على نتائج مطابقة في هذه المحادثة.');
+    return;
+  }
+  const first = matches[0];
+  const target = document.querySelector(`.message-row[data-message-index="${first.index}"]`);
+  target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  target?.classList.add('conversation-search-result');
+  window.setTimeout(() => target?.classList.remove('conversation-search-result'), 2200);
+  showNotice(`تم العثور على ${matches.length} نتيجة. انتقلت إلى أول نتيجة.`);
+}
+
+function showCurrentConversationAttachments() {
+  const files = messages.flatMap((message, messageIndex) =>
+    normalizeAttachments(message.attachments).map(file => ({ ...file, messageIndex }))
+  );
+  if (!files.length) {
+    showNotice('لا توجد ملفات أو مرفقات في هذه المحادثة.');
+    return;
+  }
+  const listing = files.map((file, index) =>
+    `${index + 1}. ${file.name || 'ملف مرفق'}${file.size ? ' — ' + formatAttachmentSize(file.size) : ''}`
+  ).join('\\n');
+  const choice = prompt('ملفات ومرفقات هذه المحادثة:\\n\\n' + listing + '\\n\\nاكتب رقم الملف لتنزيله، أو اضغط إلغاء للرجوع:');
+  if (choice === null || !choice.trim()) return;
+  const selected = files[Number(choice) - 1];
+  if (!selected) {
+    showNotice('رقم الملف غير صحيح.');
+    return;
+  }
+  if (!selected.path) {
+    showNotice('رابط تنزيل هذا الملف غير متاح.');
+    return;
+  }
+  downloadStoredAttachment(selected.path, selected.name || 'attachment');
+}
+
 function shareCurrentConversation() {
   const title = savedConversations.find(item => item.id === currentConversationId)?.title || 'محادثة كلمة AI';
   const content = messages.map(item => (item.role === 'user' ? 'أنت: ' : 'كلمة AI: ') + (item.content || '')).join('\n\n');
@@ -4721,9 +4763,10 @@ function renderTopbar() {
                   <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋮</button>
                   ${chatMenuOpen ? `
                     <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
-                      <button onclick="startNewChat()">＋ محادثة جديدة</button>
+                      <button onclick="searchInCurrentConversation()">⌕ البحث في المحادثة</button>
                       <button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>
                       <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
+                      <button onclick="showCurrentConversationAttachments()">📎 الملفات والمرفقات</button>
                     </div>` : ''}
                 </div>` : ''}
             </div>` : ''}
