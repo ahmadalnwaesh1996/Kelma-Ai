@@ -10,7 +10,7 @@ const { PDFParse } = require("pdf-parse");
 const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
-const { searchExa, requestOpenRouter } = require("./provider-adapters");
+const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, extractCompanyPublicationDate } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
@@ -27,6 +27,7 @@ const SERVER_VERSION = require("./package.json").version;
 const getGeminiKeys = () => parseApiKeys(process.env.GEMINI_API_KEYS, process.env.GEMINI_API_KEY);
 const getTavilyKeys = () => parseApiKeys(process.env.TAVILY_API_KEYS, process.env.TAVILY_API_KEY);
 const getOpenRouterKeys = () => parseApiKeys(process.env.OPENROUTER_API_KEYS, process.env.OPENROUTER_API_KEY);
+const getGroqKeys = () => parseApiKeys(process.env.GROQ_API_KEYS, process.env.GROQ_API_KEY);
 
 const GEMINI_MODEL =
   process.env.GEMINI_MODEL || "gemini-3.8-flash";
@@ -309,7 +310,7 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     authServiceStatus = "unavailable";
   }
 
-  const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
+  const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0;
   const stabilityNow = Date.now();
   const errorsLast15Minutes = recentDeveloperErrors.filter(item =>
     stabilityNow - Date.parse(item.at) <= 15 * 60 * 1000
@@ -617,7 +618,7 @@ app.get("/health", (req, res) => {
     version: SERVER_VERSION,
     uptimeSeconds: Math.floor(process.uptime()),
     timestamp: new Date().toISOString(),
-    aiConfigured: getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0,
+    aiConfigured: getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0,
     model: GEMINI_MODEL,
     fallbackModel: GEMINI_FALLBACK_MODEL,
     limits: {
@@ -631,7 +632,7 @@ app.get("/health", (req, res) => {
 
 // Readiness: reports whether the service has the minimum configuration to serve AI requests.
 app.get("/ready", (req, res) => {
-  const ready = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
+  const ready = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0;
   res.setHeader("Cache-Control", "no-store");
   return res.status(ready ? 200 : 503).json({
     status: ready ? "ready" : "not_ready",
@@ -1947,10 +1948,29 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
     }
 
     if (!streamStarted && !controller.signal.aborted) {
-      // Both configured Gemini models have already been attempted above.
-      // Do not call askGemini here: it would retry those same models and
-      // add avoidable latency before reaching OpenRouter.
-      if (getOpenRouterKeys().length) {
+      // Both Gemini models have already been attempted. Try Groq before
+      // OpenRouter when a Groq key is configured; keep existing routes intact.
+      if (getGroqKeys().length) {
+        try {
+          console.info("Gemini routes exhausted; trying Groq backup.", { requestId: req.requestId });
+          const groqAnswer = await requestGroq(contents, controller.signal, streamInstruction);
+          if (typeof groqAnswer === "string" && groqAnswer.trim() && !controller.signal.aborted) {
+            firstTokenAt = Date.now();
+            streamStarted = true;
+            streamModel = "groq-backup";
+            send({ text: groqAnswer });
+          }
+        } catch (groqError) {
+          if (controller.signal.aborted || groqError.name === "AbortError") throw groqError;
+          console.warn("Groq backup failed; continuing to OpenRouter.", {
+            requestId: req.requestId,
+            status: groqError.status || null,
+            message: String(groqError.message || "Groq request failed").slice(0, 180)
+          });
+        }
+      }
+
+      if (!streamStarted && !controller.signal.aborted && getOpenRouterKeys().length) {
         console.warn("Gemini streaming routes exhausted; switching directly to OpenRouter.", {
           requestId: req.requestId
         });
@@ -1962,10 +1982,10 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
         streamStarted = true;
         streamModel = "openrouter-fallback";
         send({ text: fallbackAnswer });
-      } else {
-        const error = new Error("الخدمة مزدحمة حالياً. تعذّر الحصول على إجابة من نماذج Gemini، يرجى المحاولة مرة أخرى.");
+      } else if (!streamStarted && !controller.signal.aborted) {
+        const error = new Error("الخدمة مزدحمة حالياً. تعذّر الحصول على إجابة من مزوّدي الذكاء الاصطناعي، يرجى المحاولة مرة أخرى.");
         error.status = 503;
-        error.code = "GEMINI_STREAM_ROUTES_EXHAUSTED";
+        error.code = "AI_STREAM_ROUTES_EXHAUSTED";
         throw error;
       }
     }
