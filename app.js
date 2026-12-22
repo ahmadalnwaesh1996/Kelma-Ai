@@ -703,20 +703,9 @@ function toggleTemporaryChat() {
     return;
   }
 
-  // إلغاء الوضع المؤقت داخل المحادثة الحالية دون العودة إلى شاشة البداية.
-  isTemporaryChat = false;
-  page = 'chat';
-  chatMenuOpen = false;
-  safeSetItem(LAST_PAGE_KEY, 'chat');
-  safeRemoveItem(LAST_CONVERSATION_KEY);
-  render();
-  showNotice(
-    messages.length
-      ? 'تم إلغاء الوضع المؤقت. ستُحفظ الرسائل الجديدة في السجل، أما الرسائل السابقة في هذه الجلسة فلن تُضاف تلقائياً.'
-      : 'تم إلغاء الوضع المؤقت. أصبحت المحادثة عادية وستُحفظ في السجل.'
-  );
+  // الضغط مرة أخرى ينهي الدردشة المؤقتة ويعيد المستخدم إلى شاشة محادثة جديدة.
+  endTemporaryChat();
 }
-
 function endTemporaryChat() {
   if (!isTemporaryChat) return;
   if (isSending) {
