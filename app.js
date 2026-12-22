@@ -1369,6 +1369,7 @@ async function initAuth() {
 
     // أول رسم مرئي: لا يعتمد على طلبات الشبكة الثانوية.
     render();
+    document.body.classList.remove('app-booting');
 
     if (!currentSession) return;
 
