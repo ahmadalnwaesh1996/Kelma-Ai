@@ -22622,3 +22622,30 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
 
 /* Restore contextual back button in settings, account and customization pages. */
 .topbar-back-button { display: inline-flex !important; }
+
+
+/* Developer panel: center the welcome header and identity block only */
+#view .developer-page > .developer-page-heading {
+  width: 100%;
+  text-align: center;
+}
+#view .developer-page > .developer-page-heading h1,
+#view .developer-page > .developer-page-heading p {
+  width: 100%;
+  margin-inline: auto;
+  text-align: center;
+}
+#view .developer-page > .developer-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+#view .developer-page > .developer-identity > div {
+  text-align: center;
+}
+#view .developer-page > .developer-identity > .developer-mark,
+#view .developer-page > .developer-identity > .settings-version {
+  align-self: center;
+}
