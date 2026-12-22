@@ -111,6 +111,7 @@ async function getWeatherAnswer(userText, signal) {
     let temperatureUnit = "°C";
     let windUnit = "كم/س";
     let precipitationUnit = "مم";
+    let weatherSource = "Open-Meteo";
     try {
       weather = await fetchWeatherJson(forecastUrl, signal, "forecast");
       current = weather.current;
@@ -138,6 +139,7 @@ async function getWeatherAnswer(userText, signal) {
       // Open-Meteo may temporarily rate-limit shared hosting IPs; use wttr.in as a keyless backup.
       const backupUrl = "https://wttr.in/" + encodeURIComponent([place.name, place.country].filter(Boolean).join(",")) + "?format=j1";
       const backup = await fetchWeatherJson(backupUrl, signal, "weather_backup");
+      weatherSource = "wttr.in";
       const condition = backup.current_condition?.[0];
       if (!condition) throw primaryError;
       current = condition;
@@ -174,7 +176,7 @@ async function getWeatherAnswer(userText, signal) {
           " | " + day.max + "°C | " + day.min + "°C | " + day.rain + "% |";
       }
     }
-    answer += "\n\n<small>المصدر: Open-Meteo. قد تختلف الظروف الفعلية محلياً.</small>";
+    answer += "\n\n**جودة الهواء:** غير متاحة ضمن بيانات الطقس الحالية.\n\n<small>المصدر: " + weatherSource + ". قد تختلف الظروف الفعلية محلياً.</small>";
     return { handled: true, answer };
   } catch (error) {
     if (error.name === "AbortError") throw error;
