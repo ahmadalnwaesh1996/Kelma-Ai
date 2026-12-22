@@ -20154,3 +20154,62 @@ body:has(#view .settings-page) #view {
   stroke-linecap: round !important;
   stroke-linejoin: round !important;
 }
+
+
+/* Sidebar chat action — compact emerald control aligned with Kelma AI navigation. */
+.sidebar-account-area {
+  gap: 10px !important;
+  align-items: center !important;
+}
+.sidebar-dock-chat {
+  width: auto !important;
+  min-width: 112px !important;
+  max-width: 46% !important;
+  min-height: 44px !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  padding: 0 15px !important;
+  border: 1px solid rgba(104, 220, 166, .24) !important;
+  border-radius: 13px !important;
+  background: linear-gradient(135deg, rgba(44, 153, 105, .20), rgba(28, 105, 79, .12)) !important;
+  color: #c9f7df !important;
+  font: inherit !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+  line-height: 1 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.055), 0 4px 14px rgba(0,0,0,.12) !important;
+  transition: background .18s ease, border-color .18s ease, transform .18s ease, box-shadow .18s ease !important;
+  -webkit-tap-highlight-color: transparent;
+}
+.sidebar-dock-chat span {
+  width: 21px !important;
+  height: 21px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+  border-radius: 7px !important;
+  background: rgba(110, 226, 169, .13) !important;
+  color: #8ce8b8 !important;
+  font-size: 18px !important;
+  line-height: 1 !important;
+}
+.sidebar-dock-chat:hover {
+  background: linear-gradient(135deg, rgba(44, 169, 112, .29), rgba(28, 121, 86, .19)) !important;
+  border-color: rgba(104, 230, 171, .42) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.07), 0 6px 18px rgba(0,0,0,.16) !important;
+  transform: translateY(-1px);
+}
+.sidebar-dock-chat:active { transform: translateY(0) scale(.98); }
+.sidebar-dock-chat:focus-visible { outline: 2px solid rgba(112, 231, 177, .72) !important; outline-offset: 3px; }
+html[data-app-theme="light"] .sidebar-dock-chat {
+  color: #17624b !important;
+  border-color: rgba(39, 139, 101, .22) !important;
+  background: linear-gradient(135deg, rgba(57, 177, 125, .13), rgba(44, 137, 104, .07)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7), 0 3px 10px rgba(45,75,65,.06) !important;
+}
+html[data-app-theme="light"] .sidebar-dock-chat span { color: #21845e !important; background: rgba(57,177,125,.12) !important; }
+@media (max-width: 650px) {
+  .sidebar-dock-chat { min-width: 108px !important; min-height: 43px !important; padding-inline: 12px !important; }
+}
