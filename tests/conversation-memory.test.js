@@ -33,6 +33,10 @@ test("keeps selected memory within a bounded character budget", () => {
 
 test("does not retain messages that appear to contain credentials", () => {
   assert.equal(scoreUserMessage("مفتاح API الخاص بي هو abc123"), -100);
+  assert.equal(scoreUserMessage("رمز الوصول الخاص بي هو abc123"), -100);
+  assert.equal(scoreUserMessage("Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature"), -100);
+  assert.equal(scoreUserMessage("My private_key is stored here"), -100);
+  assert.equal(scoreUserMessage("اسم مشروعي النسر الأزرق ورقمه 731."), 8);
   const memory = buildArchivedConversationMemory([
     { role: "user", text: "كلمة المرور الخاصة بي هي example-secret." },
     { role: "model", text: "تم." }
