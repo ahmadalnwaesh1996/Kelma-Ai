@@ -318,7 +318,7 @@ function safeRemoveSessionItem(key) {
 }
 
 function persistNavigationState() {
-  if (['home','chat','history','account','settings','developer'].includes(page)) {
+  if (['home','chat','history','archived','account','settings','developer'].includes(page)) {
     safeSetItem(LAST_PAGE_KEY, page);
     safeSetItem(LAST_CONVERSATION_KEY, page === 'chat' ? (currentConversationId || '') : (safeGetItem(LAST_CONVERSATION_KEY) || ''));
   }
@@ -328,7 +328,7 @@ async function restoreNavigationState() {
   if (safeGetItem('kelma_restore_last_page') === 'false') return;
   const remembered = safeGetItem(LAST_PAGE_KEY);
   if (!['home','chat','history','archived','account','settings','developer'].includes(remembered)) return;
-  if (remembered === 'history' && !currentSession) { page = 'chat'; return; }
+  if ((remembered === 'history' || remembered === 'archived') && !currentSession) { page = 'chat'; return; }
   page = remembered === 'home' ? 'chat' : remembered;
   if (remembered === 'chat') {
     const id = safeGetItem(LAST_CONVERSATION_KEY);
@@ -601,13 +601,14 @@ function go(target) {
   if (
     !currentSession &&
     !publicPages.includes(target) &&
-    target !== 'history'
+    target !== 'history' &&
+    target !== 'archived'
   ) {
     showNotice('سجّل الدخول للوصول إلى هذه الصفحة.');
     target = 'login';
   }
 
-  if (target === 'history' && !currentSession) {
+  if ((target === 'history' || target === 'archived') && !currentSession) {
     showNotice('سجّل الدخول لعرض محادثاتك السابقة.');
     target = 'login';
   }
@@ -642,7 +643,7 @@ function go(target) {
   });
 
   if (
-    target === 'history' &&
+    (target === 'history' || target === 'archived') &&
     currentSession
   ) {
     loadSavedConversations();
