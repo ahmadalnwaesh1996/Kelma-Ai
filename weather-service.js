@@ -29,6 +29,71 @@ async function fetchCachedWeatherJson(url, signal, stage, ttlMs) {
   return value;
 }
 
+
+const MET_NO_SYMBOLS_AR = [
+  [/thunder/, "عواصف رعدية"],
+  [/heavyrain|rainshowers/, "أمطار غزيرة"],
+  [/lightrain|rain/, "أمطار"],
+  [/heavysnow|snowshowers/, "ثلوج كثيفة"],
+  [/lightsnow|snow/, "ثلوج"],
+  [/sleet/, "مطر ثلجي"],
+  [/fog/, "ضباب"],
+  [/cloudy/, "غائم"],
+  [/partlycloudy/, "غائم جزئياً"],
+  [/fair/, "صحو غالباً"],
+  [/clearsky/, "سماء صافية"]
+];
+
+function translateMetNoSymbol(value) {
+  const symbol = String(value || "").toLowerCase().replace(/_(day|night|polartwilight)$/, "");
+  for (const [pattern, translated] of MET_NO_SYMBOLS_AR) {
+    if (pattern.test(symbol)) return translated;
+  }
+  return "حالة جوية غير محددة";
+}
+
+function buildMetNoDailyRows(payload, count = 7) {
+  const series = Array.isArray(payload?.properties?.timeseries) ? payload.properties.timeseries : [];
+  const days = new Map();
+  for (const item of series) {
+    const date = String(item.time || "").slice(0, 10);
+    const details = item.data?.instant?.details;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !details) continue;
+    if (!days.has(date)) days.set(date, []);
+    const next = item.data?.next_6_hours || item.data?.next_1_hours || item.data?.next_12_hours;
+    days.get(date).push({
+      temperature: Number(details.air_temperature),
+      symbol: next?.summary?.symbol_code || item.data?.next_1_hours?.summary?.symbol_code || "",
+      precipitation: Number(next?.details?.precipitation_amount || 0)
+    });
+  }
+  return [...days.entries()].slice(0, count).map(([day, entries]) => {
+    const temperatures = entries.map(x => x.temperature).filter(Number.isFinite);
+    const representative = entries[Math.floor(entries.length / 2)];
+    return {
+      day,
+      description: translateMetNoSymbol(representative?.symbol),
+      max: temperatures.length ? Math.max(...temperatures) : "—",
+      min: temperatures.length ? Math.min(...temperatures) : "—",
+      rain: "غير متاح"
+    };
+  });
+}
+
+async function fetchMetNoForecast(latitude, longitude, signal) {
+  const url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
+    encodeURIComponent(latitude) + "&lon=" + encodeURIComponent(longitude);
+  const response = await fetch(url, {
+    signal,
+    headers: { "User-Agent": "KelmaAI-weather/2.0 (forecast integration)" }
+  });
+  if (!response.ok) throw new Error("met_no_http_" + response.status);
+  const payload = await response.json();
+  const rows = buildMetNoDailyRows(payload, 7);
+  if (!rows.length) throw new Error("met_no_forecast_missing");
+  return rows;
+}
+
 const WEATHER_CODES_AR = {
   0: "سماء صافية", 1: "صحو غالباً", 2: "غائم جزئياً", 3: "غائم",
   45: "ضباب", 48: "ضباب متجمد",
@@ -234,14 +299,25 @@ async function getWeatherAnswer(userText, signal) {
       wind = Number(condition.windspeedKmph);
       precipitation = Number(condition.precipMM || 0);
       updatedAt = String(condition.localObsDateTime || backup.time_zone?.[0]?.localtime || "غير متاح");
-      if (intent.forecast && Array.isArray(backup.weather)) {
-        dailyRows = backup.weather.slice(0, 7).map(day => ({
-          day: day.date,
-          description: translateBackupCondition(day.hourly?.[4]?.lang_ar?.[0]?.value || day.hourly?.[4]?.weatherDesc?.[0]?.value),
-          max: day.maxtempC,
-          min: day.mintempC,
-          rain: day.hourly?.reduce((max, hour) => Math.max(max, Number(hour.chanceofrain || 0)), 0) ?? "—"
-        }));
+      if (intent.forecast) {
+        try {
+          dailyRows = await fetchMetNoForecast(place.latitude, place.longitude, signal);
+          if (dailyRows.length) weatherSource = "wttr.in للحالة الحالية وMET Norway للتوقعات";
+        } catch (metError) {
+          console.warn("MET Norway forecast unavailable; keeping wttr.in forecast:", {
+            message: metError?.message || String(metError),
+            name: metError?.name || "Error"
+          });
+          if (Array.isArray(backup.weather)) {
+            dailyRows = backup.weather.slice(0, 7).map(day => ({
+              day: day.date,
+              description: translateBackupCondition(day.hourly?.[4]?.lang_ar?.[0]?.value || day.hourly?.[4]?.weatherDesc?.[0]?.value),
+              max: day.maxtempC,
+              min: day.mintempC,
+              rain: day.hourly?.reduce((max, hour) => Math.max(max, Number(hour.chanceofrain || 0)), 0) ?? "—"
+            }));
+          }
+        }
       }
     }
     const placeName = [place.name, place.admin1, place.country].filter(Boolean).join("، ");
@@ -270,4 +346,4 @@ async function getWeatherAnswer(userText, signal) {
   }
 }
 
-module.exports = { extractWeatherIntent, getWeatherAnswer, translateBackupCondition };
+module.exports = { extractWeatherIntent, getWeatherAnswer, translateBackupCondition, translateMetNoSymbol, buildMetNoDailyRows };
