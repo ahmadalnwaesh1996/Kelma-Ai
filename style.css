@@ -20350,3 +20350,65 @@ html[data-app-theme="light"] .topbar-temporary-button.is-active {
   white-space:normal !important;
   line-height:1.55 !important;
 }
+
+
+/* Temporary chat button — outlined emerald pill, matching the selected reference. */
+.topbar-temporary-button{
+  width:auto !important;
+  min-width:0 !important;
+  min-height:39px !important;
+  height:39px !important;
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:7px !important;
+  padding:0 13px !important;
+  border:1px solid rgba(16,185,129,.62) !important;
+  border-radius:999px !important;
+  background:transparent !important;
+  color:#10b981 !important;
+  font-size:13px !important;
+  font-weight:600 !important;
+  line-height:1 !important;
+  white-space:nowrap !important;
+  box-shadow:none !important;
+}
+.topbar-temporary-button .temporary-chat-icon{
+  width:16px;
+  height:16px;
+  flex:0 0 16px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.8;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.topbar-temporary-button .temporary-chat-label{display:inline-block}
+.topbar-temporary-button:hover{
+  background:rgba(16,185,129,.08) !important;
+  border-color:rgba(16,185,129,.85) !important;
+}
+.topbar-temporary-button.is-active{
+  color:#087f56 !important;
+  background:rgba(16,185,129,.12) !important;
+  border-color:rgba(16,185,129,.9) !important;
+  box-shadow:0 0 0 2px rgba(16,185,129,.09) !important;
+}
+html[data-app-theme="light"] .topbar-temporary-button{
+  color:#21845e !important;
+  background:transparent !important;
+}
+html[data-app-theme="light"] .topbar-temporary-button.is-active{
+  color:#126b49 !important;
+  background:rgba(57,177,125,.13) !important;
+}
+@media(max-width:640px){
+  .topbar-temporary-button{
+    min-height:37px !important;
+    height:37px !important;
+    padding:0 11px !important;
+    gap:6px !important;
+    font-size:12px !important;
+  }
+  .topbar-temporary-button .temporary-chat-icon{width:15px;height:15px;flex-basis:15px}
+}
