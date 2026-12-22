@@ -22721,3 +22721,14 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
     max-height: calc(100svh - 56px - env(safe-area-inset-bottom)) !important;
   }
 }
+
+/* 2.7.37 — lift the chat composer slightly away from the screen edge. */
+#view > .chat-page > .chat-composer {
+  margin-bottom: 14px !important;
+}
+@media (max-width: 640px) {
+  #view > .chat-page > .chat-composer {
+    margin-bottom: 14px !important;
+  }
+}
+
