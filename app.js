@@ -4623,7 +4623,7 @@ function startVoiceInput() {
 function handleSidebarBrandKeydown(event) {
   if (event.key !== 'Enter' && event.key !== ' ') return;
   event.preventDefault();
-  go('home');
+  startNewChat();
 }
 
 function renderSidebar() {
@@ -4648,7 +4648,7 @@ function renderSidebar() {
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
     <aside id="kelmaSidebar" class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية" aria-hidden="${!sidebarOpen}" ${sidebarOpen ? "" : "inert"}>
       <div class="sidebar-header">
-        <div class="sidebar-brand" role="button" tabindex="0" aria-label="العودة إلى الصفحة الرئيسية" title="الصفحة الرئيسية" onclick="go('home')" onkeydown="handleSidebarBrandKeydown(event)">
+        <div class="sidebar-brand" role="button" tabindex="0" aria-label="بدء محادثة جديدة" title="محادثة جديدة" onclick="startNewChat()" onkeydown="handleSidebarBrandKeydown(event)">
           <img class="kelma-emblem-image kelma-emblem-top sidebar-brand-mark" src="brain.svg" alt="" aria-hidden="true">
           <span class="sidebar-brand-name">كــلــمــة <b>AI</b></span>
         </div>
