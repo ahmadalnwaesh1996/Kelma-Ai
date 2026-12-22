@@ -4557,10 +4557,10 @@ function renderSidebar() {
   const all = getFilteredConversations();
   const visible = sidebarShowAll ? all : all.slice(0, 8);
   const items = visible.length ? visible.map(item => `
-    <div class="sidebar-item">
-      <button class="sidebar-item-open" onclick="openSavedConversation('${escapeHtml(item.id)}')">
-        <span class="sidebar-conversation-glyph" aria-hidden="true">◌</span>
-        <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span>
+    <div class="sidebar-item${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
+      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+        <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/></svg></span>
+        <span class="sidebar-item-copy"><span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}</span></span>
       </button>
       <details class="sidebar-item-menu">
         <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
@@ -4580,8 +4580,8 @@ function renderSidebar() {
           <span class="sidebar-brand-name">كــلــمــة <b>AI</b></span>
         </div>
         <div class="sidebar-head-actions">
+          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" aria-expanded="${sidebarSearchOpen}" aria-controls="conversationSearch" title="بحث"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg></button>
           <button class="sidebar-close" type="button" onclick="closeSidebar()" aria-label="إغلاق القائمة" title="إغلاق">×</button>
-          <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" aria-expanded="${sidebarSearchOpen}" aria-controls="conversationSearch" title="بحث"></button>
         </div>
       </div>
       ${sidebarSearchOpen ? `
@@ -4591,16 +4591,21 @@ function renderSidebar() {
             oninput="scheduleConversationSearch(this.value)" oncompositionstart="beginConversationSearchComposition()" oncompositionend="endConversationSearchComposition(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off">
         </div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
-        <button class="sidebar-nav-button sidebar-new-chat" type="button" onclick="startNewChat()"><span class="sidebar-nav-icon kelma-icon kelma-icon-new" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M7 8.5h13a5 5 0 0 1 5 5v5a5 5 0 0 1-5 5h-5l-5 4v-4a5 5 0 0 1-3-5z"/><path class="icon-line icon-detail" d="M12 14h8M12 18h5"/><path class="icon-spark" d="M24 4v7M20.5 7.5h7"/></svg></span><span>محادثة جديدة</span></button>
-        <button class="sidebar-nav-button ${page === 'history' ? 'active' : '' }" type="button" aria-current="${page === 'history' ? 'page' : 'false'}" onclick="go('history')"><span class="sidebar-nav-icon kelma-icon kelma-icon-history" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 13a10 10 0 1 1 2 9"/><path class="icon-line" d="M6 7v6h6M16 10v7l5 3"/></svg></span><span>السجل</span></button>
-        <button class="sidebar-nav-button ${page === 'images' ? 'active' : '' }" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon kelma-icon kelma-icon-images" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="icon-line" x="5" y="6" width="22" height="20" rx="5"/><circle class="icon-line icon-detail" cx="12" cy="13" r="2.3"/><path class="icon-line" d="m7 23 6-6 4 4 3-3 5 5"/></svg></span><span>الصور</span></button>
-        <button class="sidebar-nav-button ${page === 'library' ? 'active' : '' }" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span></button>
-        <button class="sidebar-nav-button ${page === 'customize' ? 'active' : '' }" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')"><span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/><path class="icon-spark" d="m25 3 .8 2.2L28 6l-2.2.8L25 9l-.8-2.2L22 6l2.2-.8z"/></svg></span><span>تخصيص</span></button>
+        <button class="sidebar-nav-button ${page === 'images' ? 'active' : ''}" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')">
+          <span class="sidebar-nav-icon kelma-icon kelma-icon-images" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="icon-line" x="5" y="6" width="22" height="20" rx="5"/><circle class="icon-line icon-detail" cx="12" cy="13" r="2.3"/><path class="icon-line" d="m7 23 6-6 4 4 3-3 5 5"/></svg></span><span>الصور</span>
+        </button>
+        <button class="sidebar-nav-button ${page === 'library' ? 'active' : ''}" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')">
+          <span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span>
+        </button>
+        <button class="sidebar-nav-button ${page === 'customize' ? 'active' : ''}" type="button" aria-current="${page === 'customize' ? 'page' : 'false'}" onclick="go('customize')">
+          <span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/></svg></span><span>تخصيص</span>
+        </button>
       </nav>
-      <div class="sidebar-conversations">
+      <div class="sidebar-divider" role="separator"></div>
+      <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">
         ${items}
       </div>
-      ${all.length > 8 ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
+      ${all.length > 8 ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">${sidebarShowAll ? 'عرض أقل' : 'عرض الكل'} <span>⌄</span></button>` : ''}
       <div class="sidebar-account-area">
         <button class="sidebar-account-card" type="button" onclick="go('account')" aria-label="فتح الحساب">
           <span class="sidebar-account-avatar" aria-hidden="true">${currentSession ? escapeHtml((currentSession.user?.email || 'ك').trim().charAt(0).toUpperCase()) : '👤'}</span>
@@ -4608,13 +4613,11 @@ function renderSidebar() {
             <strong>${currentSession ? escapeHtml(currentSession.user?.user_metadata?.full_name || currentSession.user?.user_metadata?.name || 'حسابي') : 'حساب زائر'}</strong>
             <small>${currentSession ? escapeHtml(currentSession.user?.email || 'إدارة الحساب') : 'سجّل الدخول لحفظ محادثاتك'}</small>
           </span>
-          <span class="sidebar-account-chevron" aria-hidden="true">‹</span>
         </button>
-        <div class="sidebar-footer">
-          <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol kelma-icon kelma-icon-core" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.72v.5a2 2 0 0 1-1 1.72l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V22a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.72v-.5a2 2 0 0 1 1-1.72l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span></button>
-        </div>
+        <button class="sidebar-dock-chat" type="button" onclick="startNewChat()"><span aria-hidden="true">＋</span> الدردشة</button>
+        <button class="sidebar-settings-gear" type="button" onclick="openSettingsSection(&quot;main&quot;)" aria-label="الإعدادات والدعم" title="الإعدادات والدعم"><span class="sidebar-settings-symbol kelma-icon kelma-icon-core" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.09a2 2 0 0 1 1 1.72v.5a2 2 0 0 1-1 1.72l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V22a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.38a2 2 0 0 0-.73-2.73l-.15-.09a2 2 0 0 1-1-1.72v-.5a2 2 0 0 1 1-1.72l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg></span></button>
       </div>
-   </aside>
+    </aside>
   `;
 }
 
