@@ -22562,3 +22562,14 @@ html[data-app-theme="light"] .history-card-main:focus-visible{
   background:rgba(102,141,39,.07);
   box-shadow:0 0 0 4px rgba(102,141,39,.09);
 }
+
+
+/* KELMA AI 2.7.31 — keep the active history row visible during keyboard navigation. */
+.history-card:focus-within{
+  background:rgba(196,245,43,.045);
+  box-shadow:inset 0 0 0 1px rgba(196,245,43,.13);
+}
+html[data-app-theme="light"] .history-card:focus-within{
+  background:rgba(102,141,39,.055);
+  box-shadow:inset 0 0 0 1px rgba(102,141,39,.16);
+}
