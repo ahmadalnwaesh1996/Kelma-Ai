@@ -5899,7 +5899,7 @@ function renderDeveloperPage() {
   const statusPill = (ok, yes, no) => '<span class="settings-version">' + (ok ? yes : no) + '</span>';
   return `
     <main class="standard-page developer-page">
-      <div class="page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p></div>
+      <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p></div>
       <section class="settings-card developer-identity">
         <div class="developer-mark" aria-hidden="true">⚙</div>
         <div><strong>مرحباً، مسؤول التطبيق</strong><p>هذه اللوحة خاصة بحساب المسؤول، ولا تعرض مفاتيح الخدمات أو بيانات المستخدمين.</p></div>
