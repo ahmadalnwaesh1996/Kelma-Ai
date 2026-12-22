@@ -19397,3 +19397,41 @@ body:has(#view .settings-page) #view {
     margin-bottom: 6px;
   }
 }
+
+
+/* Final mobile chat rhythm and compact message action icons. */
+.messages-list{gap:16px!important}
+.message-row{gap:8px!important}
+.message-row.assistant-row .message-content{line-height:1.78!important}
+.message-row.assistant-row .message-content p{margin:0 0 8px!important;line-height:1.78!important}
+.message-row.assistant-row .message-content p:last-child{margin-bottom:0!important}
+.message-row.assistant-row .message-content h1,
+.message-row.assistant-row .message-content h2,
+.message-row.assistant-row .message-content h3,
+.message-row.assistant-row .message-content h4{margin:10px 0 6px!important;line-height:1.45!important}
+.message-row.assistant-row .message-content ul,
+.message-row.assistant-row .message-content ol{margin:6px 0 9px!important}
+.message-row.assistant-row .message-content li{margin:3px 0!important;line-height:1.7!important}
+.message-actions{display:flex!important;align-items:center;gap:7px!important;margin-top:8px!important;opacity:1!important}
+.message-actions .message-action-icon{
+ width:34px!important;height:34px!important;min-width:34px!important;min-height:34px!important;
+ display:inline-flex!important;align-items:center!important;justify-content:center!important;
+ padding:7px!important;border:0!important;border-radius:9px!important;
+ background:transparent!important;color:var(--muted)!important;
+}
+.message-actions .message-action-icon svg{
+ width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;
+ stroke-linecap:round;stroke-linejoin:round;
+}
+.message-actions .message-action-icon:hover,
+.message-actions .message-action-icon:focus-visible{
+ color:var(--text)!important;background:var(--panel2)!important;
+}
+@media(max-width:640px){
+ .chat-messages{padding-top:14px!important}
+ .messages-list{gap:13px!important}
+ .message-row.assistant-row .message-content{font-size:14px;line-height:1.75!important}
+ .message-row.assistant-row .message-content p{line-height:1.75!important}
+ .message-actions{margin-top:7px!important;gap:5px!important}
+ .message-actions .message-action-icon{width:36px!important;height:36px!important}
+}
