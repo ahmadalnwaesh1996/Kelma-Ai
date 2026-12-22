@@ -23241,3 +23241,19 @@ html[data-app-theme="light"] #view .developer-page .developer-ai-test-result.is-
   #view .developer-page .developer-ai-test{grid-template-columns:1fr;padding:13px;gap:10px}
   #view .developer-page .developer-ai-test .primary-button{width:100%;min-height:42px}
 }
+
+
+/* 2.8.4 — compact developer diagnostic history. */
+#view .developer-page .developer-check-history{padding:5px 14px}
+#view .developer-page .developer-check-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 2px;border-bottom:1px solid var(--border-color,rgba(255,255,255,.07))}
+#view .developer-page .developer-check-row:last-child{border-bottom:0}
+#view .developer-page .developer-check-copy{min-width:0;display:flex;flex-direction:column;gap:4px}
+#view .developer-page .developer-check-copy strong{font-size:12px;line-height:1.7}
+#view .developer-page .developer-check-copy small,#view .developer-page .developer-check-meta small{font-size:10px;color:var(--text-muted,#9ba8ba);line-height:1.6}
+#view .developer-page .developer-check-meta{flex:0 0 auto;display:flex;align-items:flex-end;flex-direction:column;gap:4px}
+#view .developer-page .developer-check-status{font-size:10px;font-weight:800}
+#view .developer-page .developer-check-status.is-success{color:#79d9a9}
+#view .developer-page .developer-check-status.is-error{color:#e88b8b}
+html[data-app-theme="light"] #view .developer-page .developer-check-status.is-success{color:#267a50}
+html[data-app-theme="light"] #view .developer-page .developer-check-status.is-error{color:#a94343}
+@media(max-width:560px){#view .developer-page .developer-check-history{padding:4px 11px}#view .developer-page .developer-check-row{gap:9px;padding:11px 1px}#view .developer-page .developer-check-copy strong{font-size:11px}}
