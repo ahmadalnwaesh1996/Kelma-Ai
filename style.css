@@ -20412,3 +20412,59 @@ html[data-app-theme="light"] .topbar-temporary-button.is-active{
   }
   .topbar-temporary-button .temporary-chat-icon{width:15px;height:15px;flex-basis:15px}
 }
+
+
+/* Temporary chat control micro-alignment: keep label compact and force the clock SVG visible. */
+.topbar-chat-actions .topbar-temporary-button{
+  display:inline-flex !important;
+  flex-direction:row !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:auto !important;
+  min-width:84px !important;
+  max-width:112px !important;
+  height:36px !important;
+  min-height:36px !important;
+  padding:0 10px !important;
+  gap:6px !important;
+  font-size:12px !important;
+  line-height:1 !important;
+  font-weight:500 !important;
+}
+.topbar-chat-actions .topbar-temporary-button .temporary-chat-icon,
+.topbar-temporary-button > svg.temporary-chat-icon{
+  display:block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  position:static !important;
+  width:15px !important;
+  height:15px !important;
+  min-width:15px !important;
+  min-height:15px !important;
+  flex:0 0 15px !important;
+  overflow:visible !important;
+  color:inherit !important;
+}
+.topbar-chat-actions .topbar-temporary-button .temporary-chat-label{
+  display:inline-block !important;
+  visibility:visible !important;
+  opacity:1 !important;
+  font-size:12px !important;
+  line-height:1 !important;
+  font-weight:500 !important;
+  letter-spacing:0 !important;
+  white-space:nowrap !important;
+  margin:0 !important;
+}
+@media(max-width:640px){
+  .topbar-chat-actions .topbar-temporary-button{
+    min-width:78px !important;
+    max-width:96px !important;
+    height:35px !important;
+    min-height:35px !important;
+    padding:0 9px !important;
+    gap:5px !important;
+  }
+  .topbar-chat-actions .topbar-temporary-button .temporary-chat-label{font-size:11px !important}
+  .topbar-chat-actions .topbar-temporary-button .temporary-chat-icon{width:14px !important;height:14px !important;min-width:14px !important;min-height:14px !important;flex-basis:14px !important}
+}
