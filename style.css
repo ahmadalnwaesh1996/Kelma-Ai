@@ -20121,3 +20121,15 @@ body:has(#view .settings-page) #view {
 .sidebar-settings-gear {
   display: none !important;
 }
+
+
+/* Sidebar footer order: chat on right, account on left */
+.sidebar-account-area {
+  direction: rtl;
+}
+.sidebar-dock-chat {
+  order: 1;
+}
+.sidebar-account-card {
+  order: 2;
+}
