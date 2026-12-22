@@ -5928,6 +5928,13 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group">
+        <div class="settings-group-heading"><strong>مراقبة أخطاء الخادم</strong><small>آخر الأخطاء المسجلة منذ تشغيل الخادم</small></div>
+        <div class="settings-card">
+          <div class="settings-preference-row"><div><strong>إجمالي الأخطاء</strong><p>${escapeHtml(String(data.errors?.totalSinceRestart ?? 0))} خطأ منذ آخر تشغيل</p></div></div>
+          ${Array.isArray(data.errors?.recent) && data.errors.recent.length ? data.errors.recent.map(item => '<div class="settings-preference-row"><div><strong>' + escapeHtml(item.category || "خطأ في الخادم") + '</strong><p>' + escapeHtml(item.endpoint || "—") + ' · HTTP ' + escapeHtml(String(item.status || 500)) + ' · ' + escapeHtml(item.at ? new Date(item.at).toLocaleString("ar-JO") : "وقت غير متاح") + '</p><small>معرّف التتبع: ' + escapeHtml(item.requestId || "—") + '</small></div></div>').join("") : '<p class="settings-note">لا توجد أخطاء خادم مسجلة منذ آخر تشغيل.</p>'}
+        </div>
+      </section>
+      <section class="settings-group">
         <div class="settings-group-heading"><strong>حدود الاستخدام الحالية</strong><small>القيم المعلنة في الخادم</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>رسائل الزائر</strong><p>${escapeHtml(String(limits.guestMessagesPerDay ?? '—'))} رسالة يومياً</p></div></div>
