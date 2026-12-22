@@ -219,4 +219,4 @@ async function getWeatherAnswer(userText, signal) {
   }
 }
 
-module.exports = { extractWeatherIntent, getWeatherAnswer };
+module.exports = { extractWeatherIntent, getWeatherAnswer, translateBackupCondition };
