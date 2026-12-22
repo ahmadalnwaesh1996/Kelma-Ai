@@ -5,8 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#06130e">
 <meta name="description" content="كلمة AI — تجربة عربية جديدة مع الذكاء الاصطناعي. نعمل على تجهيز تجربة تستحق انتظارك.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kelma-ai.pages.dev/">
 <meta property="og:title" content="كلمة AI | قريباً">
 <meta property="og:description" content="نصنع لك مساحة أذكى للكلام، المعرفة والإبداع.">
+<meta property="og:image" content="https://kelma-ai.pages.dev/logo.svg">
+<meta property="og:image:alt" content="شعار كلمة AI">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="كلمة AI | قريباً">
+<meta name="twitter:description" content="نصنع لك مساحة أذكى للكلام، المعرفة والإبداع.">
+<meta name="twitter:image" content="https://kelma-ai.pages.dev/logo.svg">
 <title>كلمة AI — قريباً</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -184,6 +192,11 @@ body:after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;ba
 .page-hidden *,
 .page-hidden *::before,
 .page-hidden *::after{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.reveal-ready .card{opacity:1;transform:none;transition:none}}
+/* Gentle stagger for the three feature cards on first reveal */
+.reveal-ready .card:nth-child(1){transition-delay:.06s}
+.reveal-ready .card:nth-child(2){transition-delay:.16s}
+.reveal-ready .card:nth-child(3){transition-delay:.26s}
 </style>
 </head>
 <body>
