@@ -3,6 +3,7 @@
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const exaKeys = createApiKeyRotator();
 const openRouterKeys = createApiKeyRotator();
+const groqKeys = createApiKeyRotator();
 
 function createHttpError(message, status) {
   const error = new Error(message);
@@ -155,4 +156,57 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
   }
 }
 
-module.exports = { searchExa, requestOpenRouter };
+
+async function requestGroq(contents, signal, systemInstruction = "", fetchImpl = fetch) {
+  const keys = parseApiKeys(process.env.GROQ_API_KEYS, process.env.GROQ_API_KEY);
+  if (!keys.length) throw createHttpError("Groq is not configured.", 503);
+
+  const messages = [];
+  if (systemInstruction) messages.push({ role: "system", content: systemInstruction });
+  for (const entry of Array.isArray(contents) ? contents : []) {
+    const role = entry.role === "model" ? "assistant" : "user";
+    const parts = Array.isArray(entry.parts) ? entry.parts : [];
+    const text = parts.filter(part => typeof part.text === "string").map(part => part.text).join("\n").trim();
+    if (text) messages.push({ role, content: text });
+  }
+  if (!messages.length) throw createHttpError("Groq received no text to process.", 400);
+
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 15000);
+  const abortFromCaller = () => controller.abort();
+  if (signal?.aborted) controller.abort();
+  else signal?.addEventListener("abort", abortFromCaller, { once: true });
+
+  try {
+    return await groqKeys.run(keys, async apiKey => {
+      const response = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: \`Bearer \${apiKey}\`
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: process.env.GROQ_MODEL || "openai/gpt-oss-20b",
+          messages,
+          max_completion_tokens: 2048,
+          reasoning_effort: "low",
+          temperature: 0.7,
+          stream: false
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw createHttpError(String(data.error?.message || "Groq request failed").slice(0, 300), response.status);
+      }
+      const answer = String(data.choices?.[0]?.message?.content || "").trim();
+      if (!answer) throw createHttpError("Groq returned an empty response.", 502);
+      return answer;
+    });
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortFromCaller);
+  }
+}
+
+module.exports = { searchExa, requestOpenRouter, requestGroq };
