@@ -242,7 +242,7 @@ app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
   }
   const configuredPin = String(process.env.DEVELOPER_PANEL_PIN || "");
   const tokenSecret = String(process.env.DEVELOPER_PANEL_TOKEN_SECRET || "");
-  if (!/^\d{6,32}$/.test(configuredPin) || tokenSecret.length < 32) {
+  if ((configuredPin.length < 8 || configuredPin.length > 128) || tokenSecret.length < 32) {
     return res.status(503).json({
       error: "لم يكتمل إعداد الرقم السري للوحة المطوّر. راجع إعدادات الخادم."
     });
@@ -250,7 +250,7 @@ app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
   const submittedPin = String(req.body?.pin || "");
   const pinDigest = createHmac("sha256", tokenSecret).update(submittedPin).digest();
   const configuredDigest = createHmac("sha256", tokenSecret).update(configuredPin).digest();
-  if (!/^\d{6,32}$/.test(submittedPin) || !timingSafeEqual(pinDigest, configuredDigest)) {
+  if ((submittedPin.length < 8 || submittedPin.length > 128) || !timingSafeEqual(pinDigest, configuredDigest)) {
     return res.status(401).json({ error: "الرقم السري غير صحيح." });
   }
   return res.json({
