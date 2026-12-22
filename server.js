@@ -191,6 +191,39 @@ app.get("/api/developer/status", (req, res) => {
   return res.json({ authorized: true });
 });
 
+// تفاصيل تشخيصية للمسؤول فقط؛ لا تتضمن مفاتيح أو بيانات مستخدمين.
+app.get("/api/developer/diagnostics", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const adminEmail = String(process.env.DEVELOPER_ADMIN_EMAIL || "").trim().toLowerCase();
+  const userEmail = String(req.authenticatedUser?.email || "").trim().toLowerCase();
+  if (!req.authenticatedUser?.id || !adminEmail || userEmail !== adminEmail) {
+    return res.status(req.authenticatedUser?.id ? 403 : 401).json({
+      error: "غير مصرح بالوصول إلى أدوات المطوّر."
+    });
+  }
+
+  const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
+  return res.json({
+    checkedAt: new Date().toISOString(),
+    server: {
+      status: "running",
+      version: SERVER_VERSION,
+      uptimeSeconds: Math.floor(process.uptime())
+    },
+    ai: {
+      status: aiConfigured ? "configured" : "not_configured",
+      primaryModel: GEMINI_MODEL,
+      fallbackModel: GEMINI_FALLBACK_MODEL
+    },
+    limits: {
+      guestMessagesPerDay: 10,
+      filesPerRequest: 5,
+      maxFileSizeMB: 15
+    },
+    environment: "test"
+  });
+});
+
 // ================================
 // إعداد رفع الملفات
 // ================================
