@@ -5866,7 +5866,7 @@ function renderApp() {
     } else {
       const restoreSavedPosition = pendingConversationScrollRestore;
       pendingConversationScrollRestore = null;
-      requestAnimationFrame(() => {
+      const restoreChatViewport = () => {
         const area = document.getElementById('chatMessages');
         if (!area) return;
 
@@ -5901,7 +5901,16 @@ function renderApp() {
         area.addEventListener('scroll', () => {
           rememberCurrentConversationScroll(area);
         }, { passive: true });
-      });
+      };
+
+      // Wait for the new transcript to pass an additional layout frame before
+      // clamping a saved page offset; this avoids restoring against a short,
+      // not-yet-settled document height on long conversations.
+      if (restoreSavedPosition !== null && Number.isFinite(restoreSavedPosition)) {
+        requestAnimationFrame(() => requestAnimationFrame(restoreChatViewport));
+      } else {
+        requestAnimationFrame(restoreChatViewport);
+      }
     }
 
     // تحميل الصور التي ليس لها رابط جاهز
