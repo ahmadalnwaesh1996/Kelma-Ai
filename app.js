@@ -4271,6 +4271,15 @@ function startSearchProgressPolling(searchId, signal) {
 
   searchProgressTimer = setTimeout(poll, 500);
 }
+/* Only query other saved conversations when the user is asking to recall
+   personal facts or explicitly refers to earlier chats. Ordinary prompts skip
+   the two sequential Supabase reads and go straight to the AI request. */
+function shouldLoadCrossConversationMemory(message) {
+  const text = String(message || '').trim();
+  if (!text) return false;
+  return /(?:تذكر|تذكّر|ذكرت\s+لك|قلت\s+لك|أخبرتك|اخبرتك|سبق\s+أن|محادث(?:ة|ات)\s+(?:سابقة|سابقتنا|سابقة)|محادثاتنا|ما\s+(?:الذي|اللي)\s+قلت|ما\s+كان\s+(?:اسمي|مشروعي|هدفي|عملي)|(?:اسمي|سيارتي|مشروعي|مدينتي|بلدي|شركتي|متجري|ميزانيتي|خطتي|هدفي|وظيفتي)|my\s+(?:name|car|project|city|company|goal|budget)|what\s+did\s+i\s+tell\s+you|do\s+you\s+remember|previous\s+conversation)/i.test(text);
+}
+
 /* Load a small, relevance-filtered set of facts from the user's other saved chats.
    Supabase RLS keeps this query scoped to the signed-in account. */
 async function loadCrossConversationMemory(currentMessage) {
@@ -4496,7 +4505,8 @@ async function sendPrompt(customPrompt) {
     }
 
 
-    if (!isTemporaryChat && !standaloneGreeting && currentSession) {
+    if (!isTemporaryChat && !standaloneGreeting && currentSession &&
+        shouldLoadCrossConversationMemory(messageText)) {
       const savedFactHistory = await loadCrossConversationMemory(messageText);
       if (savedFactHistory.length) previousHistory = [...savedFactHistory, ...previousHistory];
     }
