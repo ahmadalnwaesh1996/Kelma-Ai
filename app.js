@@ -6008,6 +6008,21 @@ function renderDeveloperPage() {
   const overviewLabel = overviewState === 'good' ? 'جميع الخدمات الأساسية تعمل' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'بانتظار بيانات التشخيص';
   const recentErrorCount = Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0;
   const totalChecksCount = Array.isArray(data.checks) ? data.checks.length : 0;
+  const heapUsedMb = Number(stabilityMemory.heapUsedMb || 0);
+  const heapTotalMb = Number(stabilityMemory.heapTotalMb || 0);
+  const heapPercent = heapTotalMb > 0 ? Math.min(100, Math.round(heapUsedMb / heapTotalMb * 100)) : 0;
+  const memoryState = heapPercent >= 85 ? 'high' : heapPercent >= 65 ? 'moderate' : 'normal';
+  const memoryLabel = memoryState === 'high' ? 'مرتفع' : memoryState === 'moderate' ? 'متوسط' : 'طبيعي';
+  const serverErrorCount = Number(stability.serverErrorsLast15Minutes || 0);
+  const providerErrorCount = Number(stability.providerFailuresLast15Minutes || 0);
+  const chartChecks = performanceChecks.slice(0, 8).reverse();
+  const chartMax = Math.max(1, ...chartChecks.map(item => Number(item.responseTimeMs) || 0));
+  const errorCategories = (Array.isArray(data.errors?.recent) ? data.errors.recent : []).reduce((summary, item) => {
+    const category = String(item.category || 'أخطاء أخرى');
+    summary[category] = (summary[category] || 0) + 1;
+    return summary;
+  }, {});
+  const topErrorCategories = Object.entries(errorCategories).sort((left, right) => right[1] - left[1]).slice(0, 4);
   return `
     <main class="standard-page developer-page">
       <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p></div>
@@ -6062,7 +6077,12 @@ function renderDeveloperPage() {
         <div class="settings-group-heading"><strong>مراقبة أخطاء الخادم</strong><small>آخر الأخطاء المسجلة منذ تشغيل الخادم</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>إجمالي الأخطاء</strong><p>${escapeHtml(String(data.errors?.totalSinceRestart ?? 0))} خطأ منذ آخر تشغيل</p></div></div>
-          ${Array.isArray(data.errors?.recent) && data.errors.recent.length ? data.errors.recent.map(item => '<div class="settings-preference-row"><div><strong>' + escapeHtml(item.category || "خطأ في الخادم") + '</strong><p>' + escapeHtml(item.endpoint || "—") + ' · HTTP ' + escapeHtml(String(item.status || 500)) + ' · ' + escapeHtml(item.at ? new Date(item.at).toLocaleString("ar-JO") : "وقت غير متاح") + '</p><small>معرّف التتبع: ' + escapeHtml(item.requestId || "—") + '</small></div></div>').join("") : '<p class="settings-note">لا توجد أخطاء خادم مسجلة منذ آخر تشغيل.</p>'}
+          ${topErrorCategories.length ? '<div class="developer-error-categories">' + topErrorCategories.map(([category, count]) => '<div><span>' + escapeHtml(category) + '</span><strong>' + count + '</strong></div>').join('') + '</div>' : ''}
+          ${Array.isArray(data.errors?.recent) && data.errors.recent.length ? data.errors.recent.map(item => {
+            const statusCode = Number(item.status || 500);
+            const severity = statusCode >= 500 ? 'critical' : statusCode >= 400 ? 'warning' : 'info';
+            return '<article class="developer-error-item is-' + severity + '"><div class="developer-error-item-heading"><strong>' + escapeHtml(item.category || "خطأ في الخادم") + '</strong><span>HTTP ' + escapeHtml(String(statusCode)) + '</span></div><p>' + escapeHtml(item.endpoint || "مسار غير محدد") + '</p><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString("ar-JO") : "وقت غير متاح") + ' · معرّف التتبع: ' + escapeHtml(item.requestId || "—") + '</small></article>';
+          }).join("") : '<p class="settings-note">لا توجد أخطاء خادم مسجلة منذ آخر تشغيل.</p>'}
         </div>
       </section>
       <section class="settings-group" id="developer-performance">
@@ -6076,6 +6096,14 @@ function renderDeveloperPage() {
           <div class="settings-card developer-performance-card"><small>أسرع فحص</small><strong>${performanceFastest ? escapeHtml(String(performanceFastest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceFastest ? escapeHtml(performanceFastest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
           <div class="settings-card developer-performance-card"><small>أبطأ فحص</small><strong>${performanceSlowest ? escapeHtml(String(performanceSlowest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceSlowest ? escapeHtml(performanceSlowest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
           <div class="settings-card developer-performance-card"><small>نسبة النجاح</small><strong>${performanceSuccessRate === null ? '—' : escapeHtml(String(performanceSuccessRate) + '%')}</strong><span class="developer-performance-rate is-${performanceSuccessState}">${performanceSuccessLabel} · ${performanceChecks.filter(item => item.success).length} ناجح · ${performanceChecks.filter(item => !item.success).length} فاشل</span></div>
+        </div>
+        <div class="settings-card developer-latency-chart">
+          <div class="developer-chart-heading"><strong>منحنى زمن الاستجابة</strong><small>آخر ${chartChecks.length} فحوصات متاحة</small></div>
+          ${chartChecks.length ? '<div class="developer-chart-bars" role="img" aria-label="مخطط أزمنة الاستجابة لآخر الفحوصات">' + chartChecks.map((item, index) => {
+            const value = Math.max(0, Number(item.responseTimeMs) || 0);
+            const height = Math.max(7, Math.round(value / chartMax * 100));
+            return '<div class="developer-chart-column"><span class="developer-chart-value">' + escapeHtml(String(value)) + '</span><div class="developer-chart-track"><i class="' + (item.success ? 'is-success' : 'is-error') + '" style="height:' + height + '%"></i></div><small>' + escapeHtml(String(index + 1)) + '</small></div>';
+          }).join('') + '</div><p class="developer-chart-footnote">كل عمود يمثل فحصاً واحداً؛ الأرقام بالمللي ثانية، والأحدث إلى اليمين.</p>' : '<p class="settings-note">سيظهر منحنى الأداء بعد تسجيل الفحوصات.</p>'}
         </div>
       </section>
 
@@ -6094,7 +6122,16 @@ function renderDeveloperPage() {
           </div>
           <div class="settings-preference-row"><div><strong>أخطاء الخادم الداخلية</strong><p>${escapeHtml(String(stability.serverErrorsLast15Minutes ?? '—'))} خلال آخر 15 دقيقة</p></div></div>
           <div class="settings-preference-row"><div><strong>إخفاقات مزوّد الذكاء الاصطناعي</strong><p>${escapeHtml(String(stability.providerFailuresLast15Minutes ?? '—'))} خلال آخر 15 دقيقة · تُعرض منفصلة عن أعطال الخادم</p></div></div>
-          <div class="settings-preference-row"><div><strong>استهلاك ذاكرة العملية</strong><p>الإجمالي ${escapeHtml(String(stabilityMemory.rssMb ?? '—'))} MB · الذاكرة النشطة ${escapeHtml(String(stabilityMemory.heapUsedMb ?? '—'))} MB من ${escapeHtml(String(stabilityMemory.heapTotalMb ?? '—'))} MB</p></div></div>
+          <div class="settings-preference-row"><div><strong>استهلاك ذاكرة العملية</strong><p>الإجمالي ${escapeHtml(String(stabilityMemory.rssMb ?? '—'))} MB · الذاكرة النشطة ${escapeHtml(String(stabilityMemory.heapUsedMb ?? '—'))} MB من ${escapeHtml(String(stabilityMemory.heapTotalMb ?? '—'))} MB</p></div><span class="developer-memory-state is-${memoryState}">${memoryLabel}</span></div>
+          <div class="developer-memory-meter">
+            <div class="developer-memory-meter-heading"><strong>استخدام ذاكرة JavaScript</strong><span>${heapTotalMb > 0 ? heapPercent + '%' : '—'}</span></div>
+            <div class="developer-memory-meter-track"><i class="is-${memoryState}" style="width:${heapPercent}%"></i></div>
+            <small>${heapUsedMb.toFixed(1)} MB مستخدمة من ${heapTotalMb.toFixed(1)} MB</small>
+          </div>
+          <div class="developer-stability-counters">
+            <div><small>أخطاء الخادم</small><strong>${serverErrorCount}</strong><span>آخر 15 دقيقة</span></div>
+            <div><small>أخطاء مزوّد AI</small><strong>${providerErrorCount}</strong><span>آخر 15 دقيقة</span></div>
+          </div>
           <div class="settings-preference-row"><div><strong>آخر خطأ خلال الفترة</strong><p>${escapeHtml(stability.lastErrorAt ? new Date(stability.lastErrorAt).toLocaleString('ar-JO') : 'لا توجد أخطاء مسجلة')}</p></div></div>
         </div>
       </section>
