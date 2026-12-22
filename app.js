@@ -4690,10 +4690,21 @@ function renderTopbar() {
           onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
           ☰
         </button>
-        
-
-
-
+        ${page === 'chat' ? `
+          <div class="topbar-chat-actions" aria-label="أدوات المحادثة">
+            ${!isTemporaryChat && !currentConversationId && messages.length === 0 ? '<button class="topbar-temporary-button" type="button" onclick="convertCurrentChatToTemporary()" aria-label="بدء دردشة مؤقتة" title="بدء دردشة مؤقتة">◌</button>' : ''}
+            <div class="chat-header-menu-wrap topbar-chat-menu-wrap">
+              <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋯</button>
+              ${chatMenuOpen ? `
+                <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
+                  <button onclick="startNewChat()">＋ محادثة جديدة</button>
+                  ${isTemporaryChat ? '<button class="temporary-end-action" onclick="endTemporaryChat()">إنهاء الدردشة المؤقتة</button>' : ''}
+                  ${currentConversationId ? `<button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>` : ''}
+                  <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
+                  <button onclick="go('customize')">✧ تخصيص المظهر</button>
+                </div>` : ''}
+            </div>
+          </div>` : ''}
       </div>
 
       ${!currentSession ? `
@@ -4938,25 +4949,6 @@ function renderChatPage() {
 
   return `
     <main class="chat-page">
-
-      <div class="chat-header">
-        <div class="chat-header-info">
-          <h2>${isTemporaryChat ? 'دردشة مؤقتة' : escapeHtml(title)}</h2>
-          <span class="chat-header-brand"><i aria-hidden="true"></i> ${isTemporaryChat ? 'لن تُحفظ هذه المحادثة' : 'كلمة AI'}</span>
-          ${!isTemporaryChat && !currentConversationId && messages.length === 0 ? '<button class="chat-temporary-toggle" type="button" onclick="convertCurrentChatToTemporary()" title="تحويل المحادثة الحالية إلى دردشة مؤقتة"><span aria-hidden="true">◌</span> دردشة مؤقتة</button>' : ''}
-        </div>
-        <div class="chat-header-menu-wrap">
-          <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋯</button>
-          ${chatMenuOpen ? `
-            <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
-              <button onclick="startNewChat()">＋ محادثة جديدة</button>
-              ${isTemporaryChat ? '<button class="temporary-end-action" onclick="endTemporaryChat()">إنهاء الدردشة المؤقتة</button>' : ''}
-              ${currentConversationId ? `<button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>` : ''}
-              <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
-              <button onclick="go('customize')">✧ تخصيص المظهر</button>
-            </div>` : ''}
-        </div>
-      </div>
 
       ${activeConversationSearch?.conversationId === currentConversationId ? `
         <div class="conversation-search-navigator" id="conversationSearchNavigator" role="region" aria-label="نتائج البحث داخل المحادثة">
