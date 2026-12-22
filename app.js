@@ -5447,12 +5447,6 @@ function renderAccountPage(backToSettings = false) {
           <p class="account-profile-note">تُعرض بيانات الاسم والصورة من مزوّد تسجيل الدخول عند توفرها.</p>
         ` : `<button type="button" class="primary-button account-login-cta" onclick="go('login')">تسجيل الدخول</button>`}
       </section>
-      <section class="account-actions-panel" aria-label="إدارة الحساب والإعدادات">
-        ${action('settings','إعدادات التطبيق','اللغة والمظهر والذاكرة وتفضيلات الاستخدام', "go('settings')")}
-        ${action('privacy','الخصوصية والأمان','إدارة بياناتك ومعلومات حماية الحساب', "openSettingsSection('privacy')")}
-        ${action('help','المساعدة والدعم','إرشادات استخدام كلمة AI', "openSettingsSection('help')")}
-        ${action('about','حول كلمة AI','معلومات التطبيق والإصدار', "openSettingsSection('about')")}
-      </section>
       ${currentSession ? '<button type="button" class="account-signout-button" onclick="signOut()">تسجيل الخروج</button>' : ''}
     </main>
   `;
