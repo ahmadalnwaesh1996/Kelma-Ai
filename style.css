@@ -19702,3 +19702,11 @@ body:has(#view .settings-page) #view {
     transform: none !important;
   }
 }
+
+
+/* Slightly raise the welcome content within the mobile chat viewport. */
+@media (max-width: 640px) {
+  #view > .chat-page > .chat-messages:has(> .chat-empty-state) > .chat-empty-state {
+    transform: translateY(-14px) !important;
+  }
+}
