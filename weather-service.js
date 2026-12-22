@@ -75,7 +75,7 @@ function buildMetNoDailyRows(payload, count = 7, timeZone = "UTC") {
   for (const item of series) {
     const date = getLocalWeatherDate(item.time, timeZone);
     const details = item.data?.instant?.details;
-    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !details) continue;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !details) continue;
     if (!days.has(date)) days.set(date, []);
     const next = item.data?.next_6_hours || item.data?.next_1_hours || item.data?.next_12_hours;
     const hourlyPrecipitation = item.data?.next_1_hours?.details?.precipitation_amount;
