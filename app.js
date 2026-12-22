@@ -635,11 +635,11 @@ function go(target) {
 }
 
 function startNewChat() {
-  openConversationRequest++;
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي أولاً.');
     return;
   }
+  openConversationRequest++;
 
   messages = [];
   conversationHistory = [];
@@ -3817,6 +3817,9 @@ async function sendPrompt(customPrompt) {
 
   requestController = controller;
   let streamingMessage = null;
+  // Bind this request to the conversation that initiated it.
+  const requestConversationId = currentConversationId;
+  const requestConversationVersion = openConversationRequest;
 
   render();
   if (searchId) startSearchProgressPolling(searchId, controller.signal);
@@ -3895,23 +3898,36 @@ async function sendPrompt(customPrompt) {
           // as escaped text until its paragraph boundary arrives.
           // This prevents half-written emphasis/list markers from reflowing the reply.
           const messageArea = document.getElementById('chatMessages');
+          if (
+            requestConversationVersion !== openConversationRequest ||
+            requestConversationId !== currentConversationId ||
+            page !== 'chat' ||
+            !messageNode?.isConnected
+          ) {
+            streamError = 'تغيّر سياق المحادثة أثناء وصول الرد. أعد المحاولة داخل المحادثة المطلوبة.';
+            return;
+          }
           const wasFollowingLatest = document.documentElement.scrollHeight -
             (window.scrollY + window.innerHeight) < 180;
-          const messageTopBefore = messageNode
-            ? messageNode.getBoundingClientRect().top
-            : 0;
-          if (messageNode) messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
+          const messageTopBefore = messageNode.getBoundingClientRect().top;
+          messageNode.innerHTML = renderStreamingMarkdown(streamedAnswer);
 
-          // Preserve the reader's visual anchor. Only follow the bottom if they
-          // were already there; otherwise compensate for growth above the viewport.
-          if (wasFollowingLatest) {
-            window.scrollTo(0, document.documentElement.scrollHeight);
-          } else if (messageNode) {
-            const messageTopAfter = messageNode.getBoundingClientRect().top;
-            const delta = messageTopAfter - messageTopBefore;
-            if (Math.abs(delta) > 0.5 && messageTopBefore < window.innerHeight) {
-              window.scrollBy(0, delta);
+          // Avoid repeated smooth-scroll animations while streaming chunks.
+          const root = document.documentElement;
+          const previousScrollBehavior = root.style.scrollBehavior;
+          root.style.scrollBehavior = 'auto';
+          try {
+            if (wasFollowingLatest) {
+              window.scrollTo(0, document.documentElement.scrollHeight);
+            } else {
+              const messageTopAfter = messageNode.getBoundingClientRect().top;
+              const delta = messageTopAfter - messageTopBefore;
+              if (Math.abs(delta) > 0.5 && messageTopBefore < window.innerHeight) {
+                window.scrollBy(0, delta);
+              }
             }
+          } finally {
+            root.style.scrollBehavior = previousScrollBehavior;
           }
           if (messageArea) updateChatScrollButton(messageArea);
         }
@@ -3961,6 +3977,13 @@ async function sendPrompt(customPrompt) {
       const diagnostic = webSearchEnabled && result.diagnostic ?
         '\nتفاصيل Gemini: ' + String(result.diagnostic).slice(0, 500) : '';
       throw new Error(serverMessage + diagnostic);
+    }
+    if (
+      requestConversationVersion !== openConversationRequest ||
+      requestConversationId !== currentConversationId ||
+      page !== 'chat'
+    ) {
+      throw new DOMException('تغيّر سياق المحادثة قبل اكتمال الرد.', 'AbortError');
     }
     if (controller.signal.aborted) {
       throw new DOMException(
