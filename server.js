@@ -177,6 +177,20 @@ async function verifyOptionalSupabaseSession(req, res, next) {
 // تحقق من الجلسة أولاً حتى يمكن إعفاء محادثات الحسابات المسجلة من الحد العام.
 app.use("/api", verifyOptionalSupabaseSession, apiLimiter);
 
+// صلاحية المطوّر: تُمنح فقط للبريد المحدد في إعدادات الخادم، ولا يعتمد القرار على الواجهة.
+app.get("/api/developer/status", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const adminEmail = String(process.env.DEVELOPER_ADMIN_EMAIL || "").trim().toLowerCase();
+  const userEmail = String(req.authenticatedUser?.email || "").trim().toLowerCase();
+  if (!req.authenticatedUser?.id) {
+    return res.status(401).json({ authorized: false, error: "تسجيل الدخول مطلوب." });
+  }
+  if (!adminEmail || !userEmail || userEmail !== adminEmail) {
+    return res.status(403).json({ authorized: false, error: "هذه الصفحة مخصصة لمسؤول التطبيق." });
+  }
+  return res.json({ authorized: true });
+});
+
 // ================================
 // إعداد رفع الملفات
 // ================================
