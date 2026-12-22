@@ -23282,3 +23282,21 @@ html[data-app-theme="light"] #view .developer-page .developer-check-status.is-er
 html[data-app-theme="light"] #view .developer-page .developer-performance-status.is-good strong,html[data-app-theme="light"] #view .developer-page .developer-performance-rate.is-good{color:#267a50}
 html[data-app-theme="light"] #view .developer-page .developer-performance-status.is-moderate strong,html[data-app-theme="light"] #view .developer-page .developer-performance-rate.is-moderate{color:#956b19}
 html[data-app-theme="light"] #view .developer-page .developer-performance-status.is-slow strong,html[data-app-theme="light"] #view .developer-page .developer-performance-rate.is-slow{color:#a94343}
+
+
+/* 2.8.7 — rolling server stability indicators. */
+#view .developer-page .developer-stability-card{padding:13px 15px}
+#view .developer-page .developer-stability-banner{display:flex;flex-direction:column;gap:5px;margin:0 0 9px;padding:12px 13px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:12px;background:rgba(140,155,170,.045)}
+#view .developer-page .developer-stability-banner strong{font-size:12px;font-weight:850}
+#view .developer-page .developer-stability-banner span{font-size:10px;line-height:1.8;color:var(--text-muted,#9ba8ba)}
+#view .developer-page .developer-stability-banner.is-stable{border-color:rgba(74,183,128,.25);background:rgba(74,183,128,.07)}
+#view .developer-page .developer-stability-banner.is-stable strong{color:#72d5a2}
+#view .developer-page .developer-stability-banner.is-warning{border-color:rgba(208,164,73,.28);background:rgba(208,164,73,.07)}
+#view .developer-page .developer-stability-banner.is-warning strong{color:#d8b66c}
+#view .developer-page .developer-stability-banner.is-critical{border-color:rgba(218,104,104,.3);background:rgba(218,104,104,.08)}
+#view .developer-page .developer-stability-banner.is-critical strong{color:#e58e8e}
+#view .developer-page .developer-stability-banner.is-unknown strong{color:var(--text-muted,#9ba8ba)}
+html[data-app-theme="light"] #view .developer-page .developer-stability-banner.is-stable strong{color:#267a50}
+html[data-app-theme="light"] #view .developer-page .developer-stability-banner.is-warning strong{color:#956b19}
+html[data-app-theme="light"] #view .developer-page .developer-stability-banner.is-critical strong{color:#a94343}
+@media(max-width:560px){#view .developer-page .developer-stability-card{padding:11px}}
