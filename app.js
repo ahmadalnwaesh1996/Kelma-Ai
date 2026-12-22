@@ -679,6 +679,24 @@ function startNewChat(temporary = false) {
   });
 }
 
+function convertCurrentChatToTemporary() {
+  if (page !== 'chat' || currentConversationId || isTemporaryChat) return;
+  if (isSending) {
+    showNotice('انتظر انتهاء الطلب الحالي قبل تحويل المحادثة.');
+    return;
+  }
+  if (messages.length) {
+    showNotice('يمكن تحويل المحادثة إلى مؤقتة قبل إرسال أول رسالة فقط.');
+    return;
+  }
+  isTemporaryChat = true;
+  chatMenuOpen = false;
+  safeSetItem(LAST_PAGE_KEY, 'home');
+  safeRemoveItem(LAST_CONVERSATION_KEY);
+  render();
+  showNotice('أصبحت هذه المحادثة مؤقتة ولن تُحفظ في السجل.');
+}
+
 function endTemporaryChat() {
   if (!isTemporaryChat) return;
   if (isSending) {
@@ -4701,16 +4719,10 @@ function renderHomePage() {
         </div>
         <h1>كيف يمكنني مساعدتك اليوم؟</h1>
         <p>اكتب سؤالك أو ابدأ محادثة جديدة، وسأساعدك في التفكير والكتابة وتحليل ملفاتك.</p>
-        <div class="home-chat-actions">
-          <button class="primary-button home-start-button" type="button" onclick="startNewChat()">
-            <span>محادثة جديدة</span>
-            <span aria-hidden="true">←</span>
-          </button>
-          <button class="home-temporary-button" type="button" onclick="startNewChat(true)">
-            <span class="home-temporary-icon" aria-hidden="true">◌</span>
-            <span>دردشة مؤقتة</span>
-          </button>
-        </div>
+        <button class="primary-button home-start-button" type="button" onclick="startNewChat()">
+          <span>ابدأ محادثة</span>
+          <span aria-hidden="true">←</span>
+        </button>
       </div>
     </main>
   `;
@@ -4931,6 +4943,7 @@ function renderChatPage() {
         <div class="chat-header-info">
           <h2>${isTemporaryChat ? 'دردشة مؤقتة' : escapeHtml(title)}</h2>
           <span class="chat-header-brand"><i aria-hidden="true"></i> ${isTemporaryChat ? 'لن تُحفظ هذه المحادثة' : 'كلمة AI'}</span>
+          ${!isTemporaryChat && !currentConversationId && messages.length === 0 ? '<button class="chat-temporary-toggle" type="button" onclick="convertCurrentChatToTemporary()" title="تحويل المحادثة الحالية إلى دردشة مؤقتة"><span aria-hidden="true">◌</span> دردشة مؤقتة</button>' : ''}
         </div>
         <div class="chat-header-menu-wrap">
           <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋯</button>
