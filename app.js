@@ -2323,6 +2323,24 @@ function findArabicSearchMatches(source, terms) {
   return matches.sort((a, b) => a.start - b.start);
 }
 
+function renderHighlightedConversationTitle(value) {
+  const title = String(value || 'محادثة');
+  const terms = getConversationSearchTerms(conversationSearch);
+  if (!terms.length) return escapeHtml(title);
+  const ranges = findAllArabicSearchMatches(title, terms);
+  if (!ranges.length) return escapeHtml(title);
+  let output = '';
+  let cursor = 0;
+  ranges.forEach(range => {
+    if (range.start < cursor) return;
+    output += escapeHtml(title.slice(cursor, range.start));
+    output += '<mark class="search-match-highlight">' + escapeHtml(title.slice(range.start, range.end)) + '</mark>';
+    cursor = range.end;
+  });
+  output += escapeHtml(title.slice(cursor));
+  return output;
+}
+
 function renderConversationSearchExcerpt(conversationId, className) {
   const excerpt = getConversationSearchExcerpt(conversationId);
   const terms = getConversationSearchTerms(conversationSearch);
@@ -2419,7 +2437,7 @@ function renderHistoryItems() {
       <button class="history-card-main" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="history-icon">▤</span>
         <span>
-          <strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong>
+          <strong>${renderHighlightedConversationTitle(item.title || 'محادثة جديدة')}</strong>
           <small class="history-card-date">${conversationSearch.trim() ? 'آخر نشاط · ' : ''}${escapeHtml(formatConversationActivityDate(item.updated_at))}</small>
         ${getConversationSearchExcerpt(item.id) ? renderConversationSearchExcerpt(item.id, 'history-search-excerpt') : ''}
         </span>
@@ -2451,7 +2469,7 @@ function renderSidebarSearchResults() {
       <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" aria-label="فتح المحادثة: ${escapeHtml(item.title || 'محادثة')}" title="${escapeHtml(item.title || 'محادثة')}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/><path class="icon-spark" d="m23 4 1.2 2.8L27 8l-2.8 1.2L23 12l-1.2-2.8L19 8l2.8-1.2z"/></svg></span>
         <span class="sidebar-item-copy">
-          <span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}${item.is_pinned ? ' <span class="conversation-pin-mark" aria-label="محادثة مثبتة" title="محادثة مثبتة">📌</span>' : ''}</span>
+          <span class="sidebar-item-title">${renderHighlightedConversationTitle(item.title || 'محادثة')}${item.is_pinned ? ' <span class="conversation-pin-mark" aria-label="محادثة مثبتة" title="محادثة مثبتة">📌</span>' : ''}</span>
           ${query ? '<small class="sidebar-item-date">آخر نشاط · ' + escapeHtml(formatConversationActivityDate(item.updated_at) || 'غير محدد') + '</small>' : ''}
           ${getConversationSearchExcerpt(item.id) ? renderConversationSearchExcerpt(item.id, 'sidebar-search-excerpt') : ''}
         </span>
