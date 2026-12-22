@@ -19729,3 +19729,40 @@ body:has(#view .settings-page) #view {
     margin-block-start: 0 !important;
   }
 }
+
+
+/* KELMA AI — compact ChatGPT-like composer that grows with typed content. */
+.chat-composer > .composer-box {
+  min-height: 0 !important;
+  padding: 6px 9px !important;
+  gap: 6px !important;
+  align-items: end !important;
+}
+.chat-composer #messageInput {
+  min-height: 28px !important;
+  height: 28px;
+  padding-block: 3px !important;
+  line-height: 1.55 !important;
+  box-sizing: border-box !important;
+}
+.chat-composer .composer-actions {
+  min-height: 34px !important;
+  align-items: center !important;
+}
+.chat-composer .composer-add,
+.chat-composer .composer-mic,
+.chat-composer .send-button {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+}
+@media (max-width: 640px) {
+  .chat-composer > .composer-box {
+    padding: 5px 8px !important;
+  }
+  .chat-composer #messageInput {
+    min-height: 28px !important;
+    max-height: min(22dvh, 150px) !important;
+  }
+}
