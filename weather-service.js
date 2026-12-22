@@ -52,13 +52,30 @@ function translateMetNoSymbol(value) {
   return "حالة جوية غير محددة";
 }
 
-function buildMetNoDailyRows(payload, count = 7) {
+function getLocalWeatherDate(timestamp, timeZone = "UTC") {
+  const date = new Date(timestamp);
+  if (!Number.isFinite(date.getTime())) return "";
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: timeZone || "UTC",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).formatToParts(date);
+    const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+    return values.year + "-" + values.month + "-" + values.day;
+  } catch {
+    return date.toISOString().slice(0, 10);
+  }
+}
+
+function buildMetNoDailyRows(payload, count = 7, timeZone = "UTC") {
   const series = Array.isArray(payload?.properties?.timeseries) ? payload.properties.timeseries : [];
   const days = new Map();
   for (const item of series) {
-    const date = String(item.time || "").slice(0, 10);
+    const date = getLocalWeatherDate(item.time, timeZone);
     const details = item.data?.instant?.details;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !details) continue;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date) || !details) continue;
     if (!days.has(date)) days.set(date, []);
     const next = item.data?.next_6_hours || item.data?.next_1_hours || item.data?.next_12_hours;
     const hourlyPrecipitation = item.data?.next_1_hours?.details?.precipitation_amount;
@@ -87,7 +104,7 @@ function buildMetNoDailyRows(payload, count = 7) {
   });
 }
 
-async function fetchMetNoForecast(latitude, longitude, signal) {
+async function fetchMetNoForecast(latitude, longitude, signal, timeZone = "UTC") {
   const url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
     encodeURIComponent(latitude) + "&lon=" + encodeURIComponent(longitude);
   const controller = new AbortController();
@@ -104,7 +121,7 @@ async function fetchMetNoForecast(latitude, longitude, signal) {
     });
     if (!response.ok) throw new Error("met_no_http_" + response.status);
     const payload = await response.json();
-    const rows = buildMetNoDailyRows(payload, 7);
+    const rows = buildMetNoDailyRows(payload, 7, timeZone);
     if (!rows.length) throw new Error("met_no_forecast_missing");
     return rows;
   } finally {
@@ -320,7 +337,7 @@ async function getWeatherAnswer(userText, signal) {
       updatedAt = String(condition.localObsDateTime || backup.time_zone?.[0]?.localtime || "غير متاح");
       if (intent.forecast) {
         try {
-          dailyRows = await fetchMetNoForecast(place.latitude, place.longitude, signal);
+          dailyRows = await fetchMetNoForecast(place.latitude, place.longitude, signal, place.timezone || weather?.timezone || "UTC");
           if (dailyRows.length) weatherSource = "wttr.in للحالة الحالية وMET Norway للتوقعات";
         } catch (metError) {
           console.warn("MET Norway forecast unavailable; keeping wttr.in forecast:", {
@@ -370,4 +387,4 @@ async function getWeatherAnswer(userText, signal) {
   }
 }
 
-module.exports = { extractWeatherIntent, getWeatherAnswer, translateBackupCondition, translateMetNoSymbol, buildMetNoDailyRows };
+module.exports = { extractWeatherIntent, getWeatherAnswer, translateBackupCondition, translateMetNoSymbol, buildMetNoDailyRows, getLocalWeatherDate };
