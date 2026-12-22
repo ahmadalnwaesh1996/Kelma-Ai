@@ -20133,3 +20133,24 @@ body:has(#view .settings-page) #view {
 .sidebar-account-card {
   order: 2;
 }
+
+
+/* Restore the original sidebar search SVG icon; keep its approved 40px control size. */
+.sidebar .sidebar-search-toggle {
+  font-size: 0 !important;
+}
+.sidebar .sidebar-search-toggle::before,
+.sidebar .sidebar-search-toggle::after {
+  content: none !important;
+  display: none !important;
+}
+.sidebar .sidebar-search-toggle svg {
+  display: block !important;
+  width: 21px !important;
+  height: 21px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 2 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
