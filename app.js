@@ -45,7 +45,8 @@ async function getApiAuthHeaders(extraHeaders = {}) {
   return headers;
 }
 
-async function refreshDeveloperAccess() {
+async function refreshDeveloperAccess(options = {}) {
+  const renderWhenDone = options.renderWhenDone !== false;
   const checkedUserId = currentSession?.user?.id || null;
   isDeveloperAdmin = false;
   if (!checkedUserId || !sb) return false;
@@ -63,7 +64,7 @@ async function refreshDeveloperAccess() {
     console.warn('Developer access check failed:', error);
     return false;
   } finally {
-    if (currentSession?.user?.id === checkedUserId) render();
+    if (renderWhenDone && currentSession?.user?.id === checkedUserId) render();
   }
 }
 
@@ -1237,6 +1238,10 @@ async function initAuth() {
       authListenerRegistered = true;
 
       sb.auth.onAuthStateChange((event, session) => {
+        // INITIAL_SESSION is handled once by getSession() below. Processing it
+        // here as well causes duplicate renders and visible viewport jumps.
+        if (event === 'INITIAL_SESSION') return;
+
         const previousUserId = currentSession?.user?.id || null;
 
         if (event === 'PASSWORD_RECOVERY') {
@@ -1343,7 +1348,7 @@ async function initAuth() {
     if (error) throw error;
 
     currentSession = data.session || currentSession || null;
-    await refreshDeveloperAccess();
+    await refreshDeveloperAccess({ renderWhenDone: false });
 
     if (currentSession) {
       if (
