@@ -131,6 +131,7 @@ let conversationHistory = [];
 let savedConversations = [];
 
 let currentConversationId = null;
+let isTemporaryChat = false;
 
 let isSending = false;
 let requestController = null;
@@ -200,8 +201,8 @@ function isStandaloneGreeting(message) {
     .replace(/\s+/g, ' ');
   return /^(?:مرحبا|مرحباً|مرحبًا|اهلا|أهلا|أهلًا|هلا|السلام عليكم(?: ورحمة الله وبركاته)?|صباح الخير|مساء الخير|هاي|هالو|hello|hi|hey|good morning|good evening)$/i.test(value);
 }
-function buildAssistantPrompt(message) {
-  const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
+function buildAssistantPrompt(message, includePersonalMemory = true) {
+  const consent = includePersonalMemory && safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
   const memory = consent ? (safeGetItem(KELMA_MEMORY_KEY) || '').trim().slice(0, 3000) : '';
   return [
     'أجب كمساعد ذكي عام، واختر تلقائياً أسلوب الشرح المناسب لطبيعة السؤال.',
@@ -612,6 +613,14 @@ function go(target) {
   // عند فتح الإعدادات من أي شاشة، ابدأ دائماً من صفحة الإعدادات الرئيسية.
   if (target === 'settings') settingsSection = 'main';
 
+  if (isTemporaryChat && target !== 'chat') {
+    isTemporaryChat = false;
+    messages = [];
+    conversationHistory = [];
+    currentConversationId = null;
+    clearSelectedFiles();
+    clearComposer();
+  }
   if (target !== page) pageHistory.push(page);
   sidebarOpen = false;
   chatMenuOpen = false;
@@ -636,7 +645,7 @@ function go(target) {
   }
 }
 
-function startNewChat() {
+function startNewChat(temporary = false) {
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي أولاً.');
     return;
@@ -648,6 +657,7 @@ function startNewChat() {
   chatMenuOpen = false;
 
   currentConversationId = null;
+  isTemporaryChat = Boolean(temporary);
   clearSelectedFiles();
 
   clearComposer();
@@ -655,12 +665,39 @@ function startNewChat() {
   if (page !== 'chat') pageHistory.push(page);
   page = 'chat';
   sidebarOpen = false;
-  persistNavigationState();
+  if (isTemporaryChat) {
+    // Refreshing the tab must return to the home screen, never restore a temporary transcript.
+    safeSetItem(LAST_PAGE_KEY, 'home');
+    safeRemoveItem(LAST_CONVERSATION_KEY);
+  } else {
+    persistNavigationState();
+  }
 
   render();
   requestAnimationFrame(() => {
     document.getElementById('messageInput')?.focus({ preventScroll: true });
   });
+}
+
+function endTemporaryChat() {
+  if (!isTemporaryChat) return;
+  if (isSending) {
+    showNotice('انتظر انتهاء الرد الحالي قبل إنهاء الدردشة المؤقتة.');
+    return;
+  }
+  openConversationRequest++;
+  isTemporaryChat = false;
+  messages = [];
+  conversationHistory = [];
+  currentConversationId = null;
+  chatMenuOpen = false;
+  clearSelectedFiles();
+  clearComposer();
+  page = 'home';
+  sidebarOpen = false;
+  persistNavigationState();
+  render();
+  showNotice('انتهت الدردشة المؤقتة، ولم تُحفظ في سجل المحادثات.');
 }
 
 function toggleSidebar() {
@@ -3859,7 +3896,7 @@ async function sendPrompt(customPrompt) {
     DEFAULT_ATTACHMENT_PROMPT;
   webSearchEnabled = !files.length && shouldUseAutomaticSearch(messageText);
   const isOpenRouterDiagnostic = messageText.trim() === 'اختبار اتصال OpenRouter';
-  const enhancedMessageText = isOpenRouterDiagnostic ? messageText.trim() : buildAssistantPrompt(messageText);
+  const enhancedMessageText = isOpenRouterDiagnostic ? messageText.trim() : buildAssistantPrompt(messageText, !isTemporaryChat);
 
   const standaloneGreeting = isStandaloneGreeting(messageText);
   let previousHistory = standaloneGreeting
@@ -3945,7 +3982,7 @@ async function sendPrompt(customPrompt) {
     }
 
 
-    if (!standaloneGreeting && currentSession) {
+    if (!isTemporaryChat && !standaloneGreeting && currentSession) {
       const savedFactHistory = await loadCrossConversationMemory(messageText);
       if (savedFactHistory.length) previousHistory = [...savedFactHistory, ...previousHistory];
     }
@@ -4117,7 +4154,7 @@ async function sendPrompt(customPrompt) {
       }
     );
 
-    if (currentSession) {
+    if (currentSession && !isTemporaryChat) {
       // احفظ النص الذي كتبه المستخدم فقط؛ تبقى تعليمات المرفقات داخلية للخادم.
       const savedAnswer = responseSources.length
         ? answer + '\\n\\nروابط المصادر:\\n' + responseSources.map((source, index) =>
@@ -4130,7 +4167,7 @@ async function sendPrompt(customPrompt) {
         files,
         userMessage
       );
-    } else {
+    } else if (!currentSession) {
       guestMessages++;
       saveGuestDailyUsage();
     }
@@ -4664,10 +4701,16 @@ function renderHomePage() {
         </div>
         <h1>كيف يمكنني مساعدتك اليوم؟</h1>
         <p>اكتب سؤالك أو ابدأ محادثة جديدة، وسأساعدك في التفكير والكتابة وتحليل ملفاتك.</p>
-        <button class="primary-button home-start-button" type="button" onclick="startNewChat()">
-          <span>ابدأ محادثة</span>
-          <span aria-hidden="true">←</span>
-        </button>
+        <div class="home-chat-actions">
+          <button class="primary-button home-start-button" type="button" onclick="startNewChat()">
+            <span>محادثة جديدة</span>
+            <span aria-hidden="true">←</span>
+          </button>
+          <button class="home-temporary-button" type="button" onclick="startNewChat(true)">
+            <span class="home-temporary-icon" aria-hidden="true">◌</span>
+            <span>دردشة مؤقتة</span>
+          </button>
+        </div>
       </div>
     </main>
   `;
@@ -4886,14 +4929,15 @@ function renderChatPage() {
 
       <div class="chat-header">
         <div class="chat-header-info">
-          <h2>${escapeHtml(title)}</h2>
-          <span class="chat-header-brand"><i aria-hidden="true"></i> كلمة AI</span>
+          <h2>${isTemporaryChat ? 'دردشة مؤقتة' : escapeHtml(title)}</h2>
+          <span class="chat-header-brand"><i aria-hidden="true"></i> ${isTemporaryChat ? 'لن تُحفظ هذه المحادثة' : 'كلمة AI'}</span>
         </div>
         <div class="chat-header-menu-wrap">
           <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋯</button>
           ${chatMenuOpen ? `
             <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
               <button onclick="startNewChat()">＋ محادثة جديدة</button>
+              ${isTemporaryChat ? '<button class="temporary-end-action" onclick="endTemporaryChat()">إنهاء الدردشة المؤقتة</button>' : ''}
               ${currentConversationId ? `<button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>` : ''}
               <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
               <button onclick="go('customize')">✧ تخصيص المظهر</button>
