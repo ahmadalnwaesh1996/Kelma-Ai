@@ -46,6 +46,32 @@ function extractWeatherIntent(value) {
   };
 }
 
+async function fetchWeatherJson(url, signal, stage) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 9000);
+  const onAbort = () => controller.abort(signal.reason);
+  if (signal) {
+    if (signal.aborted) controller.abort(signal.reason);
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+  try {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const response = await fetch(url, { signal: controller.signal });
+      if (response.ok) return await response.json();
+      const status = response.status;
+      if (attempt === 0 && (status === 429 || status >= 500)) {
+        await new Promise(resolve => setTimeout(resolve, 500));
+        continue;
+      }
+      throw new Error(stage + "_http_" + status);
+    }
+    throw new Error(stage + "_unavailable");
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onAbort);
+  }
+}
+
 async function getWeatherAnswer(userText, signal) {
   const intent = extractWeatherIntent(userText);
   if (!intent) return null;
@@ -57,9 +83,7 @@ async function getWeatherAnswer(userText, signal) {
     geoUrl.search = new URLSearchParams({
       name: intent.location, count: "5", language: "ar", format: "json"
     }).toString();
-    const geoResponse = await fetch(geoUrl, { signal: signal || AbortSignal.timeout(9000) });
-    if (!geoResponse.ok) throw new Error("geocoding_unavailable");
-    const geo = await geoResponse.json();
+    const geo = await fetchWeatherJson(geoUrl, signal, "geocoding");
     const places = Array.isArray(geo.results) ? geo.results : [];
     if (!places.length) {
       return { handled: true, answer: "لم أتمكن من العثور على موقع باسم «" + intent.location + "». جرّب كتابة اسم المدينة مع الدولة." };
@@ -74,9 +98,7 @@ async function getWeatherAnswer(userText, signal) {
       forecast_days: "7",
       timezone: "auto"
     }).toString();
-    const weatherResponse = await fetch(forecastUrl, { signal: signal || AbortSignal.timeout(9000) });
-    if (!weatherResponse.ok) throw new Error("weather_unavailable");
-    const weather = await weatherResponse.json();
+    const weather = await fetchWeatherJson(forecastUrl, signal, "forecast");
     const current = weather.current;
     if (!current) throw new Error("weather_missing");
     const description = WEATHER_CODES_AR[current.weather_code] || "حالة جوية غير محددة";
@@ -109,7 +131,7 @@ async function getWeatherAnswer(userText, signal) {
     return { handled: true, answer };
   } catch (error) {
     if (error.name === "AbortError") throw error;
-    console.warn("Weather lookup unavailable:", { message: error.message });
+    console.warn("Weather lookup unavailable:", { message: error.message, name: error.name });
     return { handled: true, answer: "تعذر جلب بيانات الطقس المباشرة لـ«" + intent.location + "» حالياً. حاول مرة أخرى بعد قليل." };
   }
 }
