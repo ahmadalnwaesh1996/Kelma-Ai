@@ -23257,3 +23257,12 @@ html[data-app-theme="light"] #view .developer-page .developer-ai-test-result.is-
 html[data-app-theme="light"] #view .developer-page .developer-check-status.is-success{color:#267a50}
 html[data-app-theme="light"] #view .developer-page .developer-check-status.is-error{color:#a94343}
 @media(max-width:560px){#view .developer-page .developer-check-history{padding:4px 11px}#view .developer-page .developer-check-row{gap:9px;padding:11px 1px}#view .developer-page .developer-check-copy strong{font-size:11px}}
+
+
+/* 2.8.5 — developer performance summary cards. */
+#view .developer-page .developer-performance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#view .developer-page .developer-performance-card{min-width:0;display:flex;flex-direction:column;gap:7px;padding:15px 14px;border-radius:14px}
+#view .developer-page .developer-performance-card>small{color:var(--text-muted,#9ba8ba);font-size:11px;line-height:1.6}
+#view .developer-page .developer-performance-card>strong{font-size:clamp(18px,4vw,23px);line-height:1.25;font-weight:850;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+#view .developer-page .developer-performance-card>span{color:var(--text-muted,#9ba8ba);font-size:10px;line-height:1.65;overflow-wrap:anywhere}
+@media(max-width:380px){#view .developer-page .developer-performance-grid{gap:8px}#view .developer-page .developer-performance-card{padding:12px 10px}#view .developer-page .developer-performance-card>strong{font-size:18px}}
