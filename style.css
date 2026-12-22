@@ -21823,3 +21823,157 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-account-card:f
   margin: 0 !important;
   align-self: center !important;
 }
+
+
+/* KELMA AI 2.7.08 — premium guest invitation card after the seventh reply */
+#view .guest-signup-card{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  width:min(100% - 28px,760px);
+  margin:16px auto 18px;
+  padding:18px;
+  border:1px solid rgba(196,245,43,.24);
+  border-radius:20px;
+  background:
+    radial-gradient(ellipse at 5% 0%,rgba(196,245,43,.12),transparent 42%),
+    linear-gradient(145deg,rgba(23,38,33,.98),rgba(12,20,20,.98));
+  box-shadow:0 14px 38px rgba(0,0,0,.13),inset 0 1px 0 rgba(255,255,255,.035);
+}
+#view .guest-signup-card::after{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  width:150px;
+  height:150px;
+  inset-inline-start:-75px;
+  bottom:-95px;
+  border-radius:50%;
+  background:rgba(105,223,189,.10);
+  filter:blur(18px);
+  pointer-events:none;
+}
+#view .guest-signup-brand{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  color:var(--lime,#c4f52b);
+  font-size:15px;
+  font-weight:800;
+  letter-spacing:.04em;
+}
+#view .guest-signup-brand-spark{font-size:18px;text-shadow:0 0 14px rgba(196,245,43,.6)}
+#view .guest-signup-intro{text-align:center;display:grid;gap:6px}
+#view .guest-signup-intro h2{margin:0;color:#f5f8f4;font-size:clamp(17px,3vw,21px);line-height:1.5;font-weight:800}
+#view .guest-signup-intro p{margin:0 auto;max-width:560px;color:#c1cec6;font-size:12px;line-height:1.9}
+#view .guest-signup-progress{
+  display:grid;
+  gap:7px;
+  padding:12px 13px;
+  border:1px solid rgba(196,245,43,.12);
+  border-radius:13px;
+  background:rgba(255,255,255,.035);
+}
+#view .guest-signup-progress-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#e8eee9;font-size:11px;font-weight:650}
+#view .guest-signup-progress-heading strong{color:var(--lime,#c4f52b);font-size:14px;font-variant-numeric:tabular-nums}
+#view .guest-signup-progress-heading small{color:#9baaa1;font-size:11px;font-weight:500}
+#view .guest-signup-progress .guest-usage-track{margin:0;height:6px;background:rgba(255,255,255,.12)}
+#view .guest-signup-progress .guest-usage-track>span{background:linear-gradient(90deg,#69dfbd,#c4f52b)}
+#view .guest-signup-progress>p{margin:0;color:#aebdb4;font-size:10.5px;line-height:1.6}
+#view .guest-signup-benefits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#view .guest-signup-benefit{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  min-width:0;
+  min-height:54px;
+  padding:9px 10px;
+  border:1px solid rgba(155,185,166,.13);
+  border-radius:12px;
+  background:rgba(255,255,255,.035);
+  color:#e4ece6;
+  font-size:10.5px;
+  line-height:1.6;
+}
+#view .guest-signup-benefit>span{
+  display:grid;
+  place-items:center;
+  flex:0 0 27px;
+  width:27px;
+  height:27px;
+  border-radius:9px;
+  color:var(--lime,#c4f52b);
+  background:rgba(196,245,43,.10);
+  font-size:17px;
+  font-weight:800;
+}
+#view .guest-signup-benefit strong{font-weight:650}
+#view .guest-signup-card .guest-signup-actions{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  width:100%;
+}
+#view .guest-signup-card .guest-signup-actions button{
+  min-height:42px;
+  padding:9px 12px;
+  border-radius:11px;
+  font:inherit;
+  font-size:11.5px;
+  font-weight:750;
+  cursor:pointer;
+  transition:transform .18s ease,background .18s ease,border-color .18s ease;
+}
+#view .guest-signup-card .guest-signup-actions button:active{transform:scale(.985)}
+#view .guest-signup-card .guest-signup-primary{
+  grid-column:1/-1;
+  border:1px solid #c4f52b;
+  background:linear-gradient(110deg,#c4f52b,#a8df31);
+  color:#17200e;
+  box-shadow:0 5px 18px rgba(196,245,43,.14);
+}
+#view .guest-signup-card .guest-signup-secondary{
+  border:1px solid rgba(196,245,43,.24);
+  background:rgba(196,245,43,.07);
+  color:#e8f0e9;
+}
+#view .guest-signup-card .guest-signup-dismiss{
+  grid-column:1/-1;
+  min-height:32px!important;
+  border:0;
+  background:transparent;
+  color:#aebdb4;
+  font-weight:550!important;
+}
+html[data-app-theme="light"] #view .guest-signup-card{
+  border-color:rgba(89,125,40,.24);
+  background:
+    radial-gradient(ellipse at 5% 0%,rgba(157,194,76,.12),transparent 42%),
+    linear-gradient(145deg,#fbfdf8,#f1f7ed);
+  box-shadow:0 12px 30px rgba(44,65,35,.07);
+}
+html[data-app-theme="light"] #view .guest-signup-intro h2{color:#253326}
+html[data-app-theme="light"] #view .guest-signup-intro p,
+html[data-app-theme="light"] #view .guest-signup-progress>p{color:#657568}
+html[data-app-theme="light"] #view .guest-signup-progress{background:rgba(52,82,45,.035);border-color:rgba(89,125,40,.14)}
+html[data-app-theme="light"] #view .guest-signup-progress-heading{color:#344437}
+html[data-app-theme="light"] #view .guest-signup-progress-heading small{color:#718071}
+html[data-app-theme="light"] #view .guest-signup-progress .guest-usage-track{background:rgba(52,82,45,.12)}
+html[data-app-theme="light"] #view .guest-signup-benefit{color:#344437;background:rgba(52,82,45,.035);border-color:rgba(89,125,40,.13)}
+html[data-app-theme="light"] #view .guest-signup-card .guest-signup-secondary{color:#405333;background:rgba(130,165,75,.07);border-color:rgba(89,125,40,.2)}
+html[data-app-theme="light"] #view .guest-signup-card .guest-signup-dismiss{color:#667568}
+@media(max-width:640px){
+  #view .guest-signup-card{width:calc(100% - 20px);margin:13px auto 16px;padding:15px 13px;gap:12px;border-radius:17px}
+  #view .guest-signup-intro p{font-size:11.5px}
+  #view .guest-signup-benefits{grid-template-columns:1fr;gap:7px}
+  #view .guest-signup-benefit{min-height:43px;padding:7px 9px;font-size:11px}
+  #view .guest-signup-benefit>span{width:25px;height:25px;flex-basis:25px}
+  #view .guest-signup-card .guest-signup-actions button{min-height:40px;font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  #view .guest-signup-card .guest-signup-actions button{transition:none}
+}
