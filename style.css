@@ -22495,3 +22495,16 @@ html[data-app-theme="light"] .sidebar-conversations::-webkit-scrollbar-thumb:hov
 @media(prefers-reduced-motion:reduce){
   .sidebar-conversations{scroll-behavior:auto !important}
 }
+
+
+/* KELMA AI 2.7.28 — make matching words in conversation titles easy to scan. */
+.sidebar .sidebar-item-title .search-match-highlight,
+.history-card-main strong .search-match-highlight {
+  padding: 0 .12em;
+  border-radius: 4px;
+  background: rgba(196,245,43,.20);
+  color: #e6f7a9;
+  font-weight: 750;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
