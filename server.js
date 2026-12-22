@@ -1557,6 +1557,11 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 60000);
+    let firstTokenTimedOut = false;
+    let firstTokenTimer = setTimeout(() => {
+      firstTokenTimedOut = true;
+      controller.abort();
+    }, 3500);
     const abortFromCaller = () => controller.abort();
     if (externalSignal?.aborted) controller.abort();
     else externalSignal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -1595,6 +1600,10 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
         const delta = Array.isArray(parts) ? parts.map(part => part.text || "").join("") : "";
         if (delta) {
           emitted += delta.length;
+          if (firstTokenTimer) {
+            clearTimeout(firstTokenTimer);
+            firstTokenTimer = null;
+          }
           onText(delta);
         }
         const blockReason = data.promptFeedback?.blockReason;
@@ -1617,8 +1626,17 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
       if (buffer.trim()) consume(buffer);
       if (!emitted) throw new Error("Gemini returned an empty streaming response.");
       return emitted;
+    } catch (error) {
+      if (firstTokenTimedOut && !externalSignal?.aborted) {
+        const timeoutError = new Error("Gemini did not send the first token within 3500ms.");
+        timeoutError.status = 504;
+        timeoutError.code = "GEMINI_FIRST_TOKEN_TIMEOUT";
+        throw timeoutError;
+      }
+      throw error;
     } finally {
       clearTimeout(timeout);
+      if (firstTokenTimer) clearTimeout(firstTokenTimer);
       externalSignal?.removeEventListener("abort", abortFromCaller);
     }
   });
