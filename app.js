@@ -45,6 +45,28 @@ async function getApiAuthHeaders(extraHeaders = {}) {
   return headers;
 }
 
+async function refreshDeveloperAccess() {
+  const checkedUserId = currentSession?.user?.id || null;
+  isDeveloperAdmin = false;
+  if (!checkedUserId || !sb) return false;
+  try {
+    const headers = await getApiAuthHeaders();
+    const response = await fetch(API_URL + '/api/developer/status', {
+      method: 'GET', headers, cache: 'no-store'
+    });
+    if (!response.ok) return false;
+    const result = await response.json();
+    isDeveloperAdmin = result?.authorized === true &&
+      currentSession?.user?.id === checkedUserId;
+    return isDeveloperAdmin;
+  } catch (error) {
+    console.warn('Developer access check failed:', error);
+    return false;
+  } finally {
+    if (currentSession?.user?.id === checkedUserId) render();
+  }
+}
+
 const GUEST_MESSAGE_LIMIT = 10;
 const GUEST_USAGE_KEY = 'kelma_guest_daily_usage';
 const GUEST_INVITE_SHOWN_KEY = 'kelma_guest_signup_invite_date';
@@ -139,6 +161,7 @@ try {
 ========================================== */
 
 let currentSession = null;
+let isDeveloperAdmin = false;
 
 let page = 'chat';
 let pageHistory = [];
@@ -728,6 +751,10 @@ function useSuggestion(index) {
 ========================================== */
 
 function go(target) {
+  if (target === 'developer' && !isDeveloperAdmin) {
+    showNotice('هذه الصفحة مخصصة لمسؤول التطبيق.');
+    target = 'settings';
+  }
   const publicPages = [
     'welcome',
     'login',
@@ -1203,6 +1230,7 @@ async function initAuth() {
         }
 
         currentSession = session || null;
+        refreshDeveloperAccess();
 
         if (currentSession) {
           guestMessages = 0;
@@ -1262,6 +1290,7 @@ async function initAuth() {
     if (error) throw error;
 
     currentSession = data.session || currentSession || null;
+    await refreshDeveloperAccess();
 
     if (currentSession) {
       if (
@@ -5726,7 +5755,7 @@ function renderSettingsPage() {
   if (section === 'main') return '<main class="standard-page settings-page settings-overview"><div class="settings-page-heading"><div><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div></div>' +
     '<section class="settings-group"><div class="settings-group-heading"><strong>الحساب</strong><small>إدارة حسابك وتسجيل الدخول</small></div>' + row('◇','حسابي','معلومات الحساب وإدارة تسجيل الدخول','account') + '</section>' +
     '<section class="settings-group"><div class="settings-group-heading"><strong>التفضيلات</strong><small>اضبط طريقة استخدام التطبيق</small></div>' + row('文','اللغة','لغة واجهة التطبيق','language') + row('◐','المظهر','الألوان والوضع الفاتح أو الداكن','appearance') + row('✧','الذاكرة الذكية','ملاحظات اختيارية على هذا الجهاز','memory') + '</section>' +
-    '<section class="settings-group"><div class="settings-group-heading"><strong>الخصوصية والدعم</strong><small>بياناتك ومعلومات التطبيق</small></div>' + row('♧','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('?','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','حول كلمة AI','الإصدار وتفاصيل التطبيق','about') + '</section>' +
+    '<section class="settings-group"><div class="settings-group-heading"><strong>الخصوصية والدعم</strong><small>بياناتك ومعلومات التطبيق</small></div>' + row('♧','الخصوصية والأمان','معلومات حماية الحساب والبيانات','privacy') + row('?','المساعدة والدعم','إرشادات استخدام التطبيق','help') + row('ⓘ','حول كلمة AI','الإصدار وتفاصيل التطبيق','about') + (isDeveloperAdmin ? row('⚙','شاشة المطوّر','إدارة ومراقبة التطبيق','developer') : '') + '</section>' +
     (currentSession ? '<section class="settings-group settings-data-group"><div class="settings-group-heading"><strong>إدارة البيانات</strong><small>إجراءات تخص المحادثات وحسابك</small></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف محادثاتك المحفوظة ومرفقاتها نهائياً. لا يمكن التراجع عن هذه الخطوة.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button></div><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></section>' : '<section class="settings-group"><div class="settings-card settings-login-prompt"><strong>حفظ محادثاتك</strong><p>سجّل الدخول لحفظ محادثاتك ومتابعتها من أجهزتك.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div></section>') + '</main>';
   if (section === 'account') return renderAccountPage(true);
   if (section === 'memory') {
@@ -5885,7 +5914,13 @@ function renderApp() {
       break;
 
     case 'developer':
-      content = renderDeveloperPage();
+      if (isDeveloperAdmin) {
+        content = renderDeveloperPage();
+      } else {
+        page = 'settings';
+        settingsSection = 'main';
+        content = renderSettingsPage();
+      }
       break;
 
     default:
