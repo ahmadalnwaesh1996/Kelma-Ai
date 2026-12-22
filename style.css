@@ -22653,3 +22653,9 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
 
 /* Enlarged computer-and-cog mark for the developer panel */
 #view .developer-page .developer-mark-icon{width:46px;height:46px;display:block;overflow:visible;}
+
+
+/* Developer navigation: larger computer-and-cog icon beside the screen label */
+#view .developer-nav-icon{width:58px;height:58px;min-width:58px;flex:0 0 58px;display:grid;place-items:center;padding:0;color:#C4F52B;background:rgba(47,174,117,.14);border:1px solid rgba(83,211,151,.25);border-radius:16px;}
+#view .developer-nav-icon svg{width:48px;height:48px;display:block;overflow:visible;}
+#view .menu-toggle-back{display:grid!important;visibility:visible!important;opacity:1!important;place-items:center;}
