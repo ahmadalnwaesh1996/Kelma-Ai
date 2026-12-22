@@ -20323,3 +20323,30 @@ html[data-app-theme="light"] .topbar-temporary-button.is-active {
   background: rgba(57, 177, 125, .19);
   border-color: rgba(39, 139, 101, .48);
 }
+
+/* Fix chat options dropdown alignment beside the temporary-chat control. */
+.topbar-chat-menu-wrap .chat-more-menu{
+  left:0 !important;
+  right:auto !important;
+  inset-inline-start:0 !important;
+  inset-inline-end:auto !important;
+  top:calc(100% + 9px) !important;
+  width:min(260px,calc(100vw - 24px)) !important;
+  max-width:calc(100vw - 24px) !important;
+  box-sizing:border-box !important;
+  z-index:10030 !important;
+}
+.topbar-chat-menu-wrap{
+  position:relative !important;
+  flex:0 0 auto !important;
+}
+.topbar-chat-menu-wrap .chat-more-menu button{
+  width:100% !important;
+  min-height:44px !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  text-align:right !important;
+  white-space:normal !important;
+  line-height:1.55 !important;
+}
