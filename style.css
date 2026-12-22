@@ -21388,3 +21388,8 @@ html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
     flex-direction:column;
   }
 }
+
+
+/* زر الرجوع في شريط الإعدادات العلوي — بنفس مساحة زر القائمة */
+.menu-toggle-back { color: #8FE2C4; }
+.menu-toggle-back .menu-toggle-back-icon { display: block; width: 25px; height: 25px; min-width: 25px; }
