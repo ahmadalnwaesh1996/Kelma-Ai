@@ -315,7 +315,8 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     stabilityNow - Date.parse(item.at) <= 15 * 60 * 1000
   );
   const providerFailuresLast15Minutes = errorsLast15Minutes.filter(item =>
-    item.category === "فشل اختبار مزود الذكاء الاصطناعي"
+    item.category === "فشل اختبار مزود الذكاء الاصطناعي" ||
+    item.category === "فشل مزود الذكاء الاصطناعي"
   ).length;
   const serverErrorsLast15Minutes = errorsLast15Minutes.length - providerFailuresLast15Minutes;
   const memoryUsage = process.memoryUsage();
@@ -1816,7 +1817,13 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
       status = 400;
     }
 
-    if (status >= 500) recordDeveloperError(req, status, "تعذر إكمال طلب المحادثة");
+    if (status >= 500) {
+      recordDeveloperError(
+        req,
+        status,
+        error.originalError ? "فشل مزود الذكاء الاصطناعي" : "تعذر إكمال طلب المحادثة"
+      );
+    }
 
     return res.status(status).json({
       error:
