@@ -21586,3 +21586,25 @@ html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
     padding:12px !important;
   }
 }
+
+/* KELMA AI 2.7.01 — visible separation between settings options */
+#view .settings-page.settings-overview > .settings-group > .settings-hub-row{
+  display:flex !important;
+  width:100% !important;
+  box-sizing:border-box !important;
+  margin:0 0 10px !important;
+}
+#view .settings-page.settings-overview > .settings-group > .settings-hub-row:last-child{
+  margin-bottom:0 !important;
+}
+#view .settings-page.settings-overview > .settings-group{
+  margin-bottom:17px !important;
+}
+@media(max-width:640px){
+  #view .settings-page.settings-overview > .settings-group > .settings-hub-row{
+    margin-bottom:9px !important;
+  }
+  #view .settings-page.settings-overview > .settings-group{
+    margin-bottom:15px !important;
+  }
+}
