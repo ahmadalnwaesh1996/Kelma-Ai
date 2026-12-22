@@ -2879,15 +2879,17 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         if (healthcareDiagnostics) healthcareDiagnostics.duplicateRejected++;
         return false;
       }
-      finalSeenUrls.add(canonicalUrl);
       if (isRoseColourQuestion) {
         item.__roseEvidenceKeys = getRoseColourEvidenceKeys(fields.markdown);
-        return item.__roseEvidenceKeys.length > 0;
+        if (!item.__roseEvidenceKeys.length) return false;
       }
       if (isLowSignalAiCommentary(item)) {
         if (healthcareDiagnostics) healthcareDiagnostics.lowSignalRejected++;
         return false;
       }
+      // Reserve a URL only after the candidate passes every evidence check.
+      // A weak duplicate must not block a stronger copy of the same page.
+      finalSeenUrls.add(canonicalUrl);
       return true;
     });
     if (healthcareDiagnostics) {
