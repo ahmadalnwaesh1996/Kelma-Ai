@@ -1,6 +1,7 @@
 
 const { randomUUID } = require("node:crypto");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
+const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
 const helmet = require("helmet");
 const multer = require("multer");
@@ -1501,6 +1502,13 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
       });
     }
 
+    const images = req.body.images || [];
+    const attachmentsText = typeof req.body.attachmentsText === "string" ? req.body.attachmentsText : "";
+    if (!images.length && !attachmentsText.trim()) {
+      const weatherResult = await getWeatherAnswer(userPrompt || message, requestAbortController.signal);
+      if (weatherResult?.handled) return res.json({ answer: weatherResult.answer });
+    }
+
     const history = req.body.history || [];
     const images = req.body.images || [];
 
@@ -1604,6 +1612,16 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
     const attachmentsText = typeof req.body?.attachmentsText === "string" ? req.body.attachmentsText : "";
     if (images.length || attachmentsText.trim()) {
       return res.status(400).json({ error: "Streaming is available for text-only messages." });
+    }
+    const weatherResult = await getWeatherAnswer(userPrompt || message, controller.signal);
+    if (weatherResult?.handled) {
+      res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
+      res.setHeader("Cache-Control", "no-cache, no-transform");
+      res.setHeader("Connection", "keep-alive");
+      res.flushHeaders?.();
+      res.write("data: " + JSON.stringify({ text: weatherResult.answer }) + "\\n\\n");
+      res.write("data: " + JSON.stringify({ done: true }) + "\\n\\n");
+      return res.end();
     }
     const asksCurrentTime = /(?:كم\s+الساعة|الساعة\s+(?:الآن|هسه|كم)|ما\s+(?:الوقت|الساعة)\s+(?:الآن|حالياً|حاليًا)|الوقت\s+الحالي|what\s+time\s+is\s+it|current\s+time)/i.test(String(userPrompt || message).trim());
     if (asksCurrentTime) {
