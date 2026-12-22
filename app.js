@@ -886,8 +886,15 @@ function toggleSidebarSearch() {
 }
 
 function toggleSidebarShowAll() {
+  const list = document.querySelector('.sidebar-conversations');
+  const previousScrollTop = list?.scrollTop || 0;
   sidebarShowAll = !sidebarShowAll;
   render();
+  requestAnimationFrame(() => {
+    const nextList = document.querySelector('.sidebar-conversations');
+    if (nextList) nextList.scrollTop = Math.min(previousScrollTop, Math.max(0, nextList.scrollHeight - nextList.clientHeight));
+    document.querySelector('.sidebar-more-button')?.focus({ preventScroll: true });
+  });
 }
 
 async function loadLibraryItems() {
@@ -4978,7 +4985,7 @@ function renderSidebar() {
       </nav>
       <div class="sidebar-divider" role="separator"></div>
       <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
-      ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">${sidebarShowAll ? 'عرض أقل' : 'عرض الكل'} <span>⌄</span></button>` : ''}
+      ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
       <button class="sidebar-archived-link ${page === 'archived' ? 'active' : ''}" type="button" onclick="openArchivedConversations()" aria-current="${page === 'archived' ? 'page' : 'false'}"><span aria-hidden="true">📦</span> المحادثات المؤرشفة</button>
       <div class="sidebar-account-area">
         <button class="sidebar-account-card" type="button" onclick="openSettingsSection('main')" aria-label="فتح الإعدادات">
