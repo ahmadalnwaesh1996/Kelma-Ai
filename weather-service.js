@@ -42,7 +42,7 @@ function extractWeatherIntent(value) {
 
   let location = "";
   const patterns = [
-    /(?:الطقس|الجو|درجة\s*الحرارة|درجات\s*الحرارة)\s*(?:في|بمدينة|بمنطقة|بـ)?\s+(.+?)(?=\s+(?:الآن|حاليا|حاليًا|اليوم|غدا|غداً|بكرة|غدًا|هذا الأسبوع|هذا الاسبوع|now|today|tomorrow|this week)\b|[؟?!.،,]|$)/i,
+    /(?:الطقس|الجو|درجة\s*الحرارة|درجات\s*الحرارة)\s*(?:في|بمدينة|بمنطقة|بـ)?\s+(.+?)(?=\s+(?:الآن|حاليا|حاليًا|اليوم|غدا|غداً|بكرة|غدًا|هذا الأسبوع|هذا الاسبوع|خلال الأيام القادمة|خلال الايام القادمة|الأيام القادمة|الايام القادمة|الأيام المقبلة|الأسبوع القادم|الاسبوع القادم|now|today|tomorrow|this week)\b|[؟?!.،,]|$)/i,
     /(?:weather|forecast|temperature|rain|snow)\s+(?:in|for|at)\s+(.+?)(?=\s+(?:now|today|tomorrow|this week)\b|[؟?!.،,]|$)/i,
     /(?:في|بمدينة|بمنطقة)\s+(.+?)(?=\s+(?:الآن|حاليا|حاليًا|اليوم|غدا|غداً|بكرة|غدًا|هذا الأسبوع|هذا الاسبوع)\b|[؟?!.،,]|$)/i,
     /\b(?:in|for|at)\s+([a-z][a-z .'-]{1,70}?)(?=\s+(?:now|today|tomorrow|this week)\b|[؟?!.،,]|$)/i
@@ -64,7 +64,7 @@ function extractWeatherIntent(value) {
   if (!location || location.length > 80 || /^(?:الآن|اليوم|غدا|غداً|now|today|tomorrow)$/i.test(location)) return { location: "", forecast: /غدا|غداً|بكرة|غدًا|tomorrow|هذا الأسبوع|this week/i.test(raw) };
   return {
     location,
-    forecast: /غدا|غداً|بكرة|غدًا|توقعات|الأسبوع|الاسبوع|tomorrow|forecast|this week|next week/i.test(raw)
+    forecast: /غدا|غداً|بكرة|غدًا|توقعات|الأسبوع|الاسبوع|الأيام القادمة|الايام القادمة|الأيام المقبلة|خلال الأيام|خلال الايام|الأسبوع القادم|الاسبوع القادم|tomorrow|forecast|this week|next week/i.test(raw)
   };
 }
 
