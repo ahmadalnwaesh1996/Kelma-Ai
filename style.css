@@ -22087,3 +22087,79 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
   border-color:rgba(196,245,43,.27) !important;
   background:rgba(196,245,43,.10) !important;
 }
+
+/* KELMA AI 2.7.19 — consistent sidebar interaction feedback. */
+.sidebar .sidebar-nav-button,
+.sidebar .sidebar-item,
+.sidebar .sidebar-item-open,
+.sidebar .sidebar-search-toggle,
+.sidebar .sidebar-close,
+.sidebar .sidebar-more-button,
+.sidebar .sidebar-account-card,
+.sidebar .sidebar-footer-button,
+.sidebar .sidebar-item-menu button {
+  transition:
+    background-color .18s ease,
+    border-color .18s ease,
+    color .18s ease,
+    box-shadow .18s ease,
+    transform .16s ease;
+}
+@media (hover:hover) and (pointer:fine) {
+  .sidebar .sidebar-nav-button:hover,
+  .sidebar .sidebar-item:hover,
+  .sidebar .sidebar-search-toggle:hover,
+  .sidebar .sidebar-close:hover,
+  .sidebar .sidebar-more-button:hover,
+  .sidebar .sidebar-account-card:hover,
+  .sidebar .sidebar-footer-button:hover,
+  .sidebar .sidebar-item-menu button:hover {
+    border-color: rgba(196,245,43,.25);
+  }
+}
+.sidebar .sidebar-nav-button:active,
+.sidebar .sidebar-item:active,
+.sidebar .sidebar-search-toggle:active,
+.sidebar .sidebar-close:active,
+.sidebar .sidebar-more-button:active,
+.sidebar .sidebar-account-card:active,
+.sidebar .sidebar-footer-button:active,
+.sidebar .sidebar-item-menu button:active {
+  transform: scale(.985);
+}
+.sidebar .sidebar-nav-button:focus-visible,
+.sidebar .sidebar-item:focus-visible,
+.sidebar .sidebar-item-open:focus-visible,
+.sidebar .sidebar-search-toggle:focus-visible,
+.sidebar .sidebar-close:focus-visible,
+.sidebar .sidebar-more-button:focus-visible,
+.sidebar .sidebar-account-card:focus-visible,
+.sidebar .sidebar-footer-button:focus-visible,
+.sidebar .sidebar-item-menu button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 3px rgba(196,245,43,.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar .sidebar-nav-button,
+  .sidebar .sidebar-item,
+  .sidebar .sidebar-item-open,
+  .sidebar .sidebar-search-toggle,
+  .sidebar .sidebar-close,
+  .sidebar .sidebar-more-button,
+  .sidebar .sidebar-account-card,
+  .sidebar .sidebar-footer-button,
+  .sidebar .sidebar-item-menu button {
+    transition: none !important;
+  }
+  .sidebar .sidebar-nav-button:active,
+  .sidebar .sidebar-item:active,
+  .sidebar .sidebar-search-toggle:active,
+  .sidebar .sidebar-close:active,
+  .sidebar .sidebar-more-button:active,
+  .sidebar .sidebar-account-card:active,
+  .sidebar .sidebar-footer-button:active,
+  .sidebar .sidebar-item-menu button:active {
+    transform: none;
+  }
+}
