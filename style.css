@@ -22450,3 +22450,48 @@ html[data-app-theme="light"] .sidebar .sidebar-more-button{
 @media(prefers-reduced-motion:reduce){
   .sidebar-conversations{scroll-behavior:auto !important}
 }
+
+
+/* KELMA AI 2.7.27 — smoother navigation through long conversation histories. */
+.sidebar-conversations{
+  scrollbar-gutter:stable;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(151,174,204,.28) transparent;
+  overflow-anchor:auto;
+  scroll-padding-block:10px;
+}
+.sidebar-conversations::-webkit-scrollbar{width:7px}
+.sidebar-conversations::-webkit-scrollbar-track{background:transparent}
+.sidebar-conversations::-webkit-scrollbar-thumb{
+  border:2px solid transparent;
+  border-radius:99px;
+  background:rgba(151,174,204,.28);
+  background-clip:padding-box;
+}
+.sidebar-conversations::-webkit-scrollbar-thumb:hover{
+  background:rgba(151,174,204,.48);
+  background-clip:padding-box;
+}
+.sidebar-conversations .sidebar-item{
+  scroll-margin-block:5px;
+}
+.sidebar-conversations .sidebar-item-open:focus-visible{
+  position:relative;
+  z-index:1;
+  outline:2px solid rgba(196,245,43,.72);
+  outline-offset:-2px;
+}
+html[data-app-theme="light"] .sidebar-conversations{
+  scrollbar-color:rgba(93,116,153,.28) transparent;
+}
+html[data-app-theme="light"] .sidebar-conversations::-webkit-scrollbar-thumb{
+  background:rgba(93,116,153,.28);
+  background-clip:padding-box;
+}
+html[data-app-theme="light"] .sidebar-conversations::-webkit-scrollbar-thumb:hover{
+  background:rgba(93,116,153,.48);
+  background-clip:padding-box;
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar-conversations{scroll-behavior:auto !important}
+}
