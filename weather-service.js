@@ -187,7 +187,7 @@ async function getWeatherAnswer(userText, signal) {
       if (intent.forecast && Array.isArray(backup.weather)) {
         dailyRows = backup.weather.slice(0, 7).map(day => ({
           day: day.date,
-          description: String(day.hourly?.[4]?.lang_ar?.[0]?.value || day.hourly?.[4]?.weatherDesc?.[0]?.value || "غير محدد"),
+          description: translateBackupCondition(day.hourly?.[4]?.lang_ar?.[0]?.value || day.hourly?.[4]?.weatherDesc?.[0]?.value),
           max: day.maxtempC,
           min: day.mintempC,
           rain: day.hourly?.reduce((max, hour) => Math.max(max, Number(hour.chanceofrain || 0)), 0) ?? "—"
