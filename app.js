@@ -5192,16 +5192,23 @@ function renderTopbar() {
   const activeConversation = savedConversations.find(item => item.id === currentConversationId);
   const activePinned = Boolean(activeConversation?.is_pinned);
   const activeArchived = Boolean(activeConversation?.is_archived);
+  const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images', 'developer', 'developer-lock'].includes(page);
   return `
     <header class="topbar">
 
       <div class="topbar-right">
-        <button class="menu-toggle" onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
-          <svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important"><path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path></svg>
-        </button>
+        ${showTopbarBack ? `
+          <button class="menu-toggle menu-toggle-back" type="button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة" title="رجوع">
+            <svg class="menu-toggle-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        ` : `
+          <button class="menu-toggle" onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
+            <svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important"><path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path></svg>
+          </button>
+        `}
       </div>
 
-      ${(page === 'chat' || !currentSession) ? `
+      ${(showTopbarBack || page === 'chat' || !currentSession) ? `
         <div class="topbar-left">
           ${!currentSession ? `<button class="topbar-login" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>` : ''}
           ${page === 'chat' ? `
