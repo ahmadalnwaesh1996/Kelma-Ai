@@ -20309,3 +20309,17 @@ html[data-app-theme="light"] .topbar-temporary-button {
     min-height: 37px;
   }
 }
+
+
+/* Clear visual state while temporary chat is enabled. */
+.topbar-temporary-button.is-active {
+  color: #e8fff3;
+  background: rgba(31, 174, 111, .25);
+  border-color: rgba(89, 232, 157, .68);
+  box-shadow: 0 0 0 2px rgba(56, 190, 125, .12), 0 0 16px rgba(44, 169, 112, .18);
+}
+html[data-app-theme="light"] .topbar-temporary-button.is-active {
+  color: #126b49;
+  background: rgba(57, 177, 125, .19);
+  border-color: rgba(39, 139, 101, .48);
+}
