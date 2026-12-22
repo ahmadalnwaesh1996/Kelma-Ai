@@ -19950,9 +19950,14 @@ body:has(#view .settings-page) #view {
   color: #fff;
 }
 .sidebar-item-open {
+  display: flex;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
   min-height: 43px;
   gap: 10px;
   padding: 5px 2px;
+  overflow: hidden;
   text-align: right;
 }
 .sidebar-conversation-glyph {
@@ -19970,9 +19975,10 @@ body:has(#view .settings-page) #view {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.sidebar-item-copy { min-width: 0; flex: 1; }
+.sidebar-item-copy { min-width: 0; flex: 1 1 auto; overflow: hidden; }
 .sidebar-item-title {
   display: block;
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
