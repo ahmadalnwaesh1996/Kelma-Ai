@@ -5411,9 +5411,9 @@ function renderAccountPage(backToSettings = false) {
       <span class="account-action-arrow" aria-hidden="true">‹</span>
     </button>`;
   return `
-    <main class="standard-page account-page">
-      <button type="button" class="settings-back-button account-back-button" onclick="${backToSettings ? 'go(\'settings\')' : 'goBack()'}" aria-label="العودة إلى الصفحة السابقة">${backToSettings ? "← العودة إلى الإعدادات" : "← العودة إلى الصفحة السابقة"}</button>
-      <div class="page-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
+    <main class="standard-page account-page settings-subpage">
+      <button type="button" class="settings-back-button account-back-button settings-subpage-back" onclick="${backToSettings ? 'go(\'settings\')' : 'goBack()'}" aria-label="العودة إلى الإعدادات"><span class="settings-back-chevron" aria-hidden="true">›</span><span>كل الإعدادات</span></button>
+      <div class="page-heading settings-subpage-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
           <div class="account-avatar"${avatarUrl ? ' data-has-avatar="true"' : ''}>
@@ -5459,7 +5459,7 @@ function renderAccountPage(backToSettings = false) {
 function renderSettingsPage() {
   const section = settingsSection || 'main';
   const theme = safeGetItem('kelma_app_theme') || 'dark';
-  const back = '<button class="settings-back-button" onclick="openSettingsSection(&quot;main&quot;)">← العودة إلى الإعدادات</button>';
+  const back = '<button type="button" class="settings-back-button settings-subpage-back" onclick="openSettingsSection(&quot;main&quot;)" aria-label="العودة إلى الإعدادات"><span class="settings-back-chevron" aria-hidden="true">›</span><span>كل الإعدادات</span></button>';
   const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + kelmaActionIcon(({ "文":"language", "◐":"appearance", "✧":"memory", "♧":"privacy", "?":"help", "ⓘ":"about" })[icon] || "about") + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
   if (section === 'main') return '<main class="standard-page settings-page settings-overview"><div class="settings-page-heading"><div><span class="settings-eyebrow">KELMA AI</span><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div></div>' +
     '<section class="settings-group"><div class="settings-group-heading"><strong>الحساب</strong><small>إدارة حسابك وتسجيل الدخول</small></div>' + row('◇','حسابي','معلومات الحساب وإدارة تسجيل الدخول','account') + '</section>' +
@@ -5470,7 +5470,7 @@ function renderSettingsPage() {
   if (section === 'memory') {
     const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
     const memory = escapeHtml(safeGetItem(KELMA_MEMORY_KEY) || '');
-    return '<main class="standard-page settings-page">' + back + '<div class="page-heading"><h1>الذاكرة الذكية</h1><p>احفظ تفضيلات أو ملاحظات تختارها لتظهر كسياق في محادثاتك القادمة على هذا الجهاز.</p></div>' +
+    return '<main class="standard-page settings-page settings-subpage">' + back + '<div class="page-heading"><h1>الذاكرة الذكية</h1><p>احفظ تفضيلات أو ملاحظات تختارها لتظهر كسياق في محادثاتك القادمة على هذا الجهاز.</p></div>' +
       '<div class="settings-card"><strong>الخصوصية أولاً</strong><p>الذاكرة اختيارية ومحلية على هذا الجهاز حالياً، وليست مزامنة بين الأجهزة. لا تحفظ كلمات مرور أو بيانات شديدة الحساسية.</p></div>' +
       '<div class="settings-card settings-preference-row"><div><strong>أوافق على استخدام الذاكرة</strong><p>لن تُستخدم الملاحظات ما لم تفعّل هذا الخيار.</p></div><label class="kelma-switch"><input id="kelmaMemoryConsent" type="checkbox" ' + (consent ? 'checked' : '') + '><span></span></label></div>' +
       '<div class="settings-card"><label for="kelmaMemoryText"><strong>ملاحظاتي وتفضيلاتي</strong></label><textarea id="kelmaMemoryText" class="kelma-memory-input" maxlength="3000" placeholder="مثال: أفضل الإجابات المختصرة والخطوات العملية...">' + memory + '</textarea><p class="settings-note">حد أقصى 3000 حرف. لا تحفظ شيئاً دون موافقتك.</p><button class="primary-button" onclick="saveSmartMemory()">حفظ إعدادات الذاكرة</button><button class="danger-button" onclick="clearSmartMemory()">مسح الذاكرة وإيقافها</button></div>' +
