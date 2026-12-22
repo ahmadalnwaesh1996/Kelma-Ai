@@ -83,15 +83,27 @@ function buildMetNoDailyRows(payload, count = 7) {
 async function fetchMetNoForecast(latitude, longitude, signal) {
   const url = "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=" +
     encodeURIComponent(latitude) + "&lon=" + encodeURIComponent(longitude);
-  const response = await fetch(url, {
-    signal,
-    headers: { "User-Agent": "KelmaAI-weather/2.0 (forecast integration)" }
-  });
-  if (!response.ok) throw new Error("met_no_http_" + response.status);
-  const payload = await response.json();
-  const rows = buildMetNoDailyRows(payload, 7);
-  if (!rows.length) throw new Error("met_no_forecast_missing");
-  return rows;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(new Error("met_no_timeout")), 9000);
+  const onAbort = () => controller.abort(signal.reason);
+  if (signal) {
+    if (signal.aborted) controller.abort(signal.reason);
+    else signal.addEventListener("abort", onAbort, { once: true });
+  }
+  try {
+    const response = await fetch(url, {
+      signal: controller.signal,
+      headers: { "User-Agent": "KelmaAI-weather/2.0 (forecast integration)" }
+    });
+    if (!response.ok) throw new Error("met_no_http_" + response.status);
+    const payload = await response.json();
+    const rows = buildMetNoDailyRows(payload, 7);
+    if (!rows.length) throw new Error("met_no_forecast_missing");
+    return rows;
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener("abort", onAbort);
+  }
 }
 
 const WEATHER_CODES_AR = {
