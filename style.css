@@ -120,7 +120,7 @@ a {
 }
 
 .page {
-  animation: pageEnter .24s ease both;
+  animation: none;
 }
 
 @keyframes pageEnter {
@@ -707,7 +707,6 @@ label {
   display: flex;
   flex-direction: column;
   padding: 0 2px 12px;
-  animation: pageEnter .2s ease;
 }
 
 /* CHAT HEADER */
