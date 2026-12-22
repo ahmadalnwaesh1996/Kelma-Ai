@@ -42,6 +42,11 @@ test("does not retain messages that appear to contain credentials", () => {
     { role: "model", text: "تم." }
   ]);
   assert.deepEqual(memory, []);
+  const echoedSecret = buildArchivedConversationMemory([
+    { role: "user", text: "احفظ هذا النص من فضلك لأنه مهم." },
+    { role: "model", text: "تم استلام النص. Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature" }
+  ]);
+  assert.deepEqual(echoedSecret, []);
 });
 
 test("preserves chronological order among selected memory pairs", () => {
