@@ -59,3 +59,25 @@ test("OpenRouter maps Gemini-style text and images to chat completions", async (
     else process.env.OPENROUTER_API_KEY = originalKey;
   }
 });
+
+
+test("OpenRouter accepts structured content parts and alternate output_text responses", async () => {
+  const originalKey = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = "test-key";
+  try {
+    const answers = [
+      await requestOpenRouter([{ role: "user", parts: [{ text: "First" }] }], undefined, "", async () => ({
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: [{ type: "output_text", text: "Structured answer" }] } }] })
+      })),
+      await requestOpenRouter([{ role: "user", parts: [{ text: "Second" }] }], undefined, "", async () => ({
+        ok: true,
+        json: async () => ({ output_text: "Alternate answer" })
+      }))
+    ];
+    assert.deepEqual(answers, ["Structured answer", "Alternate answer"]);
+  } finally {
+    if (originalKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = originalKey;
+  }
+});
