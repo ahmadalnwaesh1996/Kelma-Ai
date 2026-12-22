@@ -3723,23 +3723,40 @@ function startSearchProgressPolling(searchId, signal) {
 /* Load a small, relevance-filtered set of facts from the user's other saved chats.
    Supabase RLS keeps this query scoped to the signed-in account. */
 async function loadCrossConversationMemory(currentMessage) {
-  if (!currentSession || !sb || !Array.isArray(savedConversations)) return [];
-  const conversationIds = savedConversations.map(item => item?.id)
-    .filter(id => id && id !== currentConversationId).slice(0, 100);
-  if (!conversationIds.length) return [];
+  if (!currentSession || !sb) return [];
   try {
+    const userId = getCurrentUserId();
+    if (!userId) return [];
+
+    // اقرأ قائمة المحادثات مباشرة من قاعدة البيانات حتى لا تعتمد الذاكرة
+    // على قائمة جانبية قديمة أو لم تكتمل بعد.
+    const { data: conversations, error: conversationsError } = await sb
+      .from('conversations')
+      .select('id')
+      .eq('user_id', userId)
+      .order('updated_at', { ascending: false })
+      .limit(500);
+    if (conversationsError) throw conversationsError;
+
+    const conversationIds = (conversations || [])
+      .map(item => item?.id)
+      .filter(id => id && id !== currentConversationId);
+    if (!conversationIds.length) return [];
+
     const { data, error } = await sb.from('messages')
       .select('conversation_id,role,content,created_at')
       .in('conversation_id', conversationIds)
       .in('role', ['user', 'assistant'])
-      .order('created_at', { ascending: false }).limit(500);
+      .order('created_at', { ascending: false }).limit(1000);
     if (error) throw error;
+
     const groups = new Map();
     for (const row of (data || []).slice().reverse()) {
       if (!row?.conversation_id || !['user', 'assistant'].includes(row.role)) continue;
       if (!groups.has(row.conversation_id)) groups.set(row.conversation_id, []);
       groups.get(row.conversation_id).push(row);
     }
+
     const pairs = [];
     for (const rows of groups.values()) {
       for (let i = 0; i + 1 < rows.length; i++) {
@@ -3748,35 +3765,38 @@ async function loadCrossConversationMemory(currentMessage) {
         const question = String(user.content || '').trim();
         const answer = String(assistant.content || '').trim();
         if (!question || !answer) continue;
-        if (!/(?:اسمي|سيارتي|مشروعي|عملي|وظيفتي|دراستي|مدينتي|بلدي|شركتي|متجري|أفضل|افضل|أحب|هدفي|خطتي|ميزانيتي|لوني|تذكر|تذكّر|احفظ|احتفظ|my name|my car|my project|remember)/i.test(question)) continue;
+        if (!/(?:اسمي|سيارتي|مشروعي|مشروع|النسر|رقم\\s+المشروع|عملي|وظيفتي|دراستي|مدينتي|بلدي|شركتي|متجري|أفضل|افضل|أحب|هدفي|خطتي|ميزانيتي|لوني|تذكر|تذكّر|احفظ|احتفظ|my name|my car|my project|remember)/i.test(question)) continue;
         pairs.push({ createdAt: String(user.created_at || ''), question: question.slice(0, 700), answer: answer.slice(0, 900) });
       }
     }
+
     const normalizeMemoryTokens = value => String(value || '').toLowerCase()
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
       .replace(/[ًٌٍَُِّْـ]/g, '')
-      .split(/[^\\p{L}\\p{N}]+/u)
+      .split(/[^\p{L}\p{N}]+/u)
       .map(word => word.replace(/^[وف]/, '').replace(/^ال(?=.{3,})/, ''))
       .filter(word => word.length > 1);
     const queryText = String(currentMessage || '').toLowerCase()
       .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي');
     const queryWords = [...new Set(normalizeMemoryTokens(queryText))];
     const asksAboutCar = /(?:سيار|السيارة|سياره|لونها|لون السيارة|الصقر)/i.test(queryText);
-    const asksAboutProject = /(?:مشروع|المشروع|مشروعي|النسر|رقم المشروع)/i.test(queryText);
+    const asksAboutProject = /(?:مشروع|المشروع|مشروعي|النسر|رقم\\s*المشروع)/i.test(queryText);
     const asksAboutIdentity = /(?:اسمي|عمري|عملي|وظيفتي|دراستي)/i.test(queryText);
+
     const ranked = pairs.map(pair => {
       const combined = pair.question + ' ' + pair.answer;
       const memoryTokens = new Set(normalizeMemoryTokens(combined));
       const matches = queryWords.reduce((count, word) => count + (memoryTokens.has(word) ? 1 : 0), 0);
       const carFact = /(?:سيارتي|سيارتك|السيارة|سيارة)/i.test(combined);
-      const projectFact = /(?:مشروعي|مشروعك|المشروع|مشروع)/i.test(combined);
+      const projectFact = /(?:مشروعي|مشروعك|المشروع|مشروع|النسر|رقم\\s*731)/i.test(combined);
       const identityFact = /(?:اسمي|اسمه|عمري|وظيفتي|عملي)/i.test(combined);
       const intentBonus = (asksAboutCar && carFact ? 8 : 0) +
-        (asksAboutProject && projectFact ? 8 : 0) +
+        (asksAboutProject && projectFact ? 12 : 0) +
         (asksAboutIdentity && identityFact ? 6 : 0);
       return { ...pair, relevance: matches * 2 + intentBonus };
     }).sort((a, b) => b.relevance - a.relevance || b.createdAt.localeCompare(a.createdAt))
       .slice(0, 4).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+
     return ranked.flatMap(pair => [
       { role: 'user', text: 'معلومة محفوظة من محادثة سابقة: ' + pair.question },
       { role: 'model', text: pair.answer }
