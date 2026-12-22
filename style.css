@@ -22542,3 +22542,23 @@ html[data-app-theme="light"] .history-page .history-search-excerpt::before{
 @media(max-width:700px){
   .sidebar .sidebar-search-excerpt{padding:4px 6px !important}
 }
+
+
+/* KELMA AI 2.7.30 — distinct keyboard focus for history conversation actions. */
+.history-card-main{
+  border-radius:10px;
+  outline-offset:3px;
+}
+.history-card-main:focus-visible{
+  position:relative;
+  z-index:1;
+  outline:2px solid var(--lime,#c4f52b);
+  outline-offset:2px;
+  background:rgba(196,245,43,.055);
+  box-shadow:0 0 0 4px rgba(196,245,43,.075);
+}
+html[data-app-theme="light"] .history-card-main:focus-visible{
+  outline-color:#668d27;
+  background:rgba(102,141,39,.07);
+  box-shadow:0 0 0 4px rgba(102,141,39,.09);
+}
