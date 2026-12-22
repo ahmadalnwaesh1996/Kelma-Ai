@@ -21765,3 +21765,53 @@ html[data-app-theme="light"] .auth-page .auth-attachment-info > div > span:first
 @media(max-width:600px){
   .auth-page .auth-attachment-info{gap:7px;padding:12px}
 }
+
+
+/* KELMA AI 2.7.05 — cleaner sidebar account and chat placement */
+#view .sidebar-account-area {
+  direction: rtl !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  column-gap: 18px !important;
+  padding: 14px 3px 5px !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat {
+  order: 1 !important;
+  margin: 0 auto 0 0 !important;
+  flex: 0 0 auto !important;
+}
+#view .sidebar-account-area .sidebar-account-card {
+  order: 2 !important;
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  height: 46px !important;
+  min-width: 46px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  outline: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  appearance: none !important;
+}
+#view .sidebar-account-area .sidebar-account-card:hover,
+#view .sidebar-account-area .sidebar-account-card:focus-visible {
+  border: 0 !important;
+  background: rgba(143,226,196,.08) !important;
+  box-shadow: none !important;
+}
+#view .sidebar-account-area .sidebar-account-avatar {
+  width: 39px !important;
+  height: 39px !important;
+  border-radius: 50% !important;
+}
+html[data-app-theme="light"] #view .sidebar-account-area .sidebar-account-card:hover,
+html[data-app-theme="light"] #view .sidebar-account-area .sidebar-account-card:focus-visible {
+  background: rgba(40,123,105,.08) !important;
+}
+@media (max-width: 650px) {
+  #view .sidebar-account-area { column-gap: 14px !important; padding-inline: 2px !important; }
+  #view .sidebar-account-area .sidebar-dock-chat { min-width: 108px !important; }
+}
