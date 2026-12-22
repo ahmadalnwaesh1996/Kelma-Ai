@@ -377,37 +377,46 @@ function saveGuestDailyUsage() {
 function renderGuestUsagePanel() {
   if (currentSession) return '';
   const used = Math.min(GUEST_MESSAGE_LIMIT, Math.max(0, Number(guestMessages) || 0));
+  if (used < 7) return '';
+
   const remaining = Math.max(0, GUEST_MESSAGE_LIMIT - used);
   const today = getLocalDateKey();
   const inviteAlreadyShown = safeGetItem(GUEST_INVITE_SHOWN_KEY) === today;
-  const showInvite = used >= GUEST_MESSAGE_LIMIT || (used >= 7 && !inviteAlreadyShown);
-  if (showInvite && used < GUEST_MESSAGE_LIMIT) safeSetItem(GUEST_INVITE_SHOWN_KEY, today);
+  const showInvite = used >= GUEST_MESSAGE_LIMIT || !inviteAlreadyShown;
+  if (!showInvite) return '';
+  if (used < GUEST_MESSAGE_LIMIT) safeSetItem(GUEST_INVITE_SHOWN_KEY, today);
+
+  const limitReached = used >= GUEST_MESSAGE_LIMIT;
   return `
-    <aside class="guest-usage-panel" aria-label="استخدام حساب الزائر">
-      <div class="guest-usage-heading">
-        <span><span class="guest-usage-dot" aria-hidden="true"></span> رسائل الزائر اليوم</span>
-        <strong>${used} <small>/ ${GUEST_MESSAGE_LIMIT}</small></strong>
+    <aside class="guest-usage-panel guest-signup-card" aria-label="دعوة إنشاء حساب مجاني">
+      <div class="guest-signup-brand"><span class="guest-signup-brand-spark" aria-hidden="true">✦</span><strong>كــلــمــة AI</strong></div>
+      <div class="guest-signup-intro">
+        <h2>${limitReached ? 'أكمل رحلتك مع كلمة AI ✨' : 'استمتع بتجربة كــلــمــة AI ✨'}</h2>
+        <p>${limitReached ? 'وصلت إلى الحد المخصص للرسائل كزائر. أنشئ حساباً مجانياً لمتابعة محادثتك.' : 'وصلت إلى 7 رسائل في محادثتك، ويسعدنا استمرارك معنا! أنشئ حساباً مجانياً لتحافظ على محادثاتك وتستمتع بمزايا إضافية.'}</p>
       </div>
-      <div class="guest-usage-track" role="progressbar" aria-label="الرسائل المستخدمة" aria-valuemin="0" aria-valuemax="${GUEST_MESSAGE_LIMIT}" aria-valuenow="${used}">
-        <span style="width:${(used / GUEST_MESSAGE_LIMIT) * 100}%"></span>
+      <div class="guest-signup-progress">
+        <div class="guest-signup-progress-heading">
+          <span>استخدامك للمحادثة</span>
+          <strong>${used}<small> / ${GUEST_MESSAGE_LIMIT}</small></strong>
+        </div>
+        <div class="guest-usage-track" role="progressbar" aria-label="الرسائل المستخدمة" aria-valuemin="0" aria-valuemax="${GUEST_MESSAGE_LIMIT}" aria-valuenow="${used}">
+          <span style="width:${(used / GUEST_MESSAGE_LIMIT) * 100}%"></span>
+        </div>
+        <p>${limitReached ? 'أنشئ حساباً مجانياً لمواصلة المحادثة.' : 'متبقي لك ' + remaining + ' رسائل كزائر.'}</p>
       </div>
-      <p>${remaining ? `متبقي لك ${remaining} من أصل ${GUEST_MESSAGE_LIMIT} رسائل اليوم.` : 'وصلت إلى الحد اليومي للرسائل المجانية كزائر.'}</p>
-      ${showInvite ? `
-        <div class="guest-signup-invite">
-          <div class="guest-signup-copy">
-            <strong>${used >= GUEST_MESSAGE_LIMIT ? 'تابع محادثتك دون حد الزائر' : 'استمتع بتجربة كلمة AI الكاملة'}</strong>
-            <span>${used >= GUEST_MESSAGE_LIMIT ? 'أنشئ حساباً مجانياً أو سجّل الدخول لمتابعة الاستخدام.' : 'أنشئ حساباً مجانياً واحتفظ بمحادثاتك واستخدم الصور والملفات.'}</span>
-          </div>
-          <div class="guest-signup-actions">
-            <button type="button" class="guest-signup-primary" onclick="beginGuestAccountFlow('register')">${used >= GUEST_MESSAGE_LIMIT ? 'إنشاء حساب مجاني' : 'إنشاء حساب مجاني وحفظ المحادثة'}</button>
-            <button type="button" class="guest-signup-secondary" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>
-            ${used < GUEST_MESSAGE_LIMIT ? '<button type="button" class="guest-signup-dismiss" onclick="dismissGuestSignupInvite()">متابعة كزائر</button>' : ''}
-          </div>
-        </div>` : ''}
+      <div class="guest-signup-benefits">
+        <div class="guest-signup-benefit"><span aria-hidden="true">▤</span><strong>متابعة المحادثات وحفظها</strong></div>
+        <div class="guest-signup-benefit"><span aria-hidden="true">＋</span><strong>إرفاق الملفات والصور</strong></div>
+        <div class="guest-signup-benefit"><span aria-hidden="true">∞</span><strong>محادثات دون حد رسائل للعضو المسجل</strong></div>
+      </div>
+      <div class="guest-signup-actions">
+        <button type="button" class="guest-signup-primary" onclick="beginGuestAccountFlow('register')">إنشاء حساب مجاني</button>
+        <button type="button" class="guest-signup-secondary" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>
+        ${limitReached ? '' : '<button type="button" class="guest-signup-dismiss" onclick="dismissGuestSignupInvite()">أو تابع المحادثة كزائر</button>'}
+      </div>
     </aside>
   `;
 }
-
 function dismissGuestSignupInvite() {
   safeSetItem(GUEST_INVITE_SHOWN_KEY, getLocalDateKey());
   render();
@@ -5195,8 +5204,6 @@ function renderChatPage() {
           </div>
         </div>` : ''}
 
-      ${renderGuestUsagePanel()}
-
       <section
         class="chat-messages"
         id="chatMessages"
@@ -5205,6 +5212,8 @@ function renderChatPage() {
         ${renderMessages()}
 
       </section>
+
+      ${renderGuestUsagePanel()}
 
       <button type="button" class="chat-scroll-latest" id="chatScrollLatest"
         onclick="scrollChatToLatest()" aria-label="الانتقال إلى أحدث رسالة" title="الانتقال إلى أحدث رسالة" hidden>
