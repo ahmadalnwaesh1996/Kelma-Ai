@@ -206,32 +206,32 @@ function isDeveloperAdmin(req) {
   return Boolean(req.authenticatedUser?.id && adminEmail && userEmail === adminEmail);
 }
 
+// رموز فتح مؤقتة في ذاكرة الخادم؛ تُلغى فور مغادرة لوحة المطوّر.
+const activeDeveloperPanelTokens = new Map();
+
 function createDeveloperPanelToken(userId) {
-  const secret = String(process.env.DEVELOPER_PANEL_TOKEN_SECRET || "");
-  const payload = Buffer.from(JSON.stringify({
-    sub: userId,
-    exp: Date.now() + 15 * 60 * 1000
-  })).toString("base64url");
-  const signature = createHmac("sha256", secret).update(payload).digest("base64url");
-  return payload + "." + signature;
+  const token = randomUUID() + "." + randomUUID();
+  activeDeveloperPanelTokens.set(token, userId);
+  return token;
 }
 
 function verifyDeveloperPanelToken(req) {
-  const secret = String(process.env.DEVELOPER_PANEL_TOKEN_SECRET || "");
   const token = String(req.headers["x-developer-panel-token"] || "");
-  if (!secret || !token || token.length > 2048) return false;
-  const parts = token.split(".");
-  if (parts.length !== 2) return false;
-  const expected = createHmac("sha256", secret).update(parts[0]).digest();
-  let supplied;
-  try { supplied = Buffer.from(parts[1], "base64url"); } catch { return false; }
-  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return false;
-  try {
-    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
-    return payload.sub === req.authenticatedUser?.id &&
-      Number.isFinite(payload.exp) && payload.exp > Date.now();
-  } catch { return false; }
+  return Boolean(token && token.length <= 128 &&
+    activeDeveloperPanelTokens.get(token) === req.authenticatedUser?.id);
 }
+
+app.post("/api/developer/lock", (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    return res.status(req.authenticatedUser?.id ? 403 : 401).json({
+      error: "غير مصرح بالوصول إلى أدوات المطوّر."
+    });
+  }
+  const token = String(req.headers["x-developer-panel-token"] || "");
+  if (token) activeDeveloperPanelTokens.delete(token);
+  return res.json({ locked: true });
+});
 
 app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -256,7 +256,7 @@ app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
   return res.json({
     unlocked: true,
     token: createDeveloperPanelToken(req.authenticatedUser.id),
-    expiresInSeconds: 900
+    expiresOnExit: true
   });
 });
 
