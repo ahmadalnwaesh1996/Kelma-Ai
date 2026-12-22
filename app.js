@@ -689,11 +689,18 @@ function convertCurrentChatToTemporary() {
     showNotice('يمكن تحويل المحادثة إلى مؤقتة قبل إرسال أول رسالة فقط.');
     return;
   }
+
+  // Switch the current empty chat in place. Avoid a full render during the
+  // button's click event so the action cannot be interrupted by a stale
+  // top-bar event target on mobile browsers.
   isTemporaryChat = true;
   chatMenuOpen = false;
   safeSetItem(LAST_PAGE_KEY, 'home');
   safeRemoveItem(LAST_CONVERSATION_KEY);
-  render();
+  document.querySelector('.topbar-temporary-button')?.remove();
+  document.querySelector('.topbar-chat-menu-wrap .chat-more-button')
+    ?.setAttribute('aria-expanded', 'false');
+  document.getElementById('chatMoreMenu')?.remove();
   showNotice('أصبحت هذه المحادثة مؤقتة ولن تُحفظ في السجل.');
 }
 
