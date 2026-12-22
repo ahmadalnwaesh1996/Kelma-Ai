@@ -19621,3 +19621,84 @@ body:has(#view .settings-page) #view {
     bottom: calc(112px + env(safe-area-inset-bottom)) !important;
   }
 }
+
+
+/* KELMA AI — mobile browser viewport and topbar height correction.
+   Keeps the existing chat/message styling; only fixes the page frame and composer visibility. */
+@media (max-width: 640px) and (hover: none) and (pointer: coarse) {
+  #app {
+    box-sizing: border-box !important;
+    min-height: 100svh !important;
+    padding: 0 12px env(safe-area-inset-bottom) !important;
+  }
+
+  #view {
+    box-sizing: border-box !important;
+    min-height: 0 !important;
+  }
+
+  #view > .topbar,
+  .topbar {
+    box-sizing: border-box !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 48px !important;
+    min-height: 48px !important;
+    max-height: 48px !important;
+    margin: 0 -12px 8px !important;
+    padding: 0 10px !important;
+    border-radius: 0 0 14px 14px !important;
+  }
+
+  .topbar-right,
+  .topbar-left {
+    display: flex !important;
+    align-items: center !important;
+    min-height: 0 !important;
+    height: 100% !important;
+  }
+
+  .topbar .menu-toggle {
+    display: inline-grid !important;
+    place-items: center !important;
+    width: 42px !important;
+    height: 42px !important;
+    min-height: 42px !important;
+    margin: 0 !important;
+  }
+
+  #view > .chat-page {
+    box-sizing: border-box !important;
+    height: calc(100svh - 56px - env(safe-area-inset-bottom)) !important;
+    min-height: 0 !important;
+    max-height: calc(100svh - 56px - env(safe-area-inset-bottom)) !important;
+    padding-top: 0 !important;
+    padding-bottom: 0 !important;
+    margin-top: 0 !important;
+    overflow: hidden !important;
+  }
+
+  #view > .chat-page > .chat-header {
+    flex: 0 0 auto !important;
+  }
+
+  #view > .chat-page > .chat-messages {
+    flex: 1 1 0% !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    padding-bottom: 6px !important;
+    overflow-y: auto !important;
+  }
+
+  #view > .chat-page > .chat-composer {
+    box-sizing: border-box !important;
+    position: relative !important;
+    inset: auto !important;
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom)) !important;
+    transform: none !important;
+  }
+}
