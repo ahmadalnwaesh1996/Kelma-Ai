@@ -64,7 +64,9 @@ test("builds daily high and low temperatures from MET Norway time series", () =>
   assert.equal(rows[0].max, 22);
   assert.equal(rows[0].min, 14);
   assert.equal(rows[1].description, "أمطار");
-  assert.equal(rows[1].rain, "غير متاح");
+  assert.equal(rows[0].rain, 0);
+  assert.equal(rows[0].rainType, "amount");
+  assert.equal(rows[1].rain, 1);
 });
 
 test("falls back to MET Norway forecast when Open-Meteo is unavailable", async () => {
