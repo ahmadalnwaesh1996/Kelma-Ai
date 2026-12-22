@@ -133,12 +133,10 @@ body:after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;ba
 .effects-toggle{position:fixed;z-index:8;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:30px;border:1px solid rgba(197,243,74,.38);background:rgba(5,24,14,.9);backdrop-filter:blur(12px);color:#edf6d9;font:700 12px 'Cairo',sans-serif;box-shadow:0 8px 25px rgba(0,0,0,.25);cursor:pointer}
 .effects-toggle:focus-visible{outline:2px solid #e7c56a;outline-offset:3px}
 .effects-toggle .toggle-icon{font-size:15px}
-body.effects-off:before,body.effects-off:after,body.effects-off .snow,body.effects-off .festive-sparkles,body.effects-off .holiday-frame,body.effects-off .edge-tree,body.effects-off .holiday-garland,body.effects-off .holiday-bell,body.effects-off .holiday-lanterns,body.effects-off .scene-sparkle{display:none!important}
-body.effects-off *,body.effects-off *:before,body.effects-off *:after{animation:none!important;transition:none!important}
 @keyframes auroraDrift{from{transform:translate3d(-3%,0,0) rotate(-4deg);opacity:.55}to{transform:translate3d(3%,2%,0) rotate(4deg);opacity:1}}
 @keyframes bellSway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
 @keyframes lanternGlow{50%{filter:drop-shadow(0 0 21px rgba(255,195,91,.85));transform:translateY(-3px)}}
-@media(max-width:600px){.holiday-garland{left:10%;right:10%;height:59px}.holiday-garland:before{font-size:16px;letter-spacing:3px}.holiday-bell{top:56px;right:12%}.effects-toggle{left:10px;bottom:10px;padding:9px 12px;font-size:11px}}
+@media(max-width:600px){.holiday-garland{left:10%;right:10%;height:59px}.holiday-garland:before{font-size:16px;letter-spacing:3px}.holiday-bell{top:56px;right:12%}}
 @media(prefers-reduced-motion:reduce){body:after{animation:none}.holiday-bell,.holiday-lantern{animation:none}}
 
 </style>
@@ -146,7 +144,6 @@ body.effects-off *,body.effects-off *:before,body.effects-off *:after{animation:
 <body>
 <div class="holiday-garland" aria-hidden="true"></div><div class="holiday-bell" aria-hidden="true">🔔</div><div class="holiday-frame" aria-hidden="true"><span class="hanging-ornament one"></span><span class="hanging-ornament two"></span><span class="hanging-ornament three"></span><span class="hanging-ornament four"></span></div><div class="edge-tree left" aria-hidden="true">🎄</div><div class="edge-tree right" aria-hidden="true">🎄</div>
 <div class="festive-sparkles" aria-hidden="true"><i style="left:12%;top:24%;animation-delay:-1s">✦</i><i style="left:27%;top:57%;animation-delay:-3s">✧</i><i style="left:44%;top:18%;animation-delay:-2s">✦</i><i style="left:68%;top:35%;animation-delay:-4s">✧</i><i style="left:84%;top:62%;animation-delay:-1.8s">✦</i><i style="left:93%;top:22%;animation-delay:-3.5s">✧</i><i style="left:7%;top:72%;animation-delay:-2.6s">✦</i></div><div class="snow" aria-hidden="true"><i style="left:8%;animation-duration:13s"></i><i style="left:19%;animation-duration:17s;animation-delay:-5s"></i><i style="left:37%;animation-duration:15s;animation-delay:-9s"></i><i style="left:62%;animation-duration:18s;animation-delay:-3s"></i><i style="left:79%;animation-duration:14s;animation-delay:-7s"></i><i style="left:93%;animation-duration:19s;animation-delay:-11s"></i></div>
-<button class="effects-toggle" id="effectsToggle" type="button" aria-pressed="false"><span class="toggle-icon">✨</span><span id="effectsToggleText">إيقاف المؤثرات</span></button>
 <div class="wrap">
 <header class="top">
   <div class="brand">
@@ -180,7 +177,7 @@ body.effects-off *,body.effects-off *:before,body.effects-off *:after{animation:
 <footer class="footer"><span>© كلمة AI — كل فكرة تبدأ بكلمة.</span><strong>قريباً… وبشيء يستحق الانتظار</strong></footer>
 </div>
 <script>
-(()=>{const toggle=document.getElementById("effectsToggle");const toggleText=document.getElementById("effectsToggleText");if(toggle){toggle.addEventListener("click",()=>{const off=document.body.classList.toggle("effects-off");toggle.setAttribute("aria-pressed",String(off));if(toggleText)toggleText.textContent=off?"تشغيل المؤثرات":"إيقاف المؤثرات";const icon=toggle.querySelector(".toggle-icon");if(icon)icon.textContent=off?"❄️":"✨"})}const yearInAmman=()=>Number(new Intl.DateTimeFormat("en",{timeZone:"Asia/Amman",year:"numeric"}).format(new Date()));const target=()=>new Date(yearInAmman()+"-12-25T00:00:00+03:00");const pad=n=>String(n).padStart(2,"0");function tick(){const now=Date.now();let end=target().getTime();if(now>=end){const y=yearInAmman()+1;end=new Date(y+"-12-25T00:00:00+03:00").getTime()}let s=Math.max(0,Math.floor((end-now)/1000));const vals={ "cd-days":Math.floor(s/86400),"cd-hours":Math.floor(s%86400/3600),"cd-minutes":Math.floor(s%3600/60),"cd-seconds":s%60};for(const [id,v] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.textContent=pad(v)}const note=document.getElementById("cd-note");if(note)note.textContent="حتى 25 ديسمبر · بتوقيت الأردن"}tick();setInterval(tick,1000)})();
+(()=>{const yearInAmman=()=>Number(new Intl.DateTimeFormat("en",{timeZone:"Asia/Amman",year:"numeric"}).format(new Date()));const target=()=>new Date(yearInAmman()+"-12-25T00:00:00+03:00");const pad=n=>String(n).padStart(2,"0");function tick(){const now=Date.now();let end=target().getTime();if(now>=end){const y=yearInAmman()+1;end=new Date(y+"-12-25T00:00:00+03:00").getTime()}let s=Math.max(0,Math.floor((end-now)/1000));const vals={ "cd-days":Math.floor(s/86400),"cd-hours":Math.floor(s%86400/3600),"cd-minutes":Math.floor(s%3600/60),"cd-seconds":s%60};for(const [id,v] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.textContent=pad(v)}const note=document.getElementById("cd-note");if(note)note.textContent="حتى 25 ديسمبر · بتوقيت الأردن"}tick();setInterval(tick,1000)})();
 </script>
 </body>
 </html>
