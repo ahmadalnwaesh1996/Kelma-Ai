@@ -22292,3 +22292,42 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
   border-color:rgba(196,245,43,.3);
   background:rgba(196,245,43,.13);
 }
+
+
+/* KELMA AI 2.7.22 — smoother, accessible sidebar section navigation. */
+.sidebar .sidebar-conversations{
+  scroll-behavior:smooth;
+  scroll-padding-block:14px;
+  overscroll-behavior-y:contain;
+}
+.sidebar .sidebar-section-label{
+  position:relative;
+  scroll-margin-block:12px;
+  padding-block:13px 7px;
+  transition:color .18s ease,opacity .18s ease;
+}
+.sidebar .sidebar-section-label::after{
+  content:"";
+  display:block;
+  width:24px;
+  height:2px;
+  margin-top:6px;
+  border-radius:2px;
+  background:rgba(196,245,43,.42);
+  opacity:.7;
+  transition:width .18s ease,opacity .18s ease;
+}
+.sidebar .sidebar-item{
+  scroll-margin-block:8px;
+}
+@media(hover:hover) and (pointer:fine){
+  .sidebar .sidebar-section-label:hover::after{
+    width:36px;
+    opacity:1;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar .sidebar-conversations{scroll-behavior:auto;}
+  .sidebar .sidebar-section-label,
+  .sidebar .sidebar-section-label::after{transition:none;}
+}
