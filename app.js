@@ -120,7 +120,7 @@ try {
 
 let currentSession = null;
 
-let page = 'home';
+let page = 'chat';
 let pageHistory = [];
 let settingsSection = 'main';
 const LAST_PAGE_KEY = 'kelma_last_page';
@@ -328,8 +328,8 @@ async function restoreNavigationState() {
   if (safeGetItem('kelma_restore_last_page') === 'false') return;
   const remembered = safeGetItem(LAST_PAGE_KEY);
   if (!['home','chat','history','account','settings','developer'].includes(remembered)) return;
-  if (remembered === 'history' && !currentSession) { page = 'home'; return; }
-  page = remembered;
+  if (remembered === 'history' && !currentSession) { page = 'chat'; return; }
+  page = remembered === 'home' ? 'chat' : remembered;
   if (remembered === 'chat') {
     const id = safeGetItem(LAST_CONVERSATION_KEY);
     if (currentSession && id && savedConversations.some(item => item.id === id)) {
@@ -729,7 +729,7 @@ function endTemporaryChat() {
   chatMenuOpen = false;
   clearSelectedFiles();
   clearComposer();
-  page = 'home';
+  page = 'chat';
   sidebarOpen = false;
   persistNavigationState();
   render();
@@ -955,7 +955,7 @@ async function initAuth() {
             page === 'login' ||
             page === 'register'
           ) {
-            page = 'home';
+            page = 'chat';
           }
 
           const userId = currentSession.user.id;
@@ -1007,7 +1007,7 @@ async function initAuth() {
         page === 'login' ||
         page === 'register'
       ) {
-        page = 'home';
+        page = 'chat';
       }
 
       await loadSavedConversations(false);
@@ -1058,7 +1058,7 @@ async function signInWithEmail() {
 
     currentSession = data.session;
 
-    page = 'home';
+    page = 'chat';
 
     await loadSavedConversations(false);
 
@@ -1119,7 +1119,7 @@ async function signUpWithEmail() {
     if (data.session) {
       currentSession = data.session;
 
-      page = 'home';
+      page = 'chat';
 
       await loadSavedConversations(false);
 
@@ -1184,7 +1184,7 @@ async function updateRecoveredPassword() {
   try {
     const { error } = await sb.auth.updateUser({ password });
     if (error) throw error;
-    page = 'home';
+    page = 'chat';
     pageHistory = [];
     await loadSavedConversations(false);
     render();
@@ -1278,7 +1278,7 @@ async function signOut() {
 
     clearComposer();
 
-    page = 'home';
+    page = 'chat';
 
     render();
 
