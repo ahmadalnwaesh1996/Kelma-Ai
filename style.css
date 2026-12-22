@@ -20879,3 +20879,14 @@ html[data-app-theme="dark"] .topbar {
   background:transparent !important;
   box-shadow:none !important;
 }
+
+
+/* 2.6.87 — pinned and archived conversation organization */
+.sidebar-section-label{padding:10px 12px 5px;color:var(--muted,#8b91a1);font-size:11px;font-weight:650;letter-spacing:.01em}
+.conversation-pin-mark{display:inline-block;margin-inline-start:5px;font-size:10px;vertical-align:1px}
+.sidebar-archived-link{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);min-height:40px;margin:7px 10px 12px;padding:0 12px;border:1px solid transparent;border-radius:11px;background:transparent;color:var(--text,#e8eaf0);font:inherit;font-size:12px;text-align:right;cursor:pointer;opacity:.82}
+.sidebar-archived-link:hover,.sidebar-archived-link.active{background:rgba(196,245,43,.08);border-color:rgba(196,245,43,.16);color:#C4F52B;opacity:1}
+.archived-card-actions{display:flex;align-items:center;gap:8px;padding:0 12px 12px}
+.archived-card-actions button{border:1px solid rgba(196,245,43,.2);border-radius:9px;background:rgba(196,245,43,.07);color:inherit;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
+.archived-card-actions button:hover{background:rgba(196,245,43,.14)}
+html[data-app-theme="light"] .sidebar-archived-link:hover,html[data-app-theme="light"] .sidebar-archived-link.active{color:#557716}
