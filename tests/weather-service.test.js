@@ -111,3 +111,24 @@ test("falls back to MET Norway forecast when Open-Meteo is unavailable", async (
     global.fetch = originalFetch;
   }
 });
+
+test("groups MET Norway timestamps by the requested city's local calendar date", () => {
+  const { getLocalWeatherDate } = require("../weather-service");
+  assert.equal(getLocalWeatherDate("2026-12-22T22:30:00Z", "Asia/Amman"), "2026-12-23");
+  assert.equal(getLocalWeatherDate("2026-12-22T22:30:00Z", "America/Los_Angeles"), "2026-12-22");
+  assert.equal(getLocalWeatherDate("invalid-date", "Asia/Amman"), "");
+});
+
+test("builds MET Norway daily rows using the city's local timezone", () => {
+  const payload = { properties: { timeseries: [
+    { time: "2026-12-22T20:00:00Z", data: { instant: { details: { air_temperature: 18 } }, next_6_hours: { summary: { symbol_code: "clearsky_day" }, details: { precipitation_amount: 0 } } } },
+    { time: "2026-12-22T22:30:00Z", data: { instant: { details: { air_temperature: 16 } }, next_6_hours: { summary: { symbol_code: "partlycloudy_night" }, details: { precipitation_amount: 0 } } } },
+    { time: "2026-12-23T03:00:00Z", data: { instant: { details: { air_temperature: 15 } }, next_6_hours: { summary: { symbol_code: "cloudy_day" }, details: { precipitation_amount: 1 } } } }
+  ] } };
+  const rows = buildMetNoDailyRows(payload, 7, "Asia/Amman");
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].day, "2026-12-22");
+  assert.equal(rows[0].max, 18);
+  assert.equal(rows[1].day, "2026-12-23");
+  assert.equal(rows[1].min, 15);
+});
