@@ -20535,3 +20535,56 @@ html[data-app-theme="light"] .temporary-benefit strong{color:#294b37}
   .temporary-benefit strong{font-size:11px}
   .temporary-benefit small{font-size:10px}
 }
+
+
+/* Kelma AI — refined sidebar toggle */
+.topbar .menu-toggle {
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 42px !important;
+  min-height: 42px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: rgba(196,245,43,.92) !important;
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 13px !important;
+  box-shadow: none !important;
+  transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease !important;
+}
+.topbar .menu-toggle .menu-toggle-icon {
+  display: block !important;
+  width: 22px !important;
+  height: 22px !important;
+  flex: 0 0 22px !important;
+  fill: none !important;
+  stroke: currentColor !important;
+  stroke-width: 1.65 !important;
+  stroke-linecap: round !important;
+  stroke-linejoin: round !important;
+}
+.topbar .menu-toggle:hover,
+.topbar .menu-toggle:focus-visible {
+  color: #C4F52B !important;
+  background: rgba(196,245,43,.09) !important;
+  border-color: rgba(196,245,43,.22) !important;
+  box-shadow: 0 0 16px rgba(196,245,43,.09) !important;
+  outline: none !important;
+}
+.topbar .menu-toggle:active {
+  background: rgba(196,245,43,.15) !important;
+  transform: scale(.97);
+}
+[data-theme="light"] .topbar .menu-toggle,
+.light-theme .topbar .menu-toggle {
+  color: #527b24 !important;
+}
+[data-theme="light"] .topbar .menu-toggle:hover,
+.light-theme .topbar .menu-toggle:hover {
+  color: #3e6818 !important;
+  background: rgba(106,153,39,.09) !important;
+  border-color: rgba(106,153,39,.2) !important;
+  box-shadow: 0 0 14px rgba(106,153,39,.08) !important;
+}
