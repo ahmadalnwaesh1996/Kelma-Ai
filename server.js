@@ -1917,7 +1917,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .replace(/\s+/g, " ").trim();
     let isAiTopicQuery =
       (normalizedQueryForTopic.includes("ذكاء") && normalizedQueryForTopic.includes("اصطناعي")) ||
-      /\\bartificial\\s+intelligence\\b|\\bai\\b/i.test(normalizedQueryForTopic) ||
+      /\bartificial\s+intelligence\b|\bai\b/i.test(normalizedQueryForTopic) ||
       /جوجل|غوغل|قوقل|اوبن اي|انثروبيك|كلود|شات جي بي تي/.test(normalizedQueryForTopic);
 
     const namedAiCompanyCatalog = [
