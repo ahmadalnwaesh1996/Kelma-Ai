@@ -144,7 +144,7 @@ test("keeps wttr.in daily forecasts when MET Norway is unavailable", async () =>
     const result = await getWeatherAnswer("توقعات الطقس في Wttr Backup Only City خلال الأيام القادمة");
     assert.equal(result.handled, true);
     assert.match(result.answer, /المصدر:\*\* wttr\.in/);
-    assert.match(result.answer, /توقعات الأيام القادمة \(3 أيام\)/);
+    assert.match(result.answer, /توقعات الأيام القادمة \(3 أيام متاحة\)/);
     assert.match(result.answer, /احتمال الهطول/);
     assert.match(result.answer, /30%/);
     assert.ok(requested.some(url => url.includes("api.met.no/weatherapi/locationforecast")));
