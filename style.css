@@ -22355,3 +22355,33 @@ html[data-app-theme="light"] .sidebar .sidebar-more-button{
   background:rgba(196,245,43,.09) !important;
 }
 @media(prefers-reduced-motion:reduce){.sidebar .sidebar-more-button span{transition:none;}}
+
+/* KELMA AI 2.7.24 — larger, more comfortable sidebar touch targets on phones. */
+@media(max-width:700px) and (hover:none){
+  .sidebar .sidebar-head-actions{gap:8px !important}
+  .sidebar .sidebar-close,
+  .sidebar .sidebar-search-toggle{
+    width:46px !important;
+    min-width:46px !important;
+    height:46px !important;
+    min-height:46px !important;
+    flex:0 0 46px !important;
+    touch-action:manipulation;
+  }
+  .sidebar .sidebar-item-menu{flex:0 0 44px !important}
+  .sidebar .sidebar-item-menu>summary{
+    width:44px !important;
+    height:44px !important;
+    min-width:44px !important;
+    min-height:44px !important;
+    touch-action:manipulation;
+  }
+  .sidebar .sidebar-item-open{min-height:46px !important}
+  .sidebar .sidebar-more-button{min-height:46px !important}
+  .sidebar .sidebar-search-active input{min-height:46px !important;font-size:16px !important}
+}
+@media(max-width:700px) and (hover:none) and (prefers-reduced-motion:reduce){
+  .sidebar .sidebar-close,
+  .sidebar .sidebar-search-toggle,
+  .sidebar .sidebar-item-menu>summary{transition:none !important}
+}
