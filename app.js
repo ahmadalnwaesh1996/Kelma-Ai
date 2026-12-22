@@ -5983,6 +5983,12 @@ function renderDeveloperPage() {
   const server = data.server || {};
   const ai = data.ai || {};
   const limits = data.limits || {};
+  const performanceChecks = Array.isArray(data.checks) ? data.checks.filter(item => Number.isFinite(Number(item.responseTimeMs))) : [];
+  const performanceTimes = performanceChecks.map(item => Math.max(0, Number(item.responseTimeMs)));
+  const performanceAverage = performanceTimes.length ? Math.round(performanceTimes.reduce((sum, value) => sum + value, 0) / performanceTimes.length) : null;
+  const performanceFastest = performanceChecks.length ? performanceChecks.reduce((best, item) => Number(item.responseTimeMs) < Number(best.responseTimeMs) ? item : best) : null;
+  const performanceSlowest = performanceChecks.length ? performanceChecks.reduce((worst, item) => Number(item.responseTimeMs) > Number(worst.responseTimeMs) ? item : worst) : null;
+  const performanceSuccessRate = performanceChecks.length ? Math.round(performanceChecks.filter(item => item.success).length / performanceChecks.length * 100) : null;
   const checked = data.checkedAt ? new Date(data.checkedAt).toLocaleString('ar-JO') : 'لم يتم الفحص بعد';
   const uptime = Number(server.uptimeSeconds || 0);
   const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
@@ -6029,6 +6035,16 @@ function renderDeveloperPage() {
           ${Array.isArray(data.errors?.recent) && data.errors.recent.length ? data.errors.recent.map(item => '<div class="settings-preference-row"><div><strong>' + escapeHtml(item.category || "خطأ في الخادم") + '</strong><p>' + escapeHtml(item.endpoint || "—") + ' · HTTP ' + escapeHtml(String(item.status || 500)) + ' · ' + escapeHtml(item.at ? new Date(item.at).toLocaleString("ar-JO") : "وقت غير متاح") + '</p><small>معرّف التتبع: ' + escapeHtml(item.requestId || "—") + '</small></div></div>').join("") : '<p class="settings-note">لا توجد أخطاء خادم مسجلة منذ آخر تشغيل.</p>'}
         </div>
       </section>
+      <section class="settings-group">
+        <div class="settings-group-heading"><strong>ملخص الأداء</strong><small>تحليل آخر 10 فحوصات مسجلة منذ تشغيل الخادم</small></div>
+        <div class="developer-performance-grid">
+          <div class="settings-card developer-performance-card"><small>متوسط الاستجابة</small><strong>${performanceAverage === null ? '—' : escapeHtml(String(performanceAverage) + ' ms')}</strong><span>من ${performanceTimes.length} فحص</span></div>
+          <div class="settings-card developer-performance-card"><small>أسرع فحص</small><strong>${performanceFastest ? escapeHtml(String(performanceFastest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceFastest ? escapeHtml(performanceFastest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
+          <div class="settings-card developer-performance-card"><small>أبطأ فحص</small><strong>${performanceSlowest ? escapeHtml(String(performanceSlowest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceSlowest ? escapeHtml(performanceSlowest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
+          <div class="settings-card developer-performance-card"><small>نسبة النجاح</small><strong>${performanceSuccessRate === null ? '—' : escapeHtml(String(performanceSuccessRate) + '%')}</strong><span>${performanceChecks.filter(item => item.success).length} ناجح · ${performanceChecks.filter(item => !item.success).length} فاشل</span></div>
+        </div>
+      </section>
+
       <section class="settings-group">
         <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small></div>
         <div class="settings-card developer-check-history">
