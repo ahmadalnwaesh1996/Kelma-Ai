@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { extractWeatherIntent, translateBackupCondition } = require("../weather-service");
+const { extractWeatherIntent, translateBackupCondition, translateMetNoSymbol, buildMetNoDailyRows } = require("../weather-service");
 
 test("recognizes Arabic weather request for Aqaba", () => {
   const result = extractWeatherIntent("كيف الجو بالعقبة؟");
@@ -44,4 +44,25 @@ test("translates English conditions returned by backup forecast", () => {
 
 test("keeps an unknown backup condition readable instead of inventing a translation", () => {
   assert.equal(translateBackupCondition("Dust storm"), "Dust storm");
+});
+
+test("translates MET Norway forecast symbols into Arabic", () => {
+  assert.equal(translateMetNoSymbol("partlycloudy_day"), "غائم جزئياً");
+  assert.equal(translateMetNoSymbol("heavyrain"), "أمطار غزيرة");
+  assert.equal(translateMetNoSymbol("clearsky_night"), "سماء صافية");
+});
+
+test("builds daily high and low temperatures from MET Norway time series", () => {
+  const payload = { properties: { timeseries: [
+    { time: "2026-12-22T06:00:00Z", data: { instant: { details: { air_temperature: 14 } }, next_6_hours: { summary: { symbol_code: "partlycloudy_day" }, details: { precipitation_amount: 0 } } } },
+    { time: "2026-12-22T12:00:00Z", data: { instant: { details: { air_temperature: 22 } }, next_6_hours: { summary: { symbol_code: "cloudy_day" }, details: { precipitation_amount: 0 } } } },
+    { time: "2026-12-23T06:00:00Z", data: { instant: { details: { air_temperature: 16 } }, next_6_hours: { summary: { symbol_code: "lightrain_day" }, details: { precipitation_amount: 1 } } } }
+  ] } };
+  const rows = buildMetNoDailyRows(payload);
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].day, "2026-12-22");
+  assert.equal(rows[0].max, 22);
+  assert.equal(rows[0].min, 14);
+  assert.equal(rows[1].description, "أمطار");
+  assert.equal(rows[1].rain, "غير متاح");
 });
