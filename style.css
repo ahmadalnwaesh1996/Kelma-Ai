@@ -21167,3 +21167,224 @@ html[data-app-theme="light"] #view .settings-page.settings-overview .settings-li
     width:100%;
   }
 }
+
+
+/* Unified settings subpages — consistent header, back control and content rhythm */
+#view .settings-page.settings-subpage,
+#view .account-page.settings-subpage{
+  width:min(100%,820px) !important;
+  max-width:820px !important;
+  margin-inline:auto !important;
+  padding:clamp(16px,3vw,30px) !important;
+  gap:0 !important;
+  box-sizing:border-box !important;
+}
+#view .settings-subpage .settings-subpage-back{
+  display:inline-flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex-direction:row !important;
+  gap:8px !important;
+  width:max-content !important;
+  min-width:0 !important;
+  min-height:36px !important;
+  margin:0 0 20px auto !important;
+  padding:6px 11px !important;
+  border:1px solid rgba(145,165,157,.16) !important;
+  border-radius:10px !important;
+  background:rgba(255,255,255,.025) !important;
+  color:var(--text2,var(--text,#e8eeeb)) !important;
+  box-shadow:none !important;
+  font:inherit !important;
+  font-size:12px !important;
+  font-weight:600 !important;
+  line-height:1.2 !important;
+  cursor:pointer !important;
+  transition:background .18s ease,border-color .18s ease,color .18s ease !important;
+}
+#view .settings-subpage .settings-subpage-back:hover{
+  background:rgba(196,245,43,.07) !important;
+  border-color:rgba(196,245,43,.32) !important;
+  color:var(--text,#fff) !important;
+}
+#view .settings-subpage .settings-back-chevron{
+  display:inline-grid !important;
+  place-items:center !important;
+  width:18px !important;
+  height:18px !important;
+  font-size:20px !important;
+  line-height:1 !important;
+  color:#c4f52b !important;
+  transform:rotate(180deg);
+}
+#view .settings-subpage .settings-subpage-heading{
+  margin:0 0 22px !important;
+  padding:0 2px 17px !important;
+  border-bottom:1px solid rgba(145,165,157,.14) !important;
+}
+#view .settings-subpage .settings-subpage-heading h1{
+  margin:0 !important;
+  font-size:clamp(23px,3.5vw,29px) !important;
+  line-height:1.35 !important;
+  font-weight:750 !important;
+}
+#view .settings-subpage .settings-subpage-heading p{
+  max-width:650px !important;
+  margin:7px 0 0 !important;
+  color:var(--muted,#929aa8) !important;
+  font-size:12px !important;
+  line-height:1.8 !important;
+}
+#view .settings-subpage > .settings-card,
+#view .settings-subpage > .settings-choice-row,
+#view .settings-subpage > .settings-preference-row,
+#view .settings-subpage > .account-profile-panel,
+#view .settings-subpage > .account-actions-panel{
+  width:100% !important;
+  min-width:0 !important;
+  box-sizing:border-box !important;
+  margin:0 0 13px !important;
+  border:1px solid rgba(145,165,157,.14) !important;
+  border-radius:14px !important;
+  background:rgba(255,255,255,.025) !important;
+  box-shadow:none !important;
+}
+#view .settings-subpage > .settings-card,
+#view .settings-subpage > .settings-choice-row,
+#view .settings-subpage > .settings-preference-row{
+  padding:16px !important;
+}
+#view .settings-subpage .settings-card > strong,
+#view .settings-subpage .settings-choice-row strong,
+#view .settings-subpage .settings-preference-row strong{
+  display:block;
+  color:var(--text,#eef2f0);
+  font-size:13px;
+  font-weight:700;
+  line-height:1.6;
+}
+#view .settings-subpage .settings-card p,
+#view .settings-subpage .settings-choice-row p,
+#view .settings-subpage .settings-preference-row p{
+  margin:5px 0 0 !important;
+  color:var(--muted,#929aa8) !important;
+  font-size:11px !important;
+  line-height:1.8 !important;
+}
+#view .settings-subpage .settings-choice-row{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:12px !important;
+  text-align:right !important;
+  cursor:pointer !important;
+  transition:border-color .18s ease,background .18s ease !important;
+}
+#view .settings-subpage .settings-choice-row:hover{
+  border-color:rgba(196,245,43,.3) !important;
+  background:rgba(196,245,43,.045) !important;
+}
+#view .settings-subpage .settings-version{
+  flex:0 0 auto;
+  color:#a9d64a;
+  font-size:11px;
+  font-weight:700;
+}
+#view .settings-subpage .kelma-memory-input{
+  display:block;
+  width:100%;
+  min-height:120px;
+  margin-top:10px;
+  padding:12px;
+  box-sizing:border-box;
+  border:1px solid rgba(145,165,157,.18);
+  border-radius:11px;
+  background:rgba(0,0,0,.12);
+  color:var(--text,#eef2f0);
+  font:inherit;
+  font-size:13px;
+  line-height:1.7;
+  resize:vertical;
+}
+#view .settings-subpage .settings-card .primary-button,
+#view .settings-subpage .settings-card .danger-button{
+  min-height:40px;
+  margin:12px 7px 0 0;
+  padding:9px 14px;
+  border-radius:10px;
+  font-size:12px;
+}
+#view .settings-subpage .settings-preference-row{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  gap:14px !important;
+}
+#view .settings-subpage .settings-preference-row > div{min-width:0}
+#view .settings-subpage .settings-about-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:14px;
+}
+#view .settings-subpage .account-profile-panel,
+#view .settings-subpage .account-actions-panel{
+  padding:16px !important;
+}
+#view .settings-subpage .account-action-row{
+  width:100%;
+  min-height:62px;
+  border-radius:10px;
+}
+html[data-app-theme="light"] #view .settings-subpage > .settings-card,
+html[data-app-theme="light"] #view .settings-subpage > .settings-choice-row,
+html[data-app-theme="light"] #view .settings-subpage > .settings-preference-row,
+html[data-app-theme="light"] #view .settings-subpage > .account-profile-panel,
+html[data-app-theme="light"] #view .settings-subpage > .account-actions-panel{
+  background:rgba(25,45,34,.025) !important;
+  border-color:rgba(40,70,55,.14) !important;
+}
+html[data-app-theme="light"] #view .settings-subpage .settings-card > strong,
+html[data-app-theme="light"] #view .settings-subpage .settings-choice-row strong,
+html[data-app-theme="light"] #view .settings-subpage .settings-preference-row strong{
+  color:#202b25;
+}
+html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
+  background:rgba(20,35,28,.035) !important;
+  border-color:rgba(40,70,55,.15) !important;
+  color:#26332b !important;
+}
+@media(max-width:600px){
+  #view .settings-page.settings-subpage,
+  #view .account-page.settings-subpage{
+    padding:15px 12px 28px !important;
+  }
+  #view .settings-subpage .settings-subpage-back{
+    min-height:34px !important;
+    margin-bottom:16px !important;
+    padding:6px 10px !important;
+    font-size:11px !important;
+  }
+  #view .settings-subpage .settings-subpage-heading{
+    margin-bottom:17px !important;
+    padding-bottom:14px !important;
+  }
+  #view .settings-subpage > .settings-card,
+  #view .settings-subpage > .settings-choice-row,
+  #view .settings-subpage > .settings-preference-row{
+    padding:13px !important;
+    border-radius:12px !important;
+  }
+  #view .settings-subpage .settings-choice-row{
+    align-items:center !important;
+  }
+  #view .settings-subpage .settings-card .primary-button,
+  #view .settings-subpage .settings-card .danger-button{
+    width:100%;
+    margin:10px 0 0 !important;
+  }
+  #view .settings-subpage .settings-about-card{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+}
