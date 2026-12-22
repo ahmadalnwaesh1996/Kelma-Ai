@@ -5840,7 +5840,7 @@ async function unlockDeveloperPanel() {
   if (developerUnlockLoading) return;
   const input = document.getElementById('developerPanelPin');
   const pin = String(input?.value || '').trim();
-  if (!/^\\d{6,32}$/.test(pin)) {
+  if (!/^\d{6,32}$/.test(pin)) {
     developerUnlockError = 'أدخل رقماً سرياً من 6 إلى 32 رقماً.';
     render();
     return;
