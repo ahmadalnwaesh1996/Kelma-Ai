@@ -261,7 +261,7 @@ app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
 });
 
 // تفاصيل تشخيصية للمسؤول فقط؛ لا تتضمن مفاتيح أو بيانات مستخدمين.
-app.get("/api/developer/diagnostics", (req, res) => {
+app.get("/api/developer/diagnostics", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const adminEmail = String(process.env.DEVELOPER_ADMIN_EMAIL || "").trim().toLowerCase();
   const userEmail = String(req.authenticatedUser?.email || "").trim().toLowerCase();
