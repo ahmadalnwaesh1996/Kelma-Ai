@@ -1617,7 +1617,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
       res.setHeader("Cache-Control", "no-cache, no-transform");
       res.setHeader("Connection", "keep-alive");
       res.flushHeaders?.();
-      res.write("data: " + JSON.stringify({ text: weatherResult.answer }) + "\\n\\n");
+      res.write("data: " + JSON.stringify({ text: weatherResult.answer }) + "\n\n");
       res.write("data: " + JSON.stringify({ done: true }) + "\\n\\n");
       return res.end();
     }
