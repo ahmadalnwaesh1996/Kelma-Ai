@@ -703,9 +703,12 @@ function toggleTemporaryChat() {
     return;
   }
 
+  // إلغاء الوضع المؤقت داخل المحادثة الحالية دون العودة إلى شاشة البداية.
   isTemporaryChat = false;
+  page = 'chat';
   chatMenuOpen = false;
-  persistNavigationState();
+  safeSetItem(LAST_PAGE_KEY, 'chat');
+  safeRemoveItem(LAST_CONVERSATION_KEY);
   render();
   showNotice(
     messages.length
