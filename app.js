@@ -683,29 +683,36 @@ function startNewChat(temporary = false) {
   });
 }
 
-function convertCurrentChatToTemporary() {
-  if (page !== 'chat' || currentConversationId || isTemporaryChat) return;
+function toggleTemporaryChat() {
+  if (page !== 'chat' || currentConversationId) return;
   if (isSending) {
-    showNotice('انتظر انتهاء الطلب الحالي قبل تحويل المحادثة.');
-    return;
-  }
-  if (messages.length) {
-    showNotice('يمكن تحويل المحادثة إلى مؤقتة قبل إرسال أول رسالة فقط.');
+    showNotice('انتظر انتهاء الرد الحالي قبل تغيير وضع المحادثة.');
     return;
   }
 
-  // Switch the current empty chat in place. Avoid a full render during the
-  // button's click event so the action cannot be interrupted by a stale
-  // top-bar event target on mobile browsers.
-  isTemporaryChat = true;
+  if (!isTemporaryChat) {
+    if (messages.length) {
+      showNotice('يمكن تفعيل الدردشة المؤقتة قبل إرسال أول رسالة فقط.');
+      return;
+    }
+    isTemporaryChat = true;
+    safeSetItem(LAST_PAGE_KEY, 'home');
+    safeRemoveItem(LAST_CONVERSATION_KEY);
+    chatMenuOpen = false;
+    render();
+    showNotice('الدردشة المؤقتة: لن تُحفظ هذه المحادثة في السجل أو تُستخدم في سجل محادثاتك.');
+    return;
+  }
+
+  isTemporaryChat = false;
   chatMenuOpen = false;
-  safeSetItem(LAST_PAGE_KEY, 'home');
-  safeRemoveItem(LAST_CONVERSATION_KEY);
-  document.querySelector('.topbar-temporary-button')?.remove();
-  document.querySelector('.topbar-chat-menu-wrap .chat-more-button')
-    ?.setAttribute('aria-expanded', 'false');
-  document.getElementById('chatMoreMenu')?.remove();
-  showNotice('أصبحت هذه المحادثة مؤقتة ولن تُحفظ في السجل.');
+  persistNavigationState();
+  render();
+  showNotice(
+    messages.length
+      ? 'تم إلغاء الوضع المؤقت. ستُحفظ الرسائل الجديدة في السجل، أما الرسائل السابقة في هذه الجلسة فلن تُضاف تلقائياً.'
+      : 'تم إلغاء الوضع المؤقت. أصبحت المحادثة عادية وستُحفظ في السجل.'
+  );
 }
 
 function endTemporaryChat() {
@@ -4703,13 +4710,13 @@ function renderTopbar() {
         </button>
         ${page === 'chat' ? `
           <div class="topbar-chat-actions" aria-label="أدوات المحادثة">
-            ${!isTemporaryChat && !currentConversationId && messages.length === 0 ? '<button class="topbar-temporary-button" type="button" onclick="convertCurrentChatToTemporary()" aria-label="بدء دردشة مؤقتة" title="بدء دردشة مؤقتة">◌</button>' : ''}
+            ${(!currentConversationId || isTemporaryChat) ? `<button class="topbar-temporary-button${isTemporaryChat ? ' is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'بدء دردشة مؤقتة'}" title="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}">${isTemporaryChat ? '◉' : '◌'}</button>` : ''}
             <div class="chat-header-menu-wrap topbar-chat-menu-wrap">
               <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋯</button>
               ${chatMenuOpen ? `
                 <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
                   <button onclick="startNewChat()">＋ محادثة جديدة</button>
-                  ${isTemporaryChat ? '<button class="temporary-end-action" onclick="endTemporaryChat()">إنهاء الدردشة المؤقتة</button>' : ''}
+                  
                   ${currentConversationId ? `<button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>` : ''}
                   <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
                   <button onclick="go('customize')">✧ تخصيص المظهر</button>
