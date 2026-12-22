@@ -1,3 +1,34 @@
+const WEATHER_CACHE = new Map();
+const WEATHER_CACHE_MAX_ENTRIES = 100;
+let openMeteoCooldownUntil = 0;
+
+function readWeatherCache(key) {
+  const entry = WEATHER_CACHE.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    WEATHER_CACHE.delete(key);
+    return null;
+  }
+  return entry.value;
+}
+
+function writeWeatherCache(key, value, ttlMs) {
+  if (WEATHER_CACHE.size >= WEATHER_CACHE_MAX_ENTRIES) {
+    const oldestKey = WEATHER_CACHE.keys().next().value;
+    if (oldestKey) WEATHER_CACHE.delete(oldestKey);
+  }
+  WEATHER_CACHE.set(key, { value, expiresAt: Date.now() + ttlMs });
+}
+
+async function fetchCachedWeatherJson(url, signal, stage, ttlMs) {
+  const key = String(url);
+  const cached = readWeatherCache(key);
+  if (cached) return cached;
+  const value = await fetchWeatherJson(url, signal, stage);
+  writeWeatherCache(key, value, ttlMs);
+  return value;
+}
+
 const WEATHER_CODES_AR = {
   0: "سماء صافية", 1: "صحو غالباً", 2: "غائم جزئياً", 3: "غائم",
   45: "ضباب", 48: "ضباب متجمد",
@@ -84,7 +115,11 @@ async function fetchWeatherJson(url, signal, stage) {
       if (response.ok) return await response.json();
       const status = response.status;
       if (attempt === 0 && (status === 429 || status >= 500)) {
-        await new Promise(resolve => setTimeout(resolve, 500));
+        const retryAfter = Number(response.headers?.get?.("retry-after"));
+        const retryDelay = Number.isFinite(retryAfter) && retryAfter > 0
+          ? Math.min(retryAfter * 1000, 3000)
+          : status === 429 ? 2000 : 750;
+        await new Promise(resolve => setTimeout(resolve, retryDelay));
         continue;
       }
       throw new Error(stage + "_http_" + status);
@@ -117,7 +152,7 @@ async function getWeatherAnswer(userText, signal) {
       geoUrl.search = new URLSearchParams({
         name: candidate, count: "5", language: "ar", format: "json"
       }).toString();
-      const geo = await fetchWeatherJson(geoUrl, signal, "geocoding");
+      const geo = await fetchCachedWeatherJson(geoUrl, signal, "geocoding", 24 * 60 * 60 * 1000);
       places = Array.isArray(geo.results) ? geo.results : [];
       if (places.length) break;
     }
@@ -149,7 +184,10 @@ async function getWeatherAnswer(userText, signal) {
     let precipitationUnit = "مم";
     let weatherSource = "Open-Meteo";
     try {
-      weather = await fetchWeatherJson(forecastUrl, signal, "forecast");
+      if (Date.now() < openMeteoCooldownUntil) {
+        throw new Error("forecast_rate_limited_cooldown");
+      }
+      weather = await fetchCachedWeatherJson(forecastUrl, signal, "forecast", 5 * 60 * 1000);
       current = weather.current;
       if (!current) throw new Error("weather_missing");
       description = WEATHER_CODES_AR[current.weather_code] || "حالة جوية غير محددة";
@@ -172,6 +210,11 @@ async function getWeatherAnswer(userText, signal) {
         }));
       }
     } catch (primaryError) {
+      // A 429 usually applies to the shared hosting IP; pause primary forecast
+      // requests briefly instead of immediately repeating a request that will fail.
+      if (primaryError?.message === "forecast_http_429") {
+        openMeteoCooldownUntil = Date.now() + 60 * 1000;
+      }
       // Keep the primary-provider failure visible in server logs for diagnosis.
       console.warn("Primary weather provider failed; switching to wttr.in:", {
         message: primaryError?.message || String(primaryError),
@@ -179,7 +222,7 @@ async function getWeatherAnswer(userText, signal) {
       });
       // Open-Meteo may temporarily rate-limit shared hosting IPs; use wttr.in as a keyless backup.
       const backupUrl = "https://wttr.in/" + encodeURIComponent([place.name, place.country].filter(Boolean).join(",")) + "?format=j1";
-      const backup = await fetchWeatherJson(backupUrl, signal, "weather_backup");
+      const backup = await fetchCachedWeatherJson(backupUrl, signal, "weather_backup", 5 * 60 * 1000);
       weatherSource = "wttr.in";
       const condition = backup.current_condition?.[0];
       if (!condition) throw primaryError;
