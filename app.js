@@ -381,10 +381,10 @@ function renderGuestUsagePanel() {
 
   const remaining = Math.max(0, GUEST_MESSAGE_LIMIT - used);
   const today = getLocalDateKey();
-  const inviteAlreadyShown = safeGetItem(GUEST_INVITE_SHOWN_KEY) === today;
-  const showInvite = used >= GUEST_MESSAGE_LIMIT || !inviteAlreadyShown;
+  // لا نسجل الدعوة على أنها أُغلقت عند رسمها؛ تبقى ظاهرة حتى يختار الزائر إغلاقها.
+  const inviteDismissed = safeGetItem(GUEST_INVITE_SHOWN_KEY) === today;
+  const showInvite = used >= GUEST_MESSAGE_LIMIT || !inviteDismissed;
   if (!showInvite) return '';
-  if (used < GUEST_MESSAGE_LIMIT) safeSetItem(GUEST_INVITE_SHOWN_KEY, today);
 
   const limitReached = used >= GUEST_MESSAGE_LIMIT;
   return `
