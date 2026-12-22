@@ -1344,29 +1344,46 @@ async function initAuth() {
       });
     }
 
-    // فحص الجلسة بعد تسجيل المستمع
+    // فحص الجلسة بعد تسجيل المستمع. لا ننتظر تحميل المحادثات أو
+    // فحص صلاحيات المطوّر قبل إظهار الواجهة الأساسية.
     const { data, error } = await sb.auth.getSession();
 
     if (error) throw error;
 
     currentSession = data.session || currentSession || null;
-    await refreshDeveloperAccess({ renderWhenDone: false });
 
-    if (currentSession) {
-      if (
-        page === 'login' ||
-        page === 'register'
-      ) {
-        page = 'chat';
-      }
-
-      await loadSavedConversations(false);
+    if (currentSession && (page === 'login' || page === 'register')) {
+      page = 'chat';
     }
 
-    const navigationAlreadyRendered = await restoreNavigationState();
+    // استعد آخر شاشة محلياً واعرضها فور معرفة حالة الجلسة.
+    const rememberedPage = safeGetItem(LAST_PAGE_KEY);
+    if (
+      ['chat','history','archived','account','settings','developer'].includes(rememberedPage) &&
+      (currentSession || !['history','archived','developer'].includes(rememberedPage))
+    ) {
+      page = rememberedPage;
+    } else if (!currentSession && ['history','archived','developer'].includes(page)) {
+      page = 'chat';
+    }
 
-    // Avoid replacing the complete page twice during startup. A restored
-    // conversation already renders itself after its messages finish loading.
+    // أول رسم مرئي: لا يعتمد على طلبات الشبكة الثانوية.
+    render();
+
+    if (!currentSession) return;
+
+    const startupUserId = currentSession.user.id;
+
+    // هذه البيانات لا تمنع ظهور الصفحة؛ تُحمّل في الخلفية بعد الرسم الأول.
+    refreshDeveloperAccess({ renderWhenDone: false }).then(isAdmin => {
+      if (isAdmin && currentSession?.user?.id === startupUserId) render();
+    });
+
+    await loadSavedConversations(false);
+    if (currentSession?.user?.id !== startupUserId) return;
+
+    // استعادة المحادثة السابقة بعد جاهزية قائمة المحادثات.
+    const navigationAlreadyRendered = await restoreNavigationState();
     if (!navigationAlreadyRendered) render();
 
   } catch (error) {
