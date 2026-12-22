@@ -19766,3 +19766,41 @@ body:has(#view .settings-page) #view {
     max-height: min(22dvh, 150px) !important;
   }
 }
+
+
+/* Final composer sizing override: placed after legacy mobile rules so it wins.
+   The textarea retains inline auto-growth from autoGrowComposer(). */
+#view > .chat-page > .chat-composer > .composer-box {
+  min-height: 0 !important;
+  padding: 5px 8px !important;
+  gap: 5px !important;
+}
+#view > .chat-page > .chat-composer #messageInput {
+  min-height: 28px !important;
+  max-height: min(22dvh, 150px) !important;
+  padding-block: 3px !important;
+  line-height: 1.5 !important;
+  resize: none !important;
+  box-sizing: border-box !important;
+}
+#view > .chat-page > .chat-composer .composer-actions {
+  min-height: 34px !important;
+  gap: 5px !important;
+}
+#view > .chat-page > .chat-composer .composer-add,
+#view > .chat-page > .chat-composer .composer-mic,
+#view > .chat-page > .chat-composer .send-button {
+  width: 34px !important;
+  height: 34px !important;
+  min-width: 34px !important;
+  min-height: 34px !important;
+  padding: 0 !important;
+}
+@media (max-width: 640px) {
+  #view > .chat-page > .chat-composer {
+    padding: 5px 8px max(6px, env(safe-area-inset-bottom)) !important;
+  }
+  #view > .chat-page > .chat-composer > .composer-box {
+    padding: 4px 7px !important;
+  }
+}
