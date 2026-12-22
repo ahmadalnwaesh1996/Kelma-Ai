@@ -58,7 +58,24 @@ const SIGNED_URL_TTL = 60 * 60; // ساعة واحدة
 // روابط مؤقتة داخل الذاكرة فقط، وتنتهي صلاحيتها قبل الرابط الفعلي بدقيقة.
 const attachmentUrlCache = new Map();
 const attachmentUrlInflight = new Map();
-const attachmentUrlGuard = window.KelmaAttachmentUrlGuard.create();
+// لا نوقف تشغيل الواجهة إذا تعذر تحميل ملف الحماية المساعد للمرفقات.
+const attachmentUrlGuard = window.KelmaAttachmentUrlGuard?.create?.() || (() => {
+  console.warn('Attachment URL guard unavailable; using the built-in safe fallback.');
+  let generation = 0;
+  return {
+    generation: () => generation,
+    advance: () => ++generation,
+    isCurrent: token => token === generation,
+    expiresAt: (ttlSeconds, marginMs = 0) => {
+      const ttlMs = Number(ttlSeconds) * 1000;
+      const safeMargin = Math.max(0, Number(marginMs) || 0);
+      if (!Number.isFinite(ttlMs) || ttlMs <= 0) {
+        throw new TypeError('Attachment URL TTL must be a positive number.');
+      }
+      return Date.now() + Math.max(1000, ttlMs - safeMargin);
+    }
+  };
+})();
 const ATTACHMENT_URL_CACHE_MARGIN = 60 * 1000;
 
 function clearAttachmentUrlCaches() {
