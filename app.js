@@ -2585,7 +2585,7 @@ function restoreSidebarScrollAnchor(container, anchor) {
   container.scrollTop = Math.min(anchor.scrollTop, Math.max(0, container.scrollHeight - container.clientHeight));
 }
 
-function setConversationSearch(value) {
+async function setConversationSearch(value) {
   conversationSearch = value || '';
   const query = conversationSearch.trim();
   const terms = getConversationSearchTerms(query);
