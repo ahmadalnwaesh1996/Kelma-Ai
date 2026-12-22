@@ -183,7 +183,7 @@ async function requestGroq(contents, signal, systemInstruction = "", fetchImpl =
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: \`Bearer \${apiKey}\`
+          Authorization: "Bearer " + apiKey
         },
         signal: controller.signal,
         body: JSON.stringify({
