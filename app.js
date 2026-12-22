@@ -49,6 +49,7 @@ const GUEST_MESSAGE_LIMIT = 10;
 const GUEST_USAGE_KEY = 'kelma_guest_daily_usage';
 const GUEST_INVITE_SHOWN_KEY = 'kelma_guest_signup_invite_date';
 const GUEST_PENDING_IMPORT_KEY = 'kelma_guest_pending_conversation';
+const GUEST_ATTACHMENT_LOGIN_KEY = 'kelma_guest_attachment_login';
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -480,8 +481,8 @@ async function importPendingGuestConversation() {
 
 function requireSignedInForAttachments() {
   if (currentSession) return true;
-  showNotice('رفع الصور والملفات واستخدام الكاميرا متاح بعد تسجيل الدخول.');
-  go('login');
+  safeSetItem(GUEST_ATTACHMENT_LOGIN_KEY, '1');
+  beginGuestAccountFlow('login');
   return false;
 }
 
@@ -4963,13 +4964,22 @@ function renderTopbar() {
 ========================================== */
 
 function renderLoginPage() {
+  const attachmentLogin = safeGetItem(GUEST_ATTACHMENT_LOGIN_KEY) === '1';
   return `
     <main class="auth-page">
-      <div class="auth-card">
+      <div class="auth-card ${attachmentLogin ? 'auth-card-attachment' : ''}">
         <div class="auth-brand-kicker"><span class="auth-brand-dot"></span> كلمة AI · مساحة ذكية لأفكارك</div>
         <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
-        <h1>مرحباً بعودتك</h1>
-        <p>سجّل الدخول لمتابعة محادثاتك.</p>
+        <h1>${attachmentLogin ? 'افتح إمكانيات المرفقات' : 'مرحباً بعودتك'}</h1>
+        <p>${attachmentLogin ? 'تسجيل الدخول مطلوب لرفع الصور والملفات واستخدام الكاميرا داخل محادثاتك.' : 'سجّل الدخول لمتابعة محادثاتك.'}</p>
+        ${attachmentLogin ? `
+          <section class="auth-attachment-info" aria-label="مزايا المرفقات بعد تسجيل الدخول">
+            <div><span aria-hidden="true">▧</span><span>رفع الصور واستخدام الكاميرا</span></div>
+            <div><span aria-hidden="true">▤</span><span>إرفاق ملفات PDF وWord وExcel</span></div>
+            <div><span aria-hidden="true">↗</span><span>تحليل المرفقات داخل المحادثة</span></div>
+          </section>
+          <p class="auth-attachment-hint">يمكنك إنشاء حساب مجاني للبدء، أو العودة للمتابعة كزائر دون مرفقات.</p>
+        ` : ''}
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد تسجيل الدخول.</div>' : ''}
         <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
@@ -4984,7 +4994,8 @@ function renderLoginPage() {
           <button id="loginSubmit" class="primary-button auth-submit" type="submit">تسجيل الدخول</button>
         </form>
         <p class="auth-switch"><button type="button" onclick="sendPasswordReset()">نسيت كلمة المرور؟</button></p>
-        <p class="auth-switch">ليس لديك حساب؟ <button type="button" onclick="go('register')">إنشاء حساب</button></p>
+        <p class="auth-switch">ليس لديك حساب؟ <button type="button" onclick="go('register')">إنشاء حساب مجاني</button></p>
+        ${attachmentLogin ? '<p class="auth-switch auth-guest-return"><button type="button" onclick="safeRemoveItem(\'kelma_guest_attachment_login\');go(\'chat\')">العودة والمتابعة كزائر</button></p>' : ''}
         <div class="auth-security-note"><span aria-hidden="true">◇</span><span>بيانات الدخول تُستخدم للوصول إلى حسابك ومحادثاتك المحفوظة.</span></div>
       </div>
     </main>
