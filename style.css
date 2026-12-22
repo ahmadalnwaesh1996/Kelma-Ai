@@ -22050,3 +22050,9 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
   min-width: 160px;
   margin-inline:auto !important;
 }
+
+
+/* KELMA AI — compact answer feedback controls */
+#view .message-actions .message-feedback-button{transition:background .18s ease,border-color .18s ease,color .18s ease}
+#view .message-actions .message-feedback-button.is-selected{color:var(--lime,#c4f52b)!important;background:rgba(196,245,43,.12)!important;border-color:rgba(196,245,43,.42)!important}
+#view .message-actions .message-feedback-button:focus-visible{outline:2px solid var(--lime,#c4f52b);outline-offset:2px}
