@@ -19710,3 +19710,22 @@ body:has(#view .settings-page) #view {
     transform: translateY(-14px) !important;
   }
 }
+
+
+/* KELMA AI — reduce the visual distance between the user's prompt and the reply. */
+@media (max-width: 640px) {
+  #view > .chat-page > .chat-messages > .messages-list {
+    gap: 0 !important;
+    row-gap: 0 !important;
+  }
+  #view > .chat-page > .chat-messages > .messages-list > .message-row.user-row .message-content {
+    padding-block: 8px !important;
+  }
+  #view > .chat-page > .chat-messages > .messages-list > .message-row.assistant-row {
+    margin-block-start: 0 !important;
+    padding-block-start: 0 !important;
+  }
+  #view > .chat-page > .chat-messages > .messages-list > .message-row.assistant-row .message-content > :first-child {
+    margin-block-start: 0 !important;
+  }
+}
