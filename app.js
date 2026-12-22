@@ -2458,7 +2458,7 @@ function renderSidebarSearchResults() {
       </details>
     </div>`).join('');
   if (query) {
-    return summary + '<div class="sidebar-empty sidebar-search-status sidebar-search-feedback"><span>لا توجد نتائج مطابقة.</span><button type="button" onclick="clearConversationSearch()">مسح البحث</button></div>';
+    return summary + '<div class="sidebar-empty sidebar-search-status sidebar-search-feedback" role="status"><span class="sidebar-search-empty-icon" aria-hidden="true">⌕</span><strong>لم نعثر على محادثات مطابقة</strong><span class="sidebar-search-empty-hint">جرّب كلمات مختلفة أو اختصر عبارة البحث.</span><button type="button" onclick="clearConversationSearch()">مسح البحث والعودة للمحادثات</button></div>';
   }
   return '<div class="sidebar-empty sidebar-search-status">لا توجد محادثات محفوظة بعد.</div>';
 }
