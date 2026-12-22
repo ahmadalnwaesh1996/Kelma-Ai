@@ -22649,3 +22649,7 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
 #view .developer-page > .developer-identity > .settings-version {
   align-self: center;
 }
+
+
+/* Enlarged computer-and-cog mark for the developer panel */
+#view .developer-page .developer-mark-icon{width:46px;height:46px;display:block;overflow:visible;}
