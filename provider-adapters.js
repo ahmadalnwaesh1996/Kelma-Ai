@@ -85,33 +85,53 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
   try {
     return await openRouterKeys.run(keys, async apiKey => {
-    const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${apiKey}`,
-        "HTTP-Referer": "https://kelma-ai.pages.dev",
-        "X-Title": "Kelma AI"
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model: process.env.OPENROUTER_MODEL || "openrouter/free",
-        messages,
-        max_tokens: 2048,
-        temperature: 0.7
-      })
-    });
-    const data = await response.json().catch(() => ({}));
-    if (!response.ok) {
-      throw createHttpError(String(data.error?.message || "OpenRouter request failed").slice(0, 300), response.status);
-    }
+    const sendRequest = async maxTokens => {
+      const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${apiKey}`,
+          "HTTP-Referer": "https://kelma-ai.pages.dev",
+          "X-Title": "Kelma AI"
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model: process.env.OPENROUTER_MODEL || "openrouter/free",
+          messages,
+          max_tokens: maxTokens,
+          temperature: 0.7
+        })
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw createHttpError(String(data.error?.message || "OpenRouter request failed").slice(0, 300), response.status);
+      }
+      return data;
+    };
 
-    const choice = Array.isArray(data.choices) ? data.choices[0] : null;
-    const message = choice?.message || {};
-    const rawContent = message.content ?? choice?.text ?? data.output_text ?? "";
-    const answer = Array.isArray(rawContent)
+    let data = await sendRequest(2048);
+    let choice = Array.isArray(data.choices) ? data.choices[0] : null;
+    let message = choice?.message || {};
+    let rawContent = message.content ?? choice?.text ?? data.output_text ?? "";
+    let answer = Array.isArray(rawContent)
       ? rawContent.map(part => typeof part === "string" ? part : (part?.text || "")).join("\n").trim()
       : String(rawContent || "").trim();
+
+    // Some free reasoning models can exhaust the initial token budget before
+    // producing visible content. Retry this rare case once with a larger budget.
+    if (!answer && choice?.finish_reason === "length") {
+      console.warn("OpenRouter exhausted its initial output budget; retrying once.", {
+        responseId: data.id || null,
+        model: data.model || process.env.OPENROUTER_MODEL || "openrouter/free"
+      });
+      data = await sendRequest(4096);
+      choice = Array.isArray(data.choices) ? data.choices[0] : null;
+      message = choice?.message || {};
+      rawContent = message.content ?? choice?.text ?? data.output_text ?? "";
+      answer = Array.isArray(rawContent)
+        ? rawContent.map(part => typeof part === "string" ? part : (part?.text || "")).join("\n").trim()
+        : String(rawContent || "").trim();
+    }
 
     if (!answer) {
       // Keep diagnostics useful without logging prompts, responses, or credentials.
