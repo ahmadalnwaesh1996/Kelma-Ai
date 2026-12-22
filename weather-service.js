@@ -61,6 +61,8 @@ function extractWeatherIntent(value) {
   }
   location = location.replace(/^(?:بال|ب|المدينة\s+)?/i, "").trim();
   location = location.replace(/\s+(?:الآن|حاليا|حاليًا|اليوم|غدا|غداً|بكرة|غدًا|now|today|tomorrow|this week)$/i, "").trim();
+  // Keep forecast-period wording out of the extracted city name.
+  location = location.replace(/\s+(?:(?:خلال|في)\s+)?(?:الأيام|الايام)\s+(?:القادمة|المقبلة)|\s+(?:الأسبوع|الاسبوع)\s+(?:القادم|المقبل)|\s+هذا\s+الأسبوع$/i, "").trim();
   if (!location || location.length > 80 || /^(?:الآن|اليوم|غدا|غداً|now|today|tomorrow)$/i.test(location)) return { location: "", forecast: /غدا|غداً|بكرة|غدًا|tomorrow|هذا الأسبوع|this week/i.test(raw) };
   return {
     location,
