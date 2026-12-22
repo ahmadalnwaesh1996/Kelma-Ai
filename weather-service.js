@@ -11,6 +11,28 @@ const WEATHER_CODES_AR = {
   95: "عواصف رعدية", 96: "عواصف رعدية مع بَرَد خفيف", 99: "عواصف رعدية مع بَرَد كثيف"
 };
 
+function translateBackupCondition(value) {
+  const text = String(value || "").trim();
+  const key = text.toLowerCase();
+  const translations = [
+    [/^(clear|sunny|clear sky)$/, "صافٍ"],
+    [/partly cloudy/, "غائم جزئياً"],
+    [/mostly cloudy/, "غائم غالباً"],
+    [/overcast|cloudy/, "غائم"],
+    [/mist|fog|haze/, "ضباب أو شبورة"],
+    [/patchy rain|light rain|drizzle/, "أمطار خفيفة"],
+    [/moderate rain/, "أمطار متوسطة"],
+    [/heavy rain|torrential/, "أمطار غزيرة"],
+    [/thunder/, "عواصف رعدية"],
+    [/snow/, "ثلوج"],
+    [/sleet|freezing/, "مطر متجمد"]
+  ];
+  for (const [pattern, translated] of translations) {
+    if (pattern.test(key)) return translated;
+  }
+  return text || "حالة جوية غير محددة";
+}
+
 function extractWeatherIntent(value) {
   const raw = String(value || "").trim();
   if (!raw || raw.length > 500) return null;
@@ -155,13 +177,13 @@ async function getWeatherAnswer(userText, signal) {
       const condition = backup.current_condition?.[0];
       if (!condition) throw primaryError;
       current = condition;
-      description = String(condition.lang_ar?.[0]?.value || condition.weatherDesc?.[0]?.value || "حالة جوية غير محددة");
+      description = translateBackupCondition(condition.lang_ar?.[0]?.value || condition.weatherDesc?.[0]?.value);
       temp = Number(condition.temp_C);
       feels = Number(condition.FeelsLikeC);
       humidity = Number(condition.humidity);
       wind = Number(condition.windspeedKmph);
       precipitation = Number(condition.precipMM || 0);
-      updatedAt = String(condition.localObsDateTime || "");
+      updatedAt = String(condition.localObsDateTime || backup.time_zone?.[0]?.localtime || "غير متاح");
       if (intent.forecast && Array.isArray(backup.weather)) {
         dailyRows = backup.weather.slice(0, 7).map(day => ({
           day: day.date,
