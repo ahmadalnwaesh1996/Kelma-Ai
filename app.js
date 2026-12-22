@@ -4704,7 +4704,11 @@ function renderTopbar() {
 
         <button class="menu-toggle"
           onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
-          ☰
+          <svg class="menu-toggle-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+            <rect x="3.5" y="3.5" width="17" height="17" rx="4"></rect>
+            <path d="M9.5 3.8v16.4"></path>
+            <path d="M12.8 9h4.2M12.8 12h4.2M12.8 15h3"></path>
+          </svg>
         </button>
       </div>
 
