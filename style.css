@@ -22618,3 +22618,7 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
   .archived-card-actions{gap:9px}
   .archived-card-actions button{min-height:44px;padding-inline:14px}
 }
+
+
+/* Restore contextual back button in settings, account and customization pages. */
+.topbar-back-button { display: inline-flex !important; }
