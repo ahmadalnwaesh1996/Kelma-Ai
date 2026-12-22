@@ -1946,13 +1946,27 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
       }
     }
 
-    if (!streamStarted) {
-      const fallbackAnswer = await askGemini(contents, controller.signal);
-      if (fallbackAnswer) {
+    if (!streamStarted && !controller.signal.aborted) {
+      // Both configured Gemini models have already been attempted above.
+      // Do not call askGemini here: it would retry those same models and
+      // add avoidable latency before reaching OpenRouter.
+      if (getOpenRouterKeys().length) {
+        console.warn("Gemini streaming routes exhausted; switching directly to OpenRouter.", {
+          requestId: req.requestId
+        });
+        const fallbackAnswer = await requestOpenRouter(contents, controller.signal, streamInstruction);
+        if (typeof fallbackAnswer !== "string" || !fallbackAnswer.trim()) {
+          throw new Error("OpenRouter returned an empty response.");
+        }
         firstTokenAt = Date.now();
         streamStarted = true;
-        streamModel = "provider-fallback";
+        streamModel = "openrouter-fallback";
         send({ text: fallbackAnswer });
+      } else {
+        const error = new Error("الخدمة مزدحمة حالياً. تعذّر الحصول على إجابة من نماذج Gemini، يرجى المحاولة مرة أخرى.");
+        error.status = 503;
+        error.code = "GEMINI_STREAM_ROUTES_EXHAUSTED";
+        throw error;
       }
     }
 
