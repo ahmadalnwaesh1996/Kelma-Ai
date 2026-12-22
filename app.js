@@ -6399,14 +6399,19 @@ window.addEventListener('unhandledrejection', event => {
 ========================================== */
 
 async function initApp() {
-  render();
-
-  if (sb) {
-    await initAuth();
-  } else {
-    showNotice(
-      'تعذر الاتصال بخدمة الحسابات.'
-    );
+  try {
+    if (sb) {
+      await initAuth();
+    } else {
+      render();
+      showNotice(
+        'تعذر الاتصال بخدمة الحسابات.'
+      );
+    }
+  } finally {
+    // Reveal the fully initialized first screen once, avoiding flashes from
+    // intermediate auth/session renders during a page refresh.
+    document.body.classList.remove('app-booting');
   }
 }
 
