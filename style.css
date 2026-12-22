@@ -23266,3 +23266,19 @@ html[data-app-theme="light"] #view .developer-page .developer-check-status.is-er
 #view .developer-page .developer-performance-card>strong{font-size:clamp(18px,4vw,23px);line-height:1.25;font-weight:850;direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
 #view .developer-page .developer-performance-card>span{color:var(--text-muted,#9ba8ba);font-size:10px;line-height:1.65;overflow-wrap:anywhere}
 @media(max-width:380px){#view .developer-page .developer-performance-grid{gap:8px}#view .developer-page .developer-performance-card{padding:12px 10px}#view .developer-page .developer-performance-card>strong{font-size:18px}}
+
+
+/* 2.8.6 — make performance levels and success health immediately readable. */
+#view .developer-page .developer-performance-status{display:flex;flex-direction:column;gap:5px;margin:0 0 11px;padding:12px 14px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:12px;background:rgba(140,155,170,.045)}
+#view .developer-page .developer-performance-status strong{font-size:12px;font-weight:850}
+#view .developer-page .developer-performance-status span{font-size:10px;line-height:1.7;color:var(--text-muted,#9ba8ba)}
+#view .developer-page .developer-performance-status.is-good{border-color:rgba(74,183,128,.25);background:rgba(74,183,128,.07)}
+#view .developer-page .developer-performance-status.is-good strong,#view .developer-page .developer-performance-rate.is-good{color:#72d5a2}
+#view .developer-page .developer-performance-status.is-moderate{border-color:rgba(208,164,73,.25);background:rgba(208,164,73,.07)}
+#view .developer-page .developer-performance-status.is-moderate strong,#view .developer-page .developer-performance-rate.is-moderate{color:#d8b66c}
+#view .developer-page .developer-performance-status.is-slow{border-color:rgba(218,104,104,.25);background:rgba(218,104,104,.07)}
+#view .developer-page .developer-performance-status.is-slow strong,#view .developer-page .developer-performance-rate.is-slow{color:#e58e8e}
+#view .developer-page .developer-performance-rate{font-weight:750}
+html[data-app-theme="light"] #view .developer-page .developer-performance-status.is-good strong,html[data-app-theme="light"] #view .developer-page .developer-performance-rate.is-good{color:#267a50}
+html[data-app-theme="light"] #view .developer-page .developer-performance-status.is-moderate strong,html[data-app-theme="light"] #view .developer-page .developer-performance-rate.is-moderate{color:#956b19}
+html[data-app-theme="light"] #view .developer-page .developer-performance-status.is-slow strong,html[data-app-theme="light"] #view .developer-page .developer-performance-rate.is-slow{color:#a94343}
