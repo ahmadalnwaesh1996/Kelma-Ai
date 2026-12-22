@@ -1892,9 +1892,6 @@ async function openSavedConversation(id) {
       if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
       const batch = data || [];
-      if (loadedRows.length > 0) {
-        updateConversationLoading(`تم تحميل ${loadedRows.length} رسالة... `);
-      }
       for (const item of batch) {
         // حماية إضافية من التكرار عند حدود الصفحات.
         if (!seenMessageIds.has(item.id)) {
@@ -1903,11 +1900,16 @@ async function openSavedConversation(id) {
         }
       }
 
+      if (batch.length === pageSize) {
+        updateConversationLoading(`تم تحميل ${loadedRows.length} رسالة، نتابع...`);
+      }
       if (batch.length < pageSize) break;
       offset += batch.length;
     }
 
     if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
+
+    updateConversationLoading(`اكتمل تحميل ${loadedRows.length} رسالة، جارٍ تجهيز المحادثة...`);
 
     const rows = loadedRows.map(item => ({
       ...item,
@@ -1918,6 +1920,9 @@ async function openSavedConversation(id) {
     const attachmentPaths = rows.flatMap(row =>
       row.attachments.map(attachment => attachment.path).filter(Boolean)
     );
+    if (attachmentPaths.length) {
+      updateConversationLoading('جارٍ تجهيز المرفقات المحفوظة...');
+    }
     const urlMap = await createSignedAttachmentUrls(attachmentPaths);
 
     // تجاهل نتيجة تحميل قديمة إذا اختار المستخدم محادثة أخرى أو تبدّل الحساب أثناء الانتظار.
