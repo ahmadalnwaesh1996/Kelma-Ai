@@ -20945,3 +20945,225 @@ html[data-app-theme="light"] .sidebar-archived-link:hover,html[data-app-theme="l
   .account-page .account-action-row{min-height:64px;padding:10px 12px;gap:10px}
   .account-page .account-action-icon{width:36px;height:36px;flex-basis:36px}
 }
+
+
+/* Settings overview — grouped, calm ChatGPT-inspired layout */
+#view .settings-page.settings-overview{
+  width:min(100%,820px);
+  margin-inline:auto;
+  padding:clamp(16px,3vw,30px);
+  gap:0;
+}
+#view .settings-page.settings-overview .settings-page-heading{
+  display:flex;
+  align-items:flex-end;
+  justify-content:space-between;
+  margin:0 0 24px;
+  padding:0 2px 18px;
+  border-bottom:1px solid rgba(145,165,157,.14);
+}
+#view .settings-page.settings-overview .settings-eyebrow{
+  display:block;
+  margin-bottom:7px;
+  color:#9abf45;
+  font-size:10px;
+  font-weight:750;
+  letter-spacing:1.7px;
+}
+#view .settings-page.settings-overview .settings-page-heading h1{
+  margin:0;
+  font-size:clamp(25px,4vw,31px);
+  line-height:1.25;
+  font-weight:750;
+}
+#view .settings-page.settings-overview .settings-page-heading p{
+  margin:8px 0 0;
+  color:var(--muted,#929aa8);
+  font-size:13px;
+  line-height:1.7;
+}
+#view .settings-page.settings-overview .settings-group{
+  margin:0 0 23px;
+  padding:0;
+  min-width:0;
+}
+#view .settings-page.settings-overview .settings-group-heading{
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  margin:0 2px 9px;
+}
+#view .settings-page.settings-overview .settings-group-heading strong{
+  color:var(--text,#eef2f0);
+  font-size:14px;
+  font-weight:700;
+}
+#view .settings-page.settings-overview .settings-group-heading small{
+  color:var(--muted,#929aa8);
+  font-size:11px;
+  text-align:left;
+}
+#view .settings-page.settings-overview .settings-hub{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+}
+#view .settings-page.settings-overview .settings-hub-row{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-height:68px;
+  width:100%;
+  padding:11px 13px;
+  text-align:right;
+  border:1px solid rgba(145,165,157,.12);
+  border-bottom-width:0;
+  border-radius:0;
+  background:rgba(255,255,255,.018);
+  color:var(--text,#eef2f0);
+  box-shadow:none;
+  transition:background .18s ease,border-color .18s ease;
+}
+#view .settings-page.settings-overview .settings-hub-row:first-child{
+  border-radius:13px 13px 0 0;
+}
+#view .settings-page.settings-overview .settings-hub-row:last-child{
+  border-bottom-width:1px;
+  border-radius:0 0 13px 13px;
+}
+#view .settings-page.settings-overview .settings-group > .settings-hub-row:only-child{
+  border:1px solid rgba(145,165,157,.12);
+  border-radius:13px;
+}
+#view .settings-page.settings-overview .settings-hub-row:hover{
+  background:rgba(196,245,43,.055);
+  border-color:rgba(196,245,43,.23);
+}
+#view .settings-page.settings-overview .settings-link-icon{
+  display:grid;
+  place-items:center;
+  flex:0 0 39px;
+  width:39px;
+  height:39px;
+  border:1px solid rgba(196,245,43,.18);
+  border-radius:11px;
+  background:rgba(196,245,43,.07);
+  color:#c4f52b;
+}
+#view .settings-page.settings-overview .settings-link-icon svg{
+  width:19px;
+  height:19px;
+}
+#view .settings-page.settings-overview .settings-row-copy{
+  display:flex;
+  flex:1;
+  flex-direction:column;
+  gap:4px;
+  min-width:0;
+}
+#view .settings-page.settings-overview .settings-row-copy strong{
+  font-size:13px;
+  font-weight:650;
+}
+#view .settings-page.settings-overview .settings-row-copy small{
+  color:var(--muted,#929aa8);
+  font-size:11px;
+  line-height:1.5;
+}
+#view .settings-page.settings-overview .settings-link-arrow{
+  flex:0 0 auto;
+  color:var(--muted,#929aa8);
+  font-size:22px;
+  line-height:1;
+}
+#view .settings-page.settings-overview .settings-danger-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:15px;
+  border:1px solid rgba(226,91,91,.2);
+  border-radius:13px;
+  background:rgba(180,55,55,.045);
+}
+#view .settings-page.settings-overview .settings-danger-copy{
+  min-width:0;
+}
+#view .settings-page.settings-overview .settings-danger-copy strong{
+  font-size:13px;
+}
+#view .settings-page.settings-overview .settings-danger-copy p{
+  margin:5px 0 0;
+  color:var(--muted,#929aa8);
+  font-size:11px;
+  line-height:1.65;
+}
+#view .settings-page.settings-overview .settings-danger-card .danger-button{
+  flex:0 0 auto;
+  min-height:38px;
+  padding:8px 12px;
+  font-size:11px;
+}
+#view .settings-page.settings-overview .settings-signout-button{
+  display:flex;
+  justify-content:center;
+  width:100%;
+  min-height:44px;
+  margin-top:10px;
+  border:1px solid rgba(145,165,157,.14);
+  border-radius:12px;
+  background:transparent;
+}
+#view .settings-page.settings-overview .settings-login-prompt{
+  border:1px solid rgba(145,165,157,.14);
+  border-radius:13px;
+}
+html[data-app-theme="light"] #view .settings-page.settings-overview .settings-hub-row{
+  background:rgba(20,35,28,.018);
+  border-color:rgba(40,70,55,.12);
+  color:#202b25;
+}
+html[data-app-theme="light"] #view .settings-page.settings-overview .settings-group-heading strong{
+  color:#202b25;
+}
+html[data-app-theme="light"] #view .settings-page.settings-overview .settings-link-icon{
+  color:#668c20;
+  border-color:rgba(102,140,32,.2);
+  background:rgba(102,140,32,.07);
+}
+@media(max-width:600px){
+  #view .settings-page.settings-overview{
+    padding:16px 12px 28px;
+  }
+  #view .settings-page.settings-overview .settings-page-heading{
+    margin-bottom:20px;
+    padding-bottom:15px;
+  }
+  #view .settings-page.settings-overview .settings-group{
+    margin-bottom:20px;
+  }
+  #view .settings-page.settings-overview .settings-group-heading{
+    align-items:flex-start;
+    flex-direction:column;
+    gap:3px;
+  }
+  #view .settings-page.settings-overview .settings-hub-row{
+    min-height:65px;
+    padding:10px;
+    gap:10px;
+  }
+  #view .settings-page.settings-overview .settings-link-icon{
+    flex-basis:36px;
+    width:36px;
+    height:36px;
+  }
+  #view .settings-page.settings-overview .settings-danger-card{
+    align-items:stretch;
+    flex-direction:column;
+    gap:12px;
+  }
+  #view .settings-page.settings-overview .settings-danger-card .danger-button{
+    width:100%;
+  }
+}
