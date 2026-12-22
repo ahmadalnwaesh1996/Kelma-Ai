@@ -402,20 +402,22 @@ function persistNavigationState() {
 }
 
 async function restoreNavigationState() {
-  if (safeGetItem('kelma_restore_last_page') === 'false') return;
+  if (safeGetItem('kelma_restore_last_page') === 'false') return false;
   const remembered = safeGetItem(LAST_PAGE_KEY);
-  if (!['chat','history','archived','account','settings','developer'].includes(remembered)) return;
-  if ((remembered === 'history' || remembered === 'archived') && !currentSession) { page = 'chat'; return; }
+  if (!['chat','history','archived','account','settings','developer'].includes(remembered)) return false;
+  if ((remembered === 'history' || remembered === 'archived') && !currentSession) { page = 'chat'; return false; }
   page = remembered;
   if (remembered === 'chat') {
     const id = safeGetItem(LAST_CONVERSATION_KEY);
     if (currentSession && id && savedConversations.some(item => item.id === id)) {
+      // openSavedConversation performs its own final render after loading.
       await openSavedConversation(id);
-      return;
+      return true;
     }
     currentConversationId = null; messages = []; conversationHistory = [];
   }
-  render();
+  // initAuth performs one final render after navigation state is restored.
+  return false;
 }
 
 function getLocalDateKey() {
@@ -1361,7 +1363,11 @@ async function initAuth() {
       await loadSavedConversations(false);
     }
 
-    await restoreNavigationState();
+    const navigationAlreadyRendered = await restoreNavigationState();
+
+    // Avoid replacing the complete page twice during startup. A restored
+    // conversation already renders itself after its messages finish loading.
+    if (!navigationAlreadyRendered) render();
 
   } catch (error) {
     console.error('Auth error:', error);
@@ -1370,8 +1376,6 @@ async function initAuth() {
       'تعذر التحقق من الحساب: ' + error.message
     );
   }
-
-  render();
 }
 
 async function signInWithEmail() {
