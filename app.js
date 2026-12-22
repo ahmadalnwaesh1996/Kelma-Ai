@@ -47,6 +47,8 @@ async function getApiAuthHeaders(extraHeaders = {}) {
 
 const GUEST_MESSAGE_LIMIT = 10;
 const GUEST_USAGE_KEY = 'kelma_guest_daily_usage';
+const GUEST_INVITE_SHOWN_KEY = 'kelma_guest_signup_invite_date';
+const GUEST_PENDING_IMPORT_KEY = 'kelma_guest_pending_conversation';
 const MAX_FILES = 5;
 const MAX_FILE_SIZE = 15 * 1024 * 1024;
 
@@ -369,6 +371,111 @@ function saveGuestDailyUsage() {
   }));
   // إبقاء المفتاح القديم متوافقاً مع أي واجهة سابقة.
   safeSetItem('kelma_guest_messages', String(guestMessages));
+}
+
+function renderGuestUsagePanel() {
+  if (currentSession) return '';
+  const used = Math.min(GUEST_MESSAGE_LIMIT, Math.max(0, Number(guestMessages) || 0));
+  const remaining = Math.max(0, GUEST_MESSAGE_LIMIT - used);
+  const today = getLocalDateKey();
+  const inviteAlreadyShown = safeGetItem(GUEST_INVITE_SHOWN_KEY) === today;
+  const showInvite = used >= GUEST_MESSAGE_LIMIT || (used >= 7 && !inviteAlreadyShown);
+  if (showInvite && used < GUEST_MESSAGE_LIMIT) safeSetItem(GUEST_INVITE_SHOWN_KEY, today);
+  return `
+    <aside class="guest-usage-panel" aria-label="استخدام حساب الزائر">
+      <div class="guest-usage-heading">
+        <span><span class="guest-usage-dot" aria-hidden="true"></span> رسائل الزائر اليوم</span>
+        <strong>${used} <small>/ ${GUEST_MESSAGE_LIMIT}</small></strong>
+      </div>
+      <div class="guest-usage-track" role="progressbar" aria-label="الرسائل المستخدمة" aria-valuemin="0" aria-valuemax="${GUEST_MESSAGE_LIMIT}" aria-valuenow="${used}">
+        <span style="width:${(used / GUEST_MESSAGE_LIMIT) * 100}%"></span>
+      </div>
+      <p>${remaining ? `متبقي لك ${remaining} من أصل ${GUEST_MESSAGE_LIMIT} رسائل اليوم.` : 'وصلت إلى الحد اليومي للرسائل المجانية كزائر.'}</p>
+      ${showInvite ? `
+        <div class="guest-signup-invite">
+          <div class="guest-signup-copy">
+            <strong>${used >= GUEST_MESSAGE_LIMIT ? 'تابع محادثتك دون حد الزائر' : 'استمتع بتجربة كلمة AI الكاملة'}</strong>
+            <span>${used >= GUEST_MESSAGE_LIMIT ? 'أنشئ حساباً مجانياً أو سجّل الدخول لمتابعة الاستخدام.' : 'أنشئ حساباً مجانياً واحتفظ بمحادثاتك واستخدم الصور والملفات.'}</span>
+          </div>
+          <div class="guest-signup-actions">
+            <button type="button" class="guest-signup-primary" onclick="beginGuestAccountFlow('register')">${used >= GUEST_MESSAGE_LIMIT ? 'إنشاء حساب مجاني' : 'إنشاء حساب مجاني وحفظ المحادثة'}</button>
+            <button type="button" class="guest-signup-secondary" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>
+            ${used < GUEST_MESSAGE_LIMIT ? '<button type="button" class="guest-signup-dismiss" onclick="dismissGuestSignupInvite()">متابعة كزائر</button>' : ''}
+          </div>
+        </div>` : ''}
+    </aside>
+  `;
+}
+
+function dismissGuestSignupInvite() {
+  safeSetItem(GUEST_INVITE_SHOWN_KEY, getLocalDateKey());
+  render();
+}
+
+function beginGuestAccountFlow(target = 'register') {
+  if (!currentSession) {
+    const transcript = messages
+      .filter(item => ['user', 'assistant'].includes(item.role) && String(item.content || '').trim())
+      .map(item => ({ role: item.role, content: String(item.content || '').slice(0, 50000) }));
+    if (transcript.length) {
+      safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify({
+        createdAt: Date.now(),
+        messages: transcript
+      }));
+    }
+  }
+  go(target === 'login' ? 'login' : 'register');
+}
+
+async function importPendingGuestConversation() {
+  if (!currentSession || !sb) return false;
+  let pending;
+  try {
+    pending = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null');
+  } catch { pending = null; }
+  const transcript = Array.isArray(pending?.messages)
+    ? pending.messages.filter(item => ['user', 'assistant'].includes(item?.role) && String(item.content || '').trim())
+    : [];
+  if (!transcript.length) return false;
+
+  let conversationId = null;
+  try {
+    const firstPrompt = transcript.find(item => item.role === 'user')?.content || 'محادثة زائر';
+    const { data, error } = await sb.from('conversations')
+      .insert({ user_id: getCurrentUserId(), title: makeConversationTitle(firstPrompt, []) || 'محادثة سابقة' })
+      .select('id').single();
+    if (error) throw error;
+    conversationId = data.id;
+
+    for (const item of transcript) {
+      await insertMessageRow({
+        conversation_id: conversationId,
+        role: item.role,
+        content: String(item.content || ''),
+        attachments: []
+      });
+    }
+
+    currentConversationId = conversationId;
+    messages = transcript.map(item => ({ role: item.role, content: String(item.content || ''), attachments: [] }));
+    conversationHistory = transcript.map(item => ({
+      role: item.role === 'assistant' ? 'model' : 'user',
+      text: String(item.content || '')
+    }));
+    safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
+    await loadSavedConversations(false);
+    showNotice('تم حفظ محادثتك السابقة في حسابك بنجاح.');
+    return true;
+  } catch (error) {
+    console.error('Guest conversation import error:', error);
+    if (conversationId) {
+      try {
+        await sb.from('conversations').delete().eq('id', conversationId).eq('user_id', getCurrentUserId());
+      } catch { /* اترك النسخة المحلية للمحاولة لاحقاً */ }
+    }
+    showNotice('تم تسجيل الدخول، لكن تعذر حفظ محادثة الزائر حالياً. يمكنك إعادة المحاولة لاحقاً.');
+    return false;
+  }
 }
 
 function requireSignedInForAttachments() {
@@ -1063,6 +1170,7 @@ async function initAuth() {
           }
 
           const userId = currentSession.user.id;
+          const hasPendingGuestConversation = Boolean(safeGetItem(GUEST_PENDING_IMPORT_KEY));
 
           render();
 
@@ -1073,6 +1181,9 @@ async function initAuth() {
                 currentSession?.user?.id === userId
               ) {
                 await loadSavedConversations(false);
+                if (hasPendingGuestConversation && currentSession?.user?.id === userId) {
+                  await importPendingGuestConversation();
+                }
 
                 if (
                   currentSession?.user?.id === userId
@@ -4791,6 +4902,7 @@ function renderSidebar() {
           <span class="sidebar-account-avatar" aria-hidden="true">${currentSession ? escapeHtml((currentSession.user?.email || 'ك').trim().charAt(0).toUpperCase()) : '👤'}</span>
           <span class="sidebar-account-copy"><strong>${currentSession ? escapeHtml(currentSession.user?.user_metadata?.full_name || currentSession.user?.user_metadata?.name || 'حسابي') : 'حساب زائر'}</strong><small>${currentSession ? escapeHtml(currentSession.user?.email || 'إدارة الحساب') : 'سجّل الدخول لحفظ محادثاتك'}</small></span>
         </button>
+        ${!currentSession ? '<div class="sidebar-guest-actions"><button type="button" onclick="beginGuestAccountFlow(\'login\')">تسجيل الدخول</button><button type="button" onclick="beginGuestAccountFlow(\'register\')">إنشاء حساب مجاني</button></div>' : ''}
         <button class="sidebar-dock-chat" type="button" onclick="startNewChat()"><span aria-hidden="true">＋</span> الدردشة</button>
       </div>
     </aside>
@@ -4820,7 +4932,7 @@ function renderTopbar() {
 
       ${(page === 'chat' || !currentSession) ? `
         <div class="topbar-left">
-          ${!currentSession ? `<button class="topbar-login" onclick="go('login')">تسجيل الدخول</button>` : ''}
+          ${!currentSession ? `<button class="topbar-login" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>` : ''}
           ${page === 'chat' ? `
             <div class="topbar-chat-actions" aria-label="أدوات المحادثة">
               ${(!currentConversationId || isTemporaryChat) ? `<button class="topbar-temporary-button${isTemporaryChat ? ' is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'بدء دردشة مؤقتة'}" title="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}"><svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span></button>` : ''}
@@ -4858,6 +4970,7 @@ function renderLoginPage() {
         <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
         <h1>مرحباً بعودتك</h1>
         <p>سجّل الدخول لمتابعة محادثاتك.</p>
+        ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد تسجيل الدخول.</div>' : ''}
         <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signInWithEmail()">
@@ -4890,6 +5003,7 @@ function renderRegisterPage() {
         <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
+        ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد إنشاء الحساب.</div>' : ''}
         <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signUpWithEmail()">
@@ -5069,6 +5183,8 @@ function renderChatPage() {
             <button type="button" onclick="clearActiveConversationSearch()" aria-label="إغلاق البحث" title="إغلاق البحث">×</button>
           </div>
         </div>` : ''}
+
+      ${renderGuestUsagePanel()}
 
       <section
         class="chat-messages"
