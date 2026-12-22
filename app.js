@@ -1171,6 +1171,13 @@ function openSettingsSection(section) {
 }
 
 function goBack() {
+  // يجب طلب كلمة المرور في كل مرة يغادر فيها المسؤول لوحة المطوّر،
+  // بما في ذلك زر الرجوع وسجل التنقل، وليس عبر دالة go() فقط.
+  if (page === 'developer') {
+    developerPanelToken = null;
+    developerDiagnostics = null;
+    developerUnlockError = '';
+  }
   stopVoiceChat();
 
   // داخل الإعدادات: ارجع من القسم الفرعي إلى قائمة الإعدادات أولاً.
