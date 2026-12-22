@@ -724,7 +724,6 @@ function endTemporaryChat() {
   sidebarOpen = false;
   persistNavigationState();
   render();
-  showNotice('انتهت الدردشة المؤقتة، ولم تُحفظ في سجل المحادثات.');
 }
 
 function toggleSidebar() {
