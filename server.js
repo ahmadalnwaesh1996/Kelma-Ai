@@ -310,6 +310,19 @@ app.get("/api/developer/diagnostics", async (req, res) => {
   }
 
   const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
+  const stabilityNow = Date.now();
+  const errorsLast15Minutes = recentDeveloperErrors.filter(item =>
+    stabilityNow - Date.parse(item.at) <= 15 * 60 * 1000
+  );
+  const providerFailuresLast15Minutes = errorsLast15Minutes.filter(item =>
+    item.category === "فشل اختبار مزود الذكاء الاصطناعي"
+  ).length;
+  const serverErrorsLast15Minutes = errorsLast15Minutes.length - providerFailuresLast15Minutes;
+  const memoryUsage = process.memoryUsage();
+  const toMegabytes = value => Math.round(value / 1024 / 1024 * 10) / 10;
+  const stabilityStatus = serverErrorsLast15Minutes >= 3
+    ? "critical"
+    : serverErrorsLast15Minutes > 0 ? "warning" : "stable";
   const diagnosticResponseTimeMs = Date.now() - diagnosticStartedAt;
   const checkedAt = new Date().toISOString();
   recordDeveloperCheck("فحص النظام", authServiceStatus === "connected" && aiConfigured, diagnosticResponseTimeMs, checkedAt);
@@ -337,6 +350,18 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     errors: {
       totalSinceRestart: developerErrorTotal,
       recent: recentDeveloperErrors.slice(0, 10)
+    },
+    stability: {
+      status: stabilityStatus,
+      windowMinutes: 15,
+      serverErrorsLast15Minutes,
+      providerFailuresLast15Minutes,
+      lastErrorAt: errorsLast15Minutes[0]?.at || null,
+      memory: {
+        rssMb: toMegabytes(memoryUsage.rss),
+        heapUsedMb: toMegabytes(memoryUsage.heapUsed),
+        heapTotalMb: toMegabytes(memoryUsage.heapTotal)
+      }
     },
     checks: recentDeveloperChecks.slice(0, 10),
     environment: "test"
