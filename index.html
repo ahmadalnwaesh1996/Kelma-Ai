@@ -27,9 +27,46 @@ h1{font-size:clamp(34px,6vw,66px);line-height:1.3;letter-spacing:-1.8px;margin:0
 @keyframes spin{to{transform:rotate(360deg)}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes pulse{50%{opacity:.45;box-shadow:0 0 4px #73e7c3}}@keyframes travel{from{transform:translateX(0)}to{transform:translateX(195%)}} 
 @media(max-width:700px){.wrap{width:min(100% - 30px,540px)}.top{height:72px}.brand{font-size:19px}.top-note{font-size:11px;padding:7px 10px}main{padding:40px 0 48px}.orbit{width:160px;height:160px;margin-bottom:20px}.hero-mark{width:91px;height:91px}.orbit-glow{width:105px;height:105px}h1{letter-spacing:-.8px}.lead{font-size:15px}.status{margin-top:27px;padding:15px}.cards{grid-template-columns:1fr;gap:11px}.card{min-height:0;padding:19px;display:grid;grid-template-columns:48px 1fr;column-gap:14px;align-items:center}.ico{grid-row:span 2;margin:0}.card h2{align-self:end}.card p{align-self:start}.section{padding-bottom:55px}.footer{flex-direction:column;text-align:center;gap:5px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
+
+/* Christmas seasonal layer */
+:root{--bg:#06130e;--text:#f7f8ef;--muted:#c0cbbf;--cyan:#c5f34a;--blue:#78d9b0;--violet:#e7c56a;--line:rgba(201,239,124,.22)}
+body{background:radial-gradient(ellipse at 50% 12%,rgba(38,120,65,.30),transparent 42%),radial-gradient(ellipse at 8% 80%,rgba(17,95,51,.20),transparent 34%),#06130e}
+body:before{opacity:.11;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:36px 36px}
+.top-note{border-color:rgba(197,243,74,.28);color:#e6f5c8}
+.eyebrow{border-color:rgba(197,243,74,.3);background:rgba(197,243,74,.08);color:#e4f6bc}
+h1 span{background:linear-gradient(100deg,#fff6d5 8%,#d9f879 48%,#e7c56a 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.orbit:before{border-color:rgba(197,243,74,.24)}.orbit:after{border-color:rgba(231,197,106,.24)}
+.orbit-glow{background:linear-gradient(145deg,rgba(197,243,74,.18),rgba(231,197,106,.16))}
+.hero-mark{filter:drop-shadow(0 0 24px rgba(197,243,74,.22))}
+.status{border-color:rgba(197,243,74,.25);background:linear-gradient(135deg,rgba(23,65,37,.62),rgba(255,255,255,.018))}
+.track i{background:linear-gradient(90deg,#c5f34a,#e7c56a);box-shadow:0 0 16px rgba(197,243,74,.45)}
+.card{border-color:rgba(197,243,74,.2);background:linear-gradient(145deg,rgba(20,67,38,.46),rgba(255,255,255,.018))}
+.card:hover{border-color:rgba(197,243,74,.5);background:linear-gradient(145deg,rgba(37,95,47,.42),rgba(255,255,255,.02))}
+.ico{background:rgba(197,243,74,.12);border-color:rgba(197,243,74,.22);color:#d7f878}
+.card:nth-child(2) .ico,.card:nth-child(3) .ico{background:rgba(231,197,106,.10);color:#efd68e;border-color:rgba(231,197,106,.2)}
+.footer{border-color:rgba(197,243,74,.18)}
+.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.snow i{position:absolute;top:-12px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.72;box-shadow:0 0 8px #fff;animation:snowfall linear infinite}
+@keyframes snowfall{to{transform:translate3d(35px,110vh,0)}}
+.countdown{width:min(650px,100%);margin:38px auto 0;padding:20px;border:1px solid rgba(197,243,74,.42);border-radius:25px;background:linear-gradient(145deg,rgba(13,48,27,.88),rgba(8,24,16,.9));box-shadow:0 18px 65px rgba(0,0,0,.28),0 0 28px rgba(197,243,74,.08)}
+.countdown h2{font-size:18px;margin:0 0 15px;color:#e7f5c6}
+.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.time-unit{border:1px solid rgba(197,243,74,.55);border-radius:15px;padding:10px 5px;background:rgba(4,20,11,.6)}
+.time-unit strong{display:block;font-size:clamp(23px,4vw,34px);line-height:1.25;color:#fff;font-variant-numeric:tabular-nums}
+.time-unit span{font-size:12px;color:#d6ed8e}
+.countdown-note{font-size:12px;color:#c5d3b8;margin:13px 0 0}
+.contact{padding:28px 22px;border:1px solid rgba(197,243,74,.28);border-radius:25px;background:linear-gradient(145deg,rgba(20,67,38,.45),rgba(255,255,255,.02));margin-top:26px;text-align:center}
+.socials{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
+.social{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:12px;border-radius:16px;border:1px solid rgba(197,243,74,.32);background:rgba(4,22,12,.58);color:#f8f8ee;text-decoration:none;font-weight:800;transition:transform .2s,border-color .2s}
+.social:hover{transform:translateY(-3px);border-color:#c5f34a}
+.social svg{width:22px;height:22px;flex:none}
+.christmas-label{color:#e7c56a;font-weight:800;letter-spacing:.4px;margin-bottom:12px}
+@media(max-width:600px){.socials{grid-template-columns:1fr}.social{justify-content:flex-start;padding-inline:20px}.countdown{padding:15px}.time-grid{gap:6px}.time-unit{padding:9px 3px}}
+
 </style>
 </head>
 <body>
+<div class="snow" aria-hidden="true"><i style="left:8%;animation-duration:13s"></i><i style="left:19%;animation-duration:17s;animation-delay:-5s"></i><i style="left:37%;animation-duration:15s;animation-delay:-9s"></i><i style="left:62%;animation-duration:18s;animation-delay:-3s"></i><i style="left:79%;animation-duration:14s;animation-delay:-7s"></i><i style="left:93%;animation-duration:19s;animation-delay:-11s"></i></div>
 <div class="wrap">
 <header class="top">
   <div class="brand">
@@ -42,11 +79,13 @@ h1{font-size:clamp(34px,6vw,66px);line-height:1.3;letter-spacing:-1.8px;margin:0
   <div class="orbit"><div class="orbit-glow"></div>
     <img class="hero-mark" src="logo.svg" alt="شعار كلمة AI">
   </div>
+  <div class="christmas-label">✦ Merry Christmas · موسم الأعياد ✦</div>
   <div class="eyebrow"><i class="dot"></i> مساحة جديدة من الذكاء والإبداع قيد التجهيز</div>
   <h1>نحن نُهيّئ لك<br><span>تجربة تستحق الانتظار</span></h1>
   <p class="lead">في <strong>كلمة AI</strong> نعمل على بناء مساحة عربية تجمع الذكاء، المعرفة والإبداع في تجربة واحدة. نضع اللمسات الأخيرة لنعود إليك بشيء مختلف.</p>
   <div class="status"><div class="status-head"><strong>كلمة AI — قيد التطوير</strong><small>نعمل خلف الكواليس ✦</small></div><div class="track"><i></i></div></div>
 </main>
+<section class="countdown" aria-label="العد التنازلي لعيد الميلاد"><h2>🎄 متبقي على عيد الميلاد (الكريسماس)</h2><div class="time-grid" id="christmasTimer"><div class="time-unit"><strong id="cd-days">--</strong><span>يوم</span></div><div class="time-unit"><strong id="cd-hours">--</strong><span>ساعة</span></div><div class="time-unit"><strong id="cd-minutes">--</strong><span>دقيقة</span></div><div class="time-unit"><strong id="cd-seconds">--</strong><span>ثانية</span></div></div><p class="countdown-note" id="cd-note">حتى 25 ديسمبر · بتوقيت الأردن</p></section>
 <section class="section" id="features">
   <h2 class="section-title">ما الذي نُحضّره لك؟</h2>
   <p class="section-sub">تجربة متكاملة، بتفاصيل صُممت لتجعل إنجازك أسهل.</p>
@@ -56,7 +95,11 @@ h1{font-size:clamp(34px,6vw,66px);line-height:1.3;letter-spacing:-1.8px;margin:0
     <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></div><h2>أدوات تفتح أفكارك</h2><p>مساحة واحدة تجمع أدوات تساعدك على تحويل أفكارك إلى نتائج ملموسة.</p></article>
   </div>
 </section>
+<section class="contact" id="contact"><h2 class="section-title">يسعدنا تواصلك معنا 💚</h2><p class="section-sub" style="margin-bottom:0">تابع كلمة AI وكن قريباً من كل جديد.</p><div class="socials"><a class="social" href="https://www.facebook.com/share/1Fq8ke4wan/" target="_blank" rel="noopener noreferrer" aria-label="صفحة كلمة AI على فيسبوك"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z"/></svg>Facebook</a><a class="social" href="https://www.instagram.com/ahmadalnawiseh?hvrq=MXF3a2pya2hoYzdhbg==" target="_blank" rel="noopener noreferrer" aria-label="حساب كلمة AI على إنستغرام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Instagram</a><a class="social" href="https://www.snapchat.com/add/ahmad.alnawiseh?share_id=cB3lz2flRvY&locale=ar-EG" target="_blank" rel="noopener noreferrer" aria-label="حساب كلمة AI على سناب شات"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c-2.7 0-4.4 2-4.4 5.2 0 .8.1 1.7.2 2.4-.4.3-1.1.5-1.8.5-.4 0-.8-.1-1.1-.2-.2-.1-.5 0-.6.3-.1.3.1.6.4.7.6.3 1.3.4 2 .4.6 0 1.2-.1 1.7-.3-.7 1.8-2.1 3.1-4.3 4.1-.3.1-.4.4-.3.7.1.2.3.3.5.3.7 0 1.1.4 1.5 1 .5.7 1.1 1.4 2.7 1.4.8 0 1.5-.2 2.1-.4.5-.2 1-.3 1.4-.3s.9.1 1.4.3c.6.2 1.3.4 2.1.4 1.6 0 2.2-.7 2.7-1.4.4-.6.8-1 1.5-1 .2 0 .4-.1.5-.3.1-.3 0-.6-.3-.7-2.2-1-3.6-2.3-4.3-4.1.5.2 1.1.3 1.7.3.7 0 1.4-.1 2-.4.3-.1.5-.4.4-.7-.1-.3-.4-.4-.6-.3-.3.1-.7.2-1.1.2-.7 0-1.4-.2-1.8-.5.1-.7.2-1.6.2-2.4 0-3.2-1.7-5.2-4.4-5.2Z"/></svg>Snapchat</a></div></section>
 <footer class="footer"><span>© كلمة AI — كل فكرة تبدأ بكلمة.</span><strong>قريباً… وبشيء يستحق الانتظار</strong></footer>
 </div>
+<script>
+(()=>{const target=()=>{const now=new Date();return new Date(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Amman",year:"numeric"}).format(now)+"-12-25T00:00:00+03:00")};const pad=n=>String(n).padStart(2,"0");function tick(){const now=Date.now();let end=target().getTime();if(now>=end){const y=Number(new Intl.DateTimeFormat("en-US",{timeZone:"Asia/Amman",year:"numeric"}).format(new Date()))+1;end=new Date(y+"-12-25T00:00:00+03:00").getTime()}let s=Math.max(0,Math.floor((end-now)/1000));const vals={ "cd-days":Math.floor(s/86400),"cd-hours":Math.floor(s%86400/3600),"cd-minutes":Math.floor(s%3600/60),"cd-seconds":s%60};for(const [id,v] of Object.entries(vals)){const el=document.getElementById(id);if(el)el.textContent=pad(v)}const note=document.getElementById("cd-note");if(note)note.textContent="حتى 25 ديسمبر · بتوقيت الأردن"}tick();setInterval(tick,1000)})();
+</script>
 </body>
 </html>
