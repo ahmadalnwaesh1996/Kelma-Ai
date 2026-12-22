@@ -19481,3 +19481,52 @@ body:has(#view .settings-page) #view {
     margin-block: 0 !important;
   }
 }
+
+
+/* Correct the actual final chat layout rules (after all legacy overrides). */
+.chat-messages > .messages-list {
+  gap: 8px !important;
+  row-gap: 8px !important;
+}
+.chat-messages > .messages-list > .message-row {
+  margin: 0 !important;
+}
+.chat-messages > .messages-list > .message-row .message-content {
+  margin-block: 0 !important;
+}
+.chat-messages > .messages-list > .message-row.assistant-row .message-content > :first-child {
+  margin-top: 0 !important;
+}
+.chat-messages > .messages-list > .message-row.assistant-row .message-content > :last-child {
+  margin-bottom: 0 !important;
+}
+.chat-messages:has(.chat-empty-state) {
+  justify-content: center !important;
+}
+.chat-empty-state {
+  margin: 0 auto !important;
+  padding: 18px 12px 24px !important;
+}
+.chat-empty-state h2 { margin: 10px 0 0 !important; }
+.chat-empty-state > p { margin: 7px 0 0 !important; }
+.chat-suggestions {
+  margin: 18px auto 0 !important;
+}
+@media (max-width: 640px) {
+  .chat-messages > .messages-list {
+    gap: 6px !important;
+    row-gap: 6px !important;
+  }
+  .chat-messages {
+    padding-top: 10px !important;
+    padding-bottom: 170px !important;
+  }
+  .chat-empty-state {
+    margin: 0 auto !important;
+    padding: 10px 8px 18px !important;
+  }
+  .chat-suggestions {
+    margin-top: 14px !important;
+    gap: 7px !important;
+  }
+}
