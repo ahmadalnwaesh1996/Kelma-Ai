@@ -112,6 +112,47 @@ test("falls back to MET Norway forecast when Open-Meteo is unavailable", async (
   }
 });
 
+test("keeps wttr.in daily forecasts when MET Norway is unavailable", async () => {
+  const originalFetch = global.fetch;
+  const requested = [];
+  global.fetch = async (input) => {
+    const url = String(input);
+    requested.push(url);
+    if (url.includes("geocoding-api.open-meteo.com")) {
+      return new Response(JSON.stringify({ results: [{ name: "Wttr Backup Only City", country: "Test", latitude: 31.0, longitude: 35.0, timezone: "Asia/Amman" }] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (url.includes("api.open-meteo.com/v1/forecast")) {
+      return new Response("temporarily unavailable", { status: 503 });
+    }
+    if (url.includes("wttr.in/")) {
+      return new Response(JSON.stringify({
+        current_condition: [{ lang_ar: [{ value: "سماء صافية" }], temp_C: "16", FeelsLikeC: "14", humidity: "45", windspeedKmph: "8", precipMM: "0", localObsDateTime: "2026-12-22 09:30 AM" }],
+        weather: [
+          { date: "2026-12-22", maxtempC: "22", mintempC: "14", hourly: [{ chanceofrain: "10" }, { chanceofrain: "30" }] },
+          { date: "2026-12-23", maxtempC: "21", mintempC: "13", hourly: [{ chanceofrain: "20" }] },
+          { date: "2026-12-24", maxtempC: "20", mintempC: "12", hourly: [{ chanceofrain: "5" }] }
+        ]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (url.includes("api.met.no/weatherapi/locationforecast")) {
+      return new Response("temporarily unavailable", { status: 503 });
+    }
+    throw new Error("Unexpected weather request: " + url);
+  };
+  try {
+    const { getWeatherAnswer } = require("../weather-service");
+    const result = await getWeatherAnswer("توقعات الطقس في Wttr Backup Only City خلال الأيام القادمة");
+    assert.equal(result.handled, true);
+    assert.match(result.answer, /المصدر:\*\* wttr\.in/);
+    assert.match(result.answer, /توقعات الأيام القادمة \(3 أيام\)/);
+    assert.match(result.answer, /احتمال الهطول/);
+    assert.match(result.answer, /30%/);
+    assert.ok(requested.some(url => url.includes("api.met.no/weatherapi/locationforecast")));
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
+
 test("groups MET Norway timestamps by the requested city's local calendar date", () => {
   const { getLocalWeatherDate } = require("../weather-service");
   assert.equal(getLocalWeatherDate("2026-12-22T22:30:00Z", "Asia/Amman"), "2026-12-23");
