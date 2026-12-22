@@ -61,21 +61,28 @@ function buildMetNoDailyRows(payload, count = 7) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !details) continue;
     if (!days.has(date)) days.set(date, []);
     const next = item.data?.next_6_hours || item.data?.next_1_hours || item.data?.next_12_hours;
+    const hourlyPrecipitation = item.data?.next_1_hours?.details?.precipitation_amount;
+    const precipitation = Number(hourlyPrecipitation ?? next?.details?.precipitation_amount);
     days.get(date).push({
       temperature: Number(details.air_temperature),
-      symbol: next?.summary?.symbol_code || item.data?.next_1_hours?.summary?.symbol_code || "",
-      precipitation: Number(next?.details?.precipitation_amount || 0)
+      symbol: item.data?.next_1_hours?.summary?.symbol_code || next?.summary?.symbol_code || "",
+      precipitation: Number.isFinite(precipitation) ? precipitation : null
     });
   }
   return [...days.entries()].slice(0, count).map(([day, entries]) => {
     const temperatures = entries.map(x => x.temperature).filter(Number.isFinite);
     const representative = entries[Math.floor(entries.length / 2)];
+    const precipitationValues = entries.map(x => x.precipitation).filter(Number.isFinite);
+    const precipitationTotal = precipitationValues.length
+      ? Math.round(precipitationValues.reduce((sum, value) => sum + value, 0) * 10) / 10
+      : null;
     return {
       day,
       description: translateMetNoSymbol(representative?.symbol),
       max: temperatures.length ? Math.max(...temperatures) : "—",
       min: temperatures.length ? Math.min(...temperatures) : "—",
-      rain: "غير متاح"
+      rain: precipitationTotal,
+      rainType: "amount"
     };
   });
 }
@@ -343,10 +350,15 @@ async function getWeatherAnswer(userText, signal) {
       "**آخر تحديث:** " + updatedAt + " (التوقيت المحلي للمدينة)";
     if (intent.forecast && dailyRows.length) {
       const availableDaysLabel = dailyRows.length === 1 ? "يوم واحد" : dailyRows.length === 2 ? "يومان" : dailyRows.length + " أيام";
-      answer += "\n\n### توقعات الأيام القادمة (" + availableDaysLabel + " متاحة)\n\n| اليوم | الحالة | العظمى | الصغرى | احتمال الهطول |\n|---|---|---:|---:|---:|";
+      const usesPrecipitationAmount = dailyRows.some(day => day.rainType === "amount");
+      const precipitationHeading = usesPrecipitationAmount ? "الهطول المتوقع (مم)" : "احتمال الهطول";
+      answer += "\n\n### توقعات الأيام القادمة (" + availableDaysLabel + " متاحة)\n\n| اليوم | الحالة | العظمى | الصغرى | " + precipitationHeading + " |\n|---|---|---:|---:|---:|";
       for (const day of dailyRows) {
+        const rainValue = day.rain == null || day.rain === "غير متاح"
+          ? "غير متاح"
+          : day.rain + (day.rainType === "amount" ? " مم" : "%");
         answer += "\n| " + day.day + " | " + day.description +
-          " | " + day.max + "°C | " + day.min + "°C | " + (day.rain === "غير متاح" ? day.rain : day.rain + "%") + " |";
+          " | " + day.max + "°C | " + day.min + "°C | " + rainValue + " |";
       }
     }
     answer += "\n\n**جودة الهواء:** غير متاحة ضمن بيانات الطقس الحالية.\n\n**المصدر:** " + weatherSource + ". قد تختلف الظروف الفعلية محلياً.";
