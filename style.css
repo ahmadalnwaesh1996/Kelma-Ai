@@ -20588,3 +20588,33 @@ html[data-app-theme="light"] .temporary-benefit strong{color:#294b37}
   border-color: rgba(106,153,39,.2) !important;
   box-shadow: 0 0 14px rgba(106,153,39,.08) !important;
 }
+
+
+/* 2.6.80 — force-render the custom sidebar icon above legacy button rules */
+.topbar button.menu-toggle > svg.menu-toggle-icon {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  position: relative !important;
+  width: 24px !important;
+  min-width: 24px !important;
+  max-width: 24px !important;
+  height: 24px !important;
+  min-height: 24px !important;
+  max-height: 24px !important;
+  flex: 0 0 24px !important;
+  overflow: visible !important;
+  fill: none !important;
+  stroke: #C4F52B !important;
+  color: #C4F52B !important;
+}
+.topbar button.menu-toggle > svg.menu-toggle-icon * {
+  visibility: visible !important;
+  opacity: 1 !important;
+  fill: none !important;
+  stroke: #C4F52B !important;
+}
+html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon,
+html[data-app-theme="light"] .topbar button.menu-toggle > svg.menu-toggle-icon * {
+  stroke: #527B24 !important;
+}
