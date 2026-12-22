@@ -67,6 +67,26 @@ async function refreshDeveloperAccess() {
   }
 }
 
+async function loadDeveloperDiagnostics() {
+  if (!isDeveloperAdmin || developerDiagnosticsLoading) return;
+  developerDiagnosticsLoading = true;
+  render();
+  try {
+    const headers = await getApiAuthHeaders();
+    const response = await fetch(API_URL + '/api/developer/diagnostics', {
+      method: 'GET', headers, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'تعذر جلب بيانات التشخيص.');
+    developerDiagnostics = { ok: true, data: result };
+  } catch (error) {
+    developerDiagnostics = { ok: false, error: error.message || 'تعذر الاتصال بالخادم.' };
+  } finally {
+    developerDiagnosticsLoading = false;
+    render();
+  }
+}
+
 const GUEST_MESSAGE_LIMIT = 10;
 const GUEST_USAGE_KEY = 'kelma_guest_daily_usage';
 const GUEST_INVITE_SHOWN_KEY = 'kelma_guest_signup_invite_date';
@@ -162,6 +182,8 @@ try {
 
 let currentSession = null;
 let isDeveloperAdmin = false;
+let developerDiagnostics = null;
+let developerDiagnosticsLoading = false;
 
 let page = 'chat';
 let pageHistory = [];
@@ -5778,31 +5800,54 @@ function renderSettingsPage() {
 ========================================== */
 
 function renderDeveloperPage() {
+  const data = developerDiagnostics?.data || {};
+  const server = data.server || {};
+  const ai = data.ai || {};
+  const limits = data.limits || {};
+  const checked = data.checkedAt ? new Date(data.checkedAt).toLocaleString('ar-JO') : 'لم يتم الفحص بعد';
+  const uptime = Number(server.uptimeSeconds || 0);
+  const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
+  const statusPill = (ok, yes, no) => '<span class="settings-version">' + (ok ? yes : no) + '</span>';
   return `
     <main class="standard-page developer-page">
-      <div class="page-heading"><h1>عن كلمة AI</h1><p>معلومات المشروع وإصدار التطبيق.</p></div>
+      <div class="page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p></div>
       <section class="settings-card developer-identity">
-        <div class="developer-mark" aria-hidden="true">گ</div>
-        <div><strong>كلمة AI</strong><p>مساعد ذكي يهدف إلى تقديم تجربة عربية واضحة وعملية للكتابة والتفكير والتعامل مع المعلومات.</p></div>
+        <div class="developer-mark" aria-hidden="true">⚙</div>
+        <div><strong>مرحباً، مسؤول التطبيق</strong><p>هذه اللوحة خاصة بحساب المسؤول، ولا تعرض مفاتيح الخدمات أو بيانات المستخدمين.</p></div>
         <span class="settings-version">v${escapeHtml(APP_VERSION)}</span>
       </section>
-      <section class="settings-card developer-info-card">
-        <strong>ما الذي يمكنك استخدامه؟</strong>
-        <ul><li>المحادثة وطرح الأسئلة ومتابعة المحادثات.</li><li>إرفاق الملفات والصور ضمن الإمكانات المتاحة في التطبيق.</li><li>إدارة سجل المحادثات والمكتبة عند تسجيل الدخول.</li><li>تخصيص المظهر وكثافة عرض المحادثة.</li></ul>
-        <p class="settings-note">قد تختلف إتاحة بعض الوظائف حسب اتصال الخدمات وإعدادات الحساب.</p>
+      <section class="settings-group">
+        <div class="settings-group-heading"><strong>حالة النظام</strong><small>آخر فحص: ${escapeHtml(checked)}</small></div>
+        <div class="settings-card">
+          <div class="settings-preference-row"><div><strong>خادم التطبيق</strong><p>${escapeHtml(server.status === 'running' ? 'الخادم يعمل ويستجيب' : (developerDiagnostics?.ok === false ? 'تعذر جلب حالة الخادم' : 'بانتظار الفحص'))}</p></div>${statusPill(server.status === 'running','يعمل','غير متاح')}</div>
+          <div class="settings-preference-row"><div><strong>خدمة الذكاء الاصطناعي</strong><p>${escapeHtml(ai.status === 'configured' ? 'تم إعداد مزود ذكاء اصطناعي' : (ai.status === 'not_configured' ? 'لم يتم إعداد مزود ذكاء اصطناعي' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(ai.status === 'configured','مهيأة','تحتاج فحص')}</div>
+          ${developerDiagnostics?.ok === false ? '<p class="settings-note">' + escapeHtml(developerDiagnostics.error || 'حدث خطأ أثناء الفحص.') + '</p>' : ''}
+          ${developerDiagnosticsLoading ? '<p class="settings-note">جارٍ تحديث بيانات التشخيص…</p>' : ''}
+          <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
+        </div>
       </section>
-      <section class="settings-card developer-links">
-        <strong>إدارة تجربتك</strong>
-        <button type="button" class="settings-link-card settings-hub-row" onclick="go('customize')"><span>✧</span><span><strong>تخصيص المظهر</strong><small>الوضع الفاتح والداكن وكثافة المحادثة</small></span><span>‹</span></button>
-        <button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection('main')"><span>⚙</span><span><strong>الإعدادات</strong><small>اللغة والخصوصية والذاكرة والمساعدة</small></span><span>‹</span></button>
-        <button type="button" class="settings-link-card settings-hub-row" onclick="go('account')"><span>◇</span><span><strong>الحساب</strong><small>عرض حالة تسجيل الدخول وإدارة الحساب</small></span><span>‹</span></button>
+      <section class="settings-group">
+        <div class="settings-group-heading"><strong>الأداء ومعلومات الخادم</strong><small>بيانات تشغيل فعلية من خادم التجربة</small></div>
+        <div class="settings-card">
+          <div class="settings-preference-row"><div><strong>إصدار الخادم</strong><p>${escapeHtml(server.version || 'غير متاح')}</p></div></div>
+          <div class="settings-preference-row"><div><strong>مدة تشغيل الخادم</strong><p>${escapeHtml(uptimeText)}</p></div></div>
+          <div class="settings-preference-row"><div><strong>النموذج الأساسي</strong><p>${escapeHtml(ai.primaryModel || 'غير متاح')}</p></div></div>
+          <div class="settings-preference-row"><div><strong>النموذج الاحتياطي</strong><p>${escapeHtml(ai.fallbackModel || 'غير متاح')}</p></div></div>
+          <div class="settings-preference-row"><div><strong>بيئة التشغيل</strong><p>النسخة التجريبية · auth-integration</p></div></div>
+        </div>
       </section>
+      <section class="settings-group">
+        <div class="settings-group-heading"><strong>حدود الاستخدام الحالية</strong><small>القيم المعلنة في الخادم</small></div>
+        <div class="settings-card">
+          <div class="settings-preference-row"><div><strong>رسائل الزائر</strong><p>${escapeHtml(String(limits.guestMessagesPerDay ?? '—'))} رسالة يومياً</p></div></div>
+          <div class="settings-preference-row"><div><strong>عدد الملفات في الطلب</strong><p>${escapeHtml(String(limits.filesPerRequest ?? '—'))} ملفات</p></div></div>
+          <div class="settings-preference-row"><div><strong>حجم الملف الواحد</strong><p>${escapeHtml(String(limits.maxFileSizeMB ?? '—'))} MB</p></div></div>
+        </div>
+      </section>
+      <p class="settings-note">ملاحظة: هذه النسخة تعرض فحوص الاتصال والإعدادات التشغيلية المتاحة حالياً. سجل الأخطاء وفحص قاعدة البيانات واختبارات زمن الاستجابة ستضاف بعد تجهيز نقاط فحص آمنة لها.</p>
     </main>
   `;
 }
-/* ==========================================
-   27. عرض التطبيق
-========================================== */
 
 function updateChatScrollButton(area) {
   const button = document.getElementById('chatScrollLatest');
@@ -5935,6 +5980,7 @@ function renderApp() {
   `;
   document.documentElement.dataset.chatAppearance = safeGetItem('kelma_chat_appearance') || 'comfortable';
   document.documentElement.dataset.appTheme = safeGetItem('kelma_app_theme') || 'dark';
+  if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
 
   if (page === 'chat') {
     autoGrowComposer(
