@@ -1,5 +1,5 @@
 
-const { randomUUID } = require("node:crypto");
+const { randomUUID, createHmac, timingSafeEqual } = require("node:crypto");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
@@ -69,7 +69,7 @@ app.use((req, res, next) => {
   }
 
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Developer-Panel-Token");
 
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -191,6 +191,75 @@ app.get("/api/developer/status", (req, res) => {
   return res.json({ authorized: true });
 });
 
+// قفل لوحة المطوّر: يتطلب حساب المسؤول ورمزاً سرياً منفصلاً.
+const developerUnlockLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "محاولات كثيرة. انتظر 15 دقيقة ثم حاول مجدداً." }
+});
+
+function isDeveloperAdmin(req) {
+  const adminEmail = String(process.env.DEVELOPER_ADMIN_EMAIL || "").trim().toLowerCase();
+  const userEmail = String(req.authenticatedUser?.email || "").trim().toLowerCase();
+  return Boolean(req.authenticatedUser?.id && adminEmail && userEmail === adminEmail);
+}
+
+function createDeveloperPanelToken(userId) {
+  const secret = String(process.env.DEVELOPER_PANEL_TOKEN_SECRET || "");
+  const payload = Buffer.from(JSON.stringify({
+    sub: userId,
+    exp: Date.now() + 15 * 60 * 1000
+  })).toString("base64url");
+  const signature = createHmac("sha256", secret).update(payload).digest("base64url");
+  return payload + "." + signature;
+}
+
+function verifyDeveloperPanelToken(req) {
+  const secret = String(process.env.DEVELOPER_PANEL_TOKEN_SECRET || "");
+  const token = String(req.headers["x-developer-panel-token"] || "");
+  if (!secret || !token || token.length > 2048) return false;
+  const parts = token.split(".");
+  if (parts.length !== 2) return false;
+  const expected = createHmac("sha256", secret).update(parts[0]).digest();
+  let supplied;
+  try { supplied = Buffer.from(parts[1], "base64url"); } catch { return false; }
+  if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return false;
+  try {
+    const payload = JSON.parse(Buffer.from(parts[0], "base64url").toString("utf8"));
+    return payload.sub === req.authenticatedUser?.id &&
+      Number.isFinite(payload.exp) && payload.exp > Date.now();
+  } catch { return false; }
+}
+
+app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    return res.status(req.authenticatedUser?.id ? 403 : 401).json({
+      error: "غير مصرح بالوصول إلى أدوات المطوّر."
+    });
+  }
+  const configuredPin = String(process.env.DEVELOPER_PANEL_PIN || "");
+  const tokenSecret = String(process.env.DEVELOPER_PANEL_TOKEN_SECRET || "");
+  if (!/^\\d{6,32}$/.test(configuredPin) || tokenSecret.length < 32) {
+    return res.status(503).json({
+      error: "لم يكتمل إعداد الرقم السري للوحة المطوّر. راجع إعدادات الخادم."
+    });
+  }
+  const submittedPin = String(req.body?.pin || "");
+  const pinDigest = createHmac("sha256", tokenSecret).update(submittedPin).digest();
+  const configuredDigest = createHmac("sha256", tokenSecret).update(configuredPin).digest();
+  if (!/^\\d{6,32}$/.test(submittedPin) || !timingSafeEqual(pinDigest, configuredDigest)) {
+    return res.status(401).json({ error: "الرقم السري غير صحيح." });
+  }
+  return res.json({
+    unlocked: true,
+    token: createDeveloperPanelToken(req.authenticatedUser.id),
+    expiresInSeconds: 900
+  });
+});
+
 // تفاصيل تشخيصية للمسؤول فقط؛ لا تتضمن مفاتيح أو بيانات مستخدمين.
 app.get("/api/developer/diagnostics", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
@@ -201,6 +270,8 @@ app.get("/api/developer/diagnostics", (req, res) => {
       error: "غير مصرح بالوصول إلى أدوات المطوّر."
     });
   }
+
+  if (!verifyDeveloperPanelToken(req)) return res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
 
   const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
   return res.json({
