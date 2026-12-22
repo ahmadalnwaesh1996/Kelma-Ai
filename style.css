@@ -23213,3 +23213,31 @@ html[data-app-theme="light"] #view .settings-page.settings-overview .settings-da
   #view .settings-page.settings-overview .settings-danger-card .danger-button{min-height:44px}
   #view .settings-page.settings-overview .settings-signout-wrap{margin-top:12px;padding-top:12px}
 }
+
+
+/* 2.8.3 — live AI provider diagnostic controls. */
+#view .developer-page .developer-ai-test{
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:12px;
+  margin-top:15px;
+  padding:14px;
+  border:1px solid rgba(121,223,189,.18);
+  border-radius:13px;
+  background:rgba(121,223,189,.045);
+}
+#view .developer-page .developer-ai-test-copy{min-width:0}
+#view .developer-page .developer-ai-test-copy strong{display:block;font-size:12px;line-height:1.7}
+#view .developer-page .developer-ai-test-copy small{display:block;margin-top:4px;color:var(--text-muted,#9ba8ba);font-size:11px;line-height:1.75}
+#view .developer-page .developer-ai-test .primary-button{margin:0;min-width:108px;white-space:nowrap}
+#view .developer-page .developer-ai-test-result{grid-column:1/-1;margin:0;padding:9px 11px;border-radius:9px;font-size:11px;line-height:1.8}
+#view .developer-page .developer-ai-test-result.is-success{color:#8de0b9;background:rgba(45,155,104,.09)}
+#view .developer-page .developer-ai-test-result.is-error{color:#f0a0a0;background:rgba(180,55,55,.09)}
+html[data-app-theme="light"] #view .developer-page .developer-ai-test{background:rgba(65,145,105,.045);border-color:rgba(65,145,105,.18)}
+html[data-app-theme="light"] #view .developer-page .developer-ai-test-result.is-success{color:#267a50}
+html[data-app-theme="light"] #view .developer-page .developer-ai-test-result.is-error{color:#a94343}
+@media(max-width:560px){
+  #view .developer-page .developer-ai-test{grid-template-columns:1fr;padding:13px;gap:10px}
+  #view .developer-page .developer-ai-test .primary-button{width:100%;min-height:42px}
+}
