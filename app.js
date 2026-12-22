@@ -782,8 +782,20 @@ function useSuggestion(index) {
    7. التنقل بين الصفحات
 ========================================== */
 
+function revokeDeveloperPanelAccess() {
+  const token = developerPanelToken;
+  if (!token) return;
+  developerPanelToken = null;
+  developerDiagnostics = null;
+  getApiAuthHeaders({ 'X-Developer-Panel-Token': token }).then(headers =>
+    fetch(API_URL + '/api/developer/lock', {
+      method: 'POST', headers, keepalive: true, cache: 'no-store'
+    }).catch(error => console.warn('Developer panel lock request failed:', error))
+  ).catch(error => console.warn('Developer panel lock request failed:', error));
+}
+
 function go(target) {
-  if (page === 'developer' && target !== 'developer') developerPanelToken = null;
+  if (page === 'developer' && target !== 'developer') revokeDeveloperPanelAccess();
   if (target === 'developer' && !isDeveloperAdmin) {
     showNotice('هذه الصفحة مخصصة لمسؤول التطبيق.');
     target = 'settings';
@@ -1171,11 +1183,9 @@ function openSettingsSection(section) {
 }
 
 function goBack() {
-  // يجب طلب كلمة المرور في كل مرة يغادر فيها المسؤول لوحة المطوّر،
-  // بما في ذلك زر الرجوع وسجل التنقل، وليس عبر دالة go() فقط.
+  // إلغاء صلاحية اللوحة على الخادم فور مغادرتها.
   if (page === 'developer') {
-    developerPanelToken = null;
-    developerDiagnostics = null;
+    revokeDeveloperPanelAccess();
     developerUnlockError = '';
   }
   stopVoiceChat();
