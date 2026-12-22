@@ -21977,3 +21977,57 @@ html[data-app-theme="light"] #view .guest-signup-card .guest-signup-dismiss{colo
 @media(prefers-reduced-motion:reduce){
   #view .guest-signup-card .guest-signup-actions button{transition:none}
 }
+
+
+/* KELMA AI 2.7.09 — persistent guest usage counter */
+#view .guest-usage-counter-only{
+  display:block;
+  max-width:760px;
+  padding:12px 15px;
+  border-color:rgba(196,245,43,.16);
+  background:rgba(196,245,43,.035);
+}
+#view .guest-usage-counter-only .guest-signup-progress-heading{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  color:var(--text,#f4f6fc);
+  font-size:12px;
+  font-weight:650;
+}
+#view .guest-usage-counter-only .guest-signup-progress-heading strong{
+  color:var(--lime,#c4f52b);
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+#view .guest-usage-counter-only .guest-signup-progress-heading small{
+  color:var(--muted,#8996ad);
+  font-size:11px;
+}
+#view .guest-usage-counter-only .guest-usage-track{
+  height:6px;
+  margin-top:9px;
+  overflow:hidden;
+  border-radius:20px;
+  background:rgba(150,165,180,.16);
+}
+#view .guest-usage-counter-only .guest-usage-track>span{
+  display:block;
+  height:100%;
+  border-radius:inherit;
+  background:linear-gradient(90deg,#69dfbd,#c4f52b);
+  transition:width .25s ease;
+}
+#view .guest-usage-counter-only p{
+  margin:7px 0 0;
+  color:var(--muted,#8996ad);
+  font-size:11px;
+}
+html[data-app-theme="light"] #view .guest-usage-counter-only{
+  background:rgba(90,125,40,.045);
+  border-color:rgba(95,130,45,.2);
+}
+html[data-app-theme="light"] #view .guest-usage-counter-only .guest-signup-progress-heading{color:#344437}
+html[data-app-theme="light"] #view .guest-usage-counter-only .guest-signup-progress-heading small,
+html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
