@@ -5073,12 +5073,13 @@ function renderTopbar() {
     <header class="topbar">
 
       <div class="topbar-right">
-
-        <button class="menu-toggle ${['settings','account','customize'].includes(page) ? 'menu-toggle-back' : ''}"
-          onclick="${['settings','account','customize'].includes(page) ? 'goBack()' : 'toggleSidebar()'}" aria-label="${['settings','account','customize'].includes(page) ? 'العودة إلى الشاشة السابقة' : 'فتح القائمة'}" aria-expanded="${['settings','account','customize'].includes(page) ? 'false' : sidebarOpen}" aria-controls="kelmaSidebar" title="${['settings','account','customize'].includes(page) ? 'رجوع' : 'القائمة'}">
-          ${['settings','account','customize'].includes(page)
-            ? '<svg class="menu-toggle-icon menu-toggle-back-icon" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false"><path d="M17.5 5.5 9 14l8.5 8.5M9.5 14H24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-            : '<svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important"><path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path></svg>'}
+        <button class="menu-toggle"
+          onclick="toggleSidebar()"
+          aria-label="فتح القائمة"
+          aria-expanded="${sidebarOpen}"
+          aria-controls="kelmaSidebar"
+          title="القائمة">
+          <svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important"><path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path></svg>
         </button>
       </div>
 
