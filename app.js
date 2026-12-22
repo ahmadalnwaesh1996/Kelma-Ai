@@ -5893,6 +5893,7 @@ function renderDeveloperPage() {
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>خادم التطبيق</strong><p>${escapeHtml(server.status === 'running' ? 'الخادم يعمل ويستجيب' : (developerDiagnostics?.ok === false ? 'تعذر جلب حالة الخادم' : 'بانتظار الفحص'))}</p></div>${statusPill(server.status === 'running','يعمل','غير متاح')}</div>
           <div class="settings-preference-row"><div><strong>خدمة الذكاء الاصطناعي</strong><p>${escapeHtml(ai.status === 'configured' ? 'تم إعداد مزود ذكاء اصطناعي' : (ai.status === 'not_configured' ? 'لم يتم إعداد مزود ذكاء اصطناعي' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(ai.status === 'configured','مهيأة','تحتاج فحص')}</div>
+          <div class="settings-preference-row"><div><strong>خدمة الحسابات وقاعدة المصادقة</strong><p>${escapeHtml(data.supabase?.authStatus === 'connected' ? 'اتصال خدمة المصادقة ناجح' : (data.supabase?.authStatus === 'unavailable' ? 'تعذر التحقق من خدمة المصادقة' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(data.supabase?.authStatus === 'connected','متصلة','غير متاحة')}</div>
           ${developerDiagnostics?.ok === false ? '<p class="settings-note">' + escapeHtml(developerDiagnostics.error || 'حدث خطأ أثناء الفحص.') + '</p>' : ''}
           ${developerDiagnosticsLoading ? '<p class="settings-note">جارٍ تحديث بيانات التشخيص…</p>' : ''}
           <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
@@ -5903,6 +5904,7 @@ function renderDeveloperPage() {
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>إصدار الخادم</strong><p>${escapeHtml(server.version || 'غير متاح')}</p></div></div>
           <div class="settings-preference-row"><div><strong>مدة تشغيل الخادم</strong><p>${escapeHtml(uptimeText)}</p></div></div>
+          <div class="settings-preference-row"><div><strong>زمن تنفيذ الفحص</strong><p>${Number.isFinite(Number(server.responseTimeMs)) ? escapeHtml(String(server.responseTimeMs) + ' مللي ثانية') : 'غير متاح'}</p></div></div>
           <div class="settings-preference-row"><div><strong>النموذج الأساسي</strong><p>${escapeHtml(ai.primaryModel || 'غير متاح')}</p></div></div>
           <div class="settings-preference-row"><div><strong>النموذج الاحتياطي</strong><p>${escapeHtml(ai.fallbackModel || 'غير متاح')}</p></div></div>
           <div class="settings-preference-row"><div><strong>بيئة التشغيل</strong><p>النسخة التجريبية · auth-integration</p></div></div>
@@ -5916,7 +5918,7 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>حجم الملف الواحد</strong><p>${escapeHtml(String(limits.maxFileSizeMB ?? '—'))} MB</p></div></div>
         </div>
       </section>
-      <p class="settings-note">ملاحظة: هذه النسخة تعرض فحوص الاتصال والإعدادات التشغيلية المتاحة حالياً. سجل الأخطاء وفحص قاعدة البيانات واختبارات زمن الاستجابة ستضاف بعد تجهيز نقاط فحص آمنة لها.</p>
+      <p class="settings-note">ملاحظة: فحص خدمة المصادقة وزمن تنفيذ الفحص مؤشرات تشغيلية؛ ولا يكشفان بيانات المستخدمين أو مفاتيح الخدمات.</p>
     </main>
   `;
 }
