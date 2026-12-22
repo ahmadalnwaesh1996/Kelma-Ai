@@ -172,6 +172,11 @@ async function getWeatherAnswer(userText, signal) {
         }));
       }
     } catch (primaryError) {
+      // Keep the primary-provider failure visible in server logs for diagnosis.
+      console.warn("Primary weather provider failed; switching to wttr.in:", {
+        message: primaryError?.message || String(primaryError),
+        name: primaryError?.name || "Error"
+      });
       // Open-Meteo may temporarily rate-limit shared hosting IPs; use wttr.in as a keyless backup.
       const backupUrl = "https://wttr.in/" + encodeURIComponent([place.name, place.country].filter(Boolean).join(",")) + "?format=j1";
       const backup = await fetchWeatherJson(backupUrl, signal, "weather_backup");
@@ -206,7 +211,8 @@ async function getWeatherAnswer(userText, signal) {
       "**الهطول الحالي:** " + precipitation + " " + precipitationUnit + "\n" +
       "**آخر تحديث:** " + updatedAt + " (التوقيت المحلي للمدينة)";
     if (intent.forecast && dailyRows.length) {
-      answer += "\n\n### توقعات الأيام السبعة القادمة\n\n| اليوم | الحالة | العظمى | الصغرى | احتمال الهطول |\n|---|---|---:|---:|---:|";
+      const availableDaysLabel = dailyRows.length === 1 ? "يوم واحد" : dailyRows.length === 2 ? "يومان" : dailyRows.length + " أيام";
+      answer += "\n\n### توقعات الأيام القادمة (" + availableDaysLabel + " متاحة)\n\n| اليوم | الحالة | العظمى | الصغرى | احتمال الهطول |\n|---|---|---:|---:|---:|";
       for (const day of dailyRows) {
         answer += "\n| " + day.day + " | " + day.description +
           " | " + day.max + "°C | " + day.min + "°C | " + day.rain + "% |";
