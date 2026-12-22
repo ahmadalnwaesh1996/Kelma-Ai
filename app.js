@@ -700,7 +700,6 @@ function toggleTemporaryChat() {
     safeRemoveItem(LAST_CONVERSATION_KEY);
     chatMenuOpen = false;
     render();
-    showNotice('الدردشة المؤقتة: لن تُحفظ هذه المحادثة في السجل أو تُستخدم في سجل محادثاتك.');
     return;
   }
 
@@ -3627,29 +3626,37 @@ function renderSourceCards(sources) {
 
 function renderMessages() {
   if (!messages.length && !isSending) {
+    if (isTemporaryChat) {
+      return `
+        <section class="chat-empty-state temporary-chat-welcome" aria-label="معلومات عن الدردشة المؤقتة">
+          <div class="temporary-welcome-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>
+          </div>
+          <span class="temporary-welcome-kicker">وضع مؤقت مفعّل</span>
+          <h2>أنت الآن في دردشة مؤقتة</h2>
+          <p>تحدث واسأل واستكشف براحتك. هذه المحادثة لن تُضاف إلى سجل محادثاتك المحفوظة.</p>
+          <div class="temporary-benefits">
+            <div class="temporary-benefit"><span class="temporary-benefit-icon">◷</span><span><strong>خارج سجل المحادثات</strong><small>لن تظهر هذه الدردشة ضمن محادثاتك المحفوظة.</small></span></div>
+            <div class="temporary-benefit"><span class="temporary-benefit-icon">✦</span><span><strong>استخدمها بشكل طبيعي</strong><small>اسأل وتابع النقاش واستخدم المساعد كالمعتاد.</small></span></div>
+            <div class="temporary-benefit"><span class="temporary-benefit-icon">↔</span><span><strong>تحكّم بالوضع في أي وقت</strong><small>اضغط زر «مؤقتة» مجدداً للعودة إلى الدردشة العادية.</small></span></div>
+          </div>
+          <div class="temporary-welcome-note">ملاحظة: الدردشة المؤقتة لا تُحفظ في سجل محادثاتك.</div>
+        </section>
+      `;
+    }
     return `
       <div class="chat-empty-state">
-
         <div class="chat-empty-icon" aria-hidden="true"><img class="kelma-emblem-image sidebar-brand-mark chat-welcome-mark" src="brain.svg" alt=""></div>
-
         <span class="chat-empty-kicker">مساحة أفكارك تبدأ هنا</span>
-
         <h2>ما الذي يشغل تفكيرك اليوم؟</h2>
-
-        <p>
-          اسأل، استكشف، أو ابدأ بفكرة بسيطة… وأنا هنا لأساعدك.
-        </p>
-
+        <p>اسأل، استكشف، أو ابدأ بفكرة بسيطة… وأنا هنا لأساعدك.</p>
         <div class="chat-suggestions">
           ${SUGGESTION_PROMPTS.map((item, index) => `
-            <button type="button"
-              class="suggestion-chip"
-              onclick="useSuggestion(${index})">
+            <button type="button" class="suggestion-chip" onclick="useSuggestion(${index})">
               ${escapeHtml(item.label)}
             </button>
           `).join('')}
         </div>
-
       </div>
     `;
   }
