@@ -23047,3 +23047,88 @@ html[data-app-theme="light"] #view .settings-page:not(.developer-page) .kelma-me
   #view .settings-page:not(.developer-page) .settings-card,
   #view .settings-page:not(.developer-page) .settings-link-card{transition:none}
 }
+
+
+/* KELMA AI 2.8.1 — clearer information architecture for the complete settings hub. */
+#view .settings-page.settings-overview .settings-group{
+  position:relative;
+  padding-top:2px;
+}
+#view .settings-page.settings-overview .settings-group + .settings-group{
+  margin-top:4px;
+}
+#view .settings-page.settings-overview .settings-group-heading{
+  padding:0 4px;
+}
+#view .settings-page.settings-overview .settings-group-heading strong{
+  font-size:14px;
+  letter-spacing:.05px;
+}
+#view .settings-page.settings-overview .settings-hub-row{
+  display:flex;
+  align-items:center;
+  gap:13px;
+  min-height:72px;
+}
+#view .settings-page.settings-overview .settings-row-copy{
+  flex:1 1 auto;
+  min-width:0;
+}
+#view .settings-page.settings-overview .settings-row-copy small{
+  display:block;
+  margin-top:3px;
+  line-height:1.7;
+  color:var(--text-muted,#9ba8ba);
+}
+#view .settings-page.settings-overview .settings-link-icon{
+  flex:0 0 39px;
+  width:39px;
+  height:39px;
+  display:grid;
+  place-items:center;
+  border-radius:12px;
+  color:var(--kelma-icon-accent,#79dfbd);
+  background:rgba(121,223,189,.075);
+  border:1px solid rgba(121,223,189,.17);
+}
+#view .settings-page.settings-overview .settings-link-icon svg{
+  width:19px;
+  height:19px;
+}
+#view .settings-page.settings-overview .settings-link-arrow{
+  flex:0 0 auto;
+  margin-inline-start:4px;
+  opacity:.7;
+}
+#view .settings-page.settings-overview .settings-data-group{
+  margin-top:26px !important;
+  padding-top:19px;
+  border-top:1px solid var(--border-color,rgba(255,255,255,.09));
+}
+#view .settings-page.settings-overview .settings-danger-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  padding:17px;
+  border:1px solid rgba(225,92,92,.22);
+  border-radius:15px;
+  background:rgba(160,45,45,.055);
+}
+#view .settings-page.settings-overview .settings-signout-wrap{
+  display:flex;
+  justify-content:flex-start;
+  margin-top:12px;
+}
+#view .settings-page.settings-overview .settings-signout-button{
+  min-height:43px;
+  padding:10px 17px;
+  border-radius:11px;
+}
+@media(max-width:560px){
+  #view .settings-page.settings-overview .settings-hub-row{min-height:68px;gap:10px}
+  #view .settings-page.settings-overview .settings-danger-card{align-items:stretch;flex-direction:column;gap:10px}
+  #view .settings-page.settings-overview .settings-danger-card .danger-button{width:100%}
+  #view .settings-page.settings-overview .settings-signout-wrap{justify-content:stretch}
+  #view .settings-page.settings-overview .settings-signout-button{width:100%}
+}
