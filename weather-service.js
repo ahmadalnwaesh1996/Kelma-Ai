@@ -79,12 +79,24 @@ async function getWeatherAnswer(userText, signal) {
     return { handled: true, answer: "ما المدينة أو المنطقة التي تريد معرفة الطقس فيها؟ اكتب اسم أي مدينة حول العالم." };
   }
   try {
-    const geoUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
-    geoUrl.search = new URLSearchParams({
-      name: intent.location, count: "5", language: "ar", format: "json"
-    }).toString();
-    const geo = await fetchWeatherJson(geoUrl, signal, "geocoding");
-    const places = Array.isArray(geo.results) ? geo.results : [];
+    // Try the original spelling first, then common Arabic spelling variants and
+    // a small set of well-known international aliases (e.g. Aqaba).
+    const locationCandidates = [...new Set([
+      intent.location,
+      intent.location.replace(/ه$/, "ة"),
+      intent.location.replace(/^ال/, ""),
+      intent.location === "العقبة" || intent.location === "عقبة" || intent.location === "عقبه" ? "Aqaba" : ""
+    ].filter(Boolean))];
+    let places = [];
+    for (const candidate of locationCandidates) {
+      const geoUrl = new URL("https://geocoding-api.open-meteo.com/v1/search");
+      geoUrl.search = new URLSearchParams({
+        name: candidate, count: "5", language: "ar", format: "json"
+      }).toString();
+      const geo = await fetchWeatherJson(geoUrl, signal, "geocoding");
+      places = Array.isArray(geo.results) ? geo.results : [];
+      if (places.length) break;
+    }
     if (!places.length) {
       return { handled: true, answer: "لم أتمكن من العثور على موقع باسم «" + intent.location + "». جرّب كتابة اسم المدينة مع الدولة." };
     }
