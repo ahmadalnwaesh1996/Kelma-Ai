@@ -21420,3 +21420,71 @@ html[data-app-theme="light"] #view .settings-subpage .settings-subpage-back{
   text-align:center;
   max-width:42rem;
 }
+
+
+/* KELMA AI 2.6.99 — settings layout and centered screen headings */
+#view .settings-page,
+#view .account-page.settings-subpage,
+#view .customize-page.settings-subpage{
+  padding-top:6px;
+  padding-bottom:38px;
+}
+#view .settings-page-heading,
+#view .settings-page-heading>div,
+#view .settings-page>.page-heading,
+#view .account-page>.page-heading,
+#view .customize-page>.page-heading{
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  margin:0 auto 18px;
+}
+#view .settings-page-heading h1,
+#view .settings-page>.page-heading h1,
+#view .account-page>.page-heading h1,
+#view .customize-page>.page-heading h1{
+  width:100%;
+  margin:0;
+  text-align:center;
+  line-height:1.35;
+}
+#view .settings-page-heading p,
+#view .settings-page>.page-heading p,
+#view .account-page>.page-heading p,
+#view .customize-page>.page-heading p{
+  width:min(100%,520px);
+  margin:6px auto 0;
+  text-align:center;
+  line-height:1.8;
+}
+#view .settings-page>.settings-group{
+  margin-top:15px;
+}
+#view .settings-page>.settings-group:first-of-type{
+  margin-top:0;
+}
+#view .settings-group-heading{
+  width:100%;
+  margin:0 2px 8px;
+  text-align:right;
+}
+#view .settings-hub{
+  margin-top:0;
+}
+@media(max-width:640px){
+  #view .settings-page,
+  #view .account-page.settings-subpage,
+  #view .customize-page.settings-subpage{
+    padding-top:4px;
+    padding-bottom:28px;
+  }
+  #view .settings-page-heading,
+  #view .settings-page>.page-heading,
+  #view .account-page>.page-heading,
+  #view .customize-page>.page-heading{
+    margin-bottom:15px;
+  }
+}
