@@ -4799,11 +4799,11 @@ function renderTopbar() {
 
       <div class="topbar-right">
 
-        <button class="menu-toggle"
-          onclick="toggleSidebar()" aria-label="فتح القائمة" aria-expanded="${sidebarOpen}" aria-controls="kelmaSidebar" title="القائمة">
-          <svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important">
-            <path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path>
-          </svg>
+        <button class="menu-toggle ${page === 'settings' ? 'menu-toggle-back' : ''}"
+          onclick="${page === 'settings' ? 'goBack()' : 'toggleSidebar()'}" aria-label="${page === 'settings' ? 'العودة إلى الشاشة السابقة' : 'فتح القائمة'}" aria-expanded="${page === 'settings' ? 'false' : sidebarOpen}" aria-controls="kelmaSidebar" title="${page === 'settings' ? 'رجوع' : 'القائمة'}">
+          ${page === 'settings'
+            ? '<svg class="menu-toggle-icon menu-toggle-back-icon" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false"><path d="M17.5 5.5 9 14l8.5 8.5M9.5 14H24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+            : '<svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important"><path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path></svg>'}
         </button>
       </div>
 
@@ -5412,7 +5412,7 @@ function renderAccountPage(backToSettings = false) {
     </button>`;
   return `
     <main class="standard-page account-page settings-subpage">
-      <button type="button" class="settings-back-button account-back-button settings-subpage-back" onclick="${backToSettings ? 'go(\'settings\')' : 'goBack()'}" aria-label="العودة إلى الإعدادات"><span class="settings-back-chevron" aria-hidden="true">›</span><span>كل الإعدادات</span></button>
+      ${backToSettings ? '' : '<button type="button" class="settings-back-button account-back-button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة">رجوع</button>'}
       <div class="page-heading settings-subpage-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
@@ -5459,7 +5459,7 @@ function renderAccountPage(backToSettings = false) {
 function renderSettingsPage() {
   const section = settingsSection || 'main';
   const theme = safeGetItem('kelma_app_theme') || 'dark';
-  const back = '<button type="button" class="settings-back-button settings-subpage-back" onclick="openSettingsSection(&quot;main&quot;)" aria-label="العودة إلى الإعدادات"><span class="settings-back-chevron" aria-hidden="true">›</span><span>كل الإعدادات</span></button>';
+  const back = '';
   const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + kelmaActionIcon(({ "文":"language", "◐":"appearance", "✧":"memory", "♧":"privacy", "?":"help", "ⓘ":"about" })[icon] || "about") + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
   if (section === 'main') return '<main class="standard-page settings-page settings-overview"><div class="settings-page-heading"><div><span class="settings-eyebrow">KELMA AI</span><h1>الإعدادات</h1><p>تحكّم في تجربتك وخصّص كلمة AI كما تحب.</p></div></div>' +
     '<section class="settings-group"><div class="settings-group-heading"><strong>الحساب</strong><small>إدارة حسابك وتسجيل الدخول</small></div>' + row('◇','حسابي','معلومات الحساب وإدارة تسجيل الدخول','account') + '</section>' +
