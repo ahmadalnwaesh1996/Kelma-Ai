@@ -35,6 +35,7 @@ function buildArchivedConversationMemory(messages, options = {}) {
     if (question?.role !== "user" || answer?.role !== "model" ||
         typeof question.text !== "string" || typeof answer.text !== "string" ||
         !question.text.trim() || !answer.text.trim()) continue;
+    if (SENSITIVE_CUES.test(question.text + "\n" + answer.text)) continue;
     pairs.push({
       question: question.text.trim(),
       answer: answer.text.trim(),
