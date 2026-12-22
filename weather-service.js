@@ -38,8 +38,8 @@ const MET_NO_SYMBOLS_AR = [
   [/lightsnow|snow/, "ثلوج"],
   [/sleet/, "مطر ثلجي"],
   [/fog/, "ضباب"],
-  [/cloudy/, "غائم"],
   [/partlycloudy/, "غائم جزئياً"],
+  [/cloudy/, "غائم"],
   [/fair/, "صحو غالباً"],
   [/clearsky/, "سماء صافية"]
 ];
