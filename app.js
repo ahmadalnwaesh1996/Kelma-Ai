@@ -5824,7 +5824,7 @@ function renderDeveloperUnlockPage() {
         <div class="developer-mark" aria-hidden="true">🔒</div>
         <label for="developerPanelPin"><strong>الرقم السري</strong></label>
         <input id="developerPanelPin" class="settings-input" type="password"
-          inputmode="numeric" pattern="[0-9]*" maxlength="32"
+          maxlength="128"
           autocomplete="off" placeholder="أدخل الرقم السري" aria-describedby="developerPinError">
         <p id="developerPinError" class="settings-note" role="alert">${escapeHtml(developerUnlockError)}</p>
         <button type="button" class="primary-button" onclick="unlockDeveloperPanel()"
@@ -5839,9 +5839,9 @@ function renderDeveloperUnlockPage() {
 async function unlockDeveloperPanel() {
   if (developerUnlockLoading) return;
   const input = document.getElementById('developerPanelPin');
-  const pin = String(input?.value || '').trim();
-  if (!/^\d{6,32}$/.test(pin)) {
-    developerUnlockError = 'أدخل رقماً سرياً من 6 إلى 32 رقماً.';
+  const pin = String(input?.value || '');
+  if (pin.length < 8 || pin.length > 128) {
+    developerUnlockError = 'أدخل كلمة مرور من 8 إلى 128 حرفاً أو رقماً أو رمزاً.';
     render();
     return;
   }
