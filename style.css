@@ -20091,3 +20091,33 @@ body:has(#view .settings-page) #view {
   .sidebar-item { min-height: 55px; }
   .sidebar-account-area { min-height: 82px; }
 }
+
+
+/* Sidebar alignment corrections */
+.sidebar-search-toggle {
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  flex: 0 0 40px;
+  padding: 0;
+  border-radius: 13px;
+  font-size: 21px;
+}
+.sidebar-search-toggle svg {
+  width: 21px;
+  height: 21px;
+  stroke-width: 2;
+}
+.sidebar-account-area {
+  direction: rtl;
+  justify-content: space-between;
+}
+.sidebar-account-card {
+  order: 1;
+}
+.sidebar-dock-chat {
+  order: 2;
+}
+.sidebar-settings-gear {
+  display: none !important;
+}
