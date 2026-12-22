@@ -59,3 +59,37 @@ test("preserves chronological order among selected memory pairs", () => {
   assert.match(memory[0].parts[0].text, /سيارتي/);
   assert.match(memory[2].parts[0].text, /مشروعي/);
 });
+
+test("prioritizes memories related to the current question", () => {
+  const history = [
+    { role: "user", text: "اسم سيارتي الصقر ولونها أسود." },
+    { role: "model", text: "سيارتك الصقر ولونها أسود." },
+    { role: "user", text: "أفضل أن تكون الإجابات مختصرة." },
+    { role: "model", text: "سأجعل الإجابات مختصرة." },
+    { role: "user", text: "اسم مشروعي النسر الأزرق ورقمه 731." },
+    { role: "model", text: "مشروعك النسر الأزرق ورقمه 731." }
+  ];
+  const memory = buildArchivedConversationMemory(history, {
+    maxPairs: 1,
+    currentMessage: "ما لون سيارتي؟"
+  });
+  const joined = memory.map(item => item.parts[0].text).join(" ");
+  assert.match(joined, /سيارتي/);
+  assert.match(joined, /أسود/);
+  assert.doesNotMatch(joined, /النسر الأزرق/);
+});
+
+test("uses recent fact priority when query has no meaningful match", () => {
+  const history = [
+    { role: "user", text: "اسم سيارتي الصقر ولونها أسود." },
+    { role: "model", text: "سيارتك الصقر ولونها أسود." },
+    { role: "user", text: "اسم مشروعي النسر الأزرق ورقمه 731." },
+    { role: "model", text: "مشروعك النسر الأزرق ورقمه 731." }
+  ];
+  const memory = buildArchivedConversationMemory(history, {
+    maxPairs: 1,
+    currentMessage: "اشرح لي هذه الفكرة"
+  });
+  const joined = memory.map(item => item.parts[0].text).join(" ");
+  assert.match(joined, /النسر الأزرق/);
+});
