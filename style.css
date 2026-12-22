@@ -19321,3 +19321,33 @@ body:has(#view .settings-page) #view {
     font-size: 14px;
   }
 }
+
+
+/* KELMA AI — accessible message actions on touch screens. */
+.message-actions {
+  opacity: 1;
+  align-items: center;
+  flex-wrap: wrap;
+  row-gap: 7px;
+}
+.message-actions button {
+  min-height: 36px;
+  padding: 7px 10px;
+  touch-action: manipulation;
+}
+.message-actions button:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .message-actions {
+    gap: 7px;
+    margin-top: 12px;
+    opacity: 1;
+  }
+  .message-actions button {
+    min-height: 38px;
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+}
