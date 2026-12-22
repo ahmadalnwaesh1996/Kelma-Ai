@@ -1840,6 +1840,7 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
 // Server-Sent Events endpoint for ordinary text-only chat.
 // Search, files, images, and table-completion requests continue using /api/chat.
 app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async (req, res) => {
+  const requestReceivedAt = Date.now();
   const controller = new AbortController();
   const abortIfDisconnected = () => {
     if (!res.writableEnded) controller.abort();
@@ -1900,6 +1901,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
       if (!res.writableEnded && !controller.signal.aborted) res.write("data: " + JSON.stringify(payload) + "\n\n");
     };
     const streamStartedAt = Date.now();
+    const preparationMs = streamStartedAt - requestReceivedAt;
     let firstTokenAt = null;
     let streamModel = null;
     const streamModels = getGeminiKeys().length
@@ -1937,11 +1939,14 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
     }
 
     if (!controller.signal.aborted) {
+      const completedAt = Date.now();
       console.info("Chat stream timing:", {
         requestId: req.requestId,
         model: streamModel || "none",
-        firstTokenMs: firstTokenAt === null ? null : firstTokenAt - streamStartedAt,
-        totalMs: Date.now() - streamStartedAt
+        preparationMs,
+        providerFirstTokenMs: firstTokenAt === null ? null : firstTokenAt - streamStartedAt,
+        providerTotalMs: completedAt - streamStartedAt,
+        serverTotalMs: completedAt - requestReceivedAt
       });
       send({ done: true });
       res.end();
