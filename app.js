@@ -3720,6 +3720,57 @@ function startSearchProgressPolling(searchId, signal) {
 
   searchProgressTimer = setTimeout(poll, 500);
 }
+/* Load a small, relevance-filtered set of facts from the user's other saved chats.
+   Supabase RLS keeps this query scoped to the signed-in account. */
+async function loadCrossConversationMemory(currentMessage) {
+  if (!currentSession || !sb || !Array.isArray(savedConversations)) return [];
+  const conversationIds = savedConversations.map(item => item?.id)
+    .filter(id => id && id !== currentConversationId).slice(0, 100);
+  if (!conversationIds.length) return [];
+  try {
+    const { data, error } = await sb.from('messages')
+      .select('conversation_id,role,content,created_at')
+      .in('conversation_id', conversationIds)
+      .in('role', ['user', 'assistant'])
+      .order('created_at', { ascending: false }).limit(500);
+    if (error) throw error;
+    const groups = new Map();
+    for (const row of (data || []).slice().reverse()) {
+      if (!row?.conversation_id || !['user', 'assistant'].includes(row.role)) continue;
+      if (!groups.has(row.conversation_id)) groups.set(row.conversation_id, []);
+      groups.get(row.conversation_id).push(row);
+    }
+    const pairs = [];
+    for (const rows of groups.values()) {
+      for (let i = 0; i + 1 < rows.length; i++) {
+        const user = rows[i], assistant = rows[i + 1];
+        if (user.role !== 'user' || assistant.role !== 'assistant') continue;
+        const question = String(user.content || '').trim();
+        const answer = String(assistant.content || '').trim();
+        if (!question || !answer) continue;
+        if (!/(?:اسمي|سيارتي|مشروعي|عملي|وظيفتي|دراستي|مدينتي|بلدي|شركتي|متجري|أفضل|افضل|أحب|هدفي|خطتي|ميزانيتي|لوني|تذكر|تذكّر|احفظ|احتفظ|my name|my car|my project|remember)/i.test(question)) continue;
+        pairs.push({ createdAt: String(user.created_at || ''), question: question.slice(0, 700), answer: answer.slice(0, 900) });
+      }
+    }
+    const queryWords = String(currentMessage || '').toLowerCase()
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
+      .split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 1);
+    const ranked = pairs.map(pair => {
+      const normalized = (pair.question + ' ' + pair.answer).toLowerCase()
+        .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي');
+      return { ...pair, relevance: queryWords.filter(word => normalized.includes(word)).length };
+    }).sort((a, b) => b.relevance - a.relevance || b.createdAt.localeCompare(a.createdAt))
+      .slice(0, 4).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    return ranked.flatMap(pair => [
+      { role: 'user', text: 'معلومة محفوظة من محادثة سابقة: ' + pair.question },
+      { role: 'model', text: pair.answer }
+    ]);
+  } catch (error) {
+    console.warn('Cross-conversation memory retrieval skipped:', error?.message || error);
+    return [];
+  }
+}
+
 async function sendPrompt(customPrompt) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     showNotice('لا يوجد اتصال بالإنترنت حالياً. أعد الاتصال ثم أرسل رسالتك.');
@@ -3775,7 +3826,7 @@ async function sendPrompt(customPrompt) {
   const enhancedMessageText = isOpenRouterDiagnostic ? messageText.trim() : buildAssistantPrompt(messageText);
 
   const standaloneGreeting = isStandaloneGreeting(messageText);
-  const previousHistory = standaloneGreeting
+  let previousHistory = standaloneGreeting
     ? []
     : [...conversationHistory];
 
@@ -3857,6 +3908,11 @@ async function sendPrompt(customPrompt) {
       );
     }
 
+
+    if (!standaloneGreeting && currentSession) {
+      const savedFactHistory = await loadCrossConversationMemory(messageText);
+      if (savedFactHistory.length) previousHistory = [...savedFactHistory, ...previousHistory];
+    }
 
     const isTablePrompt = /(?:^|\s)(?:جدول|جداول|جدولاً|جداولاً|table|tables)(?:$|\s|[،,.!?؟؛:])/i.test(messageText);
     const useStreamingChat = !webSearchEnabled && !files.length && !images.length &&
