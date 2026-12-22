@@ -22573,3 +22573,24 @@ html[data-app-theme="light"] .history-card:focus-within{
   background:rgba(102,141,39,.055);
   box-shadow:inset 0 0 0 1px rgba(102,141,39,.16);
 }
+
+/* KELMA AI 2.7.32 — clearer open and keyboard states for conversation menus. */
+.sidebar-item-menu[open] > summary,
+.history-card-menu[open] > summary{
+  border-color:var(--kelma-icon-stroke) !important;
+  background:var(--kelma-icon-accent-soft) !important;
+  color:var(--kelma-icon-accent) !important;
+  box-shadow:0 0 0 3px rgba(121,223,189,.075) !important;
+}
+.sidebar-item-menu > summary:focus-visible,
+.history-card-menu > summary:focus-visible,
+.sidebar-item-menu .sidebar-item-menu-popover button:focus-visible,
+.history-card-menu .history-card-menu-popover button:focus-visible{
+  outline:2px solid var(--kelma-icon-accent,#79dfbd) !important;
+  outline-offset:3px !important;
+}
+.sidebar-item-menu .sidebar-item-menu-popover button,
+.history-card-menu .history-card-menu-popover button{
+  min-height:40px;
+  border-radius:9px;
+}
