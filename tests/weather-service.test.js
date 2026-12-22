@@ -66,3 +66,46 @@ test("builds daily high and low temperatures from MET Norway time series", () =>
   assert.equal(rows[1].description, "أمطار");
   assert.equal(rows[1].rain, "غير متاح");
 });
+
+test("falls back to MET Norway forecast when Open-Meteo is unavailable", async () => {
+  const originalFetch = global.fetch;
+  const requested = [];
+  global.fetch = async (input, options = {}) => {
+    const url = String(input);
+    requested.push(url);
+    if (url.includes("geocoding-api.open-meteo.com")) {
+      return new Response(JSON.stringify({ results: [{ name: "Fallback Test City", country: "Test", latitude: 31.0, longitude: 35.0 }] }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (url.includes("api.open-meteo.com/v1/forecast")) {
+      return new Response("temporarily unavailable", { status: 503 });
+    }
+    if (url.includes("wttr.in/")) {
+      return new Response(JSON.stringify({
+        current_condition: [{
+          lang_ar: [{ value: "سماء صافية" }],
+          temp_C: "16", FeelsLikeC: "14", humidity: "45",
+          windspeedKmph: "8", precipMM: "0", localObsDateTime: "2026-12-22 09:30 AM"
+        }]
+      }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    if (url.includes("api.met.no/weatherapi/locationforecast")) {
+      return new Response(JSON.stringify({ properties: { timeseries: [
+        { time: "2026-12-22T06:00:00Z", data: { instant: { details: { air_temperature: 14 } }, next_6_hours: { summary: { symbol_code: "partlycloudy_day" }, details: { precipitation_amount: 0 } } } },
+        { time: "2026-12-22T12:00:00Z", data: { instant: { details: { air_temperature: 22 } }, next_6_hours: { summary: { symbol_code: "cloudy_day" }, details: { precipitation_amount: 0 } } } },
+        { time: "2026-12-23T06:00:00Z", data: { instant: { details: { air_temperature: 16 } }, next_6_hours: { summary: { symbol_code: "lightrain_day" }, details: { precipitation_amount: 1 } } } }
+      ] } }), { status: 200, headers: { "content-type": "application/json" } });
+    }
+    throw new Error("Unexpected weather request: " + url);
+  };
+  try {
+    const { getWeatherAnswer } = require("../weather-service");
+    const result = await getWeatherAnswer("توقعات الطقس في Fallback Test City خلال الأيام القادمة");
+    assert.equal(result.handled, true);
+    assert.match(result.answer, /wttr\.in للحالة الحالية وMET Norway للتوقعات/);
+    assert.match(result.answer, /2026-12-22/);
+    assert.match(result.answer, /22°C/);
+    assert.ok(requested.some(url => url.includes("api.met.no/weatherapi/locationforecast")));
+  } finally {
+    global.fetch = originalFetch;
+  }
+});
