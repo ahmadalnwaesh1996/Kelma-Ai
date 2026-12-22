@@ -4715,18 +4715,18 @@ function renderTopbar() {
           ${!currentSession ? `<button class="topbar-login" onclick="go('login')">تسجيل الدخول</button>` : ''}
           ${page === 'chat' ? `
             <div class="topbar-chat-actions" aria-label="أدوات المحادثة">
-              <div class="chat-header-menu-wrap topbar-chat-menu-wrap">
-                <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋮</button>
-                ${chatMenuOpen ? `
-                  <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
-                    <button onclick="startNewChat()">＋ محادثة جديدة</button>
-                    
-                    ${currentConversationId ? `<button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>` : ''}
-                    <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
-                    <button onclick="go('customize')">✧ تخصيص المظهر</button>
-                  </div>` : ''}
-              </div>
               ${(!currentConversationId || isTemporaryChat) ? `<button class="topbar-temporary-button${isTemporaryChat ? ' is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'بدء دردشة مؤقتة'}" title="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}"><svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span></button>` : ''}
+              ${(currentConversationId && !isTemporaryChat) ? `
+                <div class="chat-header-menu-wrap topbar-chat-menu-wrap">
+                  <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋮</button>
+                  ${chatMenuOpen ? `
+                    <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
+                      <button onclick="startNewChat()">＋ محادثة جديدة</button>
+                      <button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>
+                      <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
+                      <button onclick="go('customize')">✧ تخصيص المظهر</button>
+                    </div>` : ''}
+                </div>` : ''}
             </div>` : ''}
         </div>
       ` : ''}
