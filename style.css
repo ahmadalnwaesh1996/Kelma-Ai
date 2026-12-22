@@ -22065,3 +22065,9 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
 #view .generation-status-copy{transition:opacity .18s ease}
 @keyframes kelma-stream-caret{0%,49%{opacity:1}50%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#view .message-content.is-streaming::after{animation:none;opacity:1}}
+
+
+/* KELMA AI 2.7.13 — smoother batched updates for long streamed answers. */
+#view .message-content.is-streaming{contain:layout style}
+#view .message-content.is-streaming p,
+#view .message-content.is-streaming li{overflow-wrap:anywhere}
