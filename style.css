@@ -22700,3 +22700,24 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
   #view .developer-page .developer-identity .settings-version{font-size:.68rem;}
   #view .developer-page .settings-group > .settings-card{padding:12px;}
 }
+
+
+/* 2.7.36 — keep the new-chat welcome viewport stable while browser chrome changes. */
+#view > .chat-page:has(> .chat-messages > .chat-empty-state) {
+  height: calc(100vh - 118px) !important;
+  height: calc(100svh - 118px) !important;
+  min-height: 0 !important;
+  max-height: calc(100svh - 118px) !important;
+}
+#view > .chat-page:has(> .chat-messages > .chat-empty-state) > .chat-messages {
+  min-height: 0 !important;
+  max-height: none !important;
+  flex: 1 1 0% !important;
+}
+@media (max-width: 640px) {
+  #view > .chat-page:has(> .chat-messages > .chat-empty-state) {
+    height: calc(100vh - 56px - env(safe-area-inset-bottom)) !important;
+    height: calc(100svh - 56px - env(safe-area-inset-bottom)) !important;
+    max-height: calc(100svh - 56px - env(safe-area-inset-bottom)) !important;
+  }
+}
