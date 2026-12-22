@@ -95,6 +95,37 @@ async function loadDeveloperDiagnostics() {
   }
 }
 
+async function runDeveloperAiTest() {
+  if (developerAiTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
+  developerAiTestLoading = true;
+  developerAiTestResult = null;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
+    const response = await fetch(API_URL + '/api/developer/test-ai', {
+      method: 'POST', headers, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      developerAiTestResult = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر اختبار مزود الذكاء الاصطناعي.');
+    developerAiTestResult = { success: true, responseTimeMs: result.responseTimeMs, testedAt: result.testedAt };
+    await loadDeveloperDiagnostics();
+    return;
+  } catch (error) {
+    developerAiTestResult = { success: false, error: error.message || 'تعذر إجراء الاختبار.' };
+  } finally {
+    developerAiTestLoading = false;
+    render();
+  }
+}
+
 const GUEST_MESSAGE_LIMIT = 10;
 const GUEST_USAGE_KEY = 'kelma_guest_daily_usage';
 const GUEST_INVITE_SHOWN_KEY = 'kelma_guest_signup_invite_date';
@@ -195,6 +226,8 @@ let developerDiagnosticsLoading = false;
 let developerPanelToken = null;
 let developerUnlockLoading = false;
 let developerUnlockError = '';
+let developerAiTestLoading = false;
+let developerAiTestResult = null;
 
 let page = 'chat';
 let pageHistory = [];
@@ -5970,6 +6003,11 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>خدمة الحسابات وقاعدة المصادقة</strong><p>${escapeHtml(data.supabase?.authStatus === 'connected' ? 'اتصال خدمة المصادقة ناجح' : (data.supabase?.authStatus === 'unavailable' ? 'تعذر التحقق من خدمة المصادقة' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(data.supabase?.authStatus === 'connected','متصلة','غير متاحة')}</div>
           ${developerDiagnostics?.ok === false ? '<p class="settings-note">' + escapeHtml(developerDiagnostics.error || 'حدث خطأ أثناء الفحص.') + '</p>' : ''}
           ${developerDiagnosticsLoading ? '<p class="settings-note">جارٍ تحديث بيانات التشخيص…</p>' : ''}
+          <div class="developer-ai-test">
+            <div class="developer-ai-test-copy"><strong>اختبار استجابة الذكاء الاصطناعي</strong><small>يرسل طلباً تجريبياً قصيراً لقياس الاستجابة الفعلية دون استخدام محادثات المستخدمين.</small></div>
+            <button type="button" class="primary-button" onclick="runDeveloperAiTest()" ${developerAiTestLoading ? 'disabled' : ''}>${developerAiTestLoading ? 'جارٍ اختبار الاتصال…' : 'اختبار الآن'}</button>
+            ${developerAiTestResult ? (developerAiTestResult.success ? '<p class="developer-ai-test-result is-success">نجح الاختبار · زمن الاستجابة: ' + escapeHtml(String(developerAiTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerAiTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerAiTestResult.error || 'فشل الاختبار') + '</p>') : ''}
+          </div>
           <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
         </div>
       </section>
