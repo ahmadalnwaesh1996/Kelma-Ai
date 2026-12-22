@@ -22169,3 +22169,95 @@ html[data-app-theme="light"] #view .guest-usage-counter-only p{color:#718071}
     transform: none;
   }
 }
+
+
+/* KELMA AI 2.7.20 — clearer sidebar search and empty states. */
+.sidebar .sidebar-search{
+  border:1px solid rgba(196,245,43,.16);
+  background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.018));
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+  transition:border-color .18s ease,box-shadow .18s ease,background-color .18s ease;
+}
+.sidebar .sidebar-search:focus-within{
+  border-color:rgba(196,245,43,.48);
+  box-shadow:0 0 0 3px rgba(196,245,43,.075),inset 0 1px 0 rgba(255,255,255,.035);
+}
+.sidebar .sidebar-search input{
+  min-width:0;
+  color:var(--text-primary,#eef2fa);
+  caret-color:var(--lime,#c4f52b);
+}
+.sidebar .sidebar-search input::placeholder{
+  color:rgba(190,200,216,.62);
+}
+.sidebar .sidebar-search-summary{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin:4px 2px 10px;
+  padding:8px 10px;
+  border:1px solid rgba(196,245,43,.13);
+  border-radius:11px;
+  background:rgba(196,245,43,.045);
+  color:#b9c4d5;
+  font-size:12px;
+}
+.sidebar .sidebar-search-summary strong{
+  color:#e8f3c5;
+  font-weight:650;
+}
+.sidebar .sidebar-search-feedback{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  margin:10px 2px;
+  padding:22px 14px;
+  border:1px dashed rgba(196,245,43,.20);
+  border-radius:15px;
+  background:linear-gradient(145deg,rgba(196,245,43,.045),rgba(255,255,255,.018));
+}
+.sidebar .sidebar-search-empty-icon{
+  display:grid;
+  place-items:center;
+  width:38px;
+  height:38px;
+  border:1px solid rgba(196,245,43,.2);
+  border-radius:12px;
+  background:rgba(196,245,43,.08);
+  color:var(--lime,#c4f52b);
+  font-size:27px;
+  line-height:1;
+}
+.sidebar .sidebar-search-feedback strong{
+  color:#eef2fa;
+  font-size:13px;
+  font-weight:650;
+}
+.sidebar .sidebar-search-empty-hint{
+  max-width:230px;
+  color:#9ba7ba;
+  font-size:12px;
+  line-height:1.7;
+}
+.sidebar .sidebar-search-feedback button{
+  min-height:35px;
+  margin-top:3px;
+  padding:0 12px;
+  border:1px solid rgba(196,245,43,.24);
+  border-radius:10px;
+  background:rgba(196,245,43,.09);
+  color:#e7f6b5;
+  font:inherit;
+  font-size:12px;
+  cursor:pointer;
+}
+.sidebar .sidebar-search-feedback button:focus-visible{
+  outline:2px solid var(--lime,#c4f52b);
+  outline-offset:3px;
+}
+@media (prefers-reduced-motion:reduce){
+  .sidebar .sidebar-search{transition:none;}
+}
