@@ -45,7 +45,13 @@ app.use(helmet({
 // Give every request a server-generated correlation ID for support and diagnostics.
 // Never log request bodies, prompts, uploaded content, or authorization headers.
 const recentDeveloperErrors = [];
+const recentDeveloperChecks = [];
 let developerErrorTotal = 0;
+
+function recordDeveloperCheck(type, success, responseTimeMs, at = new Date().toISOString()) {
+  recentDeveloperChecks.unshift({ type: String(type || "فحص النظام").slice(0, 60), success: Boolean(success), responseTimeMs: Math.max(0, Number(responseTimeMs) || 0), at });
+  if (recentDeveloperChecks.length > 10) recentDeveloperChecks.length = 10;
+}
 
 function recordDeveloperError(req, status, category) {
   if (!req || status < 500) return;
@@ -304,13 +310,16 @@ app.get("/api/developer/diagnostics", async (req, res) => {
   }
 
   const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0;
+  const diagnosticResponseTimeMs = Date.now() - diagnosticStartedAt;
+  const checkedAt = new Date().toISOString();
+  recordDeveloperCheck("فحص النظام", authServiceStatus === "connected" && aiConfigured, diagnosticResponseTimeMs, checkedAt);
   return res.json({
-    checkedAt: new Date().toISOString(),
+    checkedAt,
     server: {
       status: "running",
       version: SERVER_VERSION,
       uptimeSeconds: Math.floor(process.uptime()),
-      responseTimeMs: Date.now() - diagnosticStartedAt
+      responseTimeMs: diagnosticResponseTimeMs
     },
     supabase: {
       authStatus: authServiceStatus
@@ -329,6 +338,7 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       totalSinceRestart: developerErrorTotal,
       recent: recentDeveloperErrors.slice(0, 10)
     },
+    checks: recentDeveloperChecks.slice(0, 10),
     environment: "test"
   });
 });
@@ -356,20 +366,21 @@ app.post("/api/developer/test-ai", developerAiTestLimiter, async (req, res) => {
       { role: "user", parts: [{ text: "أجب بكلمة واحدة فقط: جاهز" }] }
     ]);
     if (!String(answer || "").trim()) throw new Error("EMPTY_AI_RESPONSE");
-    return res.json({
-      success: true,
-      responseTimeMs: Date.now() - startedAt,
-      testedAt: new Date().toISOString(),
-      provider: "ai"
-    });
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    recordDeveloperCheck("اختبار الذكاء الاصطناعي", true, responseTimeMs, testedAt);
+    return res.json({ success: true, responseTimeMs, testedAt, provider: "ai" });
   } catch (error) {
     const status = Number(error?.status) || 502;
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    recordDeveloperCheck("اختبار الذكاء الاصطناعي", false, responseTimeMs, testedAt);
     recordDeveloperError(req, status >= 500 ? status : 502, "فشل اختبار مزود الذكاء الاصطناعي");
     console.error("Developer AI diagnostic failed:", { requestId: req.requestId, status });
     return res.status(502).json({
       success: false,
-      responseTimeMs: Date.now() - startedAt,
-      testedAt: new Date().toISOString(),
+      responseTimeMs,
+      testedAt,
       error: "تعذر الحصول على رد من مزود الذكاء الاصطناعي. راجع حالة المزود أو سجلات الخادم."
     });
   }
