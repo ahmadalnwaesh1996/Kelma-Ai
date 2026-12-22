@@ -81,6 +81,20 @@ h1 span{background:linear-gradient(100deg,#fff6d5 8%,#d9f879 48%,#e7c56a 92%);-w
 @keyframes twinkle{50%{opacity:.25;transform:scale(.72)}}
 @media(max-width:600px){.edge-tree{font-size:54px;opacity:.13}.holiday-scene{min-height:112px;padding-inline:0}.scene-tree{font-size:65px}.scene-snowman{font-size:72px}.scene-gifts{font-size:32px}.hanging-ornament{height:60px!important}.hanging-ornament.two{display:none}}
 
+
+/* Countdown alignment and hierarchy */
+.countdown{position:relative;width:min(620px,100%);margin:42px auto 0;padding:25px clamp(14px,3vw,26px) 19px;text-align:center;border-radius:27px}
+.countdown-sparkle{font-size:30px;line-height:1;color:#e7c56a;text-shadow:0 0 9px rgba(231,197,106,.75),0 0 22px rgba(231,197,106,.42);margin:0 auto 11px;animation:countdownSparkle 2.6s ease-in-out infinite}
+.countdown h2{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:clamp(16px,2.4vw,20px);line-height:1.6;margin:0 auto 19px;color:#f1f8df}
+.countdown-tree{font-size:1.12em;line-height:1;filter:drop-shadow(0 0 8px rgba(197,243,74,.35))}
+.time-grid{direction:rtl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.6vw,12px);max-width:520px;margin:0 auto}
+.time-unit{min-width:0;min-height:91px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:10px 4px;border-radius:16px;background:linear-gradient(160deg,rgba(4,22,12,.88),rgba(20,55,29,.72));border:1px solid rgba(197,243,74,.52);box-shadow:inset 0 1px rgba(255,255,255,.06),0 7px 18px rgba(0,0,0,.14)}
+.time-unit strong{font-size:clamp(25px,4vw,36px);font-weight:900;line-height:1.15;letter-spacing:.3px}
+.time-unit span{font-size:13px;font-weight:800;line-height:1.4;color:#d8f18d}
+.countdown-note{margin:17px 0 0;font-size:12px;line-height:1.8;color:#cbd9bb}
+@keyframes countdownSparkle{50%{transform:scale(.86) rotate(12deg);opacity:.72}}
+@media(max-width:420px){.countdown{padding:21px 11px 16px;margin-top:30px}.countdown h2{gap:7px;margin-bottom:15px}.time-grid{gap:5px}.time-unit{min-height:78px;padding:8px 2px;border-radius:13px}.time-unit strong{font-size:25px}.time-unit span{font-size:11px}.countdown-sparkle{font-size:27px;margin-bottom:9px}}
+
 </style>
 </head>
 <body>
@@ -104,7 +118,7 @@ h1 span{background:linear-gradient(100deg,#fff6d5 8%,#d9f879 48%,#e7c56a 92%);-w
   <p class="lead">في <strong>كلمة AI</strong> نعمل على بناء مساحة عربية تجمع الذكاء، المعرفة والإبداع في تجربة واحدة. نضع اللمسات الأخيرة لنعود إليك بشيء مختلف.</p>
   <div class="status"><div class="status-head"><strong>كلمة AI — قيد التطوير</strong><small>نعمل خلف الكواليس ✦</small></div><div class="track"><i></i></div></div>
 </main>
-<section class="countdown" aria-label="العد التنازلي لعيد الميلاد"><h2>🎄 متبقي على عيد الميلاد (الكريسماس)</h2><div class="time-grid" id="christmasTimer"><div class="time-unit"><strong id="cd-days">--</strong><span>يوم</span></div><div class="time-unit"><strong id="cd-hours">--</strong><span>ساعة</span></div><div class="time-unit"><strong id="cd-minutes">--</strong><span>دقيقة</span></div><div class="time-unit"><strong id="cd-seconds">--</strong><span>ثانية</span></div></div><p class="countdown-note" id="cd-note">حتى 25 ديسمبر · بتوقيت الأردن</p></section>
+<section class="countdown" aria-label="العد التنازلي لعيد الميلاد"><div class="countdown-sparkle" aria-hidden="true">✦</div><h2><span class="countdown-tree" aria-hidden="true">🎄</span><span>متبقي على عيد الميلاد (الكريسماس)</span></h2><div class="time-grid" id="christmasTimer"><div class="time-unit"><strong id="cd-days">--</strong><span>يوم</span></div><div class="time-unit"><strong id="cd-hours">--</strong><span>ساعة</span></div><div class="time-unit"><strong id="cd-minutes">--</strong><span>دقيقة</span></div><div class="time-unit"><strong id="cd-seconds">--</strong><span>ثانية</span></div></div><p class="countdown-note" id="cd-note">حتى 25 ديسمبر · بتوقيت الأردن</p></section>
 <section class="section" id="features">
   <h2 class="section-title">ما الذي نُحضّره لك؟</h2>
   <p class="section-sub">تجربة متكاملة، بتفاصيل صُممت لتجعل إنجازك أسهل.</p>
