@@ -22655,7 +22655,7 @@ html[data-app-theme="light"] .archived-card-actions button:focus-visible{
 #view .developer-page .developer-mark-icon{width:46px;height:46px;display:block;overflow:visible;}
 
 
-/* Developer navigation: larger computer-and-cog icon beside the screen label */
-#view .developer-nav-icon{width:58px;height:58px;min-width:58px;flex:0 0 58px;display:grid;place-items:center;padding:0;color:#C4F52B;background:rgba(47,174,117,.14);border:1px solid rgba(83,211,151,.25);border-radius:16px;}
-#view .developer-nav-icon svg{width:48px;height:48px;display:block;overflow:visible;}
+/* Developer navigation icon: match the size and treatment of the other settings icons */
+#view .developer-nav-icon{width:39px;height:39px;min-width:39px;flex:0 0 39px;display:grid;place-items:center;padding:0;color:#c4f52b;background:rgba(196,245,43,.07);border:1px solid rgba(196,245,43,.18);border-radius:11px;}
+#view .developer-nav-icon svg{width:19px;height:19px;display:block;overflow:visible;}
 #view .menu-toggle-back{display:grid!important;visibility:visible!important;opacity:1!important;place-items:center;}
