@@ -72,11 +72,18 @@ async function loadDeveloperDiagnostics() {
   developerDiagnosticsLoading = true;
   render();
   try {
-    const headers = await getApiAuthHeaders();
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken || '' });
     const response = await fetch(API_URL + '/api/developer/diagnostics', {
       method: 'GET', headers, cache: 'no-store'
     });
     const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'انتهت صلاحية فتح اللوحة. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
     if (!response.ok) throw new Error(result.error || 'تعذر جلب بيانات التشخيص.');
     developerDiagnostics = { ok: true, data: result };
   } catch (error) {
@@ -184,6 +191,9 @@ let currentSession = null;
 let isDeveloperAdmin = false;
 let developerDiagnostics = null;
 let developerDiagnosticsLoading = false;
+let developerPanelToken = null;
+let developerUnlockLoading = false;
+let developerUnlockError = '';
 
 let page = 'chat';
 let pageHistory = [];
@@ -776,6 +786,8 @@ function go(target) {
   if (target === 'developer' && !isDeveloperAdmin) {
     showNotice('هذه الصفحة مخصصة لمسؤول التطبيق.');
     target = 'settings';
+  } else if (target === 'developer' && !developerPanelToken) {
+    target = 'developer-lock';
   }
   const publicPages = [
     'welcome',
@@ -784,6 +796,7 @@ function go(target) {
     'reset-password',
     'settings',
     'developer',
+    'developer-lock',
     'chat',
     'share',
     'account',
@@ -5799,6 +5812,64 @@ function renderSettingsPage() {
    26. صفحة المطور
 ========================================== */
 
+function renderDeveloperUnlockPage() {
+  return `
+    <main class="standard-page developer-page">
+      <div class="page-heading">
+        <h1>حماية لوحة المطوّر</h1>
+        <p>أدخل الرقم السري الخاص بك للمتابعة. تنتهي صلاحية فتح اللوحة تلقائياً بعد 15 دقيقة.</p>
+      </div>
+      <section class="settings-card" style="max-width:460px;margin:24px auto">
+        <div class="developer-mark" aria-hidden="true">🔒</div>
+        <label for="developerPanelPin"><strong>الرقم السري</strong></label>
+        <input id="developerPanelPin" class="settings-input" type="password"
+          inputmode="numeric" pattern="[0-9]*" maxlength="32"
+          autocomplete="off" placeholder="أدخل الرقم السري" aria-describedby="developerPinError">
+        <p id="developerPinError" class="settings-note" role="alert">${escapeHtml(developerUnlockError)}</p>
+        <button type="button" class="primary-button" onclick="unlockDeveloperPanel()"
+          ${developerUnlockLoading ? 'disabled' : ''}>
+          ${developerUnlockLoading ? 'جارٍ التحقق…' : 'فتح لوحة المطوّر'}
+        </button>
+      </section>
+    </main>
+  `;
+}
+
+async function unlockDeveloperPanel() {
+  if (developerUnlockLoading) return;
+  const input = document.getElementById('developerPanelPin');
+  const pin = String(input?.value || '').trim();
+  if (!/^\\d{6,32}$/.test(pin)) {
+    developerUnlockError = 'أدخل رقماً سرياً من 6 إلى 32 رقماً.';
+    render();
+    return;
+  }
+  developerUnlockLoading = true;
+  developerUnlockError = '';
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
+    const response = await fetch(API_URL + '/api/developer/unlock', {
+      method: 'POST', headers, cache: 'no-store',
+      body: JSON.stringify({ pin })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'تعذر فتح لوحة المطوّر.');
+    developerPanelToken = result.token;
+    developerDiagnostics = null;
+    developerUnlockError = '';
+    page = 'developer';
+    persistNavigationState();
+    render();
+    loadDeveloperDiagnostics();
+  } catch (error) {
+    developerUnlockError = error.message || 'تعذر التحقق من الرقم السري.';
+  } finally {
+    developerUnlockLoading = false;
+    if (page === 'developer-lock') render();
+  }
+}
+
 function renderDeveloperPage() {
   const data = developerDiagnostics?.data || {};
   const server = data.server || {};
@@ -5958,9 +6029,22 @@ function renderApp() {
       content = renderSettingsPage();
       break;
 
-    case 'developer':
+    case 'developer-lock':
       if (isDeveloperAdmin) {
+        content = renderDeveloperUnlockPage();
+      } else {
+        page = 'settings';
+        settingsSection = 'main';
+        content = renderSettingsPage();
+      }
+      break;
+
+    case 'developer':
+      if (isDeveloperAdmin && developerPanelToken) {
         content = renderDeveloperPage();
+      } else if (isDeveloperAdmin) {
+        page = 'developer-lock';
+        content = renderDeveloperUnlockPage();
       } else {
         page = 'settings';
         settingsSection = 'main';
