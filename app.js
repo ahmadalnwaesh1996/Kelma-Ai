@@ -835,6 +835,41 @@ function toggleChatMenu() {
   });
 }
 
+function getLocalConversationFlag(key) {
+  try {
+    const value = JSON.parse(safeGetItem(key) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+
+function setLocalConversationFlag(key, id, enabled) {
+  const values = new Set(getLocalConversationFlag(key));
+  if (enabled) values.add(id); else values.delete(id);
+  safeSetItem(key, JSON.stringify([...values]));
+}
+
+function togglePinnedConversation(id) {
+  if (!id) return;
+  const key = 'kelma_pinned_conversations_v1';
+  const pinned = getLocalConversationFlag(key);
+  const enabled = !pinned.includes(id);
+  setLocalConversationFlag(key, id, enabled);
+  chatMenuOpen = false;
+  render();
+  showNotice(enabled ? 'تم تثبيت المحادثة على هذا الجهاز.' : 'تم إلغاء تثبيت المحادثة.');
+}
+
+function archiveCurrentConversation(id) {
+  if (!id) return;
+  const key = 'kelma_archived_conversations_v1';
+  const archived = getLocalConversationFlag(key);
+  const enabled = !archived.includes(id);
+  setLocalConversationFlag(key, id, enabled);
+  chatMenuOpen = false;
+  render();
+  showNotice(enabled ? 'تم وضع علامة الأرشفة على المحادثة على هذا الجهاز.' : 'تم إلغاء أرشفة المحادثة.');
+}
+
 function searchInCurrentConversation() {
   const query = (prompt('اكتب كلمة أو عبارة للبحث في هذه المحادثة:') || '').trim();
   if (!query) return;
@@ -4763,10 +4798,13 @@ function renderTopbar() {
                   <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋮</button>
                   ${chatMenuOpen ? `
                     <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
-                      <button onclick="searchInCurrentConversation()">⌕ البحث في المحادثة</button>
-                      <button onclick="renameConversation('${escapeHtml(currentConversationId)}')">✎ إعادة تسمية المحادثة</button>
-                      <button onclick="shareCurrentConversation()">↗ مشاركة المحادثة</button>
-                      <button onclick="showCurrentConversationAttachments()">📎 الملفات والمرفقات</button>
+                      <button type="button" onclick="renameConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">✎</span><span>إعادة تسمية المحادثة</span></button>
+                      <button type="button" onclick="shareCurrentConversation()"><span aria-hidden="true">↗</span><span>مشاركة المحادثة</span></button>
+                      <button type="button" onclick="showCurrentConversationAttachments()"><span aria-hidden="true">📎</span><span>الملفات والمرفقات</span></button>
+                      <button type="button" onclick="togglePinnedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📌</span><span>تثبيت المحادثة</span></button>
+                      <button type="button" onclick="archiveCurrentConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📦</span><span>أرشفة المحادثة</span></button>
+                      <div class="chat-menu-divider" role="separator" aria-hidden="true"></div>
+                      <button type="button" class="chat-menu-danger" onclick="deleteSavedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">🗑</span><span>حذف المحادثة</span></button>
                     </div>` : ''}
                 </div>` : ''}
             </div>` : ''}
