@@ -6002,6 +6002,12 @@ function renderDeveloperPage() {
   const uptime = Number(server.uptimeSeconds || 0);
   const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
   const statusPill = (ok, yes, no) => '<span class="settings-version">' + (ok ? yes : no) + '</span>';
+  const overviewReady = Boolean(developerDiagnostics?.ok && data.server && data.supabase && data.ai);
+  const overviewHealthy = overviewReady && server.status === 'running' && data.supabase?.authStatus === 'connected' && ai.status === 'configured';
+  const overviewState = !overviewReady ? 'unknown' : overviewHealthy ? 'good' : 'warning';
+  const overviewLabel = overviewState === 'good' ? 'جميع الخدمات الأساسية تعمل' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'بانتظار بيانات التشخيص';
+  const recentErrorCount = Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0;
+  const totalChecksCount = Array.isArray(data.checks) ? data.checks.length : 0;
   return `
     <main class="standard-page developer-page">
       <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p></div>
@@ -6010,7 +6016,22 @@ function renderDeveloperPage() {
         <div><strong>مرحباً، مسؤول التطبيق</strong><p>هذه اللوحة خاصة بحساب المسؤول، ولا تعرض مفاتيح الخدمات أو بيانات المستخدمين.</p></div>
         <span class="settings-version">v${escapeHtml(APP_VERSION)}</span>
       </section>
-      <section class="settings-group">
+      <section class="developer-overview is-${overviewState}" aria-label="نظرة عامة على حالة النظام">
+        <div class="developer-overview-main">
+          <span class="developer-overview-indicator" aria-hidden="true"></span>
+          <div><strong>${overviewLabel}</strong><small>${overviewReady ? 'آخر تحديث: ' + escapeHtml(checked) : 'اضغط تحديث الفحص لجلب الحالة الفعلية للخدمات.'}</small></div>
+        </div>
+        <div class="developer-overview-grid">
+          <a class="developer-overview-metric" href="#developer-system"><small>الخدمات الأساسية</small><strong>${overviewReady ? (overviewHealthy ? '3 / 3' : ((server.status === 'running' ? 1 : 0) + (data.supabase?.authStatus === 'connected' ? 1 : 0) + (ai.status === 'configured' ? 1 : 0)) + ' / 3') : '—'}</strong></a>
+          <a class="developer-overview-metric" href="#developer-errors"><small>الأخطاء المعروضة</small><strong>${overviewReady ? recentErrorCount : '—'}</strong></a>
+          <a class="developer-overview-metric" href="#developer-history"><small>الفحوصات المسجلة</small><strong>${overviewReady ? totalChecksCount : '—'}</strong></a>
+          <a class="developer-overview-metric" href="#developer-stability"><small>أخطاء آخر 15 دقيقة</small><strong>${overviewReady ? Number(stability.serverErrorsLast15Minutes || 0) + Number(stability.providerFailuresLast15Minutes || 0) : '—'}</strong></a>
+        </div>
+        <nav class="developer-quick-nav" aria-label="التنقل داخل لوحة المطور">
+          <a href="#developer-system">حالة النظام</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
+        </nav>
+      </section>
+      <section class="settings-group" id="developer-system">
         <div class="settings-group-heading"><strong>حالة النظام</strong><small>آخر فحص: ${escapeHtml(checked)}</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>خادم التطبيق</strong><p>${escapeHtml(server.status === 'running' ? 'الخادم يعمل ويستجيب' : (developerDiagnostics?.ok === false ? 'تعذر جلب حالة الخادم' : 'بانتظار الفحص'))}</p></div>${statusPill(server.status === 'running','يعمل','غير متاح')}</div>
@@ -6026,7 +6047,7 @@ function renderDeveloperPage() {
           <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
         </div>
       </section>
-      <section class="settings-group">
+      <section class="settings-group" id="developer-server">
         <div class="settings-group-heading"><strong>الأداء ومعلومات الخادم</strong><small>بيانات تشغيل فعلية من خادم التجربة</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>إصدار الخادم</strong><p>${escapeHtml(server.version || 'غير متاح')}</p></div></div>
@@ -6037,14 +6058,14 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>بيئة التشغيل</strong><p>النسخة التجريبية · auth-integration</p></div></div>
         </div>
       </section>
-      <section class="settings-group">
+      <section class="settings-group" id="developer-errors">
         <div class="settings-group-heading"><strong>مراقبة أخطاء الخادم</strong><small>آخر الأخطاء المسجلة منذ تشغيل الخادم</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>إجمالي الأخطاء</strong><p>${escapeHtml(String(data.errors?.totalSinceRestart ?? 0))} خطأ منذ آخر تشغيل</p></div></div>
           ${Array.isArray(data.errors?.recent) && data.errors.recent.length ? data.errors.recent.map(item => '<div class="settings-preference-row"><div><strong>' + escapeHtml(item.category || "خطأ في الخادم") + '</strong><p>' + escapeHtml(item.endpoint || "—") + ' · HTTP ' + escapeHtml(String(item.status || 500)) + ' · ' + escapeHtml(item.at ? new Date(item.at).toLocaleString("ar-JO") : "وقت غير متاح") + '</p><small>معرّف التتبع: ' + escapeHtml(item.requestId || "—") + '</small></div></div>').join("") : '<p class="settings-note">لا توجد أخطاء خادم مسجلة منذ آخر تشغيل.</p>'}
         </div>
       </section>
-      <section class="settings-group">
+      <section class="settings-group" id="developer-performance">
         <div class="settings-group-heading"><strong>ملخص الأداء</strong><small>تحليل آخر 10 فحوصات مسجلة منذ تشغيل الخادم</small></div>
         <div class="developer-performance-status is-${performanceState}">
           <strong>${performanceStateLabel}</strong>
@@ -6058,13 +6079,13 @@ function renderDeveloperPage() {
         </div>
       </section>
 
-      <section class="settings-group">
+      <section class="settings-group" id="developer-history">
         <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small></div>
         <div class="settings-card developer-check-history">
           ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص النظام أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
         </div>
       </section>
-      <section class="settings-group">
+      <section class="settings-group" id="developer-stability">
         <div class="settings-group-heading"><strong>مراقبة استقرار الخادم</strong><small>مؤشرات متجددة خلال آخر 15 دقيقة</small></div>
         <div class="settings-card developer-stability-card">
           <div class="developer-stability-banner is-${stabilityState}">
@@ -6077,7 +6098,7 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>آخر خطأ خلال الفترة</strong><p>${escapeHtml(stability.lastErrorAt ? new Date(stability.lastErrorAt).toLocaleString('ar-JO') : 'لا توجد أخطاء مسجلة')}</p></div></div>
         </div>
       </section>
-      <section class="settings-group">
+      <section class="settings-group" id="developer-limits">
         <div class="settings-group-heading"><strong>حدود الاستخدام الحالية</strong><small>القيم المعلنة في الخادم</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>رسائل الزائر</strong><p>${escapeHtml(String(limits.guestMessagesPerDay ?? '—'))} رسالة يومياً</p></div></div>
