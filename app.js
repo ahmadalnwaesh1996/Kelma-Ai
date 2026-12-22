@@ -6411,20 +6411,27 @@ window.addEventListener('unhandledrejection', event => {
 ========================================== */
 
 async function initApp() {
-  // Show the app shell immediately; account/session checks continue in the
-  // background so a slow auth response cannot delay the first screen.
-  render();
-  document.body.classList.remove('app-booting');
-
+  // Keep the app shell hidden until the initial auth/session state is known.
+  // This prevents showing the guest home briefly before replacing it with the
+  // signed-in home after a refresh.
   if (!sb) {
+    render();
+    document.body.classList.remove('app-booting');
     showNotice('تعذر الاتصال بخدمة الحسابات.');
     return;
   }
 
-  initAuth().catch(error => {
+  try {
+    await initAuth();
+    // initAuth normally renders after restoring the session and navigation.
+    // Render a safe fallback if initialization ended before the first render.
+    if (!view?.innerHTML?.trim()) render();
+  } catch (error) {
     console.error('Init error:', error);
     render();
-  });
+  } finally {
+    document.body.classList.remove('app-booting');
+  }
 }
 
 initApp();
