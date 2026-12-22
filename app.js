@@ -6399,26 +6399,23 @@ window.addEventListener('unhandledrejection', event => {
 ========================================== */
 
 async function initApp() {
-  try {
-    if (sb) {
-      await initAuth();
-    } else {
-      render();
-      showNotice(
-        'تعذر الاتصال بخدمة الحسابات.'
-      );
-    }
-  } finally {
-    // Reveal the fully initialized first screen once, avoiding flashes from
-    // intermediate auth/session renders during a page refresh.
-    document.body.classList.remove('app-booting');
+  // Show the app shell immediately; account/session checks continue in the
+  // background so a slow auth response cannot delay the first screen.
+  render();
+  document.body.classList.remove('app-booting');
+
+  if (!sb) {
+    showNotice('تعذر الاتصال بخدمة الحسابات.');
+    return;
   }
+
+  initAuth().catch(error => {
+    console.error('Init error:', error);
+    render();
+  });
 }
 
-initApp().catch(error => {
-  console.error('Init error:', error);
-  render();
-});
+initApp();
 
 /* ==========================================
    نهاية ملف كلمة AI
