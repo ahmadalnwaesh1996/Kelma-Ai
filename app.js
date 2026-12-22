@@ -5404,9 +5404,9 @@ function renderAccountPage(backToSettings = false) {
   const joinedDate = user?.created_at ? new Date(user.created_at) : null;
   const joined = joinedDate && !Number.isNaN(joinedDate.getTime())
     ? joinedDate.toLocaleDateString('ar') : '';
-  const action = (icon, title, description, target) => `
-    <button type="button" class="account-action-row" onclick="go('${target}')">
-      <span class="account-action-icon" aria-hidden="true">${kelmaActionIcon(icon === "⚙" ? "settings" : icon === "✧" ? "customize" : "history")}</span>
+  const action = (icon, title, description, handler) => `
+    <button type="button" class="account-action-row" onclick="${handler}">
+      <span class="account-action-icon" aria-hidden="true">${kelmaActionIcon(icon)}</span>
       <span class="account-action-copy"><strong>${title}</strong><small>${description}</small></span>
       <span class="account-action-arrow" aria-hidden="true">‹</span>
     </button>`;
@@ -5437,10 +5437,11 @@ function renderAccountPage(backToSettings = false) {
           <p class="account-profile-note">تُعرض بيانات الاسم والصورة من مزوّد تسجيل الدخول عند توفرها.</p>
         ` : `<button type="button" class="primary-button account-login-cta" onclick="go('login')">تسجيل الدخول</button>`}
       </section>
-      <section class="account-actions-panel" aria-label="إعدادات الحساب">
-        ${action('⚙','الإعدادات','اللغة والخصوصية والذاكرة','settings')}
-        ${action('✧','تخصيص التجربة','المظهر وكثافة المحادثة','customize')}
-        ${action('◷','سجل المحادثات','العودة إلى محادثاتك السابقة','history')}
+      <section class="account-actions-panel" aria-label="إدارة الحساب والإعدادات">
+        ${action('settings','إعدادات التطبيق','اللغة والمظهر والذاكرة وتفضيلات الاستخدام', "go('settings')")}
+        ${action('privacy','الخصوصية والأمان','إدارة بياناتك ومعلومات حماية الحساب', "openSettingsSection('privacy')")}
+        ${action('help','المساعدة والدعم','إرشادات استخدام كلمة AI', "openSettingsSection('help')")}
+        ${action('about','حول كلمة AI','معلومات التطبيق والإصدار', "openSettingsSection('about')")}
       </section>
       ${currentSession ? '<button type="button" class="account-signout-button" onclick="signOut()">تسجيل الخروج</button>' : ''}
     </main>
