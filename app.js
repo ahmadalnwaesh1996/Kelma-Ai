@@ -2465,7 +2465,7 @@ function renderSidebarSearchResults() {
   const visible = sidebarShowAll ? all : all.slice(0, 8);
   const summary = query ? `<div class="sidebar-search-summary" role="status" aria-live="polite"><strong>${all.length} محادثة</strong><span>${conversationSearchMessageCount} رسالة مطابقة</span></div>` : '';
   if (visible.length) return summary + visible.map(item => `
-    <div class="sidebar-item${item.is_pinned ? ' sidebar-item-pinned' : ''}${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
+    <div class="sidebar-item${item.is_pinned ? ' sidebar-item-pinned' : ''}${item.id === currentConversationId ? ' sidebar-item-active' : ''}" data-conversation-id="${escapeHtml(item.id)}">
       <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" aria-label="فتح المحادثة: ${escapeHtml(item.title || 'محادثة')}" title="${escapeHtml(item.title || 'محادثة')}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
         <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/><path class="icon-spark" d="m23 4 1.2 2.8L27 8l-2.8 1.2L23 12l-1.2-2.8L19 8l2.8-1.2z"/></svg></span>
         <span class="sidebar-item-copy">
@@ -2542,7 +2542,33 @@ function handleConversationSearchKeydown(event) {
   clearConversationSearch();
 }
 
-async function setConversationSearch(value) {
+async function captureSidebarScrollAnchor(container) {
+  if (!container) return null;
+  const containerTop = container.getBoundingClientRect().top;
+  const items = [...container.querySelectorAll('.sidebar-item[data-conversation-id]')];
+  const anchor = items.find(item => item.getBoundingClientRect().bottom > containerTop);
+  return {
+    scrollTop: container.scrollTop,
+    id: anchor?.dataset.conversationId || '',
+    offset: anchor ? anchor.getBoundingClientRect().top - containerTop : 0
+  };
+}
+
+function restoreSidebarScrollAnchor(container, anchor) {
+  if (!container || !anchor) return;
+  const item = anchor.id
+    ? [...container.querySelectorAll('.sidebar-item[data-conversation-id]')]
+        .find(candidate => candidate.dataset.conversationId === anchor.id)
+    : null;
+  if (item) {
+    const currentOffset = item.getBoundingClientRect().top - container.getBoundingClientRect().top;
+    container.scrollTop += currentOffset - anchor.offset;
+    return;
+  }
+  container.scrollTop = Math.min(anchor.scrollTop, Math.max(0, container.scrollHeight - container.clientHeight));
+}
+
+function setConversationSearch(value) {
   conversationSearch = value || '';
   const query = conversationSearch.trim();
   const terms = getConversationSearchTerms(query);
@@ -2562,9 +2588,9 @@ async function setConversationSearch(value) {
     const sidebar = document.querySelector('.sidebar-conversations');
     if (sidebar) {
       sidebar.setAttribute('aria-busy', String(conversationSearchLoading));
-      const sidebarScrollTop = sidebar.scrollTop;
+      const sidebarAnchor = captureSidebarScrollAnchor(sidebar);
       sidebar.innerHTML = renderSidebarSearchResults();
-      sidebar.scrollTop = sidebarScrollTop;
+      requestAnimationFrame(() => restoreSidebarScrollAnchor(sidebar, sidebarAnchor));
       const more = document.querySelector('.sidebar-more-button');
       const count = getFilteredConversations().length;
       if (more) {
