@@ -5989,6 +5989,10 @@ function renderDeveloperPage() {
   const performanceFastest = performanceChecks.length ? performanceChecks.reduce((best, item) => Number(item.responseTimeMs) < Number(best.responseTimeMs) ? item : best) : null;
   const performanceSlowest = performanceChecks.length ? performanceChecks.reduce((worst, item) => Number(item.responseTimeMs) > Number(worst.responseTimeMs) ? item : worst) : null;
   const performanceSuccessRate = performanceChecks.length ? Math.round(performanceChecks.filter(item => item.success).length / performanceChecks.length * 100) : null;
+  const performanceState = performanceAverage === null ? 'unknown' : performanceAverage <= 800 ? 'good' : performanceAverage <= 2000 ? 'moderate' : 'slow';
+  const performanceStateLabel = performanceState === 'good' ? 'استجابة سريعة' : performanceState === 'moderate' ? 'استجابة متوسطة' : performanceState === 'slow' ? 'استجابة بطيئة' : 'بانتظار الفحوصات';
+  const performanceSuccessState = performanceSuccessRate === null ? 'unknown' : performanceSuccessRate === 100 ? 'good' : performanceSuccessRate >= 80 ? 'moderate' : 'slow';
+  const performanceSuccessLabel = performanceSuccessState === 'good' ? 'ممتاز' : performanceSuccessState === 'moderate' ? 'يحتاج متابعة' : performanceSuccessState === 'slow' ? 'توجد إخفاقات' : 'غير متاح';
   const checked = data.checkedAt ? new Date(data.checkedAt).toLocaleString('ar-JO') : 'لم يتم الفحص بعد';
   const uptime = Number(server.uptimeSeconds || 0);
   const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
@@ -6037,11 +6041,15 @@ function renderDeveloperPage() {
       </section>
       <section class="settings-group">
         <div class="settings-group-heading"><strong>ملخص الأداء</strong><small>تحليل آخر 10 فحوصات مسجلة منذ تشغيل الخادم</small></div>
+        <div class="developer-performance-status is-${performanceState}">
+          <strong>${performanceStateLabel}</strong>
+          <span>${performanceAverage === null ? 'نفّذ فحص النظام أو اختبار الذكاء الاصطناعي لعرض تقييم الأداء.' : performanceState === 'good' ? 'متوسط زمن الاستجابة ضمن النطاق السريع.' : performanceState === 'moderate' ? 'الاستجابة مقبولة، ويُنصح بمراقبة الفحوصات التالية.' : 'متوسط الاستجابة مرتفع؛ راجع سجل الفحوصات وأوقات الذروة.'}</span>
+        </div>
         <div class="developer-performance-grid">
-          <div class="settings-card developer-performance-card"><small>متوسط الاستجابة</small><strong>${performanceAverage === null ? '—' : escapeHtml(String(performanceAverage) + ' ms')}</strong><span>من ${performanceTimes.length} فحص</span></div>
+          <div class="settings-card developer-performance-card"><small>متوسط الاستجابة</small><strong>${performanceAverage === null ? '—' : escapeHtml(String(performanceAverage) + ' ms')}</strong><span>من ${performanceTimes.length} فحص · ${performanceStateLabel}</span></div>
           <div class="settings-card developer-performance-card"><small>أسرع فحص</small><strong>${performanceFastest ? escapeHtml(String(performanceFastest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceFastest ? escapeHtml(performanceFastest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
           <div class="settings-card developer-performance-card"><small>أبطأ فحص</small><strong>${performanceSlowest ? escapeHtml(String(performanceSlowest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceSlowest ? escapeHtml(performanceSlowest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
-          <div class="settings-card developer-performance-card"><small>نسبة النجاح</small><strong>${performanceSuccessRate === null ? '—' : escapeHtml(String(performanceSuccessRate) + '%')}</strong><span>${performanceChecks.filter(item => item.success).length} ناجح · ${performanceChecks.filter(item => !item.success).length} فاشل</span></div>
+          <div class="settings-card developer-performance-card"><small>نسبة النجاح</small><strong>${performanceSuccessRate === null ? '—' : escapeHtml(String(performanceSuccessRate) + '%')}</strong><span class="developer-performance-rate is-${performanceSuccessState}">${performanceSuccessLabel} · ${performanceChecks.filter(item => item.success).length} ناجح · ${performanceChecks.filter(item => !item.success).length} فاشل</span></div>
         </div>
       </section>
 
