@@ -1618,7 +1618,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
       res.setHeader("Connection", "keep-alive");
       res.flushHeaders?.();
       res.write("data: " + JSON.stringify({ text: weatherResult.answer }) + "\n\n");
-      res.write("data: " + JSON.stringify({ done: true }) + "\\n\\n");
+      res.write("data: " + JSON.stringify({ done: true }) + "\n\n");
       return res.end();
     }
     const asksCurrentTime = /(?:كم\s+الساعة|الساعة\s+(?:الآن|هسه|كم)|ما\s+(?:الوقت|الساعة)\s+(?:الآن|حالياً|حاليًا)|الوقت\s+الحالي|what\s+time\s+is\s+it|current\s+time)/i.test(String(userPrompt || message).trim());
