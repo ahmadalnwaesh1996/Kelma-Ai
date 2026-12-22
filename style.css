@@ -22385,3 +22385,24 @@ html[data-app-theme="light"] .sidebar .sidebar-more-button{
   .sidebar .sidebar-search-toggle,
   .sidebar .sidebar-item-menu>summary{transition:none !important}
 }
+
+/* KELMA AI 2.7.25 — smoother mobile sidebar drawer and backdrop transitions. */
+@media(max-width:900px){
+  .sidebar{
+    will-change:transform;
+    backface-visibility:hidden;
+    -webkit-backface-visibility:hidden;
+    transition:transform .28s cubic-bezier(.22,.78,.22,1) !important;
+  }
+  .sidebar-backdrop{
+    transition:opacity .22s ease,visibility 0s linear .22s !important;
+    will-change:opacity;
+  }
+  .sidebar-backdrop.show{
+    transition:opacity .22s ease,visibility 0s linear 0s !important;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  .sidebar{will-change:auto}
+  .sidebar-backdrop{will-change:auto}
+}
