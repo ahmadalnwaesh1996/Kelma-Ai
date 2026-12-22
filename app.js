@@ -2559,7 +2559,7 @@ function handleConversationSearchKeydown(event) {
   clearConversationSearch();
 }
 
-async function captureSidebarScrollAnchor(container) {
+function captureSidebarScrollAnchor(container) {
   if (!container) return null;
   const containerTop = container.getBoundingClientRect().top;
   const items = [...container.querySelectorAll('.sidebar-item[data-conversation-id]')];
@@ -2641,7 +2641,8 @@ async function setConversationSearch(value) {
         while (true) {
           let request = sb.from('messages')
             .select('conversation_id,content')
-            .in('conversation_id', ids);
+            .in('conversation_id', ids)
+            .order('id', { ascending: true });
           patterns.forEach(pattern => { request = request.ilike('content', pattern); });
           const { data, error } = await request.range(offset, offset + pageSize - 1);
 
