@@ -333,6 +333,48 @@ app.get("/api/developer/diagnostics", async (req, res) => {
   });
 });
 
+// اختبار اتصال فعلي بمزود الذكاء الاصطناعي، بطلب قصير لا يتضمن بيانات مستخدمين.
+const developerAiTestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 4,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد اختبارات الذكاء الاصطناعي. حاول لاحقاً." }
+});
+
+app.post("/api/developer/test-ai", developerAiTestLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    return res.status(req.authenticatedUser?.id ? 403 : 401).json({ error: "غير مصرح بالوصول إلى أدوات المطوّر." });
+  }
+  if (!verifyDeveloperPanelToken(req)) {
+    return res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
+  }
+  const startedAt = Date.now();
+  try {
+    const answer = await askGemini([
+      { role: "user", parts: [{ text: "أجب بكلمة واحدة فقط: جاهز" }] }
+    ]);
+    if (!String(answer || "").trim()) throw new Error("EMPTY_AI_RESPONSE");
+    return res.json({
+      success: true,
+      responseTimeMs: Date.now() - startedAt,
+      testedAt: new Date().toISOString(),
+      provider: "ai"
+    });
+  } catch (error) {
+    const status = Number(error?.status) || 502;
+    recordDeveloperError(req, status >= 500 ? status : 502, "فشل اختبار مزود الذكاء الاصطناعي");
+    console.error("Developer AI diagnostic failed:", { requestId: req.requestId, status });
+    return res.status(502).json({
+      success: false,
+      responseTimeMs: Date.now() - startedAt,
+      testedAt: new Date().toISOString(),
+      error: "تعذر الحصول على رد من مزود الذكاء الاصطناعي. راجع حالة المزود أو سجلات الخادم."
+    });
+  }
+});
+
 // ================================
 // إعداد رفع الملفات
 // ================================
