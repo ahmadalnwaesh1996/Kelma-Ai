@@ -25914,3 +25914,54 @@ html[data-app-theme="light"] .topbar-chat-pill .topbar-new-chat-button { color: 
     padding: 0 10px;
   }
 }
+
+
+/* 2.8.67 — keep the temporary-chat welcome message fully visible and regularly aligned. */
+#view .chat-empty-state.temporary-chat-welcome {
+  box-sizing: border-box !important;
+  display: block !important;
+  position: relative !important;
+  inset: auto !important;
+  flex: 0 0 auto !important;
+  width: min(100% - 24px, 570px) !important;
+  max-width: 570px !important;
+  max-height: none !important;
+  height: auto !important;
+  margin: 24px auto !important;
+  padding: 26px 24px 22px !important;
+  overflow: visible !important;
+  transform: none !important;
+  text-align: center !important;
+}
+#view .chat-empty-state.temporary-chat-welcome .temporary-benefits {
+  display: grid !important;
+  width: 100% !important;
+  max-width: 440px !important;
+  margin: 0 auto !important;
+}
+#view .chat-empty-state.temporary-chat-welcome .temporary-benefit {
+  display: flex !important;
+  align-items: flex-start !important;
+  min-width: 0 !important;
+}
+#view .chat-empty-state.temporary-chat-welcome .temporary-benefit > span:last-child {
+  min-width: 0 !important;
+}
+#view .chat-empty-state.temporary-chat-welcome .temporary-benefit small {
+  white-space: normal !important;
+  overflow-wrap: anywhere !important;
+}
+@media (max-width: 640px) {
+  #view .chat-empty-state.temporary-chat-welcome {
+    width: calc(100% - 24px) !important;
+    max-width: 570px !important;
+    margin: 18px auto !important;
+    padding: 21px 14px 17px !important;
+    transform: none !important;
+  }
+  #view > .chat-page > .chat-messages:has(> .temporary-chat-welcome) {
+    justify-content: flex-start !important;
+    align-items: stretch !important;
+    padding: 8px 0 12px !important;
+  }
+}
