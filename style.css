@@ -26475,3 +26475,54 @@ html[data-app-theme="light"] #view .topbar .chat-header-menu-wrap > .chat-more-m
     min-width: 0 !important;
   }
 }
+
+
+/* CHAT TRANSCRIPT — compact, ChatGPT-like message rhythm and whitespace handling */
+#view .messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  width: 100%;
+  min-width: 0;
+}
+#view .message-row {
+  box-sizing: border-box;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+}
+#view .message-row .message-content-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+#view .message-row .message-content {
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  line-height: 1.75;
+  text-align: start;
+}
+#view .message-row .message-content p {
+  margin: 0 0 8px;
+  line-height: 1.75;
+}
+#view .message-row .message-content p:last-child { margin-bottom: 0; }
+#view .message-row .message-content br { line-height: 1.55; }
+#view .message-row .message-content pre,
+#view .message-row .message-content pre code {
+  white-space: pre !important;
+  word-break: normal;
+}
+#view .message-row .message-content .streaming-markdown-tail {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.75;
+}
+@media (max-width: 600px) {
+  #view .messages-list { gap: 18px; }
+  #view .message-row { gap: 8px; }
+  #view .message-row .message-content { line-height: 1.7; }
+  #view .message-row .message-content p { margin-bottom: 7px; line-height: 1.7; }
+}
