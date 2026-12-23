@@ -3889,6 +3889,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       .filter(Boolean)).size;
     const availableNewsDomains = new Set(allSources.map(getSourceHost).filter(Boolean)).size;
     const requiredNewsDomains = Math.min(3, availableNewsDomains);
+    const newsCitationDiagnostics = () => ({
+      citedSourceNumbers: citedNumbers,
+      citedPublisherDomains: citedDomainCount(citedNumbers),
+      availablePublisherDomains: availableNewsDomains,
+      requiredPublisherDomains: requiredNewsDomains
+    });
+    if (isAiTopicQuery && isTimeSensitive) {
+      console.info("AI news citation coverage before diversity repair:", newsCitationDiagnostics());
+    }
     if (isAiTopicQuery && isTimeSensitive && citedNumbers.length &&
         requiredNewsDomains >= 2 && citedDomainCount(citedNumbers) < requiredNewsDomains) {
       const diversityRepair = buildContents(
@@ -3901,6 +3910,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       );
       answer = await askGemini(diversityRepair, controller.signal);
       citedNumbers = getValidCitationNumbers(answer);
+      if (isAiTopicQuery && isTimeSensitive) {
+        console.info("AI news citation coverage after diversity repair:", newsCitationDiagnostics());
+      }
     }
 
     // Validate coverage for every named company after all generic news rewrites.
