@@ -24540,3 +24540,23 @@ html[data-theme="light"] #view .developer-page .developer-error-categories > div
 #view .developer-performance-insight.is-faster strong{color:#72d5a2}
 #view .developer-performance-insight.is-steady strong{color:var(--text,#e5e7eb)}
 @media(max-width:560px){#view .developer-performance-insights{grid-template-columns:1fr;gap:7px}#view .developer-performance-insight{padding:10px 12px}}
+
+/* 2.8.21 — intelligent developer alert center. */
+#view .developer-alerts-panel{overflow:hidden;border:1px solid var(--border-color,rgba(255,255,255,.09));border-radius:17px;background:linear-gradient(145deg,rgba(196,245,43,.035),transparent 42%),var(--panel,#121a28)}
+#view .developer-alerts-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding:14px;border-bottom:1px solid var(--border-color,rgba(255,255,255,.08))}
+#view .developer-alerts-summary>div{display:flex;flex-direction:column;gap:4px;min-width:0;padding:11px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:12px;background:rgba(148,163,184,.035)}
+#view .developer-alerts-summary strong{font-size:1.35rem;font-variant-numeric:tabular-nums;color:var(--text,#e5e7eb)}
+#view .developer-alerts-summary span{font-size:.68rem;color:var(--text-muted,#9ca3af)}
+#view .developer-alerts-summary .is-high strong{color:#ef8580}#view .developer-alerts-summary .is-medium strong{color:#e6b45c}#view .developer-alerts-summary .is-info strong{color:var(--accent,#c4f52b)}
+#view .developer-alerts-list{display:grid;gap:0}
+#view .developer-alert-item{display:flex;align-items:flex-start;gap:11px;padding:14px 15px;border-bottom:1px solid var(--border-color,rgba(255,255,255,.07))}#view .developer-alert-item:last-child{border-bottom:0}
+#view .developer-alert-symbol{flex:0 0 27px;width:27px;height:27px;display:grid;place-items:center;border-radius:9px;font-weight:900;background:rgba(148,163,184,.08);color:var(--text-muted,#9ca3af)}
+#view .developer-alert-item.is-high .developer-alert-symbol{color:#ef8580;background:rgba(239,133,128,.12)}#view .developer-alert-item.is-medium .developer-alert-symbol{color:#e6b45c;background:rgba(230,180,92,.12)}#view .developer-alert-item.is-info .developer-alert-symbol{color:var(--accent,#c4f52b);background:rgba(196,245,43,.09)}
+#view .developer-alert-copy{flex:1;min-width:0}#view .developer-alert-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}#view .developer-alert-title strong{font-size:.82rem}#view .developer-alert-title span{font-size:.62rem;color:var(--text-muted,#9ca3af)}
+#view .developer-alert-copy p{margin:5px 0;color:var(--text-muted,#a8b1c0);font-size:.72rem;line-height:1.8}#view .developer-alert-copy small{display:block;color:var(--text-muted,#9ca3af);font-size:.68rem;line-height:1.8}#view .developer-alert-copy small b{color:var(--text,#e5e7eb)}
+#view .developer-alert-metric{flex:0 0 auto;align-self:center;padding:5px 8px;border:1px solid var(--border-color,rgba(255,255,255,.09));border-radius:8px;color:var(--text,#e5e7eb);font-size:.66rem;font-weight:750;font-variant-numeric:tabular-nums}
+#view .developer-alerts-empty{display:flex;flex-direction:column;align-items:center;gap:5px;padding:25px 15px;text-align:center}#view .developer-alerts-empty strong{font-size:.83rem}#view .developer-alerts-empty p{margin:0;color:var(--text-muted,#9ca3af);font-size:.7rem;line-height:1.8}
+#view .developer-alerts-empty.is-clear>span{display:grid;place-items:center;width:34px;height:34px;margin-bottom:3px;border-radius:50%;background:rgba(196,245,43,.1);color:var(--accent,#c4f52b);font-weight:900}
+#view .developer-alerts-footnote{margin:0;padding:11px 14px;border-top:1px solid var(--border-color,rgba(255,255,255,.07));color:var(--text-muted,#929eaf);font-size:.65rem;line-height:1.8}
+@media(max-width:600px){#view .developer-alerts-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;padding:10px}#view .developer-alert-item{gap:8px;padding:12px 10px;flex-wrap:wrap}#view .developer-alert-metric{margin-inline-start:35px}#view .developer-alert-title{gap:6px}}
+@media(prefers-reduced-motion:reduce){#view .developer-alert-item{transition:none}}
