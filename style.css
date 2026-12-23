@@ -29005,3 +29005,66 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   box-shadow:none !important;
   filter:none !important;
 }
+
+
+/* KELMA AI — responsive guest usage counter across screen sizes */
+#view .guest-usage-counter-only{
+  box-sizing:border-box !important;
+  width: min(760px, calc(100% - 32px)) !important;
+  max-width:760px !important;
+  min-width:0 !important;
+  margin:12px auto 16px !important;
+  padding:13px 16px !important;
+  overflow:hidden !important;
+}
+#view .guest-usage-counter-only *{
+  box-sizing:border-box;
+  min-width:0;
+}
+#view .guest-usage-counter-only .guest-signup-progress-heading{
+  width:100%;
+  flex-wrap:wrap;
+  line-height:1.5;
+}
+#view .guest-usage-counter-only .guest-signup-progress-heading>span{
+  flex:1 1 auto;
+  overflow-wrap:anywhere;
+}
+#view .guest-usage-counter-only .guest-signup-progress-heading>strong{
+  flex:0 0 auto;
+  white-space:nowrap;
+}
+#view .guest-usage-counter-only .guest-usage-track{
+  width:100%;
+}
+#view .guest-usage-counter-only>p{
+  overflow-wrap:anywhere;
+}
+@media(max-width:600px){
+  #view .guest-usage-counter-only{
+    width:calc(100% - 24px) !important;
+    margin:9px auto 12px !important;
+    padding:11px 13px !important;
+    border-radius:13px !important;
+  }
+  #view .guest-usage-counter-only .guest-signup-progress-heading{
+    gap:7px 10px;
+    font-size:11.5px;
+  }
+  #view .guest-usage-counter-only .guest-signup-progress-heading>strong{
+    font-size:13px;
+  }
+  #view .guest-usage-counter-only>p{
+    font-size:10.5px;
+    line-height:1.55;
+  }
+}
+@media(max-width:360px){
+  #view .guest-usage-counter-only{
+    width:calc(100% - 18px) !important;
+    padding:10px 11px !important;
+  }
+  #view .guest-usage-counter-only .guest-signup-progress-heading{
+    font-size:10.5px;
+  }
+}
