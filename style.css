@@ -24931,3 +24931,33 @@ html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button
   }
 }
 
+/* KELMA AI — refined touch feedback for chat message actions */
+.message-actions .message-action-icon {
+  -webkit-tap-highlight-color: transparent;
+  transition: color .18s ease, background-color .18s ease, transform .16s ease !important;
+  transform: translateZ(0);
+}
+.message-actions .message-action-icon:active {
+  transform: scale(.92) !important;
+  background: rgba(79,216,212,.09) !important;
+  color: #72deda !important;
+}
+.message-actions .message-action-icon:focus-visible {
+  outline: 2px solid rgba(79,216,212,.58) !important;
+  outline-offset: 2px !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .message-actions .message-action-icon:hover {
+    transform: translateY(-1px) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .message-actions .message-action-icon {
+    transition: none !important;
+  }
+  .message-actions .message-action-icon:hover,
+  .message-actions .message-action-icon:active {
+    transform: none !important;
+  }
+}
+
