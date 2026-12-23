@@ -5892,6 +5892,9 @@ function renderTopbar() {
             </button>
             ${chatMenuOpen ? `
               <div class="chat-more-menu" role="menu" aria-label="خيارات المحادثة">
+                <button type="button" role="menuitem" onclick="openCurrentConversationSearch()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg><span>البحث داخل المحادثة</span>
+                </button>
                 <button type="button" role="menuitem" onclick="chatMenuOpen=false;startNewChat()">
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>محادثة جديدة</span>
                 </button>
@@ -6054,9 +6057,11 @@ function updateConversationSearchNavigator() {
   const termSummary = getConversationSearchTerms(state.query || '')
     .map((term, termIndex) => `${term}: ${perTerm[termIndex] || 0}`)
     .join(' · ');
-  label.textContent = total
-    ? `الرسالة ${state.index + 1} من ${total} · ${currentCount} مواضع — ${termSummary}`
-    : 'لا توجد رسائل مطابقة';
+  label.textContent = !getConversationSearchTerms(state.query || '').length
+    ? 'اكتب كلمة أو عبارة للبحث'
+    : total
+      ? `الرسالة ${state.index + 1} من ${total} · ${currentCount} مواضع — ${termSummary}`
+      : 'لا توجد رسائل مطابقة';
   const buttons = document.querySelectorAll('.conversation-search-navigator-actions button');
   if (buttons.length >= 2) {
     buttons[0].disabled = total < 2;
@@ -6130,6 +6135,53 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
   updateChatScrollButton(area);
 }
 
+function openCurrentConversationSearch() {
+  chatMenuOpen = false;
+  if (!messages.length || isTemporaryChat) {
+    showNotice('لا توجد رسائل قابلة للبحث في هذه المحادثة.');
+    return;
+  }
+  activeConversationSearch = {
+    conversationId: currentConversationId,
+    query: '',
+    matches: [],
+    index: 0,
+    occurrenceCounts: [],
+    termOccurrenceCounts: []
+  };
+  render();
+  requestAnimationFrame(() => document.getElementById('currentConversationSearchInput')?.focus());
+}
+
+function updateCurrentConversationSearch(value) {
+  const state = activeConversationSearch;
+  if (!state || state.conversationId !== currentConversationId) return;
+  state.query = String(value || '');
+  const terms = getConversationSearchTerms(state.query);
+  const area = document.getElementById('chatMessages');
+  if (area) {
+    area.querySelectorAll('.message-search-term-highlight').forEach(mark => mark.replaceWith(...Array.from(mark.childNodes)));
+    area.querySelectorAll('.message-search-highlight').forEach(node => node.classList.remove('message-search-highlight'));
+  }
+  state.occurrenceCounts = [];
+  state.termOccurrenceCounts = [];
+  state.matches = messages.reduce((matches, message, index) => {
+    const occurrences = findAllArabicSearchMatches(message.content, terms);
+    if (terms.length && terms.every(term => findArabicSearchMatch(message.content, term))) {
+      matches.push(index);
+      state.occurrenceCounts.push(occurrences.length);
+      state.termOccurrenceCounts.push(terms.map(term =>
+        occurrences.filter(occurrence => occurrence.term === term).length
+      ));
+    }
+    return matches;
+  }, []);
+  state.totalOccurrences = state.occurrenceCounts.reduce((sum, count) => sum + count, 0);
+  state.index = 0;
+  updateConversationSearchNavigator();
+  if (state.matches.length) focusConversationSearchMatch(0, 'auto');
+}
+
 function navigateConversationSearch(direction) {
   const state = activeConversationSearch;
   if (!state || !state.matches.length) return;
@@ -6138,6 +6190,9 @@ function navigateConversationSearch(direction) {
 
 function clearActiveConversationSearch() {
   activeConversationSearch = null;
+  document.querySelectorAll('.message-search-term-highlight').forEach(mark => {
+    mark.replaceWith(...Array.from(mark.childNodes));
+  });
   document.querySelectorAll('.message-search-highlight').forEach(node => {
     node.classList.remove('message-search-highlight');
     node.removeAttribute('aria-label');
@@ -6155,10 +6210,11 @@ function renderChatPage() {
     <main class="chat-page">
 
       ${activeConversationSearch?.conversationId === currentConversationId ? `
-        <div class="conversation-search-navigator" id="conversationSearchNavigator" role="region" aria-label="نتائج البحث داخل المحادثة">
+        <div class="conversation-search-navigator" id="conversationSearchNavigator" role="region" aria-label="البحث داخل المحادثة">
           <div class="conversation-search-navigator-copy">
-            <strong>نتائج البحث</strong>
-            <span id="conversationSearchPosition" aria-live="polite">جارٍ تحديد النتائج...</span>
+            <strong>البحث داخل المحادثة</strong>
+            <input id="currentConversationSearchInput" type="search" aria-label="كلمة البحث داخل المحادثة" placeholder="اكتب كلمة أو عبارة..." oninput="updateCurrentConversationSearch(this.value)" autocomplete="off">
+            <span id="conversationSearchPosition" aria-live="polite">اكتب كلمة أو عبارة للبحث</span>
           </div>
           <div class="conversation-search-navigator-actions">
             <button type="button" onclick="navigateConversationSearch(-1)" aria-label="النتيجة السابقة" title="النتيجة السابقة">↑</button>
