@@ -5168,42 +5168,109 @@ function rebuildConversationHistory() {
   })).filter(item => item.text);
 }
 
+async function restoreMessageAttachmentFiles(message) {
+  const attachments = Array.isArray(message?.attachments) ? message.attachments : [];
+  if (!attachments.length) return [];
+
+  // الرسالة التي لم تُغلق جلستها بعد قد تحتفظ بالملفات الأصلية في الذاكرة.
+  if (Array.isArray(message.retryFiles) && message.retryFiles.length === attachments.length) {
+    return [...message.retryFiles];
+  }
+
+  if (!currentSession || !sb) {
+    throw new Error('يجب تسجيل الدخول لاسترجاع المرفقات المحفوظة.');
+  }
+
+  const restored = [];
+  for (const attachment of attachments) {
+    if (!attachment?.path) {
+      throw new Error('تعذر استرجاع الملف «' + String(attachment?.name || 'المرفق') + '» لأن نسخته الأصلية غير موجودة في التخزين.');
+    }
+    const { data, error } = await sb.storage.from(ATTACHMENTS_BUCKET).download(attachment.path);
+    if (error || !data) {
+      throw new Error('تعذر تنزيل المرفق «' + String(attachment.name || 'ملف') + '»: ' + (error?.message || 'الملف غير متاح.'));
+    }
+    const mime = String(attachment.type || data.type || 'application/octet-stream');
+    const name = String(attachment.name || 'attachment');
+    restored.push(new File([data], name, {
+      type: mime,
+      lastModified: Date.now()
+    }));
+  }
+  return restored;
+}
+
 async function editUserMessage(index) {
   if (isSending) return;
   const target = messages[index];
   if (!target || target.role !== 'user') return;
-  if (target.attachments?.length) { showNotice('تعديل الرسائل التي تحتوي على مرفقات غير متاح حالياً؛ أعد إرفاق الملفات بعد التعديل.'); return; }
+  if (selectedFiles.length) {
+    showNotice('أرسل المرفقات الموجودة في مربع الكتابة أو أزلها قبل تعديل رسالة سابقة.');
+    return;
+  }
   const edited = window.prompt('عدّل رسالتك ثم اضغط موافق لإعادة إرسالها:', target.content || '');
   if (edited === null) return;
   const nextText = edited.trim();
-  if (!nextText) { showNotice('لا يمكن إرسال رسالة فارغة.'); return; }
+  if (!nextText && !target.attachments?.length) {
+    showNotice('اكتب نصاً أو احتفظ بمرفق واحد على الأقل.');
+    return;
+  }
   try {
+    const files = await restoreMessageAttachmentFiles(target);
     await deleteConversationMessageRows(messages.slice(index));
     messages = messages.slice(0, index);
     rebuildConversationHistory();
+    selectedFiles = files;
     render();
     await sendPrompt(nextText);
-  } catch (error) { console.error('Edit message failed:', error); showNotice('تعذر تعديل الرسالة: ' + (error.message || 'خطأ غير معروف')); }
+  } catch (error) {
+    console.error('Edit message failed:', error);
+    showNotice('تعذر تعديل الرسالة: ' + (error.message || 'خطأ غير معروف'));
+  }
 }
 
 async function regenerateMessage(assistantIndex) {
   if (isSending) return;
   const answer = messages[assistantIndex], userIndex = assistantIndex - 1, question = messages[userIndex];
-  if (!answer || answer.role !== 'assistant' || !question || question.role !== 'user') { showNotice('تعذر تحديد السؤال المرتبط بهذه الإجابة.'); return; }
-  if (question.attachments?.length) { showNotice('إعادة التوليد للمرفقات غير متاحة حالياً.'); return; }
-  const prompt = question.content || ''; if (!prompt.trim()) return;
+  if (!answer || answer.role !== 'assistant' || !question || question.role !== 'user') {
+    showNotice('تعذر تحديد السؤال المرتبط بهذه الإجابة.');
+    return;
+  }
+  if (selectedFiles.length) {
+    showNotice('أرسل المرفقات الموجودة في مربع الكتابة أو أزلها قبل إعادة التوليد.');
+    return;
+  }
+  const prompt = question.content || '';
+  if (!prompt.trim() && !question.attachments?.length) return;
   const previousVersions = Array.isArray(answer.metadata?.versions) ? [...answer.metadata.versions] : [];
-  if (answer.content && !previousVersions.some(item => item.content === answer.content)) previousVersions.push({ content: answer.content, createdAt: new Date().toISOString() });
+  if (answer.content && !previousVersions.some(item => item.content === answer.content)) {
+    previousVersions.push({ content: answer.content, createdAt: new Date().toISOString() });
+  }
   try {
+    const files = await restoreMessageAttachmentFiles(question);
     await deleteConversationMessageRows(messages.slice(userIndex));
-    messages = messages.slice(0, userIndex); rebuildConversationHistory(); render();
+    messages = messages.slice(0, userIndex);
+    rebuildConversationHistory();
+    selectedFiles = files;
+    render();
     await sendPrompt(prompt);
     const newAnswer = messages[messages.length - 1];
     if (!newAnswer || newAnswer.role !== 'assistant' || newAnswer.isError || newAnswer.isCancelled) return;
-    newAnswer.metadata = { ...(newAnswer.metadata || {}), versions: [...previousVersions, { content: newAnswer.content, createdAt: new Date().toISOString() }], activeVersion: previousVersions.length };
-    if (currentSession && newAnswer.id) { const result = await sb.from('messages').update({ metadata: newAnswer.metadata }).eq('id', newAnswer.id); if (result.error) throw result.error; }
-    render(); showNotice('تم إنشاء نسخة جديدة من الإجابة، ويمكنك التنقل بين النسخ.');
-  } catch (error) { console.error('Regenerate answer failed:', error); showNotice('تعذرت إعادة توليد الإجابة: ' + (error.message || 'خطأ غير معروف')); }
+    newAnswer.metadata = {
+      ...(newAnswer.metadata || {}),
+      versions: [...previousVersions, { content: newAnswer.content, createdAt: new Date().toISOString() }],
+      activeVersion: previousVersions.length
+    };
+    if (currentSession && newAnswer.id) {
+      const result = await sb.from('messages').update({ metadata: newAnswer.metadata }).eq('id', newAnswer.id);
+      if (result.error) throw result.error;
+    }
+    render();
+    showNotice('تم إنشاء نسخة جديدة من الإجابة، ويمكنك التنقل بين النسخ.');
+  } catch (error) {
+    console.error('Regenerate answer failed:', error);
+    showNotice('تعذرت إعادة توليد الإجابة: ' + (error.message || 'خطأ غير معروف'));
+  }
 }
 
 function switchAnswerVersion(index, direction) {
