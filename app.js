@@ -4134,7 +4134,7 @@ function renderMarkdown(content) {
           .replace(/(?:\\)?(?:&gt;|>)/gi, ' ')
           .trim();
         const index = markdownLinks.push({ label: cleanLabel, url: parsedUrl.href }) - 1;
-        return \`\uE100L\${index}\uE101\`;
+        return '\uE100L' + index + '\uE101';
       } catch {
         return label;
       }
