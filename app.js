@@ -5154,10 +5154,16 @@ function stopGeneration() {
 
 async function deleteConversationMessageRows(rows) {
   if (!currentSession || !sb) return true;
-  const ids = (rows || []).map(item => item?.id).filter(Boolean);
+  const list = Array.isArray(rows) ? rows : [];
+  const ids = list.map(item => item?.id).filter(Boolean);
   if (!ids.length) return true;
   const { error } = await sb.from('messages').delete().in('id', ids);
   if (error) throw error;
+  // احذف ملفات التخزين التي لم تعد مرتبطة برسائل بعد تعديلها أو إعادة توليدها.
+  const paths = list.flatMap(item =>
+    normalizeAttachments(item?.attachments).map(attachment => attachment.path).filter(Boolean)
+  );
+  await removeStoragePaths(paths);
   return true;
 }
 
