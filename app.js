@@ -7788,6 +7788,32 @@ document.addEventListener('input', event => {
   if (!event.target.matches('[data-dev-diagnostic-search]')) return;
   applyDeveloperDiagnosticFilter(event.target.closest('.settings-group'));
 });
+function restoreSidebarConversationPopover(menu) {
+  if (!(menu instanceof HTMLDetailsElement)) return;
+  const popover = menu._kelmaPopover || menu.querySelector(':scope > .sidebar-item-menu-popover');
+  const marker = menu._kelmaPopoverHome;
+  if (popover && marker && marker.parentNode) {
+    marker.parentNode.insertBefore(popover, marker);
+    marker.remove();
+  }
+  if (popover) popover.removeAttribute('style');
+  menu._kelmaPopoverHome = null;
+  menu._kelmaPopover = null;
+}
+
+// A single conversation menu may be open at a time. Close and restore the
+// previous portal before the browser toggles the newly tapped <details>.
+document.addEventListener('click', event => {
+  const summary = event.target.closest('.sidebar-item-menu > summary');
+  if (!summary) return;
+  const selectedMenu = summary.parentElement;
+  document.querySelectorAll('.sidebar-item-menu[open]').forEach(menu => {
+    if (menu === selectedMenu) return;
+    menu.open = false;
+    restoreSidebarConversationPopover(menu);
+  });
+}, true);
+
 document.addEventListener('toggle', event => {
   const menu = event.target;
   if (!(menu instanceof HTMLDetailsElement) || !menu.matches('.sidebar-item-menu')) return;
@@ -7795,15 +7821,16 @@ document.addEventListener('toggle', event => {
   if (!popover) return;
 
   if (!menu.open) {
-    if (menu._kelmaPopoverHome && menu._kelmaPopoverHome.parentNode) {
-      menu._kelmaPopoverHome.parentNode.insertBefore(popover, menu._kelmaPopoverHome);
-      menu._kelmaPopoverHome.remove();
-    }
-    menu._kelmaPopoverHome = null;
-    menu._kelmaPopover = null;
-    popover.removeAttribute('style');
+    restoreSidebarConversationPopover(menu);
     return;
   }
+
+  // Defensive cleanup: do not allow stale menus from an earlier interaction.
+  document.querySelectorAll('.sidebar-item-menu[open]').forEach(other => {
+    if (other === menu) return;
+    other.open = false;
+    restoreSidebarConversationPopover(other);
+  });
 
   if (!menu._kelmaPopoverHome) {
     const marker = document.createComment('kelma-menu-position');
@@ -7818,23 +7845,32 @@ document.addEventListener('toggle', event => {
     const summary = menu.querySelector(':scope > summary');
     if (!summary) return;
     const rect = summary.getBoundingClientRect();
-    const height = popover.getBoundingClientRect().height;
-    const width = popover.getBoundingClientRect().width;
+    const viewportHeight = document.documentElement.clientHeight || window.innerHeight;
+    const viewportWidth = document.documentElement.clientWidth || window.innerWidth;
     const gap = 7;
-    const below = window.innerHeight - rect.bottom;
+    popover.style.position = 'fixed';
+    popover.style.visibility = 'hidden';
+    popover.style.display = 'block';
+    popover.style.zIndex = '2147483647';
+    popover.style.maxHeight = Math.max(120, Math.min(viewportHeight - 16, 440)) + 'px';
+    popover.style.overflowY = 'auto';
+    popover.style.top = '8px';
+    popover.style.bottom = 'auto';
+    popover.style.right = '8px';
+    popover.style.left = 'auto';
+
+    const bounds = popover.getBoundingClientRect();
+    const height = Math.min(bounds.height, viewportHeight - 16);
+    const width = Math.min(bounds.width, viewportWidth - 16);
+    const below = viewportHeight - rect.bottom;
     const above = rect.top;
     const openUp = below < height + gap && above > below;
     let top = openUp ? rect.top - height - gap : rect.bottom + gap;
-    top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
-    const right = Math.max(8, window.innerWidth - rect.right);
-    popover.style.position = 'fixed';
+    top = Math.max(8, Math.min(top, viewportHeight - height - 8));
+    const right = Math.max(8, Math.min(viewportWidth - rect.right, viewportWidth - width - 8));
     popover.style.top = top + 'px';
-    popover.style.bottom = 'auto';
-    popover.style.right = Math.min(right, Math.max(8, window.innerWidth - width - 8)) + 'px';
-    popover.style.left = 'auto';
-    popover.style.zIndex = '10000';
-    popover.style.maxHeight = 'min(70dvh, 440px)';
-    popover.style.overflowY = 'auto';
+    popover.style.right = right + 'px';
+    popover.style.visibility = 'visible';
   });
 }, true);
 
