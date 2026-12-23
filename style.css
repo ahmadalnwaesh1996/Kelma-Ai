@@ -24420,3 +24420,95 @@ html[data-theme="light"] #view .developer-page .settings-group > .settings-card 
   #view .developer-page .developer-overview-metric,
   #view .developer-page .developer-quick-nav a { transition: none; }
 }
+
+
+/* Developer dashboard stage 6: performance, memory and stability visualization polish. */
+#view .developer-page .developer-latency-chart {
+  position: relative; padding: 17px 18px 14px; border: 1px solid var(--border-color,rgba(255,255,255,.08));
+  border-radius: 15px; background: linear-gradient(180deg,rgba(196,245,43,.035),transparent 55%),var(--bg2,#182235);
+}
+#view .developer-page .developer-chart-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; }
+#view .developer-page .developer-chart-heading strong { font-size:.88rem; }
+#view .developer-page .developer-chart-heading small { color:var(--text-muted,#9ca3af); font-size:.7rem; }
+#view .developer-page .developer-chart-bars {
+  min-height:132px; display:flex; align-items:stretch; justify-content:space-around; gap:9px;
+  margin-top:15px; padding:10px 8px 5px; border-radius:11px;
+  background:repeating-linear-gradient(to bottom,transparent 0,transparent 31px,rgba(148,163,184,.075) 32px);
+}
+#view .developer-page .developer-chart-column {
+  flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:5px;
+}
+#view .developer-page .developer-chart-value { min-height:13px; color:var(--text-muted,#9ca3af); font-size:.62rem; font-variant-numeric:tabular-nums; }
+#view .developer-page .developer-chart-track {
+  height:82px; width:min(100%,25px); display:flex; align-items:flex-end; overflow:hidden;
+  border-radius:7px 7px 4px 4px; background:rgba(148,163,184,.09);
+}
+#view .developer-page .developer-chart-track i {
+  display:block; width:100%; min-height:4px; border-radius:7px 7px 3px 3px;
+  background:linear-gradient(180deg,#d7ff69,#8ebd20); box-shadow:0 0 12px rgba(196,245,43,.13);
+}
+#view .developer-page .developer-chart-track i.is-error { background:linear-gradient(180deg,#f49b91,#c94d4d); box-shadow:none; }
+#view .developer-page .developer-chart-column > small { color:var(--text-muted,#9ca3af); font-size:.62rem; }
+#view .developer-page .developer-chart-footnote { margin:12px 0 0; padding-top:10px; border-top:1px solid var(--border-color,rgba(255,255,255,.07)); }
+#view .developer-page .developer-memory-meter {
+  margin-top:8px; padding:15px; border:1px solid var(--border-color,rgba(255,255,255,.08));
+  border-radius:13px; background:rgba(148,163,184,.035);
+}
+#view .developer-page .developer-memory-meter-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+#view .developer-page .developer-memory-meter-heading strong { font-size:.82rem; }
+#view .developer-page .developer-memory-meter-heading span { color:var(--accent,#C4F52B); font-size:1.15rem; font-weight:850; }
+#view .developer-page .developer-memory-meter-track { height:12px; margin:12px 0 9px; background:rgba(148,163,184,.14); }
+#view .developer-page .developer-memory-meter-track i.is-normal { background:linear-gradient(90deg,#83b91f,#c4f52b); }
+#view .developer-page .developer-memory-meter-track i.is-moderate { background:linear-gradient(90deg,#d5a13c,#f2c15b); }
+#view .developer-page .developer-memory-meter-track i.is-high { background:linear-gradient(90deg,#d65b5b,#f18b80); }
+#view .developer-page .developer-stability-counters {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:12px 0;
+}
+#view .developer-page .developer-stability-counters > div {
+  display:flex; flex-direction:column; gap:5px; padding:14px;
+  border:1px solid var(--border-color,rgba(255,255,255,.08)); border-radius:13px;
+  background:var(--bg2,#182235);
+}
+#view .developer-page .developer-stability-counters small { color:var(--text-muted,#9ca3af); font-size:.72rem; }
+#view .developer-page .developer-stability-counters strong { font-size:1.45rem; font-variant-numeric:tabular-nums; }
+#view .developer-page .developer-stability-counters span { color:var(--text-muted,#9ca3af); font-size:.68rem; }
+#view .developer-page .developer-check-history {
+  overflow:hidden; border:1px solid var(--border-color,rgba(255,255,255,.08)); border-radius:15px;
+}
+#view .developer-page .developer-check-row { display:flex; align-items:center; justify-content:space-between; gap:14px; padding:13px 15px; }
+#view .developer-page .developer-check-row + .developer-check-row { border-top:1px solid var(--border-color,rgba(255,255,255,.07)); }
+#view .developer-page .developer-check-copy { min-width:0; display:flex; flex-direction:column; gap:4px; }
+#view .developer-page .developer-check-copy strong { font-size:.8rem; }
+#view .developer-page .developer-check-copy small { color:var(--text-muted,#9ca3af); font-size:.69rem; line-height:1.7; }
+#view .developer-page .developer-check-meta { flex:0 0 auto; display:flex; flex-direction:column; align-items:flex-end; gap:5px; }
+#view .developer-page .developer-check-meta small { color:var(--text-muted,#9ca3af); font-size:.67rem; font-variant-numeric:tabular-nums; }
+#view .developer-page .developer-check-status { padding:4px 9px; border-radius:999px; font-size:.67rem; font-weight:750; }
+#view .developer-page .developer-check-status.is-success { color:#9ddc54; background:rgba(157,220,84,.1); }
+#view .developer-page .developer-check-status.is-warning { color:#e6b45c; background:rgba(230,180,92,.11); }
+#view .developer-page .developer-check-status.is-error { color:#ef8580; background:rgba(239,133,128,.1); }
+#view .developer-page .developer-error-item {
+  border:1px solid var(--border-color,rgba(255,255,255,.08)); border-radius:13px; background:var(--bg2,#182235);
+}
+#view .developer-page .developer-error-categories > div {
+  min-width:0; padding:11px 12px; border:1px solid var(--border-color,rgba(255,255,255,.07));
+  border-radius:11px; background:rgba(148,163,184,.035);
+}
+#view .developer-page .developer-error-categories strong { font-variant-numeric:tabular-nums; }
+html[data-theme="light"] #view .developer-page .developer-latency-chart,
+html[data-theme="light"] #view .developer-page .developer-stability-counters > div,
+html[data-theme="light"] #view .developer-page .developer-error-categories > div {
+  background-color:rgba(15,23,42,.025);
+}
+@media (max-width:640px) {
+  #view .developer-page .developer-latency-chart { padding:13px 11px; }
+  #view .developer-page .developer-chart-bars { min-height:116px; gap:5px; padding-inline:3px; }
+  #view .developer-page .developer-chart-track { height:68px; width:min(100%,21px); }
+  #view .developer-page .developer-chart-value { font-size:.56rem; }
+  #view .developer-page .developer-stability-counters { gap:8px; }
+  #view .developer-page .developer-stability-counters > div { padding:11px; }
+  #view .developer-page .developer-check-row { align-items:flex-start; padding:12px 10px; }
+  #view .developer-page .developer-check-meta { padding-top:2px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  #view .developer-page .developer-memory-meter-track i { transition:none; }
+}
