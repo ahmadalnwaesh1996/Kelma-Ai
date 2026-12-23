@@ -1296,10 +1296,12 @@ async function updateConversationFlag(id, field, enabled) {
     const { data, error } = await sb.from('conversations')
       .update({ [field]: enabled, updated_at: optimisticUpdatedAt })
       .eq('id', id).eq('user_id', userId)
-      .select('id')
+      .select(`id,${field}`)
       .maybeSingle();
     if (error) throw error;
-    if (!data) throw new Error('لم يتم تحديث المحادثة. أعد تحميل القائمة وحاول مرة أخرى.');
+    if (!data || data[field] !== enabled) {
+      throw new Error('لم يؤكد الخادم حفظ التغيير. حدّث القائمة وحاول مرة أخرى.');
+    }
     if (getCurrentUserId() !== userId) return false;
 
     savedConversations = savedConversations.map(item => item.id === id
@@ -1324,9 +1326,10 @@ async function togglePinnedConversation(id) {
   render();
   showNotice(enabled ? 'تم تثبيت المحادثة في أعلى القائمة.' : 'تم إلغاء تثبيت المحادثة.');
 }
-async function archiveCurrentConversation(id) {
+async function archiveCurrentConversation(id, enabled = true) {
   if (!id) return;
-  const enabled = !isConversationArchived(id);
+  // الأرشفة والاستعادة عمليتان صريحتان، لا تعتمدان على حالة محلية قديمة.
+  enabled = Boolean(enabled);
   chatMenuOpen = false;
   if (!await updateConversationFlag(id, 'is_archived', enabled)) return;
   if (enabled && currentConversationId === id) {
@@ -5513,7 +5516,7 @@ function renderTopbar() {
                       <button type="button" onclick="shareCurrentConversation()"><span aria-hidden="true">↗</span><span>مشاركة المحادثة</span></button>
                       <button type="button" onclick="showCurrentConversationAttachments()"><span aria-hidden="true">📎</span><span>الملفات والمرفقات</span></button>
                       <button type="button" onclick="togglePinnedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📌</span><span>${activePinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</span></button>
-                      <button type="button" onclick="archiveCurrentConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📦</span><span>${activeArchived ? 'إلغاء الأرشفة' : 'أرشفة المحادثة'}</span></button>
+                      <button type="button" onclick="archiveCurrentConversation('${escapeHtml(currentConversationId)}', ${activeArchived ? 'false' : 'true'})"><span aria-hidden="true">📦</span><span>${activeArchived ? 'إلغاء الأرشفة' : 'أرشفة المحادثة'}</span></button>
                       <div class="chat-menu-divider" role="separator" aria-hidden="true"></div>
                       <button type="button" class="chat-menu-danger" onclick="deleteSavedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">🗑</span><span>حذف المحادثة</span></button>
                     </div>` : ''}
