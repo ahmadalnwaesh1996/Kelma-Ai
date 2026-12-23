@@ -58,6 +58,7 @@ const developerProviderFailureCategories = new Set([
 let developerErrorTotal = 0;
 let lastSearchDiagnostics = null;
 let lastSearchDiagnosticsRequestId = null;
+let lastSuccessfulSearchAt = null;
 
 function recordDeveloperEvent(level, category, message, at = new Date().toISOString()) {
   recentDeveloperEvents.unshift({
@@ -394,7 +395,10 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     },
     checks: recentDeveloperChecks.slice(0, 10),
     events: recentDeveloperEvents.slice(0, 30),
-    search: lastSearchDiagnostics,
+    search: {
+      ...(lastSearchDiagnostics || {}),
+      lastSuccessfulAt: lastSuccessfulSearchAt
+    },
     environment: "test"
   });
 });
@@ -4358,6 +4362,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       lastSearchDiagnostics.status = "completed";
       lastSearchDiagnostics.stage = "completed";
       lastSearchDiagnostics.completedAt = searchCompletedAt;
+      lastSuccessfulSearchAt = searchCompletedAt;
       const startedMs = Date.parse(lastSearchDiagnostics.startedAt || "");
       lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
       lastSearchDiagnostics.recordedAt = searchCompletedAt;
