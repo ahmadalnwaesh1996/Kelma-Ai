@@ -2015,8 +2015,7 @@ async function initializeGoogleIdentityButton() {
       client_id: '411271601383-1qpg0u0fkvofoappjpur4qt4ajhmh7k9.apps.googleusercontent.com',
       callback: handleGoogleIdentityCredential,
       nonce: noncePair.hashedNonce,
-      ux_mode: 'popup',
-      use_fedcm_for_button: false
+      use_fedcm_for_button: true
     });
 
     host.replaceChildren();
