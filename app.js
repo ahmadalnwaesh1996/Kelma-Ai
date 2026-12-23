@@ -5937,12 +5937,12 @@ function renderSidebarConversationItem(item, archived = false) {
         <div class="sidebar-item-menu-popover">
           ${!archived ? `<button type="button" onclick="event.stopPropagation(); togglePinnedConversation('${escapeHtml(item.id)}')">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="event.preventDefault(); event.stopPropagation(); archiveCurrentConversation('${escapeHtml(item.id)}')">أرشفة المحادثة</button>` : `<button type="button" onclick="event.stopPropagation(); restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة إلى السجل</button>`}
           <button type="button" onclick="event.stopPropagation(); renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+          <button type="button" class="item-delete" onclick="event.stopPropagation(); deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
            <div class="sidebar-project-menu-group">
              <span class="sidebar-project-menu-label">نقل إلى مشروع</span>
              ${kelmaProjects.length ? kelmaProjects.map(project => `<button type="button" ${item.metadata?.project_id === project.id ? 'disabled aria-current="true"' : ''} onclick="event.stopPropagation(); assignConversationToProject('${escapeHtml(item.id)}','${escapeHtml(project.id)}')">${item.metadata?.project_id === project.id ? '✓ ' : ''}${escapeHtml(project.name)}</button>`).join('') : '<small>لا توجد مشاريع بعد</small>'}
              ${item.metadata?.project_id ? `<button type="button" class="sidebar-project-remove" onclick="event.stopPropagation(); assignConversationToProject('${escapeHtml(item.id)}',null)">إزالة من المشروع</button>` : ''}
            </div>
-          <button type="button" class="item-delete" onclick="event.stopPropagation(); deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
         </div>
       </details>
     </div>`;
