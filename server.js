@@ -3410,6 +3410,22 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       finalSeenUrls.add(canonicalUrl);
       return true;
     });
+
+    // AI news diagnostics distinguish topical validation from publisher diversity.
+    // This does not claim a publisher is authoritative; it reports unique domains only.
+    const aiTopicDiagnostics = isAiTopicQuery && requestedDateRange ? (() => {
+      const countDomains = items => new Set(items.map(item => {
+        try { return getPublisherDomain(new URL(getResultFields(item).url).hostname); }
+        catch { return ""; }
+      }).filter(Boolean)).size;
+      return {
+        candidatesAfterExtraction: filteredResults.length,
+        lowSignalRejected: filteredResults.filter(isLowSignalAiCommentary).length,
+        topicalValidated: validatedResults.length,
+        candidatePublisherDomains: countDomains(filteredResults),
+        validatedPublisherDomains: countDomains(validatedResults)
+      };
+    })() : null;
     if (healthcareDiagnostics) {
       healthcareDiagnostics.evidenceValidated = validatedResults.length;
       const medicalSources = validatedResults.filter(item => {
@@ -3603,6 +3619,13 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
     filteredResults.splice(0, filteredResults.length, ...finalResults);
+    if (aiTopicDiagnostics) {
+      aiTopicDiagnostics.finalSourceCount = finalResults.length;
+      aiTopicDiagnostics.finalPublisherDomains = new Set(finalResults.map(item => {
+        try { return getPublisherDomain(new URL(getResultFields(item).url).hostname); }
+        catch { return ""; }
+      }).filter(Boolean)).size;
+    }
 
     const roseColourCoverage = isRoseColourQuestion
       ? roseColourTargets.filter(({ key, label }) => activeRoseColourKeys.includes(key)).map(({ key, label }) => {
@@ -3646,7 +3669,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         selected: finalResults.filter(item => item.__searchLane === "company_" + company.key).length
       })) } : {}),
       fallbackScraped: fallbackScrapedCount,
-      originalPublisherVerified: originalPublisherCount,
+      aggregatorOriginalPublisherVerified: originalPublisherCount,
+      ...(aiTopicDiagnostics ? { aiTopicPipeline: aiTopicDiagnostics } : {}),
       ...(healthcareDiagnostics ? { healthcarePipeline: healthcareDiagnostics } : {}),
       roseColourCoverage: roseColourCoverage.map(({ label, sourceCount, domainCount }) => ({
         colour: label, sources: sourceCount, independentDomains: domainCount
