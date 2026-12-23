@@ -57,7 +57,11 @@ function createAskGemini({
       }
     };
 
-    const groqAvailable = typeof hasGroq === "function" && hasGroq();
+    // Groq adapter currently accepts text only; preserve image requests for providers that support media.
+    const containsImages = (Array.isArray(contents) ? contents : []).some(entry =>
+      Array.isArray(entry?.parts) && entry.parts.some(part => Boolean(part?.inlineData?.data))
+    );
+    const groqAvailable = !containsImages && typeof hasGroq === "function" && hasGroq();
     const openRouterAvailable = hasOpenRouter();
     const hasBackup = groqAvailable || openRouterAvailable;
 
