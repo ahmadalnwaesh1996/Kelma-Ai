@@ -26366,3 +26366,112 @@ html[data-app-theme="light"] #view .topbar .chat-header-menu-wrap > .chat-more-m
 html[data-app-theme="light"] #view .topbar .chat-header-menu-wrap > .chat-more-menu > button.is-danger {
   color: #c43d3d !important;
 }
+
+
+/* 2.8.68 — readable chat menu anchored with safe inset from screen edge */
+#view > .topbar {
+  position: relative !important;
+  overflow: visible !important;
+  z-index: 120 !important;
+}
+#view > .topbar .topbar-left {
+  position: relative !important;
+  overflow: visible !important;
+  z-index: 121 !important;
+}
+#view > .topbar .chat-header-menu-wrap {
+  position: relative !important;
+  overflow: visible !important;
+  isolation: isolate !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu {
+  position: absolute !important;
+  top: calc(100% + 10px) !important;
+  left: 0 !important;
+  right: auto !important;
+  margin-left: 8px !important;
+  width: 252px !important;
+  min-width: 252px !important;
+  max-width: calc(100vw - 36px) !important;
+  padding: 8px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 4px !important;
+  direction: rtl !important;
+  text-align: right !important;
+  overflow: visible !important;
+  border: 1px solid rgba(143, 226, 196, .24) !important;
+  border-radius: 16px !important;
+  background: #111e2c !important;
+  color: #f1f6f3 !important;
+  box-shadow: 0 18px 46px rgba(0,0,0,.48), 0 2px 9px rgba(0,0,0,.22) !important;
+  z-index: 9999 !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > button {
+  width: 100% !important;
+  min-height: 46px !important;
+  height: auto !important;
+  padding: 11px 13px !important;
+  display: grid !important;
+  grid-template-columns: 20px minmax(0,1fr) !important;
+  align-items: center !important;
+  justify-content: initial !important;
+  column-gap: 12px !important;
+  direction: rtl !important;
+  text-align: right !important;
+  white-space: normal !important;
+  border: 0 !important;
+  border-radius: 10px !important;
+  background: transparent !important;
+  color: #e8f0ec !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
+  line-height: 1.55 !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > button > svg {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  justify-self: center !important;
+  width: 19px !important;
+  height: 19px !important;
+  min-width: 19px !important;
+  display: block !important;
+  stroke: currentColor !important;
+  fill: none !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > button > span {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  display: block !important;
+  min-width: 0 !important;
+  text-align: right !important;
+  overflow-wrap: anywhere !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > button:hover,
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > button:focus-visible {
+  background: rgba(143,226,196,.12) !important;
+  color: #b8f1d8 !important;
+  outline: none !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > button.is-danger {
+  color: #ffaaa4 !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > button.is-danger:hover {
+  background: rgba(239,83,80,.13) !important;
+  color: #ffc0ba !important;
+}
+#view > .topbar .chat-header-menu-wrap > .chat-more-menu > .chat-more-menu-divider {
+  width: auto !important;
+  height: 1px !important;
+  margin: 4px 8px !important;
+  background: rgba(255,255,255,.12) !important;
+}
+@media (max-width: 480px) {
+  #view > .topbar .chat-header-menu-wrap > .chat-more-menu {
+    left: 0 !important;
+    margin-left: 6px !important;
+    width: min(252px, calc(100vw - 34px)) !important;
+    min-width: 0 !important;
+  }
+}
