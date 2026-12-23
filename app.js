@@ -6625,20 +6625,20 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group" id="developer-performance">
-        <div class="settings-group-heading"><strong>ملخص الأداء</strong><small>تحليل آخر 10 فحوصات مسجلة منذ تشغيل الخادم</small></div>
+        <div class="settings-group-heading"><strong>ملخص الأداء</strong><small>تحليل مدة تنفيذ آخر 10 فحوصات مسجلة منذ تشغيل الخادم</small></div>
         <div class="developer-performance-status is-${performanceState}">
           <strong>${performanceStateLabel}</strong>
-          <span>${performanceAverage === null ? 'نفّذ فحص النظام أو اختبار الذكاء الاصطناعي لعرض تقييم الأداء.' : performanceState === 'good' ? 'متوسط زمن الاستجابة ضمن النطاق السريع.' : performanceState === 'moderate' ? 'الاستجابة مقبولة، ويُنصح بمراقبة الفحوصات التالية.' : 'متوسط الاستجابة مرتفع؛ راجع سجل الفحوصات وأوقات الذروة.'}</span>
+          <span>${performanceAverage === null ? 'نفّذ فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لعرض تقييم مدة التنفيذ.' : performanceState === 'good' ? 'متوسط مدة تنفيذ الفحوصات ضمن النطاق السريع.' : performanceState === 'moderate' ? 'مدة التنفيذ مقبولة، ويُنصح بمراقبة الفحوصات التالية.' : 'مدة التنفيذ مرتفعة؛ راجع سجل الفحوصات وأوقات الذروة.'}</span>
         </div>
         <div class="developer-performance-insights" aria-label="تحليل اتجاه الأداء">
-          <div class="developer-performance-insight"><small>الزمن الوسيط</small><strong>${performanceMedian === null ? '—' : escapeHtml(String(performanceMedian) + ' ms')}</strong><span>يقلل تأثير الفحوصات الشاذة</span></div>
-          <div class="developer-performance-insight"><small>المئين 95</small><strong>${performanceP95 === null ? '—' : escapeHtml(String(performanceP95) + ' ms')}</strong><span>قيمة قريبة من أبطأ الاستجابات</span></div>
+          <div class="developer-performance-insight"><small>المدة الوسيطة</small><strong>${performanceMedian === null ? '—' : escapeHtml(String(performanceMedian) + ' ms')}</strong><span>يقلل تأثير الفحوصات الشاذة</span></div>
+          <div class="developer-performance-insight"><small>المئين 95 للمدة</small><strong>${performanceP95 === null ? '—' : escapeHtml(String(performanceP95) + ' ms')}</strong><span>قيمة تمثل الطرف الأبطأ من مدد التنفيذ</span></div>
           <div class="developer-performance-insight is-${performanceTrendState}"><small>اتجاه آخر الفحوصات</small><strong>${performanceTrendPercent === null ? '—' : (performanceTrendPercent > 0 ? '+' : '') + performanceTrendPercent + '%'}</strong><span>${performanceTrendLabel}</span></div>
         </div>
         <div class="developer-performance-grid">
-          <div class="settings-card developer-performance-card"><small>متوسط الاستجابة</small><strong>${performanceAverage === null ? '—' : escapeHtml(String(performanceAverage) + ' ms')}</strong><span>من ${performanceTimes.length} فحص · ${performanceStateLabel}</span></div>
-          <div class="settings-card developer-performance-card"><small>أسرع فحص</small><strong>${performanceFastest ? escapeHtml(String(performanceFastest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceFastest ? escapeHtml(performanceFastest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
-          <div class="settings-card developer-performance-card"><small>أبطأ فحص</small><strong>${performanceSlowest ? escapeHtml(String(performanceSlowest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceSlowest ? escapeHtml(performanceSlowest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
+          <div class="settings-card developer-performance-card"><small>متوسط مدة التنفيذ</small><strong>${performanceAverage === null ? '—' : escapeHtml(String(performanceAverage) + ' ms')}</strong><span>من ${performanceTimes.length} فحص · ${performanceStateLabel}</span></div>
+          <div class="settings-card developer-performance-card"><small>أقصر مدة فحص</small><strong>${performanceFastest ? escapeHtml(String(performanceFastest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceFastest ? escapeHtml(performanceFastest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
+          <div class="settings-card developer-performance-card"><small>أطول مدة فحص</small><strong>${performanceSlowest ? escapeHtml(String(performanceSlowest.responseTimeMs) + ' ms') : '—'}</strong><span>${performanceSlowest ? escapeHtml(performanceSlowest.type || 'فحص') : 'لا توجد بيانات'}</span></div>
           <div class="settings-card developer-performance-card"><small>نسبة النجاح</small><strong>${performanceSuccessRate === null ? '—' : escapeHtml(String(performanceSuccessRate) + '%')}</strong><span class="developer-performance-rate is-${performanceSuccessState}">${performanceSuccessLabel} · ${performanceChecks.filter(item => item.success).length} ناجح · ${performanceChecks.filter(item => !item.success).length} فاشل</span></div>
         </div>
         <div class="settings-card developer-latency-chart">
@@ -6647,14 +6647,14 @@ function renderDeveloperPage() {
             const value = Math.max(0, Number(item.responseTimeMs) || 0);
             const height = Math.max(7, Math.round(value / chartMax * 100));
             return '<div class="developer-chart-column"><span class="developer-chart-value">' + escapeHtml(String(value)) + '</span><div class="developer-chart-track"><i class="' + (item.success ? 'is-success' : 'is-error') + '" style="height:' + height + '%"></i></div><small>' + escapeHtml(String(index + 1)) + '</small></div>';
-          }).join('') + '</div><p class="developer-chart-footnote">كل عمود يمثل فحصاً واحداً؛ الأرقام بالمللي ثانية، والأحدث إلى اليمين.</p>' : '<p class="settings-note">سيظهر منحنى الأداء بعد تسجيل الفحوصات.</p>'}
+          }).join('') + '</div><p class="developer-chart-footnote">كل عمود يمثل مدة تنفيذ فحص واحد بالمللي ثانية، وليس قياساً مستقلاً لزمن استجابة الخادم أو مزوّد الذكاء الاصطناعي؛ الأحدث إلى اليمين.</p>' : '<p class="settings-note">سيظهر منحنى الأداء بعد تسجيل الفحوصات.</p>'}
         </div>
       </section>
 
       <section class="settings-group" id="developer-history">
-        <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small></div>
+        <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small><p class="settings-note">«جاهزية الخدمات الأساسية» تتحقق من اتصال Supabase Auth ووجود إعداد لمزوّد AI فقط. لا تعني أن المزوّد أجاب بنجاح؛ لذلك يُعرض اختبار الذكاء الاصطناعي الفعلي كسجل مستقل.</p></div>
         <div class="settings-card developer-check-history">
-          ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص النظام أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
+          ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
         </div>
       </section>
       <section class="settings-group" id="developer-events">
