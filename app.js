@@ -4838,7 +4838,7 @@ async function sendPrompt(customPrompt) {
   requestController = controller;
   let streamingMessage = null;
   // Bind this request to the conversation that initiated it.
-  const requestConversationId = currentConversationId;
+  let requestConversationId = currentConversationId;
   const requestConversationVersion = openConversationRequest;
 
   render();
