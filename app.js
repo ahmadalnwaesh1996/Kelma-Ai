@@ -6131,7 +6131,13 @@ function downloadDeveloperDiagnostics() {
       ranked: safeCount(item.ranked),
       validated: safeCount(item.validated),
       selected: safeCount(item.selected),
-      failed: Boolean(item.failed)
+      failed: Boolean(item.failed),
+      contributionStatus: item.failed ? "failed" :
+        safeCount(item.returned) === 0 ? "no_results" :
+        safeCount(item.ranked) === null || safeCount(item.validated) === null || safeCount(item.selected) === null ? "unknown" :
+        safeCount(item.selected) > 0 ? "selected" :
+        safeCount(item.ranked) === 0 ? "not_ranked" :
+        safeCount(item.validated) === 0 ? "not_validated" : "not_selected"
     })),
     aiTopicPipeline: searchPipeline ? {
       finalSourceCount,
@@ -6158,7 +6164,7 @@ function downloadDeveloperDiagnostics() {
   } : null;
   const report = {
     reportType: 'kelma-ai-developer-diagnostics',
-    schemaVersion: 4,
+    schemaVersion: 5,
     exportedAt: new Date().toISOString(),
     appVersion: APP_VERSION,
     serverVersion: data.server?.version || null,
