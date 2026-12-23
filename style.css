@@ -26132,3 +26132,40 @@ html[data-app-theme="light"] #view .topbar-chat-pill button:hover {
     padding: 0 8px !important;
   }
 }
+
+
+/* KELMA 2.8.62 — restore the original right-side sidebar control and place temporary chat immediately to its left. */
+#view > .topbar {
+  direction: rtl !important;
+  justify-content: space-between !important;
+}
+#view > .topbar > .topbar-right {
+  direction: rtl !important;
+  flex-direction: row !important;
+  justify-content: flex-start !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-left: auto !important;
+  margin-right: 0 !important;
+  order: 0 !important;
+}
+#view > .topbar > .topbar-right > .menu-toggle {
+  order: 0 !important;
+  flex: 0 0 40px !important;
+}
+#view > .topbar > .topbar-right > .topbar-chat-actions {
+  order: 1 !important;
+  position: relative !important;
+  inset: auto !important;
+  transform: none !important;
+  margin: 0 !important;
+}
+#view > .topbar > .topbar-left {
+  margin-left: 0 !important;
+  margin-right: auto !important;
+  order: 1 !important;
+}
+@media (max-width: 640px) {
+  #view > .topbar { padding-inline: 10px !important; }
+  #view > .topbar > .topbar-right { gap: 7px !important; }
+}
