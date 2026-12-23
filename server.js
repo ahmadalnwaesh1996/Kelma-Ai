@@ -3854,6 +3854,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         lastSearchDiagnostics.status = "failed";
         lastSearchDiagnostics.stage = "failed";
         lastSearchDiagnostics.failedAt = new Date().toISOString();
+        const startedMs = Date.parse(lastSearchDiagnostics.startedAt || "");
+        lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
         lastSearchDiagnostics.failureType = "no_valid_results";
         lastSearchDiagnostics.recordedAt = lastSearchDiagnostics.failedAt;
       }
