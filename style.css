@@ -28546,3 +28546,27 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button{
 #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon svg path{
   stroke:#C4F52B !important;
 }
+
+
+/* 2.8.127 — match sidebar headings and archived icon to the Images icon color. */
+#kelmaSidebar .sidebar-projects-heading strong::after,
+#kelmaSidebar .sidebar-conversations > .sidebar-section-label:first-child::after{
+  background:#8FE2C4 !important;
+  opacity:1 !important;
+}
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon,
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon svg,
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon svg path{
+  color:#8FE2C4 !important;
+  stroke:#8FE2C4 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading strong::after,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations > .sidebar-section-label:first-child::after{
+  background:#287B69 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon svg,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon svg path{
+  color:#287B69 !important;
+  stroke:#287B69 !important;
+}
