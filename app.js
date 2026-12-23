@@ -2018,11 +2018,15 @@ async function initializeGoogleIdentityButton() {
     });
 
     host.replaceChildren();
+    const googleButtonWidth = Math.min(360, Math.max(240, Math.floor(host.clientWidth || 320)));
     window.google.accounts.id.renderButton(host, {
-      type: 'icon',
+      type: 'standard',
       theme: 'filled_black',
       size: 'large',
-      shape: 'circle',
+      text: 'continue_with',
+      shape: 'rectangular',
+      logo_alignment: 'left',
+      width: googleButtonWidth,
       locale: 'ar'
     });
   } catch (error) {
