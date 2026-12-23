@@ -4351,6 +4351,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       lastSearchDiagnostics.status = "completed";
       lastSearchDiagnostics.stage = "completed";
       lastSearchDiagnostics.completedAt = searchCompletedAt;
+      const startedMs = Date.parse(lastSearchDiagnostics.startedAt || "");
+      lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
       lastSearchDiagnostics.recordedAt = searchCompletedAt;
     }
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
@@ -4361,6 +4363,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       lastSearchDiagnostics.status = "failed";
       lastSearchDiagnostics.stage = "failed";
       lastSearchDiagnostics.failedAt = searchFailedAt;
+      const startedMs = Date.parse(lastSearchDiagnostics.startedAt || "");
+      lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
       lastSearchDiagnostics.failureType = error.name === "AbortError" || error.name === "TimeoutError" ? "timeout" : "search_error";
       lastSearchDiagnostics.recordedAt = searchFailedAt;
     }
