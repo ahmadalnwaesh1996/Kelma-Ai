@@ -25965,3 +25965,13 @@ html[data-app-theme="light"] .topbar-chat-pill .topbar-new-chat-button { color: 
     padding: 8px 0 12px !important;
   }
 }
+
+
+/* 2.8.68 — lower the temporary welcome card for signed-in users only.
+   Guest layout keeps its already-correct vertical position. */
+@media (max-width: 640px) {
+  #view > .chat-page:not(:has(> .guest-usage-panel)) > .chat-messages:has(> .temporary-chat-welcome) > .temporary-chat-welcome {
+    margin-top: clamp(42px, 7vh, 64px) !important;
+    transform: none !important;
+  }
+}
