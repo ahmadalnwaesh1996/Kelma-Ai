@@ -2377,6 +2377,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
   req.once("aborted", abortIfDisconnected);
   res.once("close", abortIfDisconnected);
   const timeout = setTimeout(() => controller.abort(), 55000);
+  const searchStartedAt = new Date().toISOString();
+  lastSearchDiagnostics = {
+    status: "running",
+    startedAt: searchStartedAt,
+    recordedAt: searchStartedAt
+  };
   setSearchProgress(searchId, { stage: "searching", received: 0, validated: 0 });
   try {
     const rawMessage = typeof req.body?.message === "string" ? req.body.message.trim() : "";
@@ -3740,6 +3746,8 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       } : {})
     });
     lastSearchDiagnostics = {
+      status: "processing",
+      startedAt: searchStartedAt,
       recordedAt: new Date().toISOString(),
       received: webResults.length,
       searchQueryCount: uniqueSearchQueries.length,
@@ -4275,9 +4283,22 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       });
     }
 
+    const searchCompletedAt = new Date().toISOString();
+    if (lastSearchDiagnostics) {
+      lastSearchDiagnostics.status = "completed";
+      lastSearchDiagnostics.completedAt = searchCompletedAt;
+      lastSearchDiagnostics.recordedAt = searchCompletedAt;
+    }
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
     return res.json({ answer, sources, ...(companySourceInventory.length ? { discoveredSources: companySourceInventory } : {}), grounded, provider: "Tavily" });
   } catch (error) {
+    const searchFailedAt = new Date().toISOString();
+    if (lastSearchDiagnostics) {
+      lastSearchDiagnostics.status = "failed";
+      lastSearchDiagnostics.failedAt = searchFailedAt;
+      lastSearchDiagnostics.failureType = error.name === "AbortError" || error.name === "TimeoutError" ? "timeout" : "search_error";
+      lastSearchDiagnostics.recordedAt = searchFailedAt;
+    }
     setSearchProgress(searchId, { stage: "failed", error: error.name === "AbortError" ? "timeout" : "search_error" });
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
     console.error("Search endpoint error:", error.stack || error.message);
