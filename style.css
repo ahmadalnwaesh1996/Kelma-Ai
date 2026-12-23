@@ -23671,3 +23671,80 @@ html[data-theme="light"] #view .developer-error-categories strong{color:#1f2937}
     font-size: 19px;
   }
 }
+
+
+/* Developer dashboard: distinguish service limits from live stability counters. */
+#view .developer-page #developer-limits > .settings-card {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+}
+#view .developer-page #developer-limits .settings-preference-row {
+  min-width: 0;
+  min-height: 88px;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 13px;
+  border: 1px solid var(--border-color, rgba(255,255,255,.08));
+  border-radius: 12px;
+  background: rgba(148,163,184,.045);
+}
+#view .developer-page #developer-limits .settings-preference-row > div {
+  min-width: 0;
+}
+#view .developer-page #developer-limits .settings-preference-row strong {
+  display: block;
+  line-height: 1.65;
+  font-size: .78rem;
+}
+#view .developer-page #developer-limits .settings-preference-row p {
+  margin: 5px 0 0;
+  font-size: .78rem;
+  font-weight: 750;
+  color: var(--text, #e5e7eb);
+  line-height: 1.7;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+#view .developer-page #developer-stability .settings-preference-row {
+  min-width: 0;
+}
+#view .developer-page #developer-stability .settings-preference-row > div {
+  min-width: 0;
+}
+#view .developer-page #developer-stability .settings-preference-row p {
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+#view .developer-page #developer-stability .developer-memory-state {
+  flex: 0 0 auto;
+}
+html[data-theme="light"] #view .developer-page #developer-limits .settings-preference-row {
+  background: rgba(15,23,42,.025);
+}
+@media (max-width: 640px) {
+  #view .developer-page #developer-limits > .settings-card {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  #view .developer-page #developer-limits .settings-preference-row {
+    min-height: 82px;
+    padding: 11px;
+  }
+  #view .developer-page #developer-limits .settings-preference-row strong,
+  #view .developer-page #developer-limits .settings-preference-row p {
+    font-size: .73rem;
+  }
+  #view .developer-page #developer-stability .settings-preference-row {
+    align-items: flex-start;
+    gap: 9px;
+  }
+}
+@media (max-width: 360px) {
+  #view .developer-page #developer-limits > .settings-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #view .developer-page #developer-limits .settings-preference-row {
+    min-height: 0;
+  }
+}
