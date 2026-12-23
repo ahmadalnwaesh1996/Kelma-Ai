@@ -27670,3 +27670,46 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
 #view .sidebar .sidebar-guest-actions {
   display: none !important;
 }
+
+
+/* 2.8.112 — final explicit RTL footer layout: chat RIGHT, account LEFT. */
+#view aside.sidebar #kelmaSidebar .sidebar-account-area,
+#view .sidebar .sidebar-account-area {
+  display: flex !important;
+  direction: rtl !important;
+  flex-flow: row nowrap !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-dock-chat {
+  order: 1 !important;
+  float: none !important;
+  position: static !important;
+  inset: auto !important;
+  flex: 0 0 72px !important;
+  width: 72px !important;
+  min-width: 72px !important;
+  max-width: 72px !important;
+  height: 38px !important;
+  min-height: 38px !important;
+  margin: 0 auto 0 0 !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-account-card {
+  order: 2 !important;
+  float: none !important;
+  position: static !important;
+  flex: 0 1 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: calc(100% - 80px) !important;
+  min-height: 38px !important;
+  margin: 0 !important;
+  direction: rtl !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-guest-actions {
+  display: none !important;
+  order: 3 !important;
+}
