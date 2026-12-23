@@ -24961,3 +24961,65 @@ html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button
   }
 }
 
+
+/* KELMA AI 2.7.13 — unified teal/navy live-thinking state. */
+.generation-status{
+  position:relative !important;
+  isolation:isolate !important;
+  overflow:hidden !important;
+  border:1px solid rgba(79,216,212,.22) !important;
+  background:
+    radial-gradient(ellipse at 12% 50%,rgba(79,216,212,.105),transparent 42%),
+    linear-gradient(112deg,rgba(18,39,49,.88),rgba(13,24,39,.82)) !important;
+  box-shadow:0 10px 28px rgba(2,12,22,.16),inset 0 1px rgba(255,255,255,.045) !important;
+  -webkit-backdrop-filter:blur(12px) !important;
+  backdrop-filter:blur(12px) !important;
+}
+.generation-status::before{
+  content:"" !important;
+  position:absolute !important;
+  inset:0 auto 0 0 !important;
+  width:2px !important;
+  background:linear-gradient(180deg,transparent,rgba(79,216,212,.8),transparent) !important;
+  opacity:.8 !important;
+  pointer-events:none !important;
+}
+.generation-status .brain-thinking{
+  filter:drop-shadow(0 0 8px rgba(79,216,212,.28)) !important;
+}
+.generation-status > span{
+  color:#c3e8e7 !important;
+}
+.generation-status > button{
+  border-color:rgba(255,137,137,.24) !important;
+  background:rgba(179,75,86,.105) !important;
+  color:#f0b6bc !important;
+}
+.generation-status > button:hover{
+  border-color:rgba(255,137,137,.43) !important;
+  background:rgba(179,75,86,.18) !important;
+}
+.generation-status > button:focus-visible{
+  outline-color:rgba(79,216,212,.8) !important;
+}
+@keyframes kelmaLiveThink{
+  0%,100%{transform:translateY(0) scale(.97);opacity:.84;filter:drop-shadow(0 0 6px rgba(79,216,212,.18))}
+  50%{transform:translateY(-2px) scale(1.045);opacity:1;filter:drop-shadow(0 0 14px rgba(79,216,212,.43))}
+}
+html[data-app-theme="light"] .generation-status{
+  border-color:rgba(36,157,157,.22) !important;
+  background:
+    radial-gradient(ellipse at 10% 50%,rgba(79,216,212,.10),transparent 44%),
+    linear-gradient(112deg,rgba(239,250,250,.98),rgba(247,250,253,.98)) !important;
+  box-shadow:0 8px 22px rgba(31,93,106,.075),inset 0 1px #fff !important;
+}
+html[data-app-theme="light"] .generation-status > span{color:#356f76 !important}
+html[data-app-theme="light"] .generation-status > button{
+  border-color:rgba(192,91,103,.2) !important;
+  background:rgba(255,242,243,.92) !important;
+  color:#a64f5a !important;
+}
+@media(prefers-reduced-motion:reduce){
+  .generation-status .brain-thinking{animation:none !important}
+  .generation-status > button{transition:none !important}
+}
