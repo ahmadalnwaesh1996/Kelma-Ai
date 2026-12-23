@@ -5686,6 +5686,13 @@ function renderTopbar() {
                   <button type="button" role="menuitem" onclick="chatMenuOpen=false;renameConversation('${escapeHtml(currentConversationId)}')">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.1 2.1 0 0 0-3-3L4 16.5Z"/><path d="m14.8 6.7 3 3"/></svg><span>إعادة تسمية المحادثة</span>
                   </button>
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;render();shareCurrentConversation()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.7 10.6 6.6-4.2M8.7 13.4l6.6 4.2"/></svg><span>مشاركة المحادثة</span>
+                  </button>
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;render();showCurrentConversationAttachments()">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h6l5 5v13H5V3h3Z"/><path d="M14 3v6h5M8 14h8M8 18h6"/></svg><span>الملفات والمرفقات</span>
+                  </button>
+                  <div class="chat-more-menu-divider" role="separator"></div>
                   <button type="button" role="menuitem" onclick="chatMenuOpen=false;togglePinnedConversation('${escapeHtml(currentConversationId)}')">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 0 1 5 3 3v2H4v-2l3-3 1-5ZM12 14v7"/></svg><span>${isConversationPinned(currentConversationId) ? 'إلغاء التثبيت' : 'إضافة إلى المفضلة'}</span>
                   </button>
