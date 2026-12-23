@@ -2600,9 +2600,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         },
         {
           lane: "official_primary",
-          query: "official OpenAI Google DeepMind Anthropic Meta NVIDIA Microsoft AI model product research safety policy announcement launch release newsroom December 2026 " + period,
+          query: "official OpenAI Google Google Cloud Anthropic Meta NVIDIA Microsoft Pubt.io AI model product research safety policy announcement launch release newsroom " + period,
           topic: "general",
-          includeDomains: ["openai.com", "deepmind.google", "blog.google", "anthropic.com", "ai.meta.com", "mistral.ai", "deepseek.com", "nvidia.com", "microsoft.com", "aws.amazon.com"]
+          includeDomains: ["openai.com", "google.com", "deepmind.google", "blog.google", "cloud.google.com", "doc.cloud.google.com", "anthropic.com", "ai.meta.com", "about.fb.com", "nvidia.com", "microsoft.com", "pubt.io", "mistral.ai", "deepseek.com", "aws.amazon.com"]
         },
         {
           lane: "independent_reporting",
