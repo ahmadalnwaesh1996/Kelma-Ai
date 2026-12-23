@@ -27023,3 +27023,100 @@ html[data-app-theme="light"] #view .conversation-search-navigator{
     direction: ltr;
   }
 }
+
+
+
+/* 2.8.91 — optional sidebar and button color polish trial; layout and brand assets unchanged. */
+:root {
+  --sidebar-surface: #0f1928;
+  --sidebar-active: rgba(196,245,43,.105);
+  --sidebar-hover: rgba(196,245,43,.055);
+  --button-secondary-surface: #19263a;
+  --button-secondary-hover: #22334a;
+}
+.sidebar {
+  background: linear-gradient(160deg, #121d2d 0%, var(--sidebar-surface) 58%, #0d1624 100%) !important;
+  border-left-color: rgba(166,185,215,.16) !important;
+  box-shadow: -18px 0 48px rgba(0,0,0,.30) !important;
+}
+.sidebar-header,
+.sidebar-footer {
+  border-color: rgba(166,185,215,.14) !important;
+}
+.sidebar-new-chat {
+  background: linear-gradient(135deg, rgba(196,245,43,.14), rgba(196,245,43,.075)) !important;
+  border-color: rgba(196,245,43,.30) !important;
+  color: #d8ff70 !important;
+  transition: background .2s ease, border-color .2s ease, box-shadow .2s ease, transform .2s ease !important;
+}
+.sidebar-new-chat:hover {
+  background: rgba(196,245,43,.19) !important;
+  border-color: rgba(196,245,43,.48) !important;
+  box-shadow: 0 5px 18px rgba(196,245,43,.08) !important;
+}
+.sidebar-item {
+  border: 1px solid transparent;
+  transition: background .18s ease, border-color .18s ease, color .18s ease !important;
+}
+.sidebar-item:hover {
+  background: var(--sidebar-hover) !important;
+  border-color: rgba(196,245,43,.10) !important;
+  color: #e4f5b6 !important;
+}
+.sidebar-item.active {
+  background: var(--sidebar-active) !important;
+  border-color: rgba(196,245,43,.20) !important;
+  color: #d8ff70 !important;
+}
+.sidebar-search:focus-within {
+  border-color: rgba(196,245,43,.36) !important;
+  box-shadow: 0 0 0 3px rgba(196,245,43,.055) !important;
+}
+.btn.secondary,
+.chat-action,
+.home-secondary-actions button,
+.google-login-button {
+  background: var(--button-secondary-surface) !important;
+  border-color: rgba(166,185,215,.16) !important;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, transform .18s ease !important;
+}
+.btn.secondary:hover,
+.chat-action:hover,
+.home-secondary-actions button:hover,
+.google-login-button:hover {
+  background: var(--button-secondary-hover) !important;
+  border-color: rgba(196,245,43,.32) !important;
+  color: #e4f5b6 !important;
+}
+.icon-btn:hover,
+.message-actions button:hover,
+.message-tools button:hover,
+.message-toolbar button:hover {
+  background: rgba(196,245,43,.085) !important;
+  border-color: rgba(196,245,43,.18) !important;
+  color: #d8ff70 !important;
+}
+.primary-button:hover,
+.btn:not(.secondary):not(.ghost):hover {
+  filter: brightness(1.045) saturate(.96);
+  box-shadow: 0 7px 22px rgba(196,245,43,.11);
+}
+html[data-app-theme="light"] .sidebar {
+  background: linear-gradient(160deg,#ffffff 0%,#f5faf6 100%) !important;
+  border-left-color: rgba(35,90,65,.14) !important;
+}
+html[data-app-theme="light"] .sidebar-item:hover {
+  background: rgba(22,143,120,.055) !important;
+  color: #176b45 !important;
+}
+html[data-app-theme="light"] .sidebar-item.active {
+  background: rgba(22,143,120,.10) !important;
+  border-color: rgba(22,143,120,.18) !important;
+  color: #176b45 !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-new-chat, .sidebar-item, .btn.secondary, .chat-action,
+  .home-secondary-actions button, .google-login-button {
+    transition: none !important;
+  }
+}
