@@ -6126,6 +6126,10 @@ function renderDeveloperPage() {
   const server = data.server || {};
   const ai = data.ai || {};
   const limits = data.limits || {};
+  const search = data.search || {};
+  const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
+  const searchPipeline = search.aiTopicPipeline || {};
+  const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
   const performanceChecks = Array.isArray(data.checks) ? data.checks.filter(item => Number.isFinite(Number(item.responseTimeMs))) : [];
   const performanceTimes = performanceChecks.map(item => Math.max(0, Number(item.responseTimeMs)));
   const performanceAverage = performanceTimes.length ? Math.round(performanceTimes.reduce((sum, value) => sum + value, 0) / performanceTimes.length) : null;
@@ -6186,7 +6190,7 @@ function renderDeveloperPage() {
           <a class="developer-overview-metric" href="#developer-stability"><small>أخطاء آخر 15 دقيقة</small><strong>${overviewReady ? Number(stability.serverErrorsLast15Minutes || 0) + Number(stability.providerFailuresLast15Minutes || 0) : '—'}</strong></a>
         </div>
         <nav class="developer-quick-nav" aria-label="التنقل داخل لوحة المطور">
-          <a href="#developer-system">حالة النظام</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
+          <a href="#developer-system">حالة النظام</a><a href="#developer-search">البحث المباشر</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
         </nav>
       </section>
       <section class="settings-group" id="developer-system">
@@ -6213,6 +6217,29 @@ function renderDeveloperPage() {
             ${developerGroqFallbackTestResult ? (developerGroqFallbackTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اختبار الانتقال بعد محاكاة تعذّر Gemini · Groq: ' + escapeHtml(developerGroqFallbackTestResult.model || 'غير محدد') + ' · ' + escapeHtml(String(developerGroqFallbackTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqFallbackTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqFallbackTestResult.error || 'فشل اختبار الانتقال') + '</p>') : ''}
           </div>
           <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
+        </div>
+      </section>
+      <section class="settings-group" id="developer-search">
+        <div class="settings-group-heading"><strong>مراقبة البحث المباشر</strong><small>آخر عملية بحث مسجلة داخل ذاكرة الخادم فقط</small></div>
+        <div class="settings-card">
+          ${search.recordedAt ? '<p class="settings-note">آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="settings-note">لا توجد عملية بحث مسجلة منذ آخر تشغيل للخادم. لن يتم تشغيل بحث تلقائي لملء هذه البيانات.</p>'}
+          <div class="developer-performance-grid">
+            <div class="settings-card developer-performance-card"><small>النتائج المستلمة</small><strong>${search.recordedAt ? Number(search.received || 0) : '—'}</strong><span>من جميع مسارات البحث</span></div>
+            <div class="settings-card developer-performance-card"><small>بعد الترتيب والتحقق</small><strong>${search.recordedAt ? Number(search.uniqueReturned || 0) : '—'}</strong><span>نتائج اجتازت التصفية</span></div>
+            <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${search.recordedAt ? Number(search.searchQueryCount || 0) : '—'}</strong><span>إخفاقات: ${search.recordedAt ? Number(search.searchQueryFailures || 0) : '—'}</span></div>
+            <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${search.recordedAt ? Number(search.dateGateRejected || 0) : '—'}</strong><span>تم استبعادها عند وجود نطاق زمني</span></div>
+          </div>
+          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>عدد المسارات: ${search.recordedAt ? searchLanes.length : '—'}</p></div></div>
+          ${searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => '<div><span>' + escapeHtml(String(item.lane || 'general')) + (item.failed ? ' · تعذّر' : '') + '</span><strong>' + Number(item.returned || 0) + '</strong></div>').join('') + '</div>' : ''}
+          <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
+          <div class="developer-error-categories">
+            <div><span>رسمية</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.official || 0) : '—'}</strong></div>
+            <div><span>صحفية مستقلة</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.independent || 0) : '—'}</strong></div>
+            <div><span>بحثية</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.research || 0) : '—'}</strong></div>
+            <div><span>أخرى</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.other || 0) : '—'}</strong></div>
+          </div>
+          <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص كامل: ${search.recordedAt && searchPipeline.finalSourcesWithFullText !== undefined ? Number(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف فقط: ${search.recordedAt && searchPipeline.finalSourcesSnippetOnly !== undefined ? Number(searchPipeline.finalSourcesSnippetOnly) : '—'}</p></div></div>
+          <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر.</p>
         </div>
       </section>
       <section class="settings-group" id="developer-server">
