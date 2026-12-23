@@ -23509,3 +23509,25 @@ html[data-theme="light"] #view .developer-error-categories strong{color:#1f2937}
     padding: 10px;
   }
 }
+
+
+/* Developer dashboard accessibility: keyboard focus and reliable section jumps. */
+#view .developer-page .developer-quick-nav a:focus-visible,
+#view .developer-page button:focus-visible {
+  outline: 2px solid var(--lime, #c4f52b);
+  outline-offset: 3px;
+}
+#view .developer-page [id^="developer-"] {
+  scroll-margin-top: 28px;
+}
+#view .developer-page .developer-quick-nav {
+  scroll-padding-inline: 8px;
+}
+@media (max-width: 640px) {
+  #view .developer-page .developer-quick-nav a {
+    min-height: 40px;
+  }
+  #view .developer-page .developer-ai-test .primary-button {
+    min-height: 42px;
+  }
+}
