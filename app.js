@@ -6096,6 +6096,7 @@ function downloadDeveloperDiagnostics() {
     ai: data.ai || {},
     limits: data.limits || {},
     stability: data.stability || {},
+    search: data.search || null,
     checks: Array.isArray(data.checks) ? data.checks : [],
     errors: {
       totalSinceRestart: Number(data.errors?.totalSinceRestart || 0),
