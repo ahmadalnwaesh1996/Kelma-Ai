@@ -25023,3 +25023,39 @@ html[data-app-theme="light"] .generation-status > button{
   .generation-status .brain-thinking{animation:none !important}
   .generation-status > button{transition:none !important}
 }
+
+
+/* KELMA AI 2.7.19 — refined streamed answer typography and teal caret. */
+/* Streaming-only presentation: no changes to token delivery, batching or scrolling. */
+#view .message-content.is-streaming{
+  color:inherit !important;
+  text-rendering:optimizeLegibility;
+}
+#view .message-content.is-streaming::after{
+  width:2px !important;
+  height:1.12em !important;
+  margin-inline-start:5px !important;
+  vertical-align:-.17em !important;
+  border-radius:3px !important;
+  background:linear-gradient(180deg,#9cf3ed,#45c9c9) !important;
+  box-shadow:0 0 7px rgba(79,216,212,.38),0 0 14px rgba(79,216,212,.16) !important;
+}
+#view .message-content.is-streaming .streaming-markdown-tail{
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  word-break:normal;
+}
+#view .message-content.is-streaming p,
+#view .message-content.is-streaming li{
+  line-height:1.9;
+}
+html[data-app-theme="light"] #view .message-content.is-streaming::after{
+  background:linear-gradient(180deg,#36b9b7,#168f9a) !important;
+  box-shadow:0 0 7px rgba(22,143,154,.28) !important;
+}
+@media(prefers-reduced-motion:reduce){
+  #view .message-content.is-streaming::after{
+    animation:none !important;
+    opacity:1 !important;
+  }
+}
