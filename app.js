@@ -6277,6 +6277,16 @@ function renderDeveloperPage() {
   };
   const searchFailureLabel = searchFailureLabels[search.failureType] || '';
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
+  const searchLaneLabels = {
+    general: 'بحث عام',
+    models: 'نماذج الذكاء الاصطناعي',
+    research: 'الأبحاث والدراسات',
+    applications: 'التطبيقات والاستخدامات',
+    policy: 'السياسات والتنظيم',
+    tools: 'الأدوات والمنصات',
+    official_primary: 'المصادر الرسمية',
+    independent_reporting: 'التغطية الصحفية المستقلة'
+  };
   const searchLaneFailureCount = searchLanes.filter(item => item && item.failed === true).length;
   const searchLaneSuccessCount = searchLanes.length - searchLaneFailureCount;
   const searchPipeline = search.aiTopicPipeline || {};
@@ -6394,7 +6404,11 @@ function renderDeveloperPage() {
             <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? formatSearchCount(search.dateGateRejected) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
           </div>
           <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>إجمالي المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'} · الناجحة: ${searchMetricsAvailable ? searchLaneSuccessCount : '—'} · المتعثرة: ${searchMetricsAvailable ? searchLaneFailureCount : '—'}</p></div></div>
-          ${searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => '<div><span>' + escapeHtml(String(item.lane || 'general')) + (item.failed ? ' · تعذّر' : '') + '</span><strong>' + Number(item.returned || 0) + '</strong></div>').join('') + '</div>' : ''}
+          ${searchMetricsAvailable && searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => {
+            const laneName = String(item.lane || 'general');
+            const laneStatus = item.failed ? 'تعذّر' : 'اكتمل';
+            return '<div><span>' + escapeHtml(searchLaneLabels[laneName] || laneName) + ' · ' + laneStatus + '</span><strong>' + Number(item.returned || 0) + '</strong></div>';
+          }).join('') + '</div>' : ''}
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
             <div><span>رسمية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.official) : '—'}</strong></div>
