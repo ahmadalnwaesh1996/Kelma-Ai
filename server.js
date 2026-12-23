@@ -2600,9 +2600,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         },
         {
           lane: "official_primary",
-          query: "official OpenAI Google Google Cloud Anthropic Meta NVIDIA Microsoft Pubt.io AI model product research safety policy announcement launch release newsroom " + period,
+          query: "official OpenAI Google Google AI Google Cloud Anthropic Meta NVIDIA Microsoft Amazon AWS Hugging Face IBM Apple Qualcomm AMD Stability AI Cohere xAI Alibaba Cloud AI model product research safety policy announcement launch release newsroom " + period,
           topic: "general",
-          includeDomains: ["openai.com", "google.com", "deepmind.google", "blog.google", "cloud.google.com", "doc.cloud.google.com", "anthropic.com", "ai.meta.com", "about.fb.com", "nvidia.com", "microsoft.com", "pubt.io", "mistral.ai", "deepseek.com", "aws.amazon.com"]
+          includeDomains: ["openai.com", "google.com", "deepmind.google", "ai.google", "blog.google", "cloud.google.com", "doc.cloud.google.com", "anthropic.com", "ai.meta.com", "about.fb.com", "nvidia.com", "developer.nvidia.com", "microsoft.com", "blogs.microsoft.com", "pubt.io", "mistral.ai", "deepseek.com", "aws.amazon.com", "amazon.science", "huggingface.co", "ibm.com", "machinelearning.apple.com", "qualcomm.com", "amd.com", "stability.ai", "cohere.com", "x.ai", "alibabacloud.com", "github.blog"]
         },
         {
           lane: "independent_reporting",
