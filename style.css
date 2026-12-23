@@ -27438,3 +27438,55 @@ html[data-app-theme="light"] #view .sidebar .sidebar-account-area {
   border: 0 !important;
   box-shadow: none !important;
 }
+
+
+/* 2.8.107 — give the sidebar chat action a quiet, ChatGPT-like button treatment. */
+#view .sidebar-account-area .sidebar-dock-chat {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  min-height: 42px !important;
+  padding: 8px 15px !important;
+  border: 1px solid rgba(196,245,43,.12) !important;
+  border-radius: 12px !important;
+  background: #182235 !important;
+  color: var(--text2) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.025) !important;
+  transition: background .18s ease, border-color .18s ease, color .18s ease, box-shadow .18s ease !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat .sidebar-dock-chat-icon {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 20px !important;
+  height: 20px !important;
+  color: var(--lime) !important;
+  background: transparent !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat .sidebar-dock-chat-label {
+  color: inherit !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat:hover,
+#view .sidebar-account-area .sidebar-dock-chat:focus-visible {
+  background: rgba(196,245,43,.10) !important;
+  border-color: rgba(196,245,43,.28) !important;
+  color: var(--text) !important;
+  box-shadow: 0 0 0 2px rgba(196,245,43,.045) !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat:active {
+  background: rgba(196,245,43,.14) !important;
+  transform: translateY(1px);
+}
+html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat {
+  background: #f0f3e8 !important;
+  border-color: rgba(110,140,35,.20) !important;
+  color: #27311c !important;
+}
+html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:hover,
+html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focus-visible {
+  background: #e8efd8 !important;
+  border-color: rgba(110,140,35,.34) !important;
+}
