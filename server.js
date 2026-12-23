@@ -3387,6 +3387,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const getRoseColourEvidenceKeys = getRoseMeaningEvidenceKeys;
 
     const finalSeenUrls = new Set();
+    let aiDuplicateRejectedCount = 0;
     const isLowSignalAiCommentary = item => {
       if (!isAiTopicQuery || !requestedDateRange) return false;
       const fields = getResultFields(item);
@@ -3419,6 +3420,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const fields = getResultFields(item);
       const canonicalUrl = canonicalizeUrl(fields.url);
       if (!canonicalUrl || finalSeenUrls.has(canonicalUrl)) {
+        if (canonicalUrl && finalSeenUrls.has(canonicalUrl)) aiDuplicateRejectedCount++;
         if (healthcareDiagnostics) healthcareDiagnostics.duplicateRejected++;
         return false;
       }
@@ -3458,8 +3460,11 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const candidateTypes = publisherCounts(filteredResults);
       const validatedTypes = publisherCounts(validatedResults);
       return {
+        dateGateInput: dateGateInputCount,
+        dateGateRejected: dateGateRejectedCount,
         candidatesAfterExtraction: filteredResults.length,
         lowSignalRejected: filteredResults.filter(isLowSignalAiCommentary).length,
+        duplicateRejected: aiDuplicateRejectedCount,
         topicalValidated: validatedResults.length,
         topicalRejected: Math.max(0, filteredResults.length - validatedResults.length),
         candidatePublisherDomains: countDomains(filteredResults),
