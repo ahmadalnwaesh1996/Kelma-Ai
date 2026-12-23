@@ -1936,7 +1936,7 @@ function loadGoogleIdentityServices() {
 
   googleIdentityScriptPromise = new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = 'https://accounts.google.com/gsi/client';
+    script.src = 'https://accounts.google.com/gsi/client?hl=ar';
     script.async = true;
     script.onload = () => {
       if (window.google?.accounts?.id) resolve();
@@ -2014,8 +2014,7 @@ async function initializeGoogleIdentityButton() {
     window.google.accounts.id.initialize({
       client_id: '411271601383-1qpg0u0fkvofoappjpur4qt4ajhmh7k9.apps.googleusercontent.com',
       callback: handleGoogleIdentityCredential,
-      nonce: noncePair.hashedNonce,
-      use_fedcm_for_button: true
+      nonce: noncePair.hashedNonce
     });
 
     host.replaceChildren();
