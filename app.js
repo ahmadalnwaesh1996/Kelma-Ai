@@ -6105,9 +6105,46 @@ function downloadDeveloperDiagnostics() {
   const fullTextCoveragePercent = finalSourceCount > 0 && fullTextSourceCount !== null
     ? Math.round(fullTextSourceCount / finalSourceCount * 100)
     : null;
+  const safeCount = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : null;
+  const safeSearchSnapshot = searchSnapshot ? {
+    status: ["running", "processing", "completed", "failed"].includes(searchSnapshot.status) ? searchSnapshot.status : "unknown",
+    stage: ["searching", "discovering", "reading", "verifying", "completed", "failed"].includes(searchSnapshot.stage) ? searchSnapshot.stage : "unknown",
+    recordedAt: searchSnapshot.recordedAt || null,
+    startedAt: searchSnapshot.startedAt || null,
+    failedAt: searchSnapshot.failedAt || null,
+    failureType: ["no_valid_results", "timeout", "search_error"].includes(searchSnapshot.failureType) ? searchSnapshot.failureType : null,
+    received: safeCount(searchSnapshot.received),
+    searchQueryCount: safeCount(searchSnapshot.searchQueryCount),
+    searchQueryFailures: safeCount(searchSnapshot.searchQueryFailures),
+    matchedAndRanked: safeCount(searchSnapshot.matchedAndRanked),
+    uniqueReturned: safeCount(searchSnapshot.uniqueReturned),
+    candidateCount: safeCount(searchSnapshot.candidateCount),
+    validatedCount: safeCount(searchSnapshot.validatedCount),
+    dateGateInput: safeCount(searchSnapshot.dateGateInput),
+    dateGatePassed: safeCount(searchSnapshot.dateGatePassed),
+    dateGateRejected: safeCount(searchSnapshot.dateGateRejected),
+    fallbackScraped: safeCount(searchSnapshot.fallbackScraped),
+    aggregatorOriginalPublisherVerified: safeCount(searchSnapshot.aggregatorOriginalPublisherVerified),
+    searchLanes: (Array.isArray(searchSnapshot.searchLanes) ? searchSnapshot.searchLanes : []).map(item => ({
+      lane: String(item.lane || "general").slice(0, 40),
+      returned: safeCount(item.returned) ?? 0,
+      failed: Boolean(item.failed)
+    })),
+    aiTopicPipeline: searchPipeline ? {
+      finalSourceCount,
+      finalPublisherDomains: safeCount(searchPipeline.finalPublisherDomains),
+      finalSourcesWithFullText: fullTextSourceCount,
+      finalSourcesSnippetOnly: safeCount(searchPipeline.finalSourcesSnippetOnly),
+      finalFullTextPublisherDomains: safeCount(searchPipeline.finalFullTextPublisherDomains),
+      fullTextCoveragePercent,
+      finalPublisherTypes: searchPipeline.finalPublisherTypes && typeof searchPipeline.finalPublisherTypes === "object"
+        ? Object.fromEntries(["official", "independent", "research", "other"].map(type => [type, safeCount(searchPipeline.finalPublisherTypes[type]) ?? 0]))
+        : null
+    } : null
+  } : null;
   const report = {
     reportType: 'kelma-ai-developer-diagnostics',
-    schemaVersion: 3,
+    schemaVersion: 4,
     exportedAt: new Date().toISOString(),
     appVersion: APP_VERSION,
     serverVersion: data.server?.version || null,
@@ -6138,7 +6175,7 @@ function downloadDeveloperDiagnostics() {
     ai: data.ai || {},
     limits: data.limits || {},
     stability: data.stability || {},
-    search: data.search || null,
+    search: safeSearchSnapshot,
     checks: Array.isArray(data.checks) ? data.checks : [],
     events: (Array.isArray(data.events) ? data.events : []).map(item => ({
       at: item.at || null,
