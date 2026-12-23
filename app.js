@@ -4111,10 +4111,10 @@ function renderMarkdown(content) {
   // توحيد المسافات والأسطر الزائدة خارج الكود حتى لا تظهر فراغات غير مقصودة في المحادثة.
   // كتل الكود والكود المضمن محمية مسبقاً برموز مؤقتة، لذلك تبقى مسافاتها كما هي.
   text = text
-    .replace(/[ \\t]+\\n/g, '\\n')
-    .replace(/\\n[ \\t]+/g, '\\n')
-    .replace(/[ \\t]{2,}/g, ' ')
-    .replace(/\\n{3,}/g, '\\n\\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n[ \t]+/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .replace(/\n{3,}/g, '\n\n')
     .trim();
 
   text = text.replace(
