@@ -23748,3 +23748,28 @@ html[data-theme="light"] #view .developer-page #developer-limits .settings-prefe
     min-height: 0;
   }
 }
+
+
+/* Developer search diagnostics: readable phase and failure details. */
+#view .developer-page .developer-search-failure {
+  margin: 10px 0;
+  padding: 11px 13px;
+  border-inline-start: 3px solid #e5a43b;
+  border-radius: 10px;
+  background: rgba(229,164,59,.08);
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+#view .developer-page #developer-search .developer-performance-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+@media (max-width: 640px) {
+  #view .developer-page #developer-search .developer-performance-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 360px) {
+  #view .developer-page #developer-search .developer-performance-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
