@@ -1272,27 +1272,31 @@ function isConversationPinned(id) {
 function isConversationArchived(id) {
   return Boolean(savedConversations.find(item => item.id === id)?.is_archived);
 }
+const conversationFlagRequests = new Set();
+
 async function updateConversationFlag(id, field, enabled) {
   if (!currentSession || !sb || !id || !['is_pinned', 'is_archived'].includes(field)) {
     showNotice('تعذر تنفيذ العملية: تحقق من تسجيل الدخول ثم حاول مجدداً.');
     return false;
   }
+  const requestKey = `${id}:${field}`;
+  if (conversationFlagRequests.has(requestKey)) return false;
+  conversationFlagRequests.add(requestKey);
+
   const userId = getCurrentUserId();
   const previous = savedConversations.find(item => item.id === id);
   const previousSnapshot = previous ? { ...previous } : null;
   const optimisticUpdatedAt = new Date().toISOString();
 
-  // حدّث الحالة في الذاكرة فقط أثناء الحفظ؛ لا تعِد بناء القائمة
-  // قبل انتهاء نقرة المستخدم حتى لا ينتقل اللمس إلى المحادثة المجاورة.
+  // اعرض النتيجة فوراً، مع منع تكرار الطلب لنفس المحادثة حتى ينتهي الحفظ.
   if (previousSnapshot) {
     savedConversations = savedConversations.map(item => item.id === id
       ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
       : item);
+    render();
   }
 
   try {
-    // أعد معرّف الصف للتأكد أن UPDATE طابق محادثة يملكها المستخدم.
-    // سياسة SELECT وUPDATE الخاصة بالمستخدم موجودة ومفعّلة في قاعدة البيانات.
     const { data, error } = await sb.from('conversations')
       .update({ [field]: enabled, updated_at: optimisticUpdatedAt })
       .eq('id', id).eq('user_id', userId)
@@ -1316,6 +1320,8 @@ async function updateConversationFlag(id, field, enabled) {
     }
     showNotice('تعذر تحديث المحادثة: ' + (error.message || 'خطأ غير معروف'));
     return false;
+  } finally {
+    conversationFlagRequests.delete(requestKey);
   }
 }
 async function togglePinnedConversation(id) {
