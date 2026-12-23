@@ -28779,3 +28779,33 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   outline:0 !important;
   box-shadow:none !important;
 }
+
+
+/* KELMA AI — eliminate top/bottom gaps around the embedded Google button. */
+.auth-page .auth-card .google-login-host{
+  height:40px !important;
+  min-height:40px !important;
+  max-height:40px !important;
+  padding:0 !important;
+  margin:0 auto !important;
+  overflow:hidden !important;
+  border:0 !important;
+  outline:0 !important;
+  border-radius:10px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  line-height:0 !important;
+}
+.auth-page .auth-card .google-login-host iframe{
+  display:block !important;
+  height:40px !important;
+  min-height:40px !important;
+  max-height:40px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  outline:0 !important;
+  border-radius:10px !important;
+  box-shadow:none !important;
+  vertical-align:top !important;
+}
