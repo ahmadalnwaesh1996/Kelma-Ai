@@ -4413,12 +4413,13 @@ function renderMessages() {
             </div>
             ${message.role === 'assistant' ? renderSourceCards(message.sources) : ''}
 
+            <div class="message-actions" aria-label="إجراءات الرسالة">
               ${message.role === 'user' && message.content && !isSending ? `<button type="button" class="message-action-icon" title="تعديل الرسالة" aria-label="تعديل الرسالة" onclick="editUserMessage(${index})"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg></button>` : ''}
               ${message.role === 'assistant' && message.content && !message.isError && !message.isCancelled && !isSending ? `<button type="button" class="message-action-icon" title="إعادة توليد الإجابة" aria-label="إعادة توليد الإجابة" onclick="regenerateMessage(${index})"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.5 9a7 7 0 0 1 11.8-2L20 12M4 12l2.7 5a7 7 0 0 0 11.8-2"></path></svg></button>` : ''}
               ${message.content && !isSending && currentSession && !isTemporaryChat ? `<button type="button" class="message-action-icon" title="تفريع المحادثة من هنا" aria-label="تفريع المحادثة" onclick="branchConversationFromMessage(${index})"><svg viewBox="0 0 24 24"><path d="M6 4v12a4 4 0 0 0 4 4h8"></path><path d="m14 16 4 4-4 4"></path><path d="M6 8h7a4 4 0 0 0 4-4V2"></path><path d="m13 6 4-4 4 4"></path></svg></button>` : ''}
               ${message.role === 'assistant' && message.content && !isSending ? `<button type="button" class="message-action-icon" title="استخدم جزءاً من الإجابة" aria-label="استخدم جزءاً من الإجابة" onclick="useSelectedAnswerPart(${index})"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h10M4 15h16M4 20h10"></path></svg></button>` : ''}
               ${message.role === 'assistant' && Array.isArray(message.metadata?.versions) && message.metadata.versions.length > 1 ? `<span class="answer-version-control"><button type="button" onclick="switchAnswerVersion(${index}, -1)" aria-label="الإجابة السابقة">‹</button><small>${Number(message.metadata.activeVersion ?? message.metadata.versions.length - 1) + 1} / ${message.metadata.versions.length}</small><button type="button" onclick="switchAnswerVersion(${index}, 1)" aria-label="الإجابة التالية">›</button></span>` : ''}
-            <div class="message-actions" aria-label="إجراءات الرسالة">
+
 
               ${message.content
                 ? `<button type="button" class="message-action-icon" aria-label="نسخ الرسالة" title="نسخ" onclick="copyMessage(${index})"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"></rect><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"></path></svg></button>`
