@@ -307,9 +307,38 @@ const SUGGESTION_PROMPT_SETS = [
     { label: 'راجع خطتي', prompt: 'راجع الخطة التالية وحدد ما يمكن تحسينه: ' }
   ]
 ];
-const SUGGESTION_PROMPTS = SUGGESTION_PROMPT_SETS[
+let SUGGESTION_PROMPTS = SUGGESTION_PROMPT_SETS[
   Math.floor(Math.random() * SUGGESTION_PROMPT_SETS.length)
 ];
+
+/* اختيار الاقتراحات اعتماداً على عناوين أحدث المحادثات المحفوظة فقط.
+   لا تُرسل العناوين إلى أي خدمة ولا نقرأ محتوى الرسائل لهذا الغرض. */
+function refreshContextualSuggestions() {
+  const recentTitles = (Array.isArray(savedConversations) ? savedConversations : [])
+    .slice(0, 12)
+    .map(item => String(item?.title || '').toLowerCase())
+    .join(' ');
+
+  if (!recentTitles.trim()) return;
+
+  const topicRules = [
+    { index: 0, words: ['تعلم','شرح','دراسة','درس','لغة','كتاب','بحث','معلومة','تعليم','شرح'] },
+    { index: 1, words: ['خطة','تنظيم','جدول','مهام','وقت','أسبوع','إدارة','ترتيب','تخطيط'] },
+    { index: 2, words: ['فكرة','إبداع','تصميم','محتوى','اسم','شعار','اقتراح','ابتكار'] },
+    { index: 3, words: ['رسالة','بريد','كتابة','صياغة','سيرة','تسويق','منشور','وصف'] },
+    { index: 4, words: ['مشروع','عمل','وظيفة','مقابلة','شركة','تجارة','متجر','موقع','تطبيق','مبيعات'] },
+    { index: 5, words: ['تحليل','أرقام','بيانات','إحصاء','مقارنة','تكلفة','سعر','ميزانية','حساب'] }
+  ];
+
+  const scores = topicRules.map(rule => ({
+    index: rule.index,
+    score: rule.words.reduce((total, word) => total + (recentTitles.includes(word) ? 1 : 0), 0)
+  })).sort((a, b) => b.score - a.score);
+
+  if (scores[0]?.score > 0) {
+    SUGGESTION_PROMPTS = SUGGESTION_PROMPT_SETS[scores[0].index];
+  }
+}
 
 /* ==========================================
    2. الاتصال بقاعدة البيانات
@@ -1047,6 +1076,7 @@ function startNewChat(temporary = false) {
 
   currentConversationId = null;
   isTemporaryChat = Boolean(temporary);
+  if (!isTemporaryChat) refreshContextualSuggestions();
   clearSelectedFiles();
 
   clearComposer();
@@ -1859,6 +1889,10 @@ async function loadSavedConversations(shouldRender = true) {
     ) return;
 
     savedConversations = data || [];
+
+    if (page === 'chat' && !messages.length && !isTemporaryChat) {
+      refreshContextualSuggestions();
+    }
 
     if (
       shouldRender &&
