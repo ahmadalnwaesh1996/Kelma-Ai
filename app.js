@@ -2026,15 +2026,24 @@ async function assignConversationToProject(conversationId, projectId) {
   if (!currentSession || !sb || !conversationId) return;
   const conversation = savedConversations.find(item => item.id === conversationId);
   if (!conversation) return;
+  if (projectId && !kelmaProjects.some(project => project.id === projectId)) {
+    showNotice('المشروع المحدد غير متاح.');
+    return;
+  }
   const metadata = { ...(conversation.metadata || {}) };
   if (projectId) metadata.project_id = projectId;
   else delete metadata.project_id;
-  const { error } = await sb.from('conversations').update({ metadata })
-    .eq('id', conversationId).eq('user_id', getCurrentUserId());
-  if (error) { showNotice('تعذر نقل المحادثة إلى المشروع.'); return; }
-  conversation.metadata = metadata;
-  render();
-  showNotice(projectId ? 'تمت إضافة المحادثة إلى المشروع.' : 'تم إخراج المحادثة من المشروع.');
+  try {
+    const { error } = await sb.from('conversations').update({ metadata })
+      .eq('id', conversationId).eq('user_id', getCurrentUserId());
+    if (error) throw error;
+    conversation.metadata = metadata;
+    render();
+    showNotice(projectId ? 'تم نقل المحادثة إلى المشروع.' : 'تم إخراج المحادثة من المشروع.');
+  } catch (error) {
+    console.error('Assign conversation to project:', error);
+    showNotice('تعذر نقل المحادثة إلى المشروع. حاول مرة أخرى.');
+  }
 }
 
 async function loadSavedConversations(shouldRender = true) {
@@ -2980,6 +2989,11 @@ function renderHistoryItems() {
         <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="history-card-menu-popover">
           <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+           <div class="sidebar-project-menu-group">
+             <span class="sidebar-project-menu-label">نقل إلى مشروع</span>
+             ${kelmaProjects.length ? kelmaProjects.map(project => `<button type="button" ${item.metadata?.project_id === project.id ? 'disabled aria-current="true"' : ''} onclick="event.stopPropagation(); assignConversationToProject('${escapeHtml(item.id)}','${escapeHtml(project.id)}')">${item.metadata?.project_id === project.id ? '✓ ' : ''}${escapeHtml(project.name)}</button>`).join('') : '<small>لا توجد مشاريع بعد</small>'}
+             ${item.metadata?.project_id ? `<button type="button" class="sidebar-project-remove" onclick="event.stopPropagation(); assignConversationToProject('${escapeHtml(item.id)}',null)">إزالة من المشروع</button>` : ''}
+           </div>
           <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
         </div>
       </details>
