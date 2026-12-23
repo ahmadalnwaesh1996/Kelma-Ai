@@ -27490,3 +27490,57 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
   background: #e8efd8 !important;
   border-color: rgba(110,140,35,.34) !important;
 }
+
+
+/* 2.8.108 — keep the chat icon and label fully inside the button frame. */
+#view .sidebar .sidebar-account-area .sidebar-dock-chat {
+  box-sizing: border-box !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  flex: 0 0 auto !important;
+  align-self: stretch !important;
+  display: flex !important;
+  flex-direction: row !important;
+  flex-wrap: nowrap !important;
+  align-items: center !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  white-space: nowrap !important;
+  line-height: 1 !important;
+}
+#view .sidebar .sidebar-account-area .sidebar-dock-chat > .sidebar-dock-chat-icon,
+#view .sidebar .sidebar-account-area .sidebar-dock-chat > .sidebar-dock-chat-label {
+  position: static !important;
+  inset: auto !important;
+  float: none !important;
+  flex: 0 0 auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  height: auto !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  white-space: nowrap !important;
+  vertical-align: middle !important;
+}
+#view .sidebar .sidebar-account-area .sidebar-dock-chat > .sidebar-dock-chat-icon {
+  width: 20px !important;
+  height: 20px !important;
+  flex-basis: 20px !important;
+}
+#view .sidebar .sidebar-account-area .sidebar-dock-chat > .sidebar-dock-chat-icon svg {
+  display: block !important;
+  width: 19px !important;
+  height: 19px !important;
+  max-width: none !important;
+  flex: 0 0 19px !important;
+}
+#view .sidebar .sidebar-account-area .sidebar-dock-chat > .sidebar-dock-chat-label {
+  flex: 0 1 auto !important;
+  line-height: 1.25 !important;
+}
