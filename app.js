@@ -6241,8 +6241,8 @@ function renderLoginPage() {
     <main class="auth-page">
       <div class="auth-card ${attachmentLogin ? 'auth-card-attachment' : ''}">
         <div class="auth-brand-header" aria-label="كلمة AI"><img class="auth-brand-mark" src="brain.svg" alt="" aria-hidden="true"><span class="auth-brand-name">كــلــمــة <b>AI</b></span></div>
-        <h1>${attachmentLogin ? 'افتح إمكانيات المرفقات' : 'مرحباً بعودتك'}</h1>
-        <p>${attachmentLogin ? 'تسجيل الدخول مطلوب لرفع الصور والملفات واستخدام الكاميرا داخل محادثاتك.' : 'سجّل الدخول لمتابعة محادثاتك.'}</p>
+        <h1>${attachmentLogin ? 'افتح إمكانيات المرفقات' : 'لكل فكرة... كلمة تبدأ منها.'}</h1>
+        <p>${attachmentLogin ? 'تسجيل الدخول مطلوب لرفع الصور والملفات واستخدام الكاميرا داخل محادثاتك.' : 'مساحتك الخاصة للتفكير، الاكتشاف وصناعة الأفكار.'}</p>
         ${attachmentLogin ? `
           <section class="auth-attachment-info" aria-label="مزايا المرفقات بعد تسجيل الدخول">
             <div><span aria-hidden="true">▧</span><span>رفع الصور واستخدام الكاميرا</span></div>
@@ -6262,10 +6262,10 @@ function renderLoginPage() {
             <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="كلمة المرور">
             <button class="auth-password-toggle" type="button" onclick="toggleAuthPassword('loginPassword',this)" aria-label="إظهار كلمة المرور" aria-pressed="false">إظهار</button>
           </div>
-          <button id="loginSubmit" class="primary-button auth-submit" type="submit">تسجيل الدخول</button>
+          <button id="loginSubmit" class="primary-button auth-submit" type="submit">${attachmentLogin ? 'تسجيل الدخول' : 'ادخل إلى كلمة AI'}</button>
         </form>
         <p class="auth-switch"><button type="button" onclick="sendPasswordReset()">نسيت كلمة المرور؟</button></p>
-        <p class="auth-switch">ليس لديك حساب؟ <button type="button" onclick="go('register')">إنشاء حساب مجاني</button></p>
+        <p class="auth-switch">أول مرة هنا؟ <button type="button" onclick="go('register')">أنشئ حسابك</button></p>
         ${attachmentLogin ? '<p class="auth-switch auth-guest-return"><button type="button" onclick="safeRemoveItem(\'kelma_guest_attachment_login\');go(\'chat\')">العودة والمتابعة كزائر</button></p>' : ''}
         <div class="auth-security-note"><span aria-hidden="true">◇</span><span>بيانات الدخول تُستخدم للوصول إلى حسابك ومحادثاتك المحفوظة.</span></div>
       </div>
