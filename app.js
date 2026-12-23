@@ -6111,6 +6111,7 @@ function downloadDeveloperDiagnostics() {
     stage: ["searching", "discovering", "reading", "verifying", "completed", "failed"].includes(searchSnapshot.stage) ? searchSnapshot.stage : "unknown",
     recordedAt: searchSnapshot.recordedAt || null,
     startedAt: searchSnapshot.startedAt || null,
+    durationMs: safeCount(searchSnapshot.durationMs),
     failedAt: searchSnapshot.failedAt || null,
     failureType: ["no_valid_results", "timeout", "search_error"].includes(searchSnapshot.failureType) ? searchSnapshot.failureType : null,
     received: safeCount(searchSnapshot.received),
@@ -6432,6 +6433,7 @@ function renderDeveloperPage() {
             <div class="settings-card developer-performance-card"><small>بعد المطابقة والترتيب</small><strong>${searchMetricsAvailable ? formatSearchCount(search.matchedAndRanked) : '—'}</strong><span>مرشحات مرتبة قبل التحقق النهائي</span></div>
             <div class="settings-card developer-performance-card"><small>النتائج الصالحة النهائية</small><strong>${searchMetricsAvailable ? formatSearchCount(search.uniqueReturned) : '—'}</strong><span>اجتازت التصفية والتحقق</span></div>
             <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? formatSearchCount(search.searchQueryCount) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? formatSearchCount(search.searchQueryFailures) : '—'}</span></div>
+            <div class="settings-card developer-performance-card"><small>مدة عملية البحث</small><strong>${searchMetricsAvailable && typeof search.durationMs === 'number' ? (search.durationMs / 1000).toFixed(1) + ' ث' : '—'}</strong><span>من بدء العملية حتى اكتمالها أو فشلها</span></div>
             <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? formatSearchCount(search.dateGateRejected) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
           </div>
           <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>إجمالي المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'} · المكتملة: ${searchMetricsAvailable ? searchLaneSuccessCount : '—'} · دون نتائج: ${searchMetricsAvailable ? searchLaneEmptyCount : '—'} · المتعثرة: ${searchMetricsAvailable ? searchLaneFailureCount : '—'} · لم تساهم في النهائي: ${searchMetricsAvailable ? searchLaneUnusedCount : '—'}</p></div></div>
