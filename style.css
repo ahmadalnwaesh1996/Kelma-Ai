@@ -26025,3 +26025,39 @@ html[data-app-theme="light"] #view .topbar-chat-pill button:hover {
     inset-inline-end: auto !important;
   }
 }
+
+
+/* KELMA 2.8.59 — keep page-specific actions beside the sidebar toggle */
+#view > .topbar {
+  direction: ltr !important;
+  justify-content: space-between !important;
+}
+#view > .topbar > .topbar-right {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  margin-right: auto !important;
+  margin-left: 0 !important;
+  order: 0 !important;
+}
+#view > .topbar > .topbar-right > .menu-toggle {
+  flex: 0 0 40px !important;
+  order: 0 !important;
+}
+#view > .topbar > .topbar-right > .topbar-chat-actions {
+  display: inline-flex !important;
+  align-items: center !important;
+  flex: 0 0 auto !important;
+  order: 1 !important;
+  margin: 0 !important;
+}
+#view > .topbar > .topbar-left {
+  margin-left: auto !important;
+  margin-right: 0 !important;
+}
+@media (max-width: 640px) {
+  #view > .topbar { padding-inline: 10px !important; }
+  #view > .topbar > .topbar-right { gap: 7px !important; }
+}
