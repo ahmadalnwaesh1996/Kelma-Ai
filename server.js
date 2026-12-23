@@ -3421,12 +3421,31 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         try { return getPublisherDomain(new URL(getResultFields(item).url).hostname); }
         catch { return ""; }
       }).filter(Boolean)).size;
+      const publisherCounts = items => {
+        const domains = { official: [], independent: [], research: [], other: [] };
+        for (const item of items) {
+          const domain = getSourceDomain(item);
+          const type = getAiPublisherType(item);
+          if (domain && !domains[type].includes(domain)) domains[type].push(domain);
+        }
+        return {
+          counts: Object.fromEntries(Object.entries(domains).map(([type, values]) => [type, values.length])),
+          domains
+        };
+      };
+      const candidateTypes = publisherCounts(filteredResults);
+      const validatedTypes = publisherCounts(validatedResults);
       return {
         candidatesAfterExtraction: filteredResults.length,
         lowSignalRejected: filteredResults.filter(isLowSignalAiCommentary).length,
         topicalValidated: validatedResults.length,
+        topicalRejected: Math.max(0, filteredResults.length - validatedResults.length),
         candidatePublisherDomains: countDomains(filteredResults),
-        validatedPublisherDomains: countDomains(validatedResults)
+        validatedPublisherDomains: countDomains(validatedResults),
+        candidatePublisherTypes: candidateTypes.counts,
+        candidatePublisherDomainsByType: candidateTypes.domains,
+        validatedPublisherTypes: validatedTypes.counts,
+        validatedPublisherDomainsByType: validatedTypes.domains
       };
     })() : null;
     if (healthcareDiagnostics) {
@@ -3538,12 +3557,31 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }
       }
     } else if (isAiTopicQuery && requestedDateRange) {
-      // Round-robin across distinct development types; never manufacture a
-      // missing category, and never select two URLs from the same publisher.
+      // Classify publisher ownership separately from topic/category. This keeps
+      // first-party announcements distinct from independent newsroom reporting.
+      const officialAiPublisherDomains = new Set([
+        "openai.com", "google.com", "deepmind.google", "anthropic.com", "meta.com",
+        "fb.com", "nvidia.com", "microsoft.com", "amazon.com", "huggingface.co",
+        "ibm.com", "apple.com", "qualcomm.com", "amd.com", "stability.ai",
+        "cohere.com", "x.ai", "alibabacloud.com", "mistral.ai", "deepseek.com",
+        "cloudflare.com", "moonshot.ai", "kimi.com"
+      ]);
+      const independentNewsPublisherDomains = new Set([
+        "reuters.com", "apnews.com", "bloomberg.com", "theverge.com",
+        "techcrunch.com", "technologyreview.com", "wired.com", "arstechnica.com",
+        "bbc.com", "ft.com", "wsj.com", "nytimes.com", "cnbc.com", "axios.com",
+        "engadget.com", "zdnet.com", "venturebeat.com", "fortune.com", "theguardian.com"
+      ]);
+      const getAiPublisherType = item => {
+        const domain = getSourceDomain(item);
+        if (item.__searchLane === "official_primary" || officialAiPublisherDomains.has(domain)) return "official";
+        if (independentNewsPublisherDomains.has(domain)) return "independent";
+        if (/^(arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|openreview\.net|proceedings\.mlr\.press|pubmed\.ncbi\.nlm\.nih\.gov)$/.test(domain)) return "research";
+        return "other";
+      };
       const getAiDevelopmentCategory = item => {
         const fields = getResultFields(item);
         const text = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 5000)].join(" "));
-        // Sector-first classification keeps clinical and factory evidence visible.
         if (/fda|nih|pubmed|clinical|healthcare|medical|medicine|hospital|diagnos|drug discovery|radiology|pathology|patient care|طب|طبي|صحي|مستشفى|تشخيص|علاج|اشعه|مرضى|دواء/.test(text)) return "healthcare";
         if (/manufactur|industrial|factory|robotics|automation|production|predictive maintenance|siemens|abb|plant deployment|assembly line|quality control|صناع|تصنيع|مصنع|روبوت|انتاج|جوده|صيانه تنبؤيه/.test(text)) return "industry";
         if (/regulat|legislation|law|policy|governance|safety|risk|قانون|تشريع|تنظيم|حوكم|سياس|سلامه|مخاطر|حكوم/.test(text)) return "policy";
@@ -3560,16 +3598,19 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       ];
       const seenDomains = new Set();
       const selectedItems = new Set();
-      for (let round = 0; round < 2; round++) {
+      // Give official, independent, and research evidence separate turns.
+      // A missing class is skipped; no minimum source count is fabricated.
+      for (const publisherType of ["official", "independent", "research", "other"]) {
         for (const category of categoryOrder) {
           const candidate = validatedResults.find(item => {
-            if (selectedItems.has(item) || getAiDevelopmentCategory(item) !== category) return false;
-            let domain = "";
-            try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
+            if (selectedItems.has(item) ||
+                getAiPublisherType(item) !== publisherType ||
+                getAiDevelopmentCategory(item) !== category) return false;
+            const domain = getSourceDomain(item);
             return domain && !seenDomains.has(domain);
           });
           if (!candidate) continue;
-          const domain = new URL(getResultFields(candidate).url).hostname.toLowerCase().replace(/^www\./, "");
+          const domain = getSourceDomain(candidate);
           selectedItems.add(candidate);
           seenDomains.add(domain);
           finalResults.push(candidate);
@@ -3577,13 +3618,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }
         if (finalResults.length >= 5) break;
       }
-      // Fill only with additional independent, validated sources when fewer
-      // than five categories have evidence in the requested date window.
+      // Fill remaining slots with the strongest validated publishers, still
+      // deduplicating by registrable publisher domain rather than subdomain.
       if (finalResults.length < 5) {
         for (const item of validatedResults) {
           if (selectedItems.has(item)) continue;
-          let domain = "";
-          try { domain = new URL(getResultFields(item).url).hostname.toLowerCase().replace(/^www\./, ""); } catch {}
+          const domain = getSourceDomain(item);
           if (!domain || seenDomains.has(domain)) continue;
           selectedItems.add(item);
           seenDomains.add(domain);
@@ -3624,10 +3664,17 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     filteredResults.splice(0, filteredResults.length, ...finalResults);
     if (aiTopicDiagnostics) {
       aiTopicDiagnostics.finalSourceCount = finalResults.length;
-      aiTopicDiagnostics.finalPublisherDomains = new Set(finalResults.map(item => {
-        try { return getPublisherDomain(new URL(getResultFields(item).url).hostname); }
-        catch { return ""; }
-      }).filter(Boolean)).size;
+      aiTopicDiagnostics.finalPublisherDomains = new Set(finalResults.map(getSourceDomain).filter(Boolean)).size;
+      const finalPublisherTypes = { official: [], independent: [], research: [], other: [] };
+      for (const item of finalResults) {
+        const domain = getSourceDomain(item);
+        const type = getAiPublisherType(item);
+        if (domain && !finalPublisherTypes[type].includes(domain)) finalPublisherTypes[type].push(domain);
+      }
+      aiTopicDiagnostics.finalPublisherTypes = Object.fromEntries(
+        Object.entries(finalPublisherTypes).map(([type, domains]) => [type, domains.length])
+      );
+      aiTopicDiagnostics.finalPublisherDomainsByType = finalPublisherTypes;
       aiTopicDiagnostics.finalSourcesWithFullText = finalResults.filter(item =>
         getResultFields(item).markdown.length >= 250
       ).length;
@@ -4158,6 +4205,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
             extractCompanyPublicationDate(item, fields.markdown)
             ? "page_text_or_metadata" : "search_metadata",
           searchLane: item.__searchLane || "general",
+          publisherType: aiTopicDiagnostics?.finalPublisherDomainsByType
+            ? (["official", "independent", "research", "other"].find(type =>
+                aiTopicDiagnostics.finalPublisherDomainsByType[type].includes(publisherDomain)) || "other")
+            : "other",
           extractedTextChars: String(fields.markdown || "").length,
           citedInFinalAnswer: citedNumbers.includes(index + 1)
         };
