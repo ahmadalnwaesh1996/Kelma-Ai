@@ -145,6 +145,40 @@ async function runDeveloperGroqTest() {
   }
 }
 
+
+async function runDeveloperGroqFallbackTest() {
+  if (developerGroqFallbackTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
+  developerGroqFallbackTestLoading = true;
+  developerGroqFallbackTestResult = null;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
+    const response = await fetch(API_URL + '/api/developer/test-groq-fallback', {
+      method: 'POST', headers, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      developerGroqFallbackTestResult = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'فشل اختبار مسار Groq الاحتياطي.');
+    developerGroqFallbackTestResult = {
+      success: true, model: result.model, responseTimeMs: result.responseTimeMs,
+      testedAt: result.testedAt, note: result.note
+    };
+    await loadDeveloperDiagnostics();
+  } catch (error) {
+    developerGroqFallbackTestResult = { success: false, error: error.message || 'تعذر اختبار المسار الاحتياطي.' };
+  } finally {
+    developerGroqFallbackTestLoading = false;
+    if (page === 'developer') render();
+  }
+}
+
 async function runDeveloperAiTest() {
   if (developerAiTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
   developerAiTestLoading = true;
@@ -280,6 +314,8 @@ let developerAiTestLoading = false;
 let developerAiTestResult = null;
 let developerGroqTestLoading = false;
 let developerGroqTestResult = null;
+let developerGroqFallbackTestLoading = false;
+let developerGroqFallbackTestResult = null;
 
 let page = 'chat';
 let pageHistory = [];
@@ -6125,6 +6161,11 @@ function renderDeveloperPage() {
             <div class="developer-ai-test-copy"><strong>اختبار اتصال Groq الاحتياطي</strong><small>اختبار مباشر مستقل للمزوّد، لا يوقف Gemini ولا يغيّر مسار المحادثات. يستهلك طلباً تجريبياً واحداً من Groq.</small></div>
             <button type="button" class="primary-button" onclick="runDeveloperGroqTest()" ${developerGroqTestLoading ? 'disabled' : ''}>${developerGroqTestLoading ? 'جارٍ اختبار Groq…' : 'اختبار Groq الآن'}</button>
             ${developerGroqTestResult ? (developerGroqTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اتصال Groq · النموذج: ' + escapeHtml(developerGroqTestResult.model || 'غير محدد') + ' · زمن الاستجابة: ' + escapeHtml(String(developerGroqTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqTestResult.error || 'فشل اختبار Groq') + '</p>') : ''}
+          </div>
+          <div class="developer-ai-test">
+            <div class="developer-ai-test-copy"><strong>اختبار انتقال Groq الاحتياطي</strong><small>يحاكي تعذّر Gemini داخل الاختبار فقط، ثم يستدعي محوّل Groq الاحتياطي. لا يوقف Gemini ولا يغيّر مسار المستخدمين. يستهلك طلباً واحداً من Groq.</small></div>
+            <button type="button" class="primary-button" onclick="runDeveloperGroqFallbackTest()" ${developerGroqFallbackTestLoading ? 'disabled' : ''}>${developerGroqFallbackTestLoading ? 'جارٍ اختبار الانتقال…' : 'اختبار الانتقال إلى Groq'}</button>
+            ${developerGroqFallbackTestResult ? (developerGroqFallbackTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اختبار الانتقال بعد محاكاة تعذّر Gemini · Groq: ' + escapeHtml(developerGroqFallbackTestResult.model || 'غير محدد') + ' · ' + escapeHtml(String(developerGroqFallbackTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqFallbackTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqFallbackTestResult.error || 'فشل اختبار الانتقال') + '</p>') : ''}
           </div>
           <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
         </div>
