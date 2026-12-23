@@ -23387,3 +23387,26 @@ html[data-theme="light"] #view .developer-error-categories strong{color:#1f2937}
  #view .developer-chart-value{font-size:.57rem}
  #view .developer-error-item{padding:11px}
 }
+
+/* KELMA AI — compact, readable assistant answer rhythm. */
+#view .assistant-message .message-content{
+  line-height:1.76;
+}
+#view .assistant-message .message-content h1,
+#view .assistant-message .message-content h2,
+#view .assistant-message .message-content h3{
+  margin:14px 0 6px;
+  line-height:1.5;
+}
+#view .assistant-message .message-content ul,
+#view .assistant-message .message-content ol{
+  margin:7px 0 11px;
+  padding-right:22px;
+}
+#view .assistant-message .message-content li{
+  padding:2px 0;
+  line-height:1.72;
+}
+#view .assistant-message .message-content br + br{
+  line-height:1.35;
+}
