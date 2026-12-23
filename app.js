@@ -899,10 +899,55 @@ function fallbackCopy(text) {
   area.remove();
 }
 
+let liveVoiceChatActive = false;
+let liveVoiceRecognition = null;
+let liveVoiceRestartTimer = null;
+let liveVoicePreviousReplySetting = null;
+
 function stopVoiceChat() {
-  if ('speechSynthesis' in window) {
-    window.speechSynthesis.cancel();
+  liveVoiceChatActive = false;
+  if (liveVoiceRestartTimer) clearTimeout(liveVoiceRestartTimer);
+  liveVoiceRestartTimer = null;
+  if (liveVoiceRecognition) {
+    const recognition = liveVoiceRecognition; liveVoiceRecognition = null;
+    try { recognition.onend = null; recognition.stop(); } catch { try { recognition.abort(); } catch {} }
   }
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  if (liveVoicePreviousReplySetting !== null) { voiceRepliesEnabled = liveVoicePreviousReplySetting; safeSetItem('kelma_voice_replies', String(voiceRepliesEnabled)); liveVoicePreviousReplySetting = null; }
+  const button = document.getElementById('liveVoiceButton');
+  if (button) { button.classList.remove('is-active'); button.setAttribute('aria-pressed', 'false'); button.title = 'محادثة صوتية مباشرة'; }
+}
+
+function startLiveVoiceChat() {
+  if (liveVoiceChatActive) { stopVoiceChat(); showNotice('تم إيقاف المحادثة الصوتية المباشرة.'); return; }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition || !('speechSynthesis' in window)) { showNotice('المحادثة الصوتية المباشرة غير مدعومة في هذا المتصفح.'); return; }
+  liveVoicePreviousReplySetting = voiceRepliesEnabled; voiceRepliesEnabled = true; safeSetItem('kelma_voice_replies', 'true');
+  liveVoiceChatActive = true;
+  const button = document.getElementById('liveVoiceButton');
+  if (button) { button.classList.add('is-active'); button.setAttribute('aria-pressed', 'true'); button.title = 'إيقاف المحادثة الصوتية'; }
+  showNotice('المحادثة الصوتية جاهزة. تحدث بالعربية.'); startLiveVoiceRecognition();
+}
+
+function scheduleLiveVoiceRecognition() {
+  if (!liveVoiceChatActive || liveVoiceRestartTimer) return;
+  liveVoiceRestartTimer = setTimeout(() => { liveVoiceRestartTimer = null; if (!liveVoiceChatActive) return; if (isSending || window.speechSynthesis?.speaking) { scheduleLiveVoiceRecognition(); return; } startLiveVoiceRecognition(); }, 450);
+}
+
+function startLiveVoiceRecognition() {
+  if (!liveVoiceChatActive || isSending || liveVoiceRecognition || activeVoiceRecognition) return;
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) { stopVoiceChat(); showNotice('التعرف على الصوت غير متاح حالياً.'); return; }
+  const recognition = new SpeechRecognition(); liveVoiceRecognition = recognition;
+  recognition.lang = 'ar-JO'; recognition.continuous = false; recognition.interimResults = true; recognition.maxAlternatives = 1;
+  let transcript = '';
+  recognition.onresult = event => {
+    for (let i = event.resultIndex; i < event.results.length; i++) if (event.results[i].isFinal) transcript += (event.results[i][0]?.transcript || '') + ' ';
+    if (transcript.trim()) { const spokenText = transcript.trim(); try { recognition.stop(); } catch {} if (liveVoiceRecognition === recognition) liveVoiceRecognition = null; sendPrompt(spokenText).finally(() => scheduleLiveVoiceRecognition()); }
+  };
+  recognition.onerror = event => { if (liveVoiceRecognition === recognition) liveVoiceRecognition = null; if (event.error === 'not-allowed' || event.error === 'service-not-allowed') { stopVoiceChat(); showNotice('يرجى السماح باستخدام الميكروفون لتشغيل المحادثة الصوتية.'); } else if (liveVoiceChatActive && event.error !== 'aborted') scheduleLiveVoiceRecognition(); };
+  recognition.onend = () => { if (liveVoiceRecognition === recognition) liveVoiceRecognition = null; if (liveVoiceChatActive && !isSending) scheduleLiveVoiceRecognition(); };
+  try { recognition.start(); } catch { liveVoiceRecognition = null; scheduleLiveVoiceRecognition(); }
 }
 
 function getCurrentUserId() {
@@ -5950,6 +5995,17 @@ function renderChatPage() {
             </div>
 
             <div class="composer-send-actions">
+              <button
+                type="button"
+                class="composer-live-voice"
+                id="liveVoiceButton"
+                onclick="startLiveVoiceChat()"
+                title="محادثة صوتية مباشرة"
+                aria-label="محادثة صوتية مباشرة"
+                aria-pressed="false"
+                ${isSending || isPreparingAttachments ? "disabled" : ""}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4M23 11v2"/></svg>
+              </button>
               <button
                 type="button"
                 class="composer-mic"
