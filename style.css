@@ -28175,3 +28175,120 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-more-button{color:#475467 !i
   #kelmaSidebar .sidebar-conversations .sidebar-item,
   #kelmaSidebar .sidebar-more-button{transition:none !important}
 }
+
+
+/* 2.8.122 — align Projects section with the clean ChatGPT-style conversation list. */
+#kelmaSidebar .sidebar-projects{
+  padding:0 2px 5px !important;
+}
+#kelmaSidebar .sidebar-projects-heading{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:space-between !important;
+  min-height:34px !important;
+  margin:0 0 4px !important;
+  padding:0 8px !important;
+}
+#kelmaSidebar .sidebar-projects-heading strong{
+  color:#dce5f3 !important;
+  font-size:12px !important;
+  font-weight:700 !important;
+  line-height:1.5 !important;
+}
+#kelmaSidebar .sidebar-projects-heading button{
+  display:inline-grid !important;
+  place-items:center !important;
+  flex:0 0 30px !important;
+  width:30px !important;
+  min-width:30px !important;
+  height:30px !important;
+  min-height:30px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:#aeb8c9 !important;
+  font-size:23px !important;
+  font-weight:400 !important;
+  line-height:1 !important;
+  cursor:pointer !important;
+  transition:color .16s ease,background .16s ease,transform .16s ease !important;
+}
+#kelmaSidebar .sidebar-projects-heading button:hover,
+#kelmaSidebar .sidebar-projects-heading button:focus-visible{
+  border:0 !important;
+  background:rgba(148,163,184,.10) !important;
+  box-shadow:none !important;
+  color:#c4f52b !important;
+}
+#kelmaSidebar .sidebar-projects-heading button:active{
+  transform:scale(.92) !important;
+}
+#kelmaSidebar .sidebar-project-item{
+  display:flex !important;
+  align-items:center !important;
+  gap:10px !important;
+  width:100% !important;
+  min-height:39px !important;
+  margin:2px 0 !important;
+  padding:6px 10px !important;
+  border:1px solid transparent !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:#d5dced !important;
+  text-align:right !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  transition:background .16s ease,color .16s ease !important;
+}
+#kelmaSidebar .sidebar-project-item .sidebar-project-dot{
+  width:8px !important;
+  height:8px !important;
+  flex:0 0 8px !important;
+  opacity:.9 !important;
+}
+#kelmaSidebar .sidebar-project-item.active{
+  border-color:transparent !important;
+  background:rgba(148,163,184,.13) !important;
+  color:#f4f6fc !important;
+  font-weight:600 !important;
+}
+#kelmaSidebar .sidebar-projects-empty{
+  display:block !important;
+  padding:5px 10px 7px !important;
+  color:#8996ad !important;
+  font-size:11px !important;
+  line-height:1.7 !important;
+}
+@media(hover:hover) and (pointer:fine){
+  #kelmaSidebar .sidebar-project-item:not(.active):hover{
+    border-color:transparent !important;
+    background:rgba(148,163,184,.10) !important;
+    color:#f4f6fc !important;
+    transform:none !important;
+  }
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading strong{
+  color:#344054 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button{
+  color:#667085 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button:hover{
+  background:rgba(71,85,105,.09) !important;
+  color:#648b18 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-project-item{
+  color:#344054 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-project-item.active{
+  background:rgba(71,85,105,.11) !important;
+  color:#172033 !important;
+}
+@media(prefers-reduced-motion:reduce){
+  #kelmaSidebar .sidebar-project-item,
+  #kelmaSidebar .sidebar-projects-heading button{transition:none !important}
+}
