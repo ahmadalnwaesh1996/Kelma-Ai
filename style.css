@@ -28809,3 +28809,41 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   box-shadow:none !important;
   vertical-align:top !important;
 }
+
+
+/* KELMA AI — compact official Google icon-only sign-in control. */
+.auth-page .auth-card .google-login-host{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:48px !important;
+  min-width:48px !important;
+  max-width:48px !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  overflow:hidden !important;
+  border:0 !important;
+  border-radius:50% !important;
+  outline:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  line-height:0 !important;
+}
+.auth-page .auth-card .google-login-host iframe{
+  display:block !important;
+  width:48px !important;
+  min-width:48px !important;
+  max-width:48px !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:50% !important;
+  box-shadow:none !important;
+  vertical-align:middle !important;
+}
