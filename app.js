@@ -2020,10 +2020,13 @@ async function initializeGoogleIdentityButton() {
 
     host.replaceChildren();
     window.google.accounts.id.renderButton(host, {
-      type: 'icon',
+      type: 'standard',
       theme: 'outline',
       size: 'large',
-      shape: 'circle',
+      shape: 'rectangular',
+      text: 'continue_with',
+      logo_alignment: 'left',
+      width: Math.min(360, Math.max(240, Math.floor(host.getBoundingClientRect().width || 360))),
       locale: 'ar'
     });
   } catch (error) {
@@ -6252,7 +6255,7 @@ function renderLoginPage() {
           <p class="auth-attachment-hint">يمكنك إنشاء حساب مجاني للبدء، أو العودة للمتابعة كزائر دون مرفقات.</p>
         ` : ''}
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد تسجيل الدخول.</div>' : ''}
-        <div id="googleSignInButton" class="google-login-host" aria-label="تسجيل الدخول باستخدام Google" style="display:flex;justify-content:center;align-items:center;width:56px;height:56px;min-height:56px;margin:0 auto"></div>
+        <div id="googleSignInButton" class="google-login-host" aria-label="المتابعة باستخدام Google"></div>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signInWithEmail()">
           <label for="loginEmail">البريد الإلكتروني</label>
@@ -6285,7 +6288,7 @@ function renderRegisterPage() {
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد إنشاء الحساب.</div>' : ''}
-        <div id="googleSignInButton" class="google-login-host" aria-label="تسجيل الدخول باستخدام Google" style="display:flex;justify-content:center;align-items:center;width:56px;height:56px;min-height:56px;margin:0 auto"></div>
+        <div id="googleSignInButton" class="google-login-host" aria-label="المتابعة باستخدام Google"></div>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signUpWithEmail()">
           <label for="registerEmail">البريد الإلكتروني</label>
