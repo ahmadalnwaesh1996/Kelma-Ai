@@ -6417,6 +6417,27 @@ function renderDeveloperPage() {
     return summary;
   }, {});
   const topErrorCategories = Object.entries(errorCategories).sort((left, right) => right[1] - left[1]).slice(0, 4);
+  const developerAlerts = [];
+  const addDeveloperAlert = (priority, title, detail, recommendation, metric = '') => developerAlerts.push({ priority, title, detail, recommendation, metric });
+  if (developerDiagnostics?.ok) {
+    if (stabilityState === 'critical') addDeveloperAlert('high', 'تكرار أخطاء الخادم', stabilityMessage, 'راجع سجل أخطاء الخادم وحدد المسارات المتأثرة قبل إجراء أي تغيير.', serverErrorCount + ' خطأ خادم خلال 15 دقيقة');
+    else if (stabilityState === 'warning') addDeveloperAlert('medium', 'مؤشر استقرار يحتاج متابعة', stabilityMessage, 'راقب تكرار الأخطاء وافحص تفاصيلها في قسم سجل الأخطاء.', serverErrorCount + ' خطأ خادم خلال 15 دقيقة');
+    if (memoryState === 'high') addDeveloperAlert('high', 'استهلاك ذاكرة JavaScript مرتفع', 'بلغ استخدام الذاكرة ' + heapPercent + '% من حد V8 التقريبي.', 'راقب تغير الاستهلاك مع تكرار الفحوصات وافحص السجلات إذا استمر الارتفاع.', heapPercent + '%');
+    else if (memoryState === 'moderate') addDeveloperAlert('medium', 'استهلاك الذاكرة أعلى من المعتاد', 'استخدام الذاكرة عند ' + heapPercent + '% من الحد التقريبي.', 'تابع المؤشر في الفحوصات القادمة للتأكد من عدم استمرار الارتفاع.', heapPercent + '%');
+    if (performanceState === 'slow') addDeveloperAlert('high', 'زمن الاستجابة مرتفع', 'متوسط زمن الاستجابة المسجل ' + performanceAverage + ' مللي ثانية.', 'قارن الفحوصات الأخيرة بسجل الأداء وافحص حالة الخادم والمزوّد.', performanceAverage + ' ms');
+    else if (performanceState === 'moderate') addDeveloperAlert('medium', 'زمن الاستجابة متوسط', 'متوسط زمن الاستجابة المسجل ' + performanceAverage + ' مللي ثانية.', 'تابع متوسط الاستجابة في الفحوصات التالية.', performanceAverage + ' ms');
+    if (performanceTrendState === 'slower') addDeveloperAlert('high', 'تراجع حديث في الأداء', 'ارتفع متوسط آخر الفحوصات بنسبة ' + performanceTrendPercent + '% مقارنة بالمجموعة السابقة.', 'راجع سجل الأداء لمعرفة ما إذا كان الارتفاع مستمراً أو مرتبطاً بفحص منفرد.', '+' + performanceTrendPercent + '%');
+    if (performanceSuccessState === 'slow') addDeveloperAlert('high', 'انخفاض نجاح الفحوصات', 'نسبة نجاح الفحوصات المسجلة ' + performanceSuccessRate + '%.', 'افحص نتائج الفحوصات الفاشلة وسجل الأخطاء لتحديد نطاق المشكلة.', performanceSuccessRate + '% نجاح');
+    else if (performanceSuccessState === 'moderate') addDeveloperAlert('medium', 'بعض الفحوصات لم تنجح', 'نسبة النجاح المسجلة ' + performanceSuccessRate + '%.', 'راجع الفحوصات غير الناجحة وتابع النسبة بعد الفحص التالي.', performanceSuccessRate + '% نجاح');
+    if (providerErrorCount > 0) addDeveloperAlert(providerErrorCount >= 3 ? 'high' : 'medium', 'إخفاقات مزوّد الذكاء الاصطناعي', 'سُجلت إخفاقات للمزوّد خلال آخر 15 دقيقة.', 'راجع سجل المزود واختبر الاتصال من أدوات التشخيص عند الحاجة.', providerErrorCount + ' إخفاق');
+    if (serverErrorCount > 0 && stabilityState !== 'critical' && stabilityState !== 'warning') addDeveloperAlert(serverErrorCount >= 3 ? 'high' : 'medium', 'أخطاء خادم مسجلة', 'توجد أخطاء خادم ضمن نافذة آخر 15 دقيقة.', 'راجع سجل الأخطاء لمعرفة المسارات والحالات المرتبطة بها.', serverErrorCount + ' خطأ');
+    if (recentErrorCount > 0) addDeveloperAlert('info', 'أخطاء ضمن السجل المعروض', 'عدد عناصر سجل الأخطاء المعروضة حالياً: ' + recentErrorCount + '. هذا العدد منفصل عن عدادات آخر 15 دقيقة.', 'استخدم البحث والتصفية في قسم الأخطاء لمراجعة التفاصيل.', recentErrorCount + ' عنصر');
+    if (!developerAlerts.length && (performanceState === 'unknown' || memoryState === 'unknown' || stabilityState === 'unknown')) addDeveloperAlert('info', 'بيانات التشخيص غير مكتملة', 'بعض مؤشرات الأداء أو الذاكرة أو الاستقرار لم تتوفر بعد.', 'حدّث الفحص لاحقاً بعد توفر بيانات كافية؛ لا يُصنّف غياب البيانات كحالة سليمة.');
+  }
+  const alertPriorityRank = { high: 0, medium: 1, info: 2 };
+  developerAlerts.sort((left, right) => alertPriorityRank[left.priority] - alertPriorityRank[right.priority]);
+  const developerAlertCounts = { high: developerAlerts.filter(item => item.priority === 'high').length, medium: developerAlerts.filter(item => item.priority === 'medium').length, info: developerAlerts.filter(item => item.priority === 'info').length };
+  const developerAlertsMarkup = developerAlerts.map(item => '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'متابعة' : 'معلومة') + '</span></div><p>' + escapeHtml(item.detail) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>').join('');
   return `
     <main class="standard-page developer-page">
       <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير JSON</button></div>
@@ -6438,8 +6459,23 @@ function renderDeveloperPage() {
           <a class="developer-overview-metric" href="#developer-stability"><small>أخطاء آخر 15 دقيقة</small><strong>${overviewReady ? Number(stability.serverErrorsLast15Minutes || 0) + Number(stability.providerFailuresLast15Minutes || 0) : '—'}</strong></a>
         </div>
         <nav class="developer-quick-nav" aria-label="التنقل داخل لوحة المطور">
-          <a href="#developer-system">حالة النظام</a><a href="#developer-search">البحث المباشر</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
+          <a href="#developer-system">حالة النظام</a><a href="#developer-alerts">مركز التنبيهات</a><a href="#developer-search">البحث المباشر</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
         </nav>
+      </section>
+      <section class="settings-group developer-alerts-group" id="developer-alerts">
+        <div class="settings-group-heading"><strong>مركز التنبيهات الذكي</strong><small>${developerDiagnostics?.ok ? "آخر تحديث: " + escapeHtml(checked) : "بانتظار بيانات التشخيص"}</small></div>
+        <div class="developer-alerts-panel">
+          <div class="developer-alerts-summary">
+            <div><strong>${developerDiagnostics?.ok ? developerAlerts.length : "—"}</strong><span>إجمالي التنبيهات</span></div>
+            <div class="is-high"><strong>${developerDiagnostics?.ok ? developerAlertCounts.high : "—"}</strong><span>عالية</span></div>
+            <div class="is-medium"><strong>${developerDiagnostics?.ok ? developerAlertCounts.medium : "—"}</strong><span>تحتاج متابعة</span></div>
+            <div class="is-info"><strong>${developerDiagnostics?.ok ? developerAlertCounts.info : "—"}</strong><span>معلوماتية</span></div>
+          </div>
+          <div class="developer-alerts-list">
+            ${!developerDiagnostics?.ok ? '<div class="developer-alerts-empty"><strong>لا توجد بيانات كافية حتى الآن</strong><p>حدّث فحص النظام لعرض التنبيهات المبنية على المؤشرات الفعلية.</p></div>' : developerAlerts.length ? developerAlertsMarkup : '<div class="developer-alerts-empty is-clear"><span aria-hidden="true">✓</span><strong>لا توجد تنبيهات حالياً</strong><p>لم ترصد المؤشرات المتاحة حالات تتجاوز عتبات التنبيه المحددة.</p></div>'}
+          </div>
+          <p class="developer-alerts-footnote">التنبيهات للقراءة والتوجيه فقط؛ لا تنفّذ تغييرات تلقائية على الخادم ولا تعرض بيانات المستخدمين أو أسرار الخدمات.</p>
+        </div>
       </section>
       <section class="settings-group" id="developer-system">
         <div class="settings-group-heading"><strong>حالة النظام</strong><small>آخر فحص: ${escapeHtml(checked)}</small></div>
