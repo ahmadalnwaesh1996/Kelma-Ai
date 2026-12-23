@@ -25814,3 +25814,17 @@ html[data-app-theme="light"] #view .archived-page .archived-card-actions button.
     padding-inline: 12px;
   }
 }
+
+
+/* Keep an opened conversation menu above adjacent sidebar rows. */
+.sidebar-item:has(.sidebar-item-menu[open]) {
+  position: relative;
+  z-index: 40;
+}
+.sidebar-item-menu[open] {
+  position: relative;
+  z-index: 41;
+}
+.sidebar-item-menu[open] .sidebar-item-menu-popover {
+  z-index: 42;
+}
