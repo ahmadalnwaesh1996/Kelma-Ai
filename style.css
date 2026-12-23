@@ -28399,3 +28399,97 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archi
   #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button,
   #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link{transition:none !important}
 }
+
+
+/* 2.8.124 — make project rows visually identical to the saved conversation rows. */
+#kelmaSidebar .sidebar-projects{
+  padding:0 2px 5px !important;
+}
+#kelmaSidebar .sidebar-projects-heading{
+  min-height:34px !important;
+  margin:0 0 4px !important;
+  padding:0 8px !important;
+}
+#kelmaSidebar .sidebar-projects-heading strong{
+  font-size:12px !important;
+  font-weight:700 !important;
+  line-height:1.5 !important;
+}
+#kelmaSidebar .sidebar-projects-heading button{
+  flex:0 0 30px !important;
+  width:30px !important;
+  min-width:30px !important;
+  height:30px !important;
+  min-height:30px !important;
+  border:0 !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:#aeb8c9 !important;
+  font-size:23px !important;
+}
+#kelmaSidebar .sidebar-project-item{
+  position:relative !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:0 !important;
+  min-height:39px !important;
+  height:auto !important;
+  margin:2px 0 !important;
+  padding:2px 5px 2px 3px !important;
+  border:1px solid transparent !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:#d5dced !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  line-height:1.5 !important;
+  text-align:right !important;
+  transition:background .16s ease,color .16s ease !important;
+}
+#kelmaSidebar .sidebar-project-item .sidebar-project-dot{
+  display:none !important;
+}
+#kelmaSidebar .sidebar-project-item > span:last-child{
+  display:block !important;
+  flex:1 1 auto !important;
+  min-width:0 !important;
+  overflow:hidden !important;
+  padding:6px 8px !important;
+  color:inherit !important;
+  text-align:right !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+}
+#kelmaSidebar .sidebar-project-item.active{
+  border-color:transparent !important;
+  background:rgba(148,163,184,.13) !important;
+  color:#f4f6fc !important;
+  font-weight:600 !important;
+}
+#kelmaSidebar .sidebar-projects-empty{
+  padding:5px 13px 7px !important;
+  font-size:11px !important;
+}
+@media(hover:hover) and (pointer:fine){
+  #kelmaSidebar .sidebar-project-item:not(.active):hover{
+    border-color:transparent !important;
+    background:rgba(148,163,184,.10) !important;
+    color:#f4f6fc !important;
+    transform:none !important;
+  }
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-project-item{
+  color:#344054 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-project-item.active{
+  background:rgba(71,85,105,.11) !important;
+  color:#172033 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading strong{
+  color:#344054 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button{
+  color:#667085 !important;
+}
