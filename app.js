@@ -6068,11 +6068,15 @@ function updateConversationSearchNavigator() {
   const termSummary = getConversationSearchTerms(state.query || '')
     .map((term, termIndex) => `${term}: ${perTerm[termIndex] || 0}`)
     .join(' · ');
-  label.textContent = !getConversationSearchTerms(state.query || '').length
-    ? 'اكتب كلمة أو عبارة للبحث'
+  const hasQuery = getConversationSearchTerms(state.query || '').length > 0;
+  const isCompactSearchCounter = window.matchMedia('(max-width: 600px)').matches;
+  label.textContent = !hasQuery
+    ? (isCompactSearchCounter ? '' : 'اكتب كلمة أو عبارة للبحث')
     : total
-      ? `الرسالة ${state.index + 1} من ${total} · ${currentCount} مواضع — ${termSummary}`
-      : 'لا توجد رسائل مطابقة';
+      ? (isCompactSearchCounter
+          ? `${state.index + 1} / ${total}`
+          : `الرسالة ${state.index + 1} من ${total} · ${currentCount} مواضع — ${termSummary}`)
+      : (isCompactSearchCounter ? '0 نتائج' : 'لا توجد رسائل مطابقة');
   const buttons = document.querySelectorAll('.conversation-search-navigator-actions button');
   if (buttons.length >= 2) {
     buttons[0].disabled = total < 2;
