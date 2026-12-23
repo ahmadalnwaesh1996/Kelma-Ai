@@ -28642,3 +28642,35 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   color:#a91f1f !important;
   background:rgba(198,40,40,.09) !important;
 }
+
+
+/* 2.8.139 — pin the chat action to the physical right, opposite account/settings. */
+#view aside.sidebar #kelmaSidebar .sidebar-account-area,
+#view .sidebar .sidebar-account-area{
+  display:flex !important;
+  flex-direction:row !important;
+  flex-wrap:nowrap !important;
+  direction:ltr !important;
+  justify-content:space-between !important;
+  align-items:center !important;
+  gap:8px !important;
+  width:100% !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-account-card{
+  order:1 !important;
+  flex:0 1 auto !important;
+  min-width:0 !important;
+  max-width:calc(100% - 88px) !important;
+  margin:0 auto 0 0 !important;
+  direction:rtl !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-dock-chat{
+  order:2 !important;
+  flex:0 0 80px !important;
+  width:80px !important;
+  min-width:80px !important;
+  max-width:80px !important;
+  height:40px !important;
+  min-height:40px !important;
+  margin:0 0 0 auto !important;
+}
