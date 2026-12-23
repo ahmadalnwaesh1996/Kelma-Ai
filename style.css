@@ -643,6 +643,36 @@ label {
   font-size: 12px;
 }
 
+/* Google sign-in icon — aligned with Kelma AI dark theme */
+.google-login-host {
+  width: 56px;
+  height: 56px;
+  min-height: 56px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border: 1px solid rgba(196,245,43,.24);
+  border-radius: 17px;
+  background: linear-gradient(145deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+  box-shadow: 0 8px 24px rgba(0,0,0,.2), 0 0 18px rgba(196,245,43,.055);
+  transition: border-color .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+.google-login-host:hover {
+  border-color: rgba(196,245,43,.48);
+  box-shadow: 0 8px 26px rgba(0,0,0,.25), 0 0 22px rgba(196,245,43,.11);
+  transform: translateY(-1px);
+}
+.google-login-host iframe {
+  display: block;
+  max-width: 100%;
+}
+.google-login-host:focus-within {
+  outline: 2px solid var(--lime);
+  outline-offset: 3px;
+}
+
 /* AUTHENTICATION */
 
 .auth-page {
