@@ -1222,7 +1222,7 @@ function toggleSidebarSearch() {
 }
 
 function toggleSidebarShowAll() {
-  const list = document.querySelector('.sidebar-conversations');
+  const list = document.querySelector('.sidebar-conversation-list');
   const previousScrollTop = list?.scrollTop || 0;
   sidebarShowAll = !sidebarShowAll;
   render();
@@ -5971,7 +5971,7 @@ function renderSidebar() {
   const visibleRegular = sidebarShowAll ? regular : regular.slice(0, Math.max(0, 8 - pinned.length));
   const items = [
     pinned.length ? `<div class="sidebar-section-label">المثبتة</div>${pinned.map(item => renderSidebarConversationItem(item)).join('')}` : '',
-    regular.length ? `<div class="sidebar-section-label">${pinned.length ? 'محادثات أخرى' : 'محادثاتك'}</div>${visibleRegular.map(item => renderSidebarConversationItem(item)).join('')}` : ''
+    regular.length ? `${pinned.length ? '<div class="sidebar-section-label">محادثات أخرى</div>' : ''}${visibleRegular.map(item => renderSidebarConversationItem(item)).join('')}` : ''
   ].filter(Boolean).join('') || (conversationSearch.trim() ? '<div class="sidebar-empty sidebar-search-empty">لا توجد نتائج مطابقة.<button type="button" onclick="setConversationSearch(&quot;&quot;)">مسح البحث</button></div>' : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>');
   return `
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
@@ -5999,7 +5999,10 @@ function renderSidebar() {
         ${!kelmaProjects.length && !projectsLoading ? '<small class="sidebar-projects-empty">أنشئ مشروعاً لتنظيم محادثاتك.</small>' : ''}
       </section>
       <div class="sidebar-divider" role="separator"></div>
-      <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
+      <section class="sidebar-conversations" aria-label="المحادثات المحفوظة">
+        <div class="sidebar-conversations-heading"><span>محادثاتك</span></div>
+        <div class="sidebar-conversation-list">${items}</div>
+      </section>
       ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">عرض الكل</button>` : ''}
       <div class="sidebar-account-area">
         <button class="sidebar-account-card" type="button" onclick="openSettingsSection('main')" aria-label="فتح الإعدادات">
