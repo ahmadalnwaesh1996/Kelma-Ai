@@ -6170,13 +6170,45 @@ function downloadDeveloperDiagnostics() {
     },
     environment: data.environment || 'test',
     checkedAt: data.checkedAt || null,
-    server: data.server || {},
-    supabase: data.supabase || {},
-    ai: data.ai || {},
-    limits: data.limits || {},
-    stability: data.stability || {},
+    server: {
+      status: data.server?.status || 'unknown',
+      version: data.server?.version || null,
+      uptimeSeconds: safeCount(data.server?.uptimeSeconds),
+      responseTimeMs: safeCount(data.server?.responseTimeMs)
+    },
+    supabase: {
+      authStatus: data.supabase?.authStatus || 'unknown'
+    },
+    ai: {
+      status: data.ai?.status || 'unknown',
+      primaryModel: String(data.ai?.primaryModel || '').slice(0, 100) || null,
+      fallbackModel: String(data.ai?.fallbackModel || '').slice(0, 100) || null
+    },
+    limits: {
+      guestMessagesPerDay: safeCount(data.limits?.guestMessagesPerDay),
+      filesPerRequest: safeCount(data.limits?.filesPerRequest),
+      maxFileSizeMB: safeCount(data.limits?.maxFileSizeMB)
+    },
+    stability: {
+      status: data.stability?.status || 'unknown',
+      windowMinutes: safeCount(data.stability?.windowMinutes),
+      serverErrorsLast15Minutes: safeCount(data.stability?.serverErrorsLast15Minutes),
+      providerFailuresLast15Minutes: safeCount(data.stability?.providerFailuresLast15Minutes),
+      lastErrorAt: data.stability?.lastErrorAt || null,
+      memory: {
+        rssMb: Number.isFinite(Number(data.stability?.memory?.rssMb)) ? Number(data.stability.memory.rssMb) : null,
+        heapUsedMb,
+        heapTotalMb: Number.isFinite(Number(memory.heapTotalMb)) ? Number(memory.heapTotalMb) : null,
+        heapLimitMb
+      }
+    },
     search: safeSearchSnapshot,
-    checks: Array.isArray(data.checks) ? data.checks : [],
+    checks: (Array.isArray(data.checks) ? data.checks : []).slice(0, 10).map(item => ({
+      type: String(item.type || 'فحص النظام').slice(0, 60),
+      success: Boolean(item.success),
+      responseTimeMs: safeCount(item.responseTimeMs),
+      at: item.at || null
+    })),
     events: (Array.isArray(data.events) ? data.events : []).map(item => ({
       at: item.at || null,
       level: ["info", "warning", "error"].includes(item.level) ? item.level : "info",
