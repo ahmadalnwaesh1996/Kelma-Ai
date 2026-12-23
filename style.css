@@ -27199,10 +27199,25 @@ html[data-app-theme="light"] .sidebar .sidebar-project-item.active {
 }
 
 
-/* 2.8.94 — align the saved-conversations heading more closely with its divider. */
+/* 2.8.95 — align and clarify both sidebar section headings. */
+.sidebar-projects {
+  padding-top: 2px !important;
+}
+.sidebar-projects-heading {
+  margin-top: -3px !important;
+  padding: 2px 9px 5px !important;
+  color: #d5dced !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  line-height: 1.5 !important;
+}
 .sidebar-conversations > .sidebar-section-label:first-child {
-  margin-top: -5px !important;
+  margin-top: -8px !important;
   margin-bottom: 8px !important;
-  padding-inline: 10px !important;
-  line-height: 1.45 !important;
+  padding: 5px 10px 5px !important;
+  color: #d5dced !important;
+  font-size: 12px !important;
+  font-weight: 750 !important;
+  line-height: 1.5 !important;
+  opacity: 1 !important;
 }
