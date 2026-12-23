@@ -2242,7 +2242,17 @@ async function searchTavily(query, limit, signal, options = {}) {
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const error = new Error(String(data.detail || data.error || "Tavily search request failed").slice(0, 400));
+    // Tavily commonly returns { detail: { error: "..." } }; preserve the
+    // provider's actual message instead of logging "[object Object]".
+    const detail = data && data.detail;
+    const providerMessage =
+      (typeof detail === "string" && detail) ||
+      (detail && typeof detail === "object" && (detail.error || detail.message)) ||
+      (typeof data?.error === "string" && data.error) ||
+      (data?.error && typeof data.error === "object" && (data.error.message || data.error.error)) ||
+      data?.message ||
+      "Tavily search request failed";
+    const error = new Error(String(providerMessage).slice(0, 400));
     error.status = response.status;
     throw error;
   }
