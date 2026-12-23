@@ -6098,6 +6098,12 @@ function downloadDeveloperDiagnostics() {
     stability: data.stability || {},
     search: data.search || null,
     checks: Array.isArray(data.checks) ? data.checks : [],
+    events: (Array.isArray(data.events) ? data.events : []).map(item => ({
+      at: item.at || null,
+      level: ["info", "warning", "error"].includes(item.level) ? item.level : "info",
+      category: String(item.category || "النظام").slice(0, 60),
+      message: String(item.message || "").slice(0, 180)
+    })),
     errors: {
       totalSinceRestart: Number(data.errors?.totalSinceRestart || 0),
       recent: (Array.isArray(data.errors?.recent) ? data.errors.recent : []).map(item => ({
@@ -6306,7 +6312,7 @@ function renderDeveloperPage() {
       <section class="settings-group" id="developer-events">
         <div class="settings-group-heading"><strong>سجل أحداث النظام</strong><small>آخر 30 حدثاً منذ تشغيل الخادم · يُعاد ضبطه عند إعادة التشغيل</small></div>
         <div class="settings-card developer-check-history">
-          \${Array.isArray(data.events) && data.events.length ? data.events.map(item => {
+          ${Array.isArray(data.events) && data.events.length ? data.events.map(item => {
             const level = ["info", "warning", "error"].includes(item.level) ? item.level : "info";
             const levelLabel = level === "error" ? "خطأ" : level === "warning" ? "تحذير" : "معلومة";
             return '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.category || "النظام") + '</strong><small>' + escapeHtml(item.message || "") + '</small><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (level === "error" ? "is-error" : level === "warning" ? "is-warning" : "is-success") + '">' + levelLabel + '</span></div></div>';
