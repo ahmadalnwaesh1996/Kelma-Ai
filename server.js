@@ -2741,6 +2741,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       excludedAfterExtraction: 0, evidenceValidated: 0, medicalEvidenceSources: 0,
       lowSignalRejected: 0, duplicateRejected: 0, independentMedicalDomains: 0
     } : null;
+    const dateGateInputCount = webResults.length;
     if (requestedDateRange) {
       webResults = webResults.filter(isWithinRequestedDateRange);
       if (healthcareDiagnostics) {
@@ -2750,6 +2751,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     } else if (healthcareDiagnostics) {
       healthcareDiagnostics.dateGatePassed = webResults.length;
     }
+    const dateGateRejectedCount = Math.max(0, dateGateInputCount - webResults.length);
 
     // Sparse-result recovery: broaden discovery with a second, general-web pass
     // across primary research, model announcements, deployments and policy.
@@ -3629,6 +3631,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       searchQueryCount: uniqueSearchQueries.length,
       searchQueryFailures: searchAttempts.filter(result => result.status === "rejected").length,
       searchLanes: searchLaneDiagnostics,
+      dateGateInput: dateGateInputCount,
+      dateGatePassed: webResults.length,
+      dateGateRejected: dateGateRejectedCount,
       timeSensitive: isTimeSensitive,
       queryTermCount: queryTerms.length,
       matchedAndRanked: rankedResults.length,
