@@ -3915,6 +3915,32 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
 
+    // Record the actual evidence inventory so citation gaps can be diagnosed
+    // without another search request. Keep this limited to source metadata.
+    if (isAiTopicQuery && isTimeSensitive) {
+      const aiNewsSourceInventory = filteredResults.map((item, index) => {
+        const fields = getResultFields(item);
+        const metadata = item.metadata || {};
+        let publisherDomain = "";
+        try { publisherDomain = getPublisherDomain(new URL(fields.url).hostname); } catch {}
+        return {
+          sourceNumber: index + 1,
+          title: String(fields.title || "").slice(0, 180),
+          publisherDomain,
+          publishedDate: metadata.publishedTime || metadata.datePublished ||
+            metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || null,
+          searchLane: item.__searchLane || "general",
+          extractedTextChars: String(fields.markdown || "").length,
+          citedAfterRepair: citedNumbers.includes(index + 1)
+        };
+      });
+      console.info("AI news source citation inventory:", {
+        sourceCount: aiNewsSourceInventory.length,
+        citedSourceCount: aiNewsSourceInventory.filter(source => source.citedAfterRepair).length,
+        sources: aiNewsSourceInventory
+      });
+    }
+
     // Validate coverage for every named company after all generic news rewrites.
     if (isNamedAiCompanyComparison) {
       const { getMissingCompanyCoverage } = require("./company-announcement-evidence");
