@@ -47,26 +47,44 @@ app.use(helmet({
 // Never log request bodies, prompts, uploaded content, or authorization headers.
 const recentDeveloperErrors = [];
 const recentDeveloperChecks = [];
+const recentDeveloperEvents = [];
 let developerErrorTotal = 0;
 let lastSearchDiagnostics = null;
 
+function recordDeveloperEvent(level, category, message, at = new Date().toISOString()) {
+  recentDeveloperEvents.unshift({
+    at,
+    level: ["info", "warning", "error"].includes(level) ? level : "info",
+    category: String(category || "النظام").slice(0, 60),
+    message: String(message || "").replace(/[\\r\\n]+/g, " ").slice(0, 180)
+  });
+  if (recentDeveloperEvents.length > 30) recentDeveloperEvents.length = 30;
+}
+
 function recordDeveloperCheck(type, success, responseTimeMs, at = new Date().toISOString()) {
-  recentDeveloperChecks.unshift({ type: String(type || "فحص النظام").slice(0, 60), success: Boolean(success), responseTimeMs: Math.max(0, Number(responseTimeMs) || 0), at });
+  const label = String(type || "فحص النظام").slice(0, 60);
+  const passed = Boolean(success);
+  recentDeveloperChecks.unshift({ type: label, success: passed, responseTimeMs: Math.max(0, Number(responseTimeMs) || 0), at });
   if (recentDeveloperChecks.length > 10) recentDeveloperChecks.length = 10;
+  recordDeveloperEvent(passed ? "info" : "warning", "فحص النظام", passed ? label + " — اكتمل بنجاح" : label + " — يحتاج إلى مراجعة", at);
 }
 
 function recordDeveloperError(req, status, category) {
   if (!req || status < 500) return;
   developerErrorTotal++;
+  const safeCategory = String(category || "خطأ في الخادم").slice(0, 80);
   recentDeveloperErrors.unshift({
     at: new Date().toISOString(),
     status: Number(status) || 500,
     endpoint: String(req.path || "/").slice(0, 100),
-    category: String(category || "خطأ في الخادم").slice(0, 80),
+    category: safeCategory,
     requestId: String(req.requestId || "").slice(0, 8)
   });
   if (recentDeveloperErrors.length > 20) recentDeveloperErrors.length = 20;
+  recordDeveloperEvent("error", "خطأ في الخادم", safeCategory + " (HTTP " + (Number(status) || 500) + ")");
 }
+
+recordDeveloperEvent("info", "بدء التشغيل", "بدأ خادم Kelma AI تشغيله.");
 
 app.use((req, res, next) => {
   req.requestId = randomUUID();
@@ -367,6 +385,7 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       }
     },
     checks: recentDeveloperChecks.slice(0, 10),
+    events: recentDeveloperEvents.slice(0, 30),
     search: lastSearchDiagnostics,
     environment: "test"
   });
