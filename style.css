@@ -24179,3 +24179,107 @@ html[data-theme="light"] #view .developer-page #developer-limits .settings-prefe
   #view .settings-page:not(.settings-overview) .settings-group .settings-choice-row,
   #view .settings-page:not(.settings-overview) .settings-group .settings-choice-row::before{transition:none}
 }
+
+
+/* KELMA AI — Settings stage 4: account, memory and privacy refinement */
+#view .account-page.settings-subpage .account-profile-panel{
+  position:relative;
+  overflow:hidden;
+  border-color:var(--line-hover);
+  background:linear-gradient(145deg,var(--panel),var(--bg2));
+  box-shadow:0 14px 34px rgba(0,0,0,.16);
+}
+#view .account-page.settings-subpage .account-profile-panel::before{
+  content:"";
+  position:absolute;
+  inset-inline:0;
+  top:0;
+  height:2px;
+  background:linear-gradient(90deg,transparent,var(--lime),transparent);
+  opacity:.8;
+}
+#view .account-page.settings-subpage .account-avatar{
+  background:linear-gradient(145deg,var(--lime-soft),var(--panel2));
+  border:1px solid var(--line-hover);
+  color:var(--lime);
+  box-shadow:0 0 22px var(--lime-soft);
+}
+#view .account-page.settings-subpage .account-status-dot{
+  background:var(--lime);
+  box-shadow:0 0 0 4px var(--lime-soft),0 0 14px rgba(196,245,43,.24);
+}
+#view .account-page.settings-subpage .account-meta>div{
+  min-width:0;
+  margin:4px;
+  padding:11px 12px;
+  border:1px solid var(--line);
+  border-radius:12px;
+  background:var(--bg2);
+}
+#view .account-page.settings-subpage .account-meta>div strong{
+  color:var(--text);
+}
+#view .account-page.settings-subpage .account-profile-note{
+  margin:13px 2px 0;
+  color:var(--muted);
+  font-size:11px;
+  line-height:1.8;
+}
+#view .account-page.settings-subpage .account-signout-button{
+  transition:background .2s ease,border-color .2s ease,transform .2s ease;
+}
+#view .account-page.settings-subpage .account-signout-button:hover{
+  border-color:rgba(255,125,125,.5);
+  background:rgba(255,125,125,.07);
+}
+#view .settings-page:not(.settings-overview) .kelma-memory-input{
+  min-height:145px;
+  padding:14px;
+  border-color:var(--line);
+  background:var(--bg2);
+  transition:border-color .2s ease,box-shadow .2s ease;
+}
+#view .settings-page:not(.settings-overview) .kelma-memory-input:focus{
+  border-color:var(--lime);
+  outline:0;
+  box-shadow:0 0 0 3px var(--lime-soft);
+}
+#view .settings-page:not(.settings-overview) .kelma-switch span{
+  border:1px solid var(--line);
+  background:var(--panel3);
+  transition:background .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+#view .settings-page:not(.settings-overview) .kelma-switch input:checked+span{
+  border-color:var(--lime);
+  background:var(--lime);
+  box-shadow:0 0 14px var(--lime-soft);
+}
+#view .settings-page:not(.settings-overview) .kelma-switch input:checked+span::before{
+  background:#10130a;
+}
+#view .settings-page:not(.settings-overview) .settings-help-item{
+  transition:border-color .2s ease,background .2s ease;
+}
+#view .settings-page:not(.settings-overview) .settings-help-item[open]{
+  border-color:var(--line-hover);
+  background:var(--panel2);
+}
+#view .settings-page:not(.settings-overview) .settings-help-item summary::before{
+  color:var(--lime);
+}
+#view .settings-page:not(.settings-overview) .settings-card,
+#view .account-page.settings-subpage .account-profile-panel{
+  scroll-margin-top:18px;
+}
+@media(max-width:600px){
+  #view .account-page.settings-subpage .account-profile-panel{padding:15px}
+  #view .account-page.settings-subpage .account-meta{grid-template-columns:1fr 1fr}
+  #view .account-page.settings-subpage .account-meta>div{padding:9px}
+  #view .account-page.settings-subpage .account-profile-top{gap:10px}
+  #view .account-page.settings-subpage .account-profile-top .account-avatar{
+    width:50px;height:50px;flex-basis:50px
+  }
+}
+@media(max-width:360px){
+  #view .account-page.settings-subpage .account-meta{grid-template-columns:1fr}
+}
