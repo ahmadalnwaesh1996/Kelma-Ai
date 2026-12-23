@@ -5893,6 +5893,9 @@ function renderCustomizePage() {
 function kelmaActionIcon(name) {
   const shapes = {
     settings:'<circle cx="16" cy="16" r="4"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3.5 3.5M21.5 21.5 25 25M25 7l-3.5 3.5M10.5 21.5 7 25"/>',
+    account:'<circle cx="16" cy="10.5" r="5"/><path d="M5 28c1.5-6 5.3-9 11-9s9.5 3 11 9"/>',
+    sliders:'<path d="M5 8h22M5 16h22M5 24h22"/><circle cx="12" cy="8" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="15" cy="24" r="3"/>',
+    developer:'<rect x="3" y="5" width="26" height="18" rx="2.5"/><path d="M11 28h10M16 23v5M11 11l-3 3 3 3M21 11l3 3-3 3"/>',
     customize:'<path d="M5 8h22M5 16h22M5 24h22"/><circle cx="12" cy="8" r="3"/><circle cx="21" cy="16" r="3"/><circle cx="15" cy="24" r="3"/>',
     history:'<path d="M6 13a10 10 0 1 1 2 9M6 6v7h7M16 10v7l5 3"/>',
     language:'<circle cx="16" cy="16" r="11"/><path d="M5 16h22M16 5c5 5 5 17 0 22M16 5c-5 5-5 17 0 22"/>',
