@@ -6127,6 +6127,8 @@ function downloadDeveloperDiagnostics() {
     })),
     errors: {
       totalSinceRestart: Number(data.errors?.totalSinceRestart || 0),
+      server5xxTotalSinceRestart: Number(data.errors?.totalSinceRestart || 0),
+      countingRule: 'HTTP 5xx server errors only; client-side 4xx responses are not included.',
       recent: (Array.isArray(data.errors?.recent) ? data.errors.recent : []).map(item => ({
         category: item.category || 'خطأ غير محدد',
         status: Number(item.status || 0),
@@ -6294,10 +6296,10 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group" id="developer-errors">
-        <div class="settings-group-heading"><strong>مراقبة أخطاء الخادم</strong><small>آخر الأخطاء المسجلة منذ تشغيل الخادم</small></div>
+        <div class="settings-group-heading"><strong>مراقبة أخطاء الخادم</strong><small>أخطاء الخادم الداخلية HTTP 5xx منذ تشغيل الخادم</small></div>
         <div class="settings-card">
-          <div class="settings-preference-row"><div><strong>إجمالي الأخطاء</strong><p>${escapeHtml(String(data.errors?.totalSinceRestart ?? 0))} خطأ منذ آخر تشغيل</p></div></div>
-          ${topErrorCategories.length ? '<div class="developer-error-categories">' + topErrorCategories.map(([category, count]) => '<div><span>' + escapeHtml(category) + '</span><strong>' + count + '</strong></div>').join('') + '</div>' : ''}
+          <div class="settings-preference-row"><div><strong>إجمالي أخطاء الخادم</strong><p>${escapeHtml(String(data.errors?.totalSinceRestart ?? 0))} خطأ داخلي منذ آخر تشغيل · لا يشمل أخطاء الطلبات 4xx الناتجة عن إدخال أو صلاحيات أو حدود استخدام.</p></div></div>
+          ${topErrorCategories.length ? '<p class="settings-note">توزيع الفئات أدناه محسوب من آخر ' + (Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0) + ' أخطاء معروضة، وليس من السجل الكامل.</p><div class="developer-error-categories">' + topErrorCategories.map(([category, count]) => '<div><span>' + escapeHtml(category) + '</span><strong>' + count + '</strong></div>').join('') + '</div>' : ''}
           ${Array.isArray(data.errors?.recent) && data.errors.recent.length ? data.errors.recent.map(item => {
             const statusCode = Number(item.status || 500);
             const severity = statusCode >= 500 ? 'critical' : statusCode >= 400 ? 'warning' : 'info';
