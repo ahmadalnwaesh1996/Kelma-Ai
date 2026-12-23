@@ -393,6 +393,9 @@ const LAST_CONVERSATION_KEY = 'kelma_last_conversation';
 let messages = [];
 let conversationHistory = [];
 let savedConversations = [];
+let kelmaProjects = [];
+let activeProjectId = null;
+let projectsLoading = false;
 
 let currentConversationId = null;
 let isTemporaryChat = false;
@@ -1994,6 +1997,46 @@ async function signOut() {
    9. إدارة المحادثات المحفوظة
 ========================================== */
 
+/* إدارة المشاريع ومساحات العمل */
+async function createKelmaProject() {
+  if (!currentSession || !sb) { showNotice('سجّل الدخول لإنشاء مشروع وحفظه.'); return; }
+  const name = window.prompt('ما اسم المشروع؟');
+  if (name === null) return;
+  const cleanName = String(name).trim().slice(0, 80);
+  if (!cleanName) { showNotice('اكتب اسماً للمشروع أولاً.'); return; }
+  try {
+    const { data, error } = await sb.from('projects').insert({ user_id: getCurrentUserId(), name: cleanName })
+      .select('id,name,description,instructions,color,created_at,updated_at').single();
+    if (error) throw error;
+    kelmaProjects = [data, ...kelmaProjects];
+    activeProjectId = data.id;
+    render();
+    showNotice('تم إنشاء المشروع. ستُحفظ المحادثات الجديدة داخله.');
+  } catch (error) { console.error('Create project:', error); showNotice('تعذر إنشاء المشروع: ' + (error.message || 'خطأ غير معروف')); }
+}
+
+function selectKelmaProject(projectId) {
+  activeProjectId = projectId || null;
+  page = 'chat';
+  sidebarOpen = false;
+  render();
+}
+
+async function assignConversationToProject(conversationId, projectId) {
+  if (!currentSession || !sb || !conversationId) return;
+  const conversation = savedConversations.find(item => item.id === conversationId);
+  if (!conversation) return;
+  const metadata = { ...(conversation.metadata || {}) };
+  if (projectId) metadata.project_id = projectId;
+  else delete metadata.project_id;
+  const { error } = await sb.from('conversations').update({ metadata })
+    .eq('id', conversationId).eq('user_id', getCurrentUserId());
+  if (error) { showNotice('تعذر نقل المحادثة إلى المشروع.'); return; }
+  conversation.metadata = metadata;
+  render();
+  showNotice(projectId ? 'تمت إضافة المحادثة إلى المشروع.' : 'تم إخراج المحادثة من المشروع.');
+}
+
 async function loadSavedConversations(shouldRender = true) {
   if (!currentSession || !sb) return;
 
@@ -2003,7 +2046,7 @@ async function loadSavedConversations(shouldRender = true) {
   try {
     const { data, error } = await sb
       .from('conversations')
-      .select('id,title,created_at,updated_at,is_pinned,is_archived')
+      .select('id,title,created_at,updated_at,is_pinned,is_archived,metadata')
       .eq('user_id', userId)
       .order('updated_at', { ascending: false });
 
@@ -2016,6 +2059,18 @@ async function loadSavedConversations(shouldRender = true) {
     ) return;
 
     savedConversations = data || [];
+    try {
+      projectsLoading = true;
+      const { data: projectRows, error: projectError } = await sb.from('projects')
+        .select('id,name,description,instructions,color,created_at,updated_at')
+        .eq('user_id', userId).order('updated_at', { ascending: false });
+      if (projectError) throw projectError;
+      if (requestId === savedConversationsRequest && getCurrentUserId() === userId) {
+        kelmaProjects = projectRows || [];
+        if (activeProjectId && !kelmaProjects.some(project => project.id === activeProjectId)) activeProjectId = null;
+      }
+    } catch (projectError) { console.warn('Load projects:', projectError); }
+    finally { projectsLoading = false; }
 
     if (page === 'chat' && !messages.length && !isTemporaryChat) {
       refreshContextualSuggestions();
@@ -2120,7 +2175,8 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
         .from('conversations')
         .insert({
           user_id: getCurrentUserId(),
-          title: makeConversationTitle(userText, files) || 'محادثة جديدة'
+          title: makeConversationTitle(userText, files) || 'محادثة جديدة',
+          metadata: activeProjectId ? { project_id: activeProjectId } : {}
         })
         .select('id')
         .single();
@@ -2413,6 +2469,7 @@ async function openSavedConversation(id) {
 
     rememberCurrentConversationScroll();
     currentConversationId = id;
+    activeProjectId = savedConversations.find(item => item.id === id)?.metadata?.project_id || null;
     pendingConversationScrollRestore = Object.prototype.hasOwnProperty.call(chatScrollPositions, id)
       ? Math.max(0, Number(chatScrollPositions[id]) || 0)
       : null;
@@ -5823,8 +5880,9 @@ function renderSidebarConversationItem(item, archived = false) {
 }
 function renderSidebar() {
   const all = getFilteredConversations();
-  const pinned = all.filter(item => item.is_pinned);
-  const regular = all.filter(item => !item.is_pinned);
+  const projectConversations = activeProjectId ? all.filter(item => item.metadata?.project_id === activeProjectId) : all;
+  const pinned = projectConversations.filter(item => item.is_pinned);
+  const regular = projectConversations.filter(item => !item.is_pinned);
   const visibleRegular = sidebarShowAll ? regular : regular.slice(0, Math.max(0, 8 - pinned.length));
   const items = [
     pinned.length ? `<div class="sidebar-section-label">المثبتة</div>${pinned.map(item => renderSidebarConversationItem(item)).join('')}` : '',
@@ -5848,6 +5906,12 @@ function renderSidebar() {
         <button class="sidebar-nav-button ${page === 'library' ? 'active' : ''}" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span></button>
         <button class="sidebar-nav-button ${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'active' : ''}" type="button" aria-current="${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'page' : 'false'}" onclick="openSidebarAppearance()"><span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/></svg></span><span>تخصيص</span></button>
       </nav>
+      <section class="sidebar-projects" aria-label="المشاريع">
+        <div class="sidebar-projects-heading"><strong>المشاريع</strong><button type="button" onclick="createKelmaProject()" aria-label="إنشاء مشروع" title="إنشاء مشروع">＋</button></div>
+        <button type="button" class="sidebar-project-item ${!activeProjectId ? 'active' : ''}" onclick="selectKelmaProject(null)"><span class="sidebar-project-dot all"></span><span>كل المحادثات</span></button>
+        ${kelmaProjects.map(project => `<button type="button" class="sidebar-project-item ${activeProjectId === project.id ? 'active' : ''}" onclick="selectKelmaProject('${escapeHtml(project.id)}')"><span class="sidebar-project-dot tone-${escapeHtml(project.color || 'lime')}"></span><span>${escapeHtml(project.name)}</span></button>`).join('')}
+        ${!kelmaProjects.length && !projectsLoading ? '<small class="sidebar-projects-empty">أنشئ مشروعاً لتنظيم محادثاتك.</small>' : ''}
+      </section>
       <div class="sidebar-divider" role="separator"></div>
       <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
       ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
