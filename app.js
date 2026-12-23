@@ -5897,7 +5897,7 @@ function renderLibraryPage(imagesOnly = false) {
   const imageCount = allFiles.filter(isImageAttachment).length;
   const fileCount = allFiles.length - imageCount;
   return `
-    <main class="standard-page library-page">
+    <main class="standard-page settings-page library-page">
       <div class="page-heading">
         <h1>${imagesOnly ? 'معرض الصور' : 'المكتبة'}</h1>
         <p>${imagesOnly ? 'استعرض الصور التي أرفقتها في محادثاتك وافتح المحادثة الأصلية.' : 'كل الملفات والصور التي أرفقتها في محادثاتك.'}</p>
