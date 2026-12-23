@@ -27248,3 +27248,61 @@ html[data-app-theme="light"] .sidebar .sidebar-project-item.active {
   color:#e5a0a0;
 }
 html[data-app-theme="light"] .sidebar-project-menu-label{color:#718096}
+
+
+/* KELMA AI — native project creation dialog */
+.kelma-project-modal{
+  position:fixed;inset:0;z-index:10000;display:flex;align-items:center;justify-content:center;
+  padding:20px;background:rgba(3,8,15,.68);backdrop-filter:blur(7px);
+  -webkit-backdrop-filter:blur(7px);animation:kelma-project-fade .16s ease-out both;
+}
+.kelma-project-dialog{
+  position:relative;width:min(100%,420px);padding:28px 25px 22px;
+  border:1px solid rgba(196,245,43,.2);border-radius:22px;
+  background:linear-gradient(155deg,#172235 0%,#101827 58%,#0d1420 100%);
+  color:#f4f6fc;box-shadow:0 24px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.045);
+  direction:rtl;text-align:right;
+}
+.kelma-project-close{
+  position:absolute;top:12px;left:13px;width:34px;height:34px;border:0;border-radius:10px;
+  background:rgba(255,255,255,.055);color:#aebbd0;font-size:23px;line-height:1;cursor:pointer;
+}
+.kelma-project-modal-icon{
+  display:grid;place-items:center;width:46px;height:46px;margin-bottom:16px;
+  border:1px solid rgba(196,245,43,.24);border-radius:14px;
+  background:rgba(196,245,43,.09);color:#c4f52b;font-size:23px;
+}
+.kelma-project-dialog h2{margin:0 0 7px;font-size:20px;font-weight:800;color:#f4f6fc}
+.kelma-project-dialog p{margin:0 0 22px;color:#9eabc0;font-size:13px;line-height:1.8}
+.kelma-project-dialog form label{display:block;margin-bottom:8px;color:#dce5f2;font-size:12px;font-weight:700}
+.kelma-project-dialog input{
+  display:block;width:100%;min-height:48px;padding:11px 13px;border:1px solid rgba(160,181,211,.2);
+  border-radius:12px;outline:none;background:rgba(5,12,23,.58);color:#f4f6fc;
+  font:inherit;font-size:14px;box-sizing:border-box;
+}
+.kelma-project-dialog input::placeholder{color:#75839a}
+.kelma-project-dialog input:focus{border-color:rgba(196,245,43,.62);box-shadow:0 0 0 3px rgba(196,245,43,.09)}
+.kelma-project-modal-actions{display:flex;gap:9px;margin-top:22px}
+.kelma-project-modal-actions button{
+  min-height:44px;padding:10px 17px;border-radius:11px;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+}
+.kelma-project-cancel{border:1px solid rgba(160,181,211,.2);background:rgba(255,255,255,.045);color:#cbd5e1}
+.kelma-project-submit{flex:1;border:1px solid rgba(196,245,43,.4);background:#c4f52b;color:#17210a}
+.kelma-project-submit:disabled{opacity:.6;cursor:wait}
+.kelma-project-close:hover,.kelma-project-cancel:hover{background:rgba(255,255,255,.1)}
+@keyframes kelma-project-fade{from{opacity:0}to{opacity:1}}
+[data-app-theme="light"] .kelma-project-dialog{
+  background:linear-gradient(155deg,#fff 0%,#f5f8fc 100%);color:#26364c;
+  border-color:rgba(76,130,93,.2);box-shadow:0 24px 70px rgba(20,40,65,.2)
+}
+[data-app-theme="light"] .kelma-project-dialog h2{color:#24364c}
+[data-app-theme="light"] .kelma-project-dialog p{color:#6c7c91}
+[data-app-theme="light"] .kelma-project-dialog form label{color:#354a62}
+[data-app-theme="light"] .kelma-project-dialog input{background:#fff;color:#26364c;border-color:rgba(70,100,135,.22)}
+[data-app-theme="light"] .kelma-project-cancel{color:#465a70;border-color:rgba(70,100,135,.2);background:#f1f4f8}
+@media(max-width:520px){
+  .kelma-project-modal{align-items:center;padding:16px}
+  .kelma-project-dialog{width:100%;padding:25px 19px 19px;border-radius:19px}
+  .kelma-project-dialog h2{font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){.kelma-project-modal{animation:none}}
