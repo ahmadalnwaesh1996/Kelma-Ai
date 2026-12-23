@@ -48,6 +48,7 @@ app.use(helmet({
 const recentDeveloperErrors = [];
 const recentDeveloperChecks = [];
 let developerErrorTotal = 0;
+let lastSearchDiagnostics = null;
 
 function recordDeveloperCheck(type, success, responseTimeMs, at = new Date().toISOString()) {
   recentDeveloperChecks.unshift({ type: String(type || "فحص النظام").slice(0, 60), success: Boolean(success), responseTimeMs: Math.max(0, Number(responseTimeMs) || 0), at });
@@ -366,6 +367,7 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       }
     },
     checks: recentDeveloperChecks.slice(0, 10),
+    search: lastSearchDiagnostics,
     environment: "test"
   });
 });
@@ -3716,6 +3718,21 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }))
       } : {})
     });
+    lastSearchDiagnostics = {
+      recordedAt: new Date().toISOString(),
+      received: webResults.length,
+      searchQueryCount: uniqueSearchQueries.length,
+      searchQueryFailures: searchAttempts.filter(result => result.status === "rejected").length,
+      searchLanes: searchLaneDiagnostics,
+      dateGateInput: dateGateInputCount,
+      dateGatePassed: webResults.length,
+      dateGateRejected: dateGateRejectedCount,
+      matchedAndRanked: rankedResults.length,
+      uniqueReturned: filteredResults.length,
+      fallbackScraped: fallbackScrapedCount,
+      aggregatorOriginalPublisherVerified: originalPublisherCount,
+      ...(aiTopicDiagnostics ? { aiTopicPipeline: aiTopicDiagnostics } : {})
+    };
     console.info("Tavily search diagnostics:", {
       received: webResults.length,
       searchQueryCount: uniqueSearchQueries.length,
