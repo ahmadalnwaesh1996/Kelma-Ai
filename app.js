@@ -1275,9 +1275,21 @@ function isConversationArchived(id) {
 async function updateConversationFlag(id, field, enabled) {
   if (!currentSession || !sb || !id || !['is_pinned', 'is_archived'].includes(field)) return false;
   const userId = getCurrentUserId();
+  const previous = savedConversations.find(item => item.id === id);
+  const previousSnapshot = previous ? { ...previous } : null;
+  const optimisticUpdatedAt = new Date().toISOString();
+
+  // حدّث القائمة محلياً فوراً حتى لا ينتظر المستخدم استجابة الشبكة.
+  if (previousSnapshot) {
+    savedConversations = savedConversations.map(item => item.id === id
+      ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
+      : item);
+    render();
+  }
+
   try {
     const { data, error } = await sb.from('conversations')
-      .update({ [field]: enabled, updated_at: new Date().toISOString() })
+      .update({ [field]: enabled, updated_at: optimisticUpdatedAt })
       .eq('id', id).eq('user_id', userId)
       .select('id,title,created_at,updated_at,is_pinned,is_archived').maybeSingle();
     if (error) throw error;
@@ -1287,6 +1299,10 @@ async function updateConversationFlag(id, field, enabled) {
     return true;
   } catch (error) {
     console.error('Update conversation flag:', error);
+    if (getCurrentUserId() === userId && previousSnapshot) {
+      savedConversations = savedConversations.map(item => item.id === id ? previousSnapshot : item);
+      render();
+    }
     showNotice('تعذر تحديث المحادثة: ' + (error.message || 'خطأ غير معروف'));
     return false;
   }
@@ -1322,9 +1338,25 @@ async function restoreArchivedConversation(id) {
   render();
   showNotice('تمت استعادة المحادثة إلى سجل المحادثات.');
 }
-function openArchivedConversations() {
+async function openArchivedConversations() {
   if (!currentSession) { showNotice('سجّل الدخول لعرض المحادثات المؤرشفة.'); go('login'); return; }
+
+  // لا تدع بحث الشريط الجانبي يخفي محادثات الأرشيف.
+  conversationSearch = '';
+  conversationSearchMatchIds = null;
+  conversationSearchExcerpts = new Map();
+  conversationSearchScores = new Map();
+  conversationSearchMessageCount = 0;
+  conversationSearchLoading = false;
+  conversationSearchError = false;
+  if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
+  conversationSearchDebounceTimer = null;
+  conversationSearchRequest++;
+
   go('archived');
+  // حمّل أحدث حالة من قاعدة البيانات بعد الانتقال، ثم اعرضها دفعة واحدة.
+  await loadSavedConversations(false);
+  if (page === 'archived' && getCurrentUserId()) render();
 }
 function searchInCurrentConversation() {
   const query = (prompt('اكتب كلمة أو عبارة للبحث في هذه المحادثة:') || '').trim();
