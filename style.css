@@ -23531,3 +23531,55 @@ html[data-theme="light"] #view .developer-error-categories strong{color:#1f2937}
     min-height: 42px;
   }
 }
+
+
+/* Developer diagnostics: clearer error and event history on narrow screens. */
+#view .developer-page .developer-error-item {
+  min-width: 0;
+  padding: 13px 14px;
+}
+#view .developer-page .developer-error-item-heading {
+  flex-wrap: wrap;
+}
+#view .developer-page .developer-error-item p {
+  direction: ltr;
+  text-align: left;
+  unicode-bidi: plaintext;
+  overflow-wrap: anywhere;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: rgba(148,163,184,.07);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: .72rem;
+}
+#view .developer-page .developer-error-item > small {
+  display: block;
+  line-height: 1.8;
+}
+#view .developer-page .developer-check-row {
+  min-width: 0;
+}
+#view .developer-page .developer-check-copy {
+  overflow-wrap: anywhere;
+}
+#view .developer-page .developer-check-copy small {
+  overflow-wrap: anywhere;
+}
+#view .developer-page .developer-check-meta {
+  text-align: end;
+}
+@media (max-width: 640px) {
+  #view .developer-page .developer-error-item {
+    padding: 11px 12px;
+  }
+  #view .developer-page .developer-error-item-heading strong {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #view .developer-page .developer-check-row {
+    align-items: flex-start;
+  }
+  #view .developer-page .developer-check-meta {
+    padding-top: 2px;
+  }
+}
