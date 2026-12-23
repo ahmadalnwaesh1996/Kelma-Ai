@@ -6103,7 +6103,7 @@ function downloadDeveloperDiagnostics() {
     ? searchPipeline.finalSourceCount
     : null;
   const fullTextCoveragePercent = finalSourceCount > 0 && fullTextSourceCount !== null
-    ? Math.round(fullTextSourceCount / finalSourceCount * 100)
+    ? Math.min(100, Math.round(fullTextSourceCount / finalSourceCount * 100))
     : null;
   const safeCount = value => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Math.max(0, Math.floor(Number(value)));
   const safeSearchSnapshot = searchSnapshot ? {
