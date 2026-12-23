@@ -913,7 +913,7 @@ function stopVoiceChat() {
     try { recognition.onend = null; recognition.stop(); } catch { try { recognition.abort(); } catch {} }
   }
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-  if (liveVoicePreviousReplySetting !== null) { voiceRepliesEnabled = liveVoicePreviousReplySetting; safeSetItem('kelma_voice_replies', String(voiceRepliesEnabled)); liveVoicePreviousReplySetting = null; }
+  if (liveVoicePreviousReplySetting !== null) { voiceRepliesEnabled = liveVoicePreviousReplySetting; liveVoicePreviousReplySetting = null; }
   const button = document.getElementById('liveVoiceButton');
   if (button) { button.classList.remove('is-active'); button.setAttribute('aria-pressed', 'false'); button.title = 'محادثة صوتية مباشرة'; }
 }
@@ -922,7 +922,7 @@ function startLiveVoiceChat() {
   if (liveVoiceChatActive) { stopVoiceChat(); showNotice('تم إيقاف المحادثة الصوتية المباشرة.'); return; }
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SpeechRecognition || !('speechSynthesis' in window)) { showNotice('المحادثة الصوتية المباشرة غير مدعومة في هذا المتصفح.'); return; }
-  liveVoicePreviousReplySetting = voiceRepliesEnabled; voiceRepliesEnabled = true; safeSetItem('kelma_voice_replies', 'true');
+  liveVoicePreviousReplySetting = voiceRepliesEnabled; voiceRepliesEnabled = true;
   liveVoiceChatActive = true;
   const button = document.getElementById('liveVoiceButton');
   if (button) { button.classList.add('is-active'); button.setAttribute('aria-pressed', 'true'); button.title = 'إيقاف المحادثة الصوتية'; }
