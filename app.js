@@ -4301,20 +4301,7 @@ function renderMessages() {
           `).join('')}
         </div>
 
-        <div class="welcome-quick-tools" aria-label="اختصارات أدوات كلمة AI">
-          <button type="button" class="welcome-tool-chip" onclick="startVoiceInput()" aria-label="بدء الإملاء الصوتي">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2.5" width="6" height="12" rx="3"></rect><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V22M9 22h6"></path></svg>
-            <span>إملاء صوتي</span>
-          </button>
-          <button type="button" class="welcome-tool-chip" onclick="openFilePicker()" aria-label="إرفاق مستند">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2.5H6a2 2 0 0 0-2 2v15a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9.5Z"></path><path d="M13 2.5v7h7M8 14h8M8 18h6"></path></svg>
-            <span>إرفاق ملف</span>
-          </button>
-          <button type="button" class="welcome-tool-chip" onclick="openGalleryPicker()" aria-label="اختيار صورة من المعرض">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"></rect><circle cx="8.5" cy="8.5" r="1.5"></circle><path d="m21 15-5-5L5 21"></path></svg>
-            <span>اختيار صورة</span>
-          </button>
-        </div>
+
       </div>
     `;
   }
