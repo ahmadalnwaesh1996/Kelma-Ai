@@ -6069,7 +6069,7 @@ function updateConversationSearchNavigator() {
   }
 }
 
-function focusConversationSearchMatch(index, behavior = 'smooth') {
+function focusConversationSearchMatch(index, behavior = 'smooth', options = {}) {
   const state = activeConversationSearch;
   const area = document.getElementById('chatMessages');
   if (!state || !area || !state.matches.length) return;
@@ -6086,7 +6086,7 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
   target.classList.add('message-search-highlight');
   target.setAttribute('tabindex', '-1');
   target.setAttribute('aria-label', 'رسالة تحتوي على مواضع مطابقة لكلمات البحث');
-  target.focus({ preventScroll: true });
+  if (options.focusTarget !== false) target.focus({ preventScroll: true });
 
   const terms = getConversationSearchTerms(state.query || '');
   const content = target.querySelector('.message-content');
@@ -6126,11 +6126,13 @@ function focusConversationSearchMatch(index, behavior = 'smooth') {
   if (state.occurrenceCounts) state.occurrenceCounts[state.index] = highlightedCount || state.occurrenceCounts[state.index] || 0;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  (firstHighlight || target).scrollIntoView({
-    behavior: reduceMotion ? 'auto' : behavior,
-    block: 'center',
-    inline: 'nearest'
-  });
+  if (options.scroll !== false) {
+    (firstHighlight || target).scrollIntoView({
+      behavior: reduceMotion ? 'auto' : behavior,
+      block: 'center',
+      inline: 'nearest'
+    });
+  }
   updateConversationSearchNavigator();
   updateChatScrollButton(area);
 }
@@ -6179,7 +6181,7 @@ function updateCurrentConversationSearch(value) {
   state.totalOccurrences = state.occurrenceCounts.reduce((sum, count) => sum + count, 0);
   state.index = 0;
   updateConversationSearchNavigator();
-  if (state.matches.length) focusConversationSearchMatch(0, 'auto');
+  if (state.matches.length) focusConversationSearchMatch(0, 'auto', { focusTarget: false, scroll: false });
 }
 
 function navigateConversationSearch(direction) {
