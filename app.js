@@ -5384,17 +5384,31 @@ async function branchConversationFromMessage(index) {
   if (isSending || isTemporaryChat || !currentSession || !sb || !currentConversationId) { showNotice('تفريع المحادثة متاح للمحادثات المحفوظة بعد تسجيل الدخول.'); return; }
   const sourceId = currentConversationId, prefix = messages.slice(0, index + 1);
   if (!prefix.length) return;
-  if (prefix.some(item => item.attachments?.length)) { showNotice('تفريع السياق الذي يحتوي على مرفقات غير متاح حالياً؛ اختر رسالة نصية لا تسبقها مرفقات.'); return; }
   let createdId = null;
   try {
     showConversationLoading('جارٍ إنشاء محادثة متفرعة...');
     const titleBase = savedConversations.find(item => item.id === sourceId)?.title || 'محادثة';
-    const { data: created, error: createError } = await sb.from('conversations').insert({ user_id: getCurrentUserId(), title: ('فرع: ' + titleBase).slice(0, 80), metadata: { branchOf: sourceId, branchMessageIndex: index } }).select('id').single();
+    const { data: created, error: createError } = await sb.from('conversations').insert({ user_id: getCurrentUserId(), title: ('فرع: ' + titleBase).slice(0, 80), metadata: { branchOf: sourceId, branchMessageIndex: index, containsSharedAttachments: prefix.some(item => normalizeAttachments(item.attachments).length > 0) } }).select('id').single();
     if (createError) throw createError;
     createdId = created.id;
     const newRows = [];
     for (const item of prefix) {
-      const { data, error } = await sb.from('messages').insert({ conversation_id: createdId, role: item.role, content: String(item.content || ''), attachments: Array.isArray(item.attachments) ? item.attachments.map(file => ({ name: file.name, type: file.type, size: file.size, icon: file.icon, extractedText: file.extractedText || '' })) : [], metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {} }).select('id,role,content,attachments,metadata').single();
+      const copiedAttachments = normalizeAttachments(item.attachments).map(file => ({
+        name: file.name || 'ملف مرفق',
+        type: file.type || '',
+        size: Number(file.size) || 0,
+        icon: file.icon || '',
+        ...(file.path ? { path: file.path } : {}),
+        ...(file.extractedText ? { extractedText: file.extractedText } : {}),
+        ...(file.uploadError ? { uploadError: file.uploadError } : {})
+      }));
+      const { data, error } = await sb.from('messages').insert({
+        conversation_id: createdId,
+        role: item.role,
+        content: String(item.content || ''),
+        attachments: copiedAttachments,
+        metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {}
+      }).select('id,role,content,attachments,metadata').single();
       if (error) throw error;
       newRows.push(data);
     }
@@ -5405,7 +5419,7 @@ async function branchConversationFromMessage(index) {
     messages = newRows.map(row => ({ id: row.id, role: row.role, content: row.content || '', attachments: normalizeAttachments(row.attachments), metadata: row.metadata || {} }));
     rebuildConversationHistory(); activeConversationSearch = null; pendingConversationSearchJump = null; chatMenuOpen = false;
     await loadSavedConversations(false); hideConversationLoading(); page = 'chat'; sidebarOpen = false; render();
-    showNotice('تم إنشاء محادثة متفرعة مع الاحتفاظ بالسياق حتى الرسالة المحددة.');
+    showNotice('تم إنشاء محادثة متفرعة مع الاحتفاظ بالسياق والمرفقات حتى الرسالة المحددة. الملفات الأصلية لم تُنسخ أو تُحذف.');
   } catch (error) {
     hideConversationLoading();
     if (createdId) { try { await sb.from('conversations').delete().eq('id', createdId).eq('user_id', getCurrentUserId()); } catch {} }
