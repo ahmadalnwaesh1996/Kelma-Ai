@@ -26950,3 +26950,19 @@ html[data-app-theme="light"] #view .conversation-search-navigator{
     min-width: 25px;
   }
 }
+
+
+/* 2.8.87 — keep the temporary-chat control at the far left on mobile. */
+@media (max-width: 600px) {
+  #view > .topbar .topbar-left:has(.topbar-temporary-button) {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: max-content !important;
+    margin-inline-start: auto !important;
+  }
+  #view > .topbar .topbar-right {
+    flex: 0 0 auto !important;
+    margin-inline-end: auto !important;
+  }
+}
