@@ -1273,13 +1273,16 @@ function isConversationArchived(id) {
   return Boolean(savedConversations.find(item => item.id === id)?.is_archived);
 }
 async function updateConversationFlag(id, field, enabled) {
-  if (!currentSession || !sb || !id || !['is_pinned', 'is_archived'].includes(field)) return false;
+  if (!currentSession || !sb || !id || !['is_pinned', 'is_archived'].includes(field)) {
+    showNotice('تعذر تنفيذ العملية: تحقق من تسجيل الدخول ثم حاول مجدداً.');
+    return false;
+  }
   const userId = getCurrentUserId();
   const previous = savedConversations.find(item => item.id === id);
   const previousSnapshot = previous ? { ...previous } : null;
   const optimisticUpdatedAt = new Date().toISOString();
 
-  // حدّث القائمة محلياً فوراً حتى لا ينتظر المستخدم استجابة الشبكة.
+  // اعرض التغيير فوراً، ثم احفظه في قاعدة البيانات.
   if (previousSnapshot) {
     savedConversations = savedConversations.map(item => item.id === id
       ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
@@ -1288,14 +1291,17 @@ async function updateConversationFlag(id, field, enabled) {
   }
 
   try {
-    const { data, error } = await sb.from('conversations')
+    // لا نطلب SELECT بعد UPDATE: قد تسمح سياسات RLS بالتحديث
+    // لكنها تمنع إرجاع الصف، فيبدو التحديث وكأنه فشل رغم حفظه.
+    const { error } = await sb.from('conversations')
       .update({ [field]: enabled, updated_at: optimisticUpdatedAt })
-      .eq('id', id).eq('user_id', userId)
-      .select('id,title,created_at,updated_at,is_pinned,is_archived').maybeSingle();
+      .eq('id', id).eq('user_id', userId);
     if (error) throw error;
-    if (!data) throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية تعديلها.');
     if (getCurrentUserId() !== userId) return false;
-    savedConversations = savedConversations.map(item => item.id === id ? data : item);
+
+    savedConversations = savedConversations.map(item => item.id === id
+      ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
+      : item);
     return true;
   } catch (error) {
     console.error('Update conversation flag:', error);
