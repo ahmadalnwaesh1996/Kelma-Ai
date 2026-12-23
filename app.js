@@ -5529,6 +5529,9 @@ function renderTopbar() {
                       <button type="button" class="chat-menu-danger" onclick="deleteSavedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">🗑</span><span>حذف المحادثة</span></button>
                     </div>` : ''}
                 </div>` : ''}
+              <button class="topbar-new-chat-button" type="button" onclick="startNewChat()" aria-label="محادثة جديدة" title="محادثة جديدة">
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+              </button>
             </div>` : ''}
         </div>
       ` : ''}
