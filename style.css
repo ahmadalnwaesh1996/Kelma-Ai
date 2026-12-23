@@ -26027,3 +26027,105 @@ html[data-app-theme="light"] #view .topbar .topbar-temporary-button.is-active{
   border-color:rgba(22,143,168,.34) !important;
   box-shadow:0 0 0 2px rgba(22,143,168,.07) !important;
 }
+
+
+/* CHAT TOPBAR MENU — refined to match Kelma AI dark/emerald surfaces */
+.chat-header-menu-wrap{
+  position:relative;
+  display:flex;
+  align-items:center;
+  flex:0 0 auto;
+}
+.chat-more-button{
+  width:40px;
+  height:40px;
+  min-width:40px;
+  min-height:40px;
+  padding:0;
+  display:grid;
+  place-items:center;
+  border:1px solid var(--line);
+  border-radius:13px;
+  background:rgba(18,26,40,.88);
+  color:var(--text2);
+  transition:background .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease;
+}
+.chat-more-button svg{display:block;width:19px;height:19px}
+.chat-more-button:hover,
+.chat-more-button[aria-expanded="true"]{
+  color:var(--lime);
+  background:var(--lime-soft);
+  border-color:rgba(196,245,43,.32);
+  box-shadow:0 0 0 3px rgba(196,245,43,.045);
+}
+.chat-more-menu{
+  position:absolute;
+  top:calc(100% + 9px);
+  inset-inline-start:0;
+  inset-inline-end:auto;
+  z-index:10030;
+  width:min(248px,calc(100vw - 28px));
+  padding:6px;
+  border:1px solid rgba(166,185,215,.16);
+  border-radius:16px;
+  background:rgba(18,26,40,.98);
+  box-shadow:0 16px 42px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.025);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  animation:kelmaMenuIn .16s ease-out both;
+}
+.chat-more-menu button{
+  width:100%;
+  min-height:43px;
+  padding:9px 11px;
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:11px;
+  border:1px solid transparent;
+  border-radius:10px;
+  background:transparent;
+  color:var(--text2);
+  text-align:right;
+  font-family:inherit;
+  font-size:13px;
+  font-weight:600;
+  line-height:1.5;
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+.chat-more-menu button svg{
+  width:18px;
+  height:18px;
+  flex:0 0 18px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.7;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+  opacity:.82;
+}
+.chat-more-menu button:hover,
+.chat-more-menu button:focus-visible{
+  color:var(--lime);
+  background:rgba(196,245,43,.075);
+  border-color:rgba(196,245,43,.1);
+}
+.chat-more-menu button.is-danger{color:#ff938a}
+.chat-more-menu button.is-danger:hover{
+  color:#ffaaa2;
+  background:rgba(255,105,95,.09);
+  border-color:rgba(255,105,95,.13);
+}
+.chat-more-menu-divider{
+  height:1px;
+  margin:5px 7px;
+  background:var(--line);
+}
+@keyframes kelmaMenuIn{
+  from{opacity:0;transform:translateY(-4px) scale(.985)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+@media(max-width:480px){
+  .chat-more-button{width:38px;height:38px;min-width:38px;min-height:38px}
+  .chat-more-menu{width:min(242px,calc(100vw - 24px))}
+}
