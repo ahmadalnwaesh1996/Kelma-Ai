@@ -25975,3 +25975,55 @@ html[data-app-theme="light"] .topbar-chat-pill .topbar-new-chat-button { color: 
     transform: none !important;
   }
 }
+
+
+/* 2.8.69 — harmonize topbar controls with the active Kelma theme. */
+#view .topbar button.menu-toggle:not(.menu-toggle-back),
+#view .topbar .topbar-temporary-button{
+  color:var(--lime) !important;
+  background:rgba(66,232,244,.075) !important;
+  border:1px solid rgba(66,232,244,.22) !important;
+  box-shadow:0 3px 12px rgba(0,0,0,.10) !important;
+  transition:background .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease !important;
+}
+#view .topbar button.menu-toggle:not(.menu-toggle-back) > svg.menu-toggle-icon,
+#view .topbar button.menu-toggle:not(.menu-toggle-back) > svg.menu-toggle-icon *{
+  stroke:var(--lime) !important;
+}
+#view .topbar .topbar-temporary-button .temporary-chat-icon{
+  stroke:currentColor !important;
+}
+#view .topbar button.menu-toggle:not(.menu-toggle-back):hover,
+#view .topbar button.menu-toggle:not(.menu-toggle-back):focus-visible,
+#view .topbar .topbar-temporary-button:hover,
+#view .topbar .topbar-temporary-button:focus-visible{
+  color:var(--lime) !important;
+  background:var(--lime-soft) !important;
+  border-color:var(--line-hover) !important;
+  box-shadow:0 0 0 2px var(--lime-soft),0 5px 16px rgba(0,0,0,.12) !important;
+}
+#view .topbar .topbar-temporary-button.is-active{
+  color:var(--lime) !important;
+  background:var(--lime-soft) !important;
+  border-color:var(--line-hover) !important;
+  box-shadow:0 0 0 2px var(--lime-soft) !important;
+}
+html[data-app-theme="light"] #view .topbar button.menu-toggle:not(.menu-toggle-back),
+html[data-app-theme="light"] #view .topbar .topbar-temporary-button{
+  color:#168fa8 !important;
+  background:rgba(22,143,168,.07) !important;
+  border-color:rgba(22,143,168,.20) !important;
+  box-shadow:0 3px 12px rgba(45,65,110,.06) !important;
+}
+html[data-app-theme="light"] #view .topbar button.menu-toggle:not(.menu-toggle-back) > svg.menu-toggle-icon,
+html[data-app-theme="light"] #view .topbar button.menu-toggle:not(.menu-toggle-back) > svg.menu-toggle-icon *{
+  stroke:#168fa8 !important;
+}
+html[data-app-theme="light"] #view .topbar button.menu-toggle:not(.menu-toggle-back):hover,
+html[data-app-theme="light"] #view .topbar .topbar-temporary-button:hover,
+html[data-app-theme="light"] #view .topbar .topbar-temporary-button.is-active{
+  color:#11778e !important;
+  background:rgba(22,143,168,.12) !important;
+  border-color:rgba(22,143,168,.34) !important;
+  box-shadow:0 0 0 2px rgba(22,143,168,.07) !important;
+}
