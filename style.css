@@ -28493,3 +28493,40 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading strong{
 html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button{
   color:#667085 !important;
 }
+
+
+/* 2.8.125 — restore project color markers and add the same lime underline as the conversations heading. */
+#kelmaSidebar .sidebar-project-item{
+  gap:9px !important;
+}
+#kelmaSidebar .sidebar-project-item .sidebar-project-dot{
+  display:inline-block !important;
+  width:8px !important;
+  height:8px !important;
+  min-width:8px !important;
+  flex:0 0 8px !important;
+  border-radius:50% !important;
+  opacity:.95 !important;
+}
+#kelmaSidebar .sidebar-project-item .sidebar-project-dot.all{
+  background:#9aa8bc !important;
+}
+#kelmaSidebar .sidebar-project-item > span:last-child{
+  padding:6px 4px !important;
+}
+#kelmaSidebar .sidebar-projects-heading strong{
+  position:relative !important;
+  display:block !important;
+  width:max-content !important;
+  padding-bottom:5px !important;
+}
+#kelmaSidebar .sidebar-projects-heading strong::after{
+  content:"" !important;
+  display:block !important;
+  width:24px !important;
+  height:2px !important;
+  margin-top:6px !important;
+  border-radius:2px !important;
+  background:rgba(196,245,43,.42) !important;
+  opacity:.7 !important;
+}
