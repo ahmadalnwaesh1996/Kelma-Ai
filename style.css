@@ -28588,12 +28588,10 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button .ico
 
 
 
-/* 2.8.133 — flip sidebar conversation menus upward when the lower rows have no room. */
-#kelmaSidebar .sidebar-conversations .sidebar-item-menu-popover{
-  top:34px !important;
-  bottom:auto !important;
-}
-#kelmaSidebar .sidebar-conversations .sidebar-item-menu.menu-opens-up .sidebar-item-menu-popover{
-  top:auto !important;
-  bottom:34px !important;
+/* 2.8.134 — sidebar conversation popovers are positioned by the viewport handler. */
+body > .sidebar-item-menu-popover{
+  position:fixed;
+  z-index:10000;
+  max-height:min(70dvh,440px);
+  overflow-y:auto;
 }
