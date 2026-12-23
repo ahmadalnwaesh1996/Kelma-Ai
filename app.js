@@ -2020,12 +2020,9 @@ async function initializeGoogleIdentityButton() {
     host.replaceChildren();
     window.google.accounts.id.renderButton(host, {
       type: 'icon',
-      theme: 'outline_dark',
-      size: 'medium',
-      shape: 'rectangular',
-      text: 'continue_with',
-      logo_alignment: 'left',
-      width: Math.min(360, Math.max(240, Math.floor(host.getBoundingClientRect().width || 360))),
+      theme: 'filled_black',
+      size: 'large',
+      shape: 'circle',
       locale: 'ar'
     });
   } catch (error) {
