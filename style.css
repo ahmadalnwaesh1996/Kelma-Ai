@@ -27371,3 +27371,41 @@ html[data-app-theme="light"] #view .sidebar-item-menu-popover > button.item-dele
   color: #a91f1f !important;
   background: rgba(198, 40, 40, .08) !important;
 }
+
+
+/* 2.8.105 — flatten the bottom sidebar chat and settings controls. */
+#view .sidebar-account-area .sidebar-dock-chat,
+#view .sidebar .sidebar-settings-gear {
+  border: 0 !important;
+  outline-offset: 3px;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat {
+  min-height: 44px !important;
+  padding: 6px 9px !important;
+  border-radius: 10px !important;
+  color: var(--text2) !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat span {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#view .sidebar .sidebar-settings-gear {
+  border-radius: 10px !important;
+  color: var(--muted) !important;
+}
+#view .sidebar-account-area .sidebar-dock-chat:hover,
+#view .sidebar .sidebar-settings-gear:hover {
+  background: rgba(196,245,43,.07) !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  color: var(--lime) !important;
+}
+html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat,
+html[data-app-theme="light"] #view .sidebar .sidebar-settings-gear {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
