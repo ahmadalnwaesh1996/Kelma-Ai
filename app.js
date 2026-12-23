@@ -1114,6 +1114,9 @@ function go(target) {
 }
 
 function startNewChat(temporary = false) {
+  // أغلق قائمة خيارات المحادثة قبل الانتقال إلى شاشة دردشة جديدة؛ القائمة
+  // تُعرض خارج الشريط الجانبي على مستوى document، لذلك لا تختفي مع إعادة الرسم وحدها.
+  closeSidebarConversationMenus();
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي أولاً.');
     return;
