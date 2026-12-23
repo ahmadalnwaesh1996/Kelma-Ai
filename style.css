@@ -27927,3 +27927,60 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-project-item.active{
   #kelmaSidebar .sidebar-account-card,
   #kelmaSidebar .sidebar-dock-chat{transition:none !important}
 }
+
+
+/* 2.8.119 — match the sidebar search control to the refreshed navigation buttons. */
+#kelmaSidebar .sidebar-head-actions{
+  z-index:2 !important;
+}
+#kelmaSidebar .sidebar-search-toggle{
+  box-sizing:border-box !important;
+  display:inline-grid !important;
+  place-items:center !important;
+  width:40px !important;
+  min-width:40px !important;
+  height:40px !important;
+  min-height:40px !important;
+  padding:0 !important;
+  border:1px solid rgba(166,185,215,.14) !important;
+  border-radius:12px !important;
+  background:linear-gradient(145deg,rgba(24,34,53,.88),rgba(18,26,40,.96)) !important;
+  color:#aebbd0 !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035) !important;
+  transition:background .2s ease,border-color .2s ease,color .2s ease,box-shadow .2s ease,transform .2s ease !important;
+}
+#kelmaSidebar .sidebar-search-toggle svg{
+  display:block !important;
+  width:19px !important;
+  height:19px !important;
+  fill:none !important;
+  stroke:currentColor !important;
+  stroke-width:1.9 !important;
+  stroke-linecap:round !important;
+  stroke-linejoin:round !important;
+}
+#kelmaSidebar .sidebar-search-toggle:hover,
+#kelmaSidebar .sidebar-search-toggle:focus-visible{
+  border-color:rgba(196,245,43,.28) !important;
+  background:linear-gradient(145deg,rgba(196,245,43,.12),rgba(24,34,53,.96)) !important;
+  color:#c4f52b !important;
+  box-shadow:0 0 0 2px rgba(196,245,43,.045) !important;
+}
+#kelmaSidebar .sidebar-search-toggle:active{
+  transform:scale(.96) !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-search-toggle{
+  border-color:rgba(70,86,135,.14) !important;
+  background:linear-gradient(145deg,#fff,#f1f5fc) !important;
+  color:#71809a !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.9) !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-search-toggle:hover,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-search-toggle:focus-visible{
+  border-color:rgba(120,155,35,.28) !important;
+  background:linear-gradient(145deg,rgba(196,245,43,.2),rgba(255,255,255,.98)) !important;
+  color:#648b18 !important;
+}
+@media(prefers-reduced-motion:reduce){
+  #kelmaSidebar .sidebar-search-toggle{transition:none !important}
+}
