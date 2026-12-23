@@ -6279,11 +6279,14 @@ function renderDeveloperPage() {
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
-  const fullTextCoverage = Number.isFinite(Number(searchPipeline.finalSourceCount)) &&
-    Number(searchPipeline.finalSourceCount) > 0 &&
-    Number.isFinite(Number(searchPipeline.finalSourcesWithFullText))
-    ? Math.round(Number(searchPipeline.finalSourcesWithFullText) / Number(searchPipeline.finalSourceCount) * 100)
+  const fullTextCoverage = typeof searchPipeline.finalSourceCount === 'number' &&
+    Number.isFinite(searchPipeline.finalSourceCount) &&
+    searchPipeline.finalSourceCount > 0 &&
+    typeof searchPipeline.finalSourcesWithFullText === 'number' &&
+    Number.isFinite(searchPipeline.finalSourcesWithFullText)
+    ? Math.min(100, Math.round(searchPipeline.finalSourcesWithFullText / searchPipeline.finalSourceCount * 100))
     : null;
+  const formatSearchCount = value => typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   const performanceChecks = Array.isArray(data.checks) ? data.checks.filter(item => Number.isFinite(Number(item.responseTimeMs))) : [];
   const performanceTimes = performanceChecks.map(item => Math.max(0, Number(item.responseTimeMs)));
   const performanceAverage = performanceTimes.length ? Math.round(performanceTimes.reduce((sum, value) => sum + value, 0) / performanceTimes.length) : null;
@@ -6382,22 +6385,22 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>مرحلة البحث</strong><p>${escapeHtml(searchStageLabel)}</p></div>${statusPill(search.status === 'completed', 'اكتملت', search.status === 'failed' ? 'متوقفة' : (search.status === 'running' || search.status === 'processing' ? 'تعمل' : 'غير متاحة'))}</div>
           ${search.status === 'failed' ? '<p class="settings-note developer-search-failure">' + escapeHtml(searchFailureLabel || 'لم يُسجّل سبب تفصيلي لهذا الإخفاق.') + '</p>' : ''}
           <div class="developer-performance-grid">
-            <div class="settings-card developer-performance-card"><small>النتائج المستلمة</small><strong>${searchMetricsAvailable ? Number(search.received || 0) : '—'}</strong><span>من جميع مسارات البحث</span></div>
-            <div class="settings-card developer-performance-card"><small>بعد المطابقة والترتيب</small><strong>${searchMetricsAvailable && Number.isFinite(Number(search.matchedAndRanked)) ? Number(search.matchedAndRanked) : '—'}</strong><span>مرشحات مرتبة قبل التحقق النهائي</span></div>
-            <div class="settings-card developer-performance-card"><small>النتائج الصالحة النهائية</small><strong>${searchMetricsAvailable && Number.isFinite(Number(search.uniqueReturned)) ? Number(search.uniqueReturned) : '—'}</strong><span>اجتازت التصفية والتحقق</span></div>
-            <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? Number(search.searchQueryCount || 0) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? Number(search.searchQueryFailures || 0) : '—'}</span></div>
-            <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? Number(search.dateGateRejected || 0) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
+            <div class="settings-card developer-performance-card"><small>النتائج المستلمة</small><strong>${searchMetricsAvailable ? formatSearchCount(search.received) : '—'}</strong><span>من جميع مسارات البحث</span></div>
+            <div class="settings-card developer-performance-card"><small>بعد المطابقة والترتيب</small><strong>${searchMetricsAvailable && Number.isFinite(formatSearchCount(search.matchedAndRanked)) ? Number(search.matchedAndRanked) : '—'}</strong><span>مرشحات مرتبة قبل التحقق النهائي</span></div>
+            <div class="settings-card developer-performance-card"><small>النتائج الصالحة النهائية</small><strong>${searchMetricsAvailable && Number.isFinite(formatSearchCount(search.uniqueReturned)) ? Number(search.uniqueReturned) : '—'}</strong><span>اجتازت التصفية والتحقق</span></div>
+            <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? formatSearchCount(search.searchQueryCount) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? formatSearchCount(search.searchQueryFailures) : '—'}</span></div>
+            <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? formatSearchCount(search.dateGateRejected) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
           </div>
           <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>عدد المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'}</p></div></div>
           ${searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => '<div><span>' + escapeHtml(String(item.lane || 'general')) + (item.failed ? ' · تعذّر' : '') + '</span><strong>' + Number(item.returned || 0) + '</strong></div>').join('') + '</div>' : ''}
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
-            <div><span>رسمية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.official || 0) : '—'}</strong></div>
-            <div><span>صحفية مستقلة</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.independent || 0) : '—'}</strong></div>
-            <div><span>بحثية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.research || 0) : '—'}</strong></div>
-            <div><span>أخرى</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.other || 0) : '—'}</strong></div>
+            <div><span>رسمية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.official) : '—'}</strong></div>
+            <div><span>صحفية مستقلة</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.independent) : '—'}</strong></div>
+            <div><span>بحثية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.research) : '—'}</strong></div>
+            <div><span>أخرى</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.other) : '—'}</strong></div>
           </div>
-          <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص مستخرج (250 حرفاً فأكثر): ${searchMetricsAvailable && searchPipeline.finalSourcesWithFullText !== undefined ? Number(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف قصير: ${searchMetricsAvailable && searchPipeline.finalSourcesSnippetOnly !== undefined ? Number(searchPipeline.finalSourcesSnippetOnly) : '—'}</p><p class="settings-help-text">يُصنّف المصدر حسب طول النص المستخرج، وليس حسب موثوقية الناشر.</p><p>تنوع الناشرين ذوي النص الكامل: ${searchMetricsAvailable && searchPipeline.finalFullTextPublisherDomains !== undefined ? Number(searchPipeline.finalFullTextPublisherDomains) : '—'}</p>
+          <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص مستخرج (250 حرفاً فأكثر): ${searchMetricsAvailable && searchPipeline.finalSourcesWithFullText !== undefined ? formatSearchCount(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف قصير: ${searchMetricsAvailable && searchPipeline.finalSourcesSnippetOnly !== undefined ? formatSearchCount(searchPipeline.finalSourcesSnippetOnly) : '—'}</p><p class="settings-help-text">يُصنّف المصدر حسب طول النص المستخرج، وليس حسب موثوقية الناشر.</p><p>تنوع الناشرين ذوي النص الكامل: ${searchMetricsAvailable && searchPipeline.finalFullTextPublisherDomains !== undefined ? formatSearchCount(searchPipeline.finalFullTextPublisherDomains) : '—'}</p>
           <p>نسبة المصادر ذات النص الكامل: ${searchMetricsAvailable && fullTextCoverage !== null ? fullTextCoverage + '%' : '—'}</p></div></div>
           <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر. وتوضح حالة التنفيذ أو الفشل حتى لا تُعرض إحصاءات عملية سابقة على أنها نتيجة البحث الجاري.</p>
         </div>
