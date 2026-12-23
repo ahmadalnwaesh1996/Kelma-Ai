@@ -4205,10 +4205,10 @@ function renderMarkdown(content) {
       // إزالة خصائص HTML المتسربة داخل عنوان رابط Markdown القديم،
       // سواء ظهرت على أسطر منفصلة أو متجاورة، مع إبقاء اسم المصدر والرابط.
       const cleanLabel = label
-        .replace(/^\\s*target\\s*=\\s*["']?(?:\\\\)?_blank["']?\\s*rel\\s*=\\s*["']?noopener\\s+noreferrer["']?\\s*(?:\\\\)?(?:&gt;|>)?\\s*/i, '')
-        .replace(/^\\s*target\\s*=\\s*["']?(?:\\\\)?_blank["']?\\s*(?:&gt;|>)?\\s*/i, '')
-        .replace(/^\\s*rel\\s*=\\s*["']?noopener\\s+noreferrer["']?\\s*(?:&gt;|>)?\\s*/i, '')
-        .replace(/^\\s*(?:\\\\)?(?:&gt;|>)\\s*/i, '')
+        .replace(/^\s*target\s*=\s*["']?(?:\\)?_blank["']?\s*rel\s*=\s*["']?noopener\s+noreferrer["']?\s*(?:\\)?(?:&gt;|>)?\s*/i, '')
+        .replace(/^\s*target\s*=\s*["']?(?:\\)?_blank["']?\s*(?:&gt;|>)?\s*/i, '')
+        .replace(/^\s*rel\s*=\s*["']?noopener\s+noreferrer["']?\s*(?:&gt;|>)?\s*/i, '')
+        .replace(/^\s*(?:\\)?(?:&gt;|>)\s*/i, '')
         .trim();
       return `
         <a href="${url}"
