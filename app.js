@@ -1282,12 +1282,12 @@ async function updateConversationFlag(id, field, enabled) {
   const previousSnapshot = previous ? { ...previous } : null;
   const optimisticUpdatedAt = new Date().toISOString();
 
-  // اعرض التغيير فوراً، ثم احفظه في قاعدة البيانات.
+  // حدّث الحالة في الذاكرة فقط أثناء الحفظ؛ لا تعِد بناء القائمة
+  // قبل انتهاء نقرة المستخدم حتى لا ينتقل اللمس إلى المحادثة المجاورة.
   if (previousSnapshot) {
     savedConversations = savedConversations.map(item => item.id === id
       ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
       : item);
-    render();
   }
 
   try {
@@ -5427,7 +5427,7 @@ function renderSidebarConversationItem(item, archived = false) {
       </button>
       <details class="sidebar-item-menu"><summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="sidebar-item-menu-popover">
-          ${!archived ? `<button type="button" onclick="event.stopPropagation(); togglePinnedConversation('${escapeHtml(item.id)}')">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="event.stopPropagation(); archiveCurrentConversation('${escapeHtml(item.id)}')">أرشفة المحادثة</button>` : `<button type="button" onclick="event.stopPropagation(); restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة إلى السجل</button>`}
+          ${!archived ? `<button type="button" onclick="event.stopPropagation(); togglePinnedConversation('${escapeHtml(item.id)}')">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="event.preventDefault(); event.stopPropagation(); archiveCurrentConversation('${escapeHtml(item.id)}')">أرشفة المحادثة</button>` : `<button type="button" onclick="event.stopPropagation(); restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة إلى السجل</button>`}
           <button type="button" onclick="event.stopPropagation(); renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
           <button type="button" class="item-delete" onclick="event.stopPropagation(); deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
         </div>
