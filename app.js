@@ -1291,12 +1291,15 @@ async function updateConversationFlag(id, field, enabled) {
   }
 
   try {
-    // لا نطلب SELECT بعد UPDATE: قد تسمح سياسات RLS بالتحديث
-    // لكنها تمنع إرجاع الصف، فيبدو التحديث وكأنه فشل رغم حفظه.
-    const { error } = await sb.from('conversations')
+    // أعد معرّف الصف للتأكد أن UPDATE طابق محادثة يملكها المستخدم.
+    // سياسة SELECT وUPDATE الخاصة بالمستخدم موجودة ومفعّلة في قاعدة البيانات.
+    const { data, error } = await sb.from('conversations')
       .update({ [field]: enabled, updated_at: optimisticUpdatedAt })
-      .eq('id', id).eq('user_id', userId);
+      .eq('id', id).eq('user_id', userId)
+      .select('id')
+      .maybeSingle();
     if (error) throw error;
+    if (!data) throw new Error('لم يتم تحديث المحادثة. أعد تحميل القائمة وحاول مرة أخرى.');
     if (getCurrentUserId() !== userId) return false;
 
     savedConversations = savedConversations.map(item => item.id === id
