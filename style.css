@@ -27760,3 +27760,31 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
 #view .sidebar .sidebar-account-area > .sidebar-account-card {
   grid-column: 2 !important;
 }
+
+
+/* Sidebar header: search takes the former close-control position without a button box */
+@media (max-width: 900px) {
+  .sidebar-head-actions {
+    position: absolute !important;
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%) !important;
+    margin: 0 !important;
+    gap: 0 !important;
+  }
+  .sidebar .sidebar-search-toggle {
+    width: 40px !important;
+    min-width: 40px !important;
+    height: 40px !important;
+    min-height: 40px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 10px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  .sidebar .sidebar-search-toggle:hover,
+  .sidebar .sidebar-search-toggle:active {
+    background: rgba(255,255,255,.06) !important;
+  }
+}
