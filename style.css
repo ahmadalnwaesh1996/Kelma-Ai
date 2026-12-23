@@ -27409,3 +27409,32 @@ html[data-app-theme="light"] #view .sidebar .sidebar-settings-gear {
   border: 0 !important;
   box-shadow: none !important;
 }
+
+
+/* 2.8.106 — remove the footer container panel behind both bottom controls. */
+#view .sidebar .sidebar-account-area,
+#view .sidebar .sidebar-account-area:hover,
+#view .sidebar .sidebar-account-area:focus-within {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  border-top: 0 !important;
+  box-shadow: none !important;
+  outline: 0 !important;
+}
+#view .sidebar .sidebar-account-area::before,
+#view .sidebar .sidebar-account-area::after,
+#view .sidebar .sidebar-account-area .sidebar-footer::before,
+#view .sidebar .sidebar-account-area .sidebar-footer::after {
+  content: none !important;
+  display: none !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+html[data-app-theme="light"] #view .sidebar .sidebar-account-area {
+  background: transparent !important;
+  background-image: none !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
