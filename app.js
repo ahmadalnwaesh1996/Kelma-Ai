@@ -6369,6 +6369,16 @@ function renderDeveloperPage() {
   const performanceChecks = Array.isArray(data.checks) ? data.checks.filter(item => Number.isFinite(Number(item.responseTimeMs))) : [];
   const performanceTimes = performanceChecks.map(item => Math.max(0, Number(item.responseTimeMs)));
   const performanceAverage = performanceTimes.length ? Math.round(performanceTimes.reduce((sum, value) => sum + value, 0) / performanceTimes.length) : null;
+  const sortedPerformanceTimes = [...performanceTimes].sort((left, right) => left - right);
+  const performanceMedian = sortedPerformanceTimes.length ? Math.round((sortedPerformanceTimes[Math.floor((sortedPerformanceTimes.length - 1) / 2)] + sortedPerformanceTimes[Math.ceil((sortedPerformanceTimes.length - 1) / 2)]) / 2) : null;
+  const performanceP95 = sortedPerformanceTimes.length ? sortedPerformanceTimes[Math.min(sortedPerformanceTimes.length - 1, Math.ceil(sortedPerformanceTimes.length * 0.95) - 1)] : null;
+  const latestPerformanceTimes = performanceTimes.slice(0, 3);
+  const previousPerformanceTimes = performanceTimes.slice(3, 6);
+  const latestPerformanceAverage = latestPerformanceTimes.length ? Math.round(latestPerformanceTimes.reduce((sum, value) => sum + value, 0) / latestPerformanceTimes.length) : null;
+  const previousPerformanceAverage = previousPerformanceTimes.length ? Math.round(previousPerformanceTimes.reduce((sum, value) => sum + value, 0) / previousPerformanceTimes.length) : null;
+  const performanceTrendPercent = previousPerformanceAverage > 0 && latestPerformanceAverage !== null ? Math.round((latestPerformanceAverage - previousPerformanceAverage) / previousPerformanceAverage * 100) : null;
+  const performanceTrendState = performanceTrendPercent === null ? 'unknown' : performanceTrendPercent >= 25 ? 'slower' : performanceTrendPercent <= -25 ? 'faster' : 'steady';
+  const performanceTrendLabel = performanceTrendState === 'slower' ? 'ارتفاع ملحوظ في زمن الاستجابة' : performanceTrendState === 'faster' ? 'تحسن ملحوظ في زمن الاستجابة' : performanceTrendState === 'steady' ? 'الأداء مستقر مقارنة بالفحوصات السابقة' : 'بيانات غير كافية لمقارنة الاتجاه';
   const performanceFastest = performanceChecks.length ? performanceChecks.reduce((best, item) => Number(item.responseTimeMs) < Number(best.responseTimeMs) ? item : best) : null;
   const performanceSlowest = performanceChecks.length ? performanceChecks.reduce((worst, item) => Number(item.responseTimeMs) > Number(worst.responseTimeMs) ? item : worst) : null;
   const performanceSuccessRate = performanceChecks.length ? Math.round(performanceChecks.filter(item => item.success).length / performanceChecks.length * 100) : null;
@@ -6535,6 +6545,11 @@ function renderDeveloperPage() {
         <div class="developer-performance-status is-${performanceState}">
           <strong>${performanceStateLabel}</strong>
           <span>${performanceAverage === null ? 'نفّذ فحص النظام أو اختبار الذكاء الاصطناعي لعرض تقييم الأداء.' : performanceState === 'good' ? 'متوسط زمن الاستجابة ضمن النطاق السريع.' : performanceState === 'moderate' ? 'الاستجابة مقبولة، ويُنصح بمراقبة الفحوصات التالية.' : 'متوسط الاستجابة مرتفع؛ راجع سجل الفحوصات وأوقات الذروة.'}</span>
+        </div>
+        <div class="developer-performance-insights" aria-label="تحليل اتجاه الأداء">
+          <div class="developer-performance-insight"><small>الزمن الوسيط</small><strong>${performanceMedian === null ? '—' : escapeHtml(String(performanceMedian) + ' ms')}</strong><span>يقلل تأثير الفحوصات الشاذة</span></div>
+          <div class="developer-performance-insight"><small>المئين 95</small><strong>${performanceP95 === null ? '—' : escapeHtml(String(performanceP95) + ' ms')}</strong><span>قيمة قريبة من أبطأ الاستجابات</span></div>
+          <div class="developer-performance-insight is-${performanceTrendState}"><small>اتجاه آخر الفحوصات</small><strong>${performanceTrendPercent === null ? '—' : (performanceTrendPercent > 0 ? '+' : '') + performanceTrendPercent + '%'}</strong><span>${performanceTrendLabel}</span></div>
         </div>
         <div class="developer-performance-grid">
           <div class="settings-card developer-performance-card"><small>متوسط الاستجابة</small><strong>${performanceAverage === null ? '—' : escapeHtml(String(performanceAverage) + ' ms')}</strong><span>من ${performanceTimes.length} فحص · ${performanceStateLabel}</span></div>
