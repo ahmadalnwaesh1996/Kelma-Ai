@@ -3172,6 +3172,26 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       try { return getPublisherDomain(new URL(result.fields.url).hostname); }
       catch { return ""; }
     };
+    const officialAiPublisherDomains = new Set([
+      "openai.com", "google.com", "deepmind.google", "anthropic.com", "meta.com",
+      "fb.com", "nvidia.com", "microsoft.com", "amazon.com", "huggingface.co",
+      "ibm.com", "apple.com", "qualcomm.com", "amd.com", "stability.ai",
+      "cohere.com", "x.ai", "alibabacloud.com", "mistral.ai", "deepseek.com",
+      "cloudflare.com", "moonshot.ai", "kimi.com"
+    ]);
+    const independentNewsPublisherDomains = new Set([
+      "reuters.com", "apnews.com", "bloomberg.com", "theverge.com",
+      "techcrunch.com", "technologyreview.com", "wired.com", "arstechnica.com",
+      "bbc.com", "ft.com", "wsj.com", "nytimes.com", "cnbc.com", "axios.com",
+      "engadget.com", "zdnet.com", "venturebeat.com", "fortune.com", "theguardian.com"
+    ]);
+    const getAiPublisherType = item => {
+      const domain = getSourceDomain(item);
+      if (item.__searchLane === "official_primary" || officialAiPublisherDomains.has(domain)) return "official";
+      if (independentNewsPublisherDomains.has(domain)) return "independent";
+      if (/^(arxiv\\.org|nature\\.com|science\\.org|acm\\.org|ieee\\.org|openreview\\.net|proceedings\\.mlr\\.press|pubmed\\.ncbi\\.nlm\\.nih\\.gov)$/.test(domain)) return "research";
+      return "other";
+    };
     // Prioritize independent, editorial/educational and specialist references.
     // This is a ranking heuristic only; the page content must still support each claim.
     const getSourceQuality = result => {
@@ -3557,28 +3577,6 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }
       }
     } else if (isAiTopicQuery && requestedDateRange) {
-      // Classify publisher ownership separately from topic/category. This keeps
-      // first-party announcements distinct from independent newsroom reporting.
-      const officialAiPublisherDomains = new Set([
-        "openai.com", "google.com", "deepmind.google", "anthropic.com", "meta.com",
-        "fb.com", "nvidia.com", "microsoft.com", "amazon.com", "huggingface.co",
-        "ibm.com", "apple.com", "qualcomm.com", "amd.com", "stability.ai",
-        "cohere.com", "x.ai", "alibabacloud.com", "mistral.ai", "deepseek.com",
-        "cloudflare.com", "moonshot.ai", "kimi.com"
-      ]);
-      const independentNewsPublisherDomains = new Set([
-        "reuters.com", "apnews.com", "bloomberg.com", "theverge.com",
-        "techcrunch.com", "technologyreview.com", "wired.com", "arstechnica.com",
-        "bbc.com", "ft.com", "wsj.com", "nytimes.com", "cnbc.com", "axios.com",
-        "engadget.com", "zdnet.com", "venturebeat.com", "fortune.com", "theguardian.com"
-      ]);
-      const getAiPublisherType = item => {
-        const domain = getSourceDomain(item);
-        if (item.__searchLane === "official_primary" || officialAiPublisherDomains.has(domain)) return "official";
-        if (independentNewsPublisherDomains.has(domain)) return "independent";
-        if (/^(arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|openreview\.net|proceedings\.mlr\.press|pubmed\.ncbi\.nlm\.nih\.gov)$/.test(domain)) return "research";
-        return "other";
-      };
       const getAiDevelopmentCategory = item => {
         const fields = getResultFields(item);
         const text = normalizeArabic([fields.title, fields.highlights, fields.description, fields.markdown.slice(0, 5000)].join(" "));
