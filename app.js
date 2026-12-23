@@ -2077,26 +2077,42 @@ function selectKelmaProject(projectId) {
 }
 
 async function assignConversationToProject(conversationId, projectId) {
-  if (!currentSession || !sb || !conversationId) return;
-  const conversation = savedConversations.find(item => item.id === conversationId);
-  if (!conversation) return;
-  if (projectId && !kelmaProjects.some(project => project.id === projectId)) {
-    showNotice('المشروع المحدد غير متاح.');
+  if (!currentSession || !sb || !conversationId) {
+    showNotice('تعذر تنفيذ النقل: تأكد من تسجيل الدخول.');
     return;
   }
-  const metadata = { ...(conversation.metadata || {}) };
+  const conversation = savedConversations.find(item => item.id === conversationId);
+  if (!conversation) {
+    showNotice('لم نعثر على المحادثة المطلوبة. حدّث قائمة المحادثات وحاول مجدداً.');
+    return;
+  }
+  if (projectId && !kelmaProjects.some(project => project.id === projectId)) {
+    showNotice('المشروع المحدد غير متاح. حدّث قائمة المشاريع وحاول مجدداً.');
+    return;
+  }
+  const currentMetadata = typeof conversation.metadata === 'string'
+    ? (() => { try { return JSON.parse(conversation.metadata) || {}; } catch { return {}; } })()
+    : (conversation.metadata || {});
+  const metadata = { ...currentMetadata };
   if (projectId) metadata.project_id = projectId;
   else delete metadata.project_id;
   try {
-    const { error } = await sb.from('conversations').update({ metadata })
-      .eq('id', conversationId).eq('user_id', getCurrentUserId());
+    const { data, error } = await sb.from('conversations')
+      .update({ metadata })
+      .eq('id', conversationId)
+      .eq('user_id', getCurrentUserId())
+      .select('id,metadata')
+      .maybeSingle();
     if (error) throw error;
-    conversation.metadata = metadata;
+    if (!data) {
+      throw new Error('لم يتم تحديث سجل المحادثة؛ تحقق من صلاحية التعديل أو ملكية السجل.');
+    }
+    conversation.metadata = data.metadata || metadata;
     render();
-    showNotice(projectId ? 'تم نقل المحادثة إلى المشروع.' : 'تم إخراج المحادثة من المشروع.');
+    showNotice(projectId ? 'تم نقل المحادثة إلى المشروع بنجاح.' : 'تم إخراج المحادثة من المشروع.');
   } catch (error) {
     console.error('Assign conversation to project:', error);
-    showNotice('تعذر نقل المحادثة إلى المشروع. حاول مرة أخرى.');
+    showNotice('تعذر نقل المحادثة: ' + (error.message || 'حدث خطأ غير معروف'));
   }
 }
 
