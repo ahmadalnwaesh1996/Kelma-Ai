@@ -168,7 +168,7 @@ async function runDeveloperGroqFallbackTest() {
     if (!response.ok) throw new Error(result.error || 'فشل اختبار مسار Groq الاحتياطي.');
     developerGroqFallbackTestResult = {
       success: true, model: result.model, responseTimeMs: result.responseTimeMs,
-      testedAt: result.testedAt, note: result.note
+      testedAt: result.testedAt, note: result.note, fallbackChain: result.fallbackChain
     };
     await loadDeveloperDiagnostics();
   } catch (error) {
@@ -6163,7 +6163,7 @@ function renderDeveloperPage() {
             ${developerGroqTestResult ? (developerGroqTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اتصال Groq · النموذج: ' + escapeHtml(developerGroqTestResult.model || 'غير محدد') + ' · زمن الاستجابة: ' + escapeHtml(String(developerGroqTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqTestResult.error || 'فشل اختبار Groq') + '</p>') : ''}
           </div>
           <div class="developer-ai-test">
-            <div class="developer-ai-test-copy"><strong>اختبار انتقال Groq الاحتياطي</strong><small>يحاكي تعذّر Gemini داخل الاختبار فقط، ثم يستدعي محوّل Groq الاحتياطي. لا يوقف Gemini ولا يغيّر مسار المستخدمين. يستهلك طلباً واحداً من Groq.</small></div>
+            <div class="developer-ai-test-copy"><strong>اختبار سلسلة Gemini إلى Groq</strong><small>يشغّل محرك الاحتياط نفسه المستخدم في المحادثات، مع محاكاة فشل نموذجي Gemini داخل الاختبار فقط ثم التحقق من الانتقال إلى Groq. لا يستدعي Gemini أو OpenRouter ولا يغيّر مسار المستخدمين. يستهلك طلباً واحداً من Groq.</small></div>
             <button type="button" class="primary-button" onclick="runDeveloperGroqFallbackTest()" ${developerGroqFallbackTestLoading ? 'disabled' : ''}>${developerGroqFallbackTestLoading ? 'جارٍ اختبار الانتقال…' : 'اختبار الانتقال إلى Groq'}</button>
             ${developerGroqFallbackTestResult ? (developerGroqFallbackTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اختبار الانتقال بعد محاكاة تعذّر Gemini · Groq: ' + escapeHtml(developerGroqFallbackTestResult.model || 'غير محدد') + ' · ' + escapeHtml(String(developerGroqFallbackTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqFallbackTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqFallbackTestResult.error || 'فشل اختبار الانتقال') + '</p>') : ''}
           </div>
