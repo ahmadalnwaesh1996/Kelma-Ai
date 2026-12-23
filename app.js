@@ -6304,6 +6304,7 @@ function renderDeveloperPage() {
   const searchLaneFailureCount = searchLanes.filter(item => item && item.failed === true).length;
   const searchLaneEmptyCount = searchLanes.filter(item => item && item.failed !== true && Number(item.returned || 0) === 0).length;
   const searchLaneSuccessCount = searchLanes.length - searchLaneFailureCount;
+  const searchLaneUnusedCount = searchLanes.filter(item => item && !item.failed && Number(item.returned || 0) > 0 && Number(item.selected || 0) === 0).length;
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
   const fullTextCoverage = typeof searchPipeline.finalSourceCount === 'number' &&
@@ -6427,7 +6428,7 @@ function renderDeveloperPage() {
             <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? formatSearchCount(search.searchQueryCount) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? formatSearchCount(search.searchQueryFailures) : '—'}</span></div>
             <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? formatSearchCount(search.dateGateRejected) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
           </div>
-          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>إجمالي المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'} · المكتملة: ${searchMetricsAvailable ? searchLaneSuccessCount : '—'} · دون نتائج: ${searchMetricsAvailable ? searchLaneEmptyCount : '—'} · المتعثرة: ${searchMetricsAvailable ? searchLaneFailureCount : '—'}</p></div></div>
+          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>إجمالي المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'} · المكتملة: ${searchMetricsAvailable ? searchLaneSuccessCount : '—'} · دون نتائج: ${searchMetricsAvailable ? searchLaneEmptyCount : '—'} · المتعثرة: ${searchMetricsAvailable ? searchLaneFailureCount : '—'} · لم تساهم في النهائي: ${searchMetricsAvailable ? searchLaneUnusedCount : '—'}</p></div></div>
           ${searchMetricsAvailable && searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => {
             const laneName = String(item.lane || 'general');
             const laneStatus = item.failed ? 'تعذّر' : Number(item.returned || 0) === 0 ? 'اكتمل دون نتائج' : 'اكتمل';
