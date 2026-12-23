@@ -24526,3 +24526,17 @@ html[data-theme="light"] #view .developer-page .developer-error-categories > div
 #view [data-dev-diagnostic-row][hidden],#view [data-dev-diagnostic-empty][hidden]{display:none!important}
 #view .developer-diagnostic-empty{padding:12px;text-align:center}
 @media(max-width:560px){#view .developer-diagnostic-tools{align-items:stretch;flex-direction:column}#view .developer-diagnostic-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#view .developer-diagnostic-filters button{padding-inline:5px;font-size:.64rem}}
+
+
+/* 2.8.20 — performance trend and latency distribution insights. */
+#view .developer-performance-insights{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:0 0 11px}
+#view .developer-performance-insight{display:flex;flex-direction:column;gap:5px;min-width:0;padding:12px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:12px;background:rgba(255,255,255,.025)}
+#view .developer-performance-insight small{font-size:.67rem;color:var(--text-muted,#9ba8ba)}
+#view .developer-performance-insight strong{font-size:1.08rem;font-weight:850;font-variant-numeric:tabular-nums;color:var(--text,#e5e7eb)}
+#view .developer-performance-insight span{font-size:.62rem;line-height:1.6;color:var(--text-muted,#9ba8ba)}
+#view .developer-performance-insight.is-slower{border-color:rgba(218,104,104,.28);background:rgba(218,104,104,.055)}
+#view .developer-performance-insight.is-slower strong{color:#e58e8e}
+#view .developer-performance-insight.is-faster{border-color:rgba(74,183,128,.25);background:rgba(74,183,128,.055)}
+#view .developer-performance-insight.is-faster strong{color:#72d5a2}
+#view .developer-performance-insight.is-steady strong{color:var(--text,#e5e7eb)}
+@media(max-width:560px){#view .developer-performance-insights{grid-template-columns:1fr;gap:7px}#view .developer-performance-insight{padding:10px 12px}}
