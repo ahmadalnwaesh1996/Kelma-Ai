@@ -6085,10 +6085,31 @@ function downloadDeveloperDiagnostics() {
 
   // Export an allowlisted diagnostic snapshot only; never include credentials,
   // user content, session tokens, or raw provider responses.
+  const memory = data.stability?.memory || {};
+  const heapUsedMb = Number.isFinite(Number(memory.heapUsedMb)) ? Number(memory.heapUsedMb) : null;
+  const heapLimitMb = Number.isFinite(Number(memory.heapLimitMb)) ? Number(memory.heapLimitMb) : null;
+  const heapPercent = heapUsedMb !== null && heapLimitMb > 0
+    ? Math.min(100, Math.round(heapUsedMb / heapLimitMb * 100))
+    : null;
+  const memoryState = heapPercent === null ? 'unknown' : heapPercent >= 85 ? 'high' : heapPercent >= 65 ? 'moderate' : 'normal';
   const report = {
     reportType: 'kelma-ai-developer-diagnostics',
+    schemaVersion: 2,
     exportedAt: new Date().toISOString(),
     appVersion: APP_VERSION,
+    serverVersion: data.server?.version || null,
+    diagnosticSummary: {
+      server: data.server?.status || 'unknown',
+      authentication: data.supabase?.authStatus || 'unknown',
+      aiConfiguration: data.ai?.status || 'unknown',
+      search: data.search?.recordedAt ? 'has_recent_run' : 'not_tested_since_restart',
+      memory: {
+        heapUsedMb,
+        heapLimitMb,
+        heapUsagePercent: heapPercent,
+        state: memoryState
+      }
+    },
     environment: data.environment || 'test',
     checkedAt: data.checkedAt || null,
     server: data.server || {},
