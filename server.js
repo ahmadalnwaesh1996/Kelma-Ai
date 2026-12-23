@@ -2232,6 +2232,21 @@ function setSearchProgress(searchId, progress) {
   }
 
   activeSearchProgress.set(searchId, { ...progress, updatedAt: now });
+
+  // Keep the developer snapshot aligned with the live progress endpoint.
+  // Store aggregate counters only; never persist queries, URLs, or page content.
+  if (lastSearchDiagnosticsRequestId === searchId && lastSearchDiagnostics) {
+    const stage = String(progress.stage || "");
+    const recordedAt = new Date(now).toISOString();
+    lastSearchDiagnostics.status = stage === "complete" ? "completed" :
+      stage === "failed" ? "failed" : "processing";
+    lastSearchDiagnostics.stage = stage === "complete" ? "completed" : stage;
+    lastSearchDiagnostics.recordedAt = recordedAt;
+    if (typeof progress.received === "number") lastSearchDiagnostics.received = progress.received;
+    if (typeof progress.candidates === "number") lastSearchDiagnostics.candidateCount = progress.candidates;
+    if (typeof progress.validated === "number") lastSearchDiagnostics.validatedCount = progress.validated;
+    if (stage === "failed" && progress.error) lastSearchDiagnostics.failureType = String(progress.error).slice(0, 60);
+  }
 }
 async function searchTavily(query, limit, signal, options = {}) {
   const keys = getTavilyKeys();
