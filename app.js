@@ -5978,13 +5978,45 @@ function renderSettingsPage() {
   const density = safeGetItem('kelma_chat_appearance') || 'comfortable';
   const back = '';
   const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + kelmaActionIcon(({ "◇":"account", "文":"language", "◐":"appearance", "✧":"memory", "♧":"privacy", "?":"help", "ⓘ":"about" })[icon] || "about") + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
-  if (section === 'main') return '<main class="standard-page settings-page settings-overview"><div class="settings-page-heading"><div><h1>الإعدادات</h1><p>كل ما تحتاجه لإدارة حسابك وتخصيص تجربة كلمة AI والتحكم ببياناتك.</p></div></div>' +
-    '<section class="settings-group settings-account-group"><div class="settings-group-heading"><strong>الحساب</strong><small>معلومات حسابك وطرق تسجيل الدخول</small></div>' + row('◇','حسابي','معلومات الحساب والبريد الإلكتروني وإدارة تسجيل الدخول','account') + '</section>' +
-    '<section class="settings-group settings-customize-group"><div class="settings-group-heading"><strong>تخصيص التجربة</strong><small>اضبط واجهة التطبيق وطريقة تفاعلك معه</small></div>' + row('◐','المظهر','اختر الوضع الفاتح أو الداكن وكثافة عرض المحادثة','appearance') + row('文','اللغة','لغة القوائم والنصوص في واجهة التطبيق','language') + row('✧','الذاكرة الذكية','إدارة ذاكرتك وتفضيلاتك والتحكم في استخدامها','memory') + '</section>' +
-    '<section class="settings-group settings-privacy-group"><div class="settings-group-heading"><strong>الخصوصية والأمان</strong><small>تعرف على حماية حسابك وكيفية التعامل مع بياناتك</small></div>' + row('♧','الخصوصية والأمان','إدارة أمان حسابك وبياناتك ومحادثاتك','privacy') + '</section>' +
-    '<section class="settings-group settings-support-group"><div class="settings-group-heading"><strong>المساعدة والمعلومات</strong><small>إرشادات الاستخدام ومعلومات التطبيق</small></div>' + row('?','المساعدة والدعم','إجابات للأسئلة الشائعة وإرشادات استخدام كلمة AI','help') + row('ⓘ','حول كلمة AI','نبذة عن التطبيق ومزاياه ورقم الإصدار','about') + '</section>' +
-    (isDeveloperAdmin ? '<section class="settings-group settings-developer-group"><div class="settings-group-heading"><strong>إدارة التطبيق</strong><small>أدوات المتابعة والتشخيص المخصصة للمطوّر</small></div><button type="button" class="settings-link-card settings-hub-row" onclick="go(&quot;developer&quot;)"><span class="settings-link-icon developer-nav-icon" aria-hidden="true"><svg viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="4.5" width="41" height="29" rx="4.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M17 42h14M24 33.5V42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="31.5" cy="20" r="6.2" fill="#1b2b20" stroke="currentColor" stroke-width="2.8"/><path d="M31.5 10.5v3M31.5 26.5v3M22 20h3M38 20h3M24.8 13.3l2.1 2.1M36.1 24.6l2.1 2.1M38.2 13.3l-2.1 2.1M26.9 24.6l-2.1 2.1" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></span><span class="settings-row-copy"><strong>شاشة المطوّر</strong><small>متابعة حالة التطبيق وتشخيص الأعطال</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button></section>' : '') +
-    (currentSession ? '<section class="settings-group settings-data-group"><div class="settings-group-heading"><strong>إدارة البيانات والحساب</strong><small>إجراءات الحساب والبيانات المحفوظة</small></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>سيؤدي هذا الإجراء إلى حذف جميع محادثاتك المحفوظة ومرفقاتها نهائياً، ولا يمكن استعادتها بعد الحذف.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف كل المحادثات</button></div><div class="settings-signout-wrap"><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div></section>' : '<section class="settings-group settings-account-access-group"><div class="settings-group-heading"><strong>حفظ محادثاتك</strong><small>سجّل الدخول للاحتفاظ بمحادثاتك ومتابعتها</small></div><div class="settings-card settings-login-prompt"><strong>استخدم حسابك على أجهزتك</strong><p>عند تسجيل الدخول يمكنك حفظ محادثاتك والوصول إليها لاحقاً.</p><button class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div></section>') + '</main>';
+  if (section === 'main') {
+    const accountTitle = currentSession ? 'حسابك جاهز' : 'تجربة الزائر';
+    const accountDescription = currentSession
+      ? 'إدارة ملفك الشخصي وبيانات تسجيل الدخول'
+      : 'سجّل الدخول لحفظ محادثاتك ومتابعتها';
+    const hubTile = (icon, title, desc, target, tone) =>
+      '<button type="button" class="settings-control-tile tone-' + tone + '" onclick="openSettingsSection(&quot;' + target + '&quot;)">' +
+      '<span class="settings-tile-icon" aria-hidden="true">' + kelmaActionIcon(icon) + '</span>' +
+      '<span class="settings-tile-copy"><strong>' + title + '</strong><small>' + desc + '</small></span>' +
+      '<span class="settings-tile-arrow" aria-hidden="true">‹</span></button>';
+    return '<main class="standard-page settings-page settings-overview settings-control-center">' +
+      '<header class="settings-control-hero">' +
+        '<div class="settings-hero-orbit settings-hero-orbit-one"></div><div class="settings-hero-orbit settings-hero-orbit-two"></div>' +
+        '<div class="settings-hero-copy"><span class="settings-eyebrow">KELMA AI · CONTROL CENTER</span><h1>مركز التحكم</h1><p>كل إعدادات تجربتك الذكية، في مساحة واحدة.</p></div>' +
+        '<div class="settings-hero-symbol" aria-hidden="true">' + kelmaActionIcon('settings') + '</div>' +
+        '<span class="settings-hero-glow"></span>' +
+      '</header>' +
+      '<button type="button" class="settings-account-feature" onclick="openSettingsSection(&quot;account&quot;)">' +
+        '<span class="settings-account-avatar" aria-hidden="true">' + kelmaActionIcon('account') + '</span>' +
+        '<span class="settings-account-copy"><strong>' + accountTitle + '</strong><small>' + accountDescription + '</small></span>' +
+        '<span class="settings-account-action">' + (currentSession ? 'إدارة الحساب' : 'تسجيل الدخول') + ' <b>‹</b></span>' +
+      '</button>' +
+      '<section class="settings-control-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">PERSONALIZE</span><h2>تخصيص التجربة</h2></div><span class="settings-section-mark">' + kelmaActionIcon('sliders') + '</span></div>' +
+        '<div class="settings-control-grid">' +
+          hubTile('appearance','المظهر والألوان','ألوان الواجهة وكثافة المحادثة','appearance','mint') +
+          hubTile('language','لغة التطبيق','لغة القوائم واتجاه العرض','language','blue') +
+          hubTile('memory','الذاكرة الذكية','ملاحظاتك وتفضيلاتك','memory','violet') +
+          hubTile('privacy','الخصوصية والأمان','بياناتك وحماية حسابك','privacy','green') +
+          hubTile('help','المساعدة والدعم','إرشادات وإجابات سريعة','help','amber') +
+          hubTile('about','حول كلمة AI','معلومات التطبيق والإصدار','about','cyan') +
+        '</div>' +
+      '</section>' +
+      (isDeveloperAdmin ? '<section class="settings-control-section settings-admin-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">ADMIN TOOLS</span><h2>إدارة التطبيق</h2></div><span class="settings-section-mark">' + kelmaActionIcon('developer') + '</span></div><button type="button" class="settings-admin-entry" onclick="go(&quot;developer&quot;)"><span class="settings-admin-icon">' + kelmaActionIcon('developer') + '</span><span><strong>لوحة المطوّر</strong><small>مراقبة الأداء والخدمات وتشخيص النسخة التجريبية</small></span><b>‹</b></button></section>' : '') +
+      (currentSession
+        ? '<section class="settings-control-section settings-account-actions"><div class="settings-control-heading"><div><span class="settings-section-kicker">ACCOUNT ACTIONS</span><h2>إدارة الحساب والبيانات</h2></div></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف نهائي للمحادثات المحفوظة ومرفقاتها، ولا يمكن التراجع عنه.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف المحادثات</button></div><div class="settings-signout-wrap"><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div></section>'
+        : '<section class="settings-login-feature"><span class="settings-login-feature-icon">' + kelmaActionIcon('account') + '</span><div><strong>احتفظ بمحادثاتك معك</strong><p>سجّل الدخول للوصول إلى محادثاتك المحفوظة من أجهزتك.</p></div><button type="button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></section>') +
+      '<p class="settings-control-footer">كلمة AI <span>·</span> مساحة ذكية صُممت لتكون تجربتك أكثر سلاسة.</p>' +
+      '</main>';
+  }
   if (section === 'account') return renderAccountPage(true);
   if (section === 'memory') {
     const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
