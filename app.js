@@ -6105,7 +6105,7 @@ function downloadDeveloperDiagnostics() {
   const fullTextCoveragePercent = finalSourceCount > 0 && fullTextSourceCount !== null
     ? Math.round(fullTextSourceCount / finalSourceCount * 100)
     : null;
-  const safeCount = value => Number.isFinite(Number(value)) ? Math.max(0, Math.floor(Number(value))) : null;
+  const safeCount = value => value === null || value === undefined || value === '' || !Number.isFinite(Number(value)) ? null : Math.max(0, Math.floor(Number(value)));
   const safeSearchSnapshot = searchSnapshot ? {
     status: ["running", "processing", "completed", "failed"].includes(searchSnapshot.status) ? searchSnapshot.status : "unknown",
     stage: ["searching", "discovering", "reading", "verifying", "completed", "failed"].includes(searchSnapshot.stage) ? searchSnapshot.stage : "unknown",
