@@ -28607,3 +28607,18 @@ body > .sidebar-item-menu-popover{
   overscroll-behavior:contain !important;
   pointer-events:auto !important;
 }
+
+
+/* 2.8.136 — root-level conversation menu layer, independent of app stacking contexts. */
+html > .sidebar-item-menu-popover{
+  position:fixed !important;
+  z-index:2147483647 !important;
+  display:flex !important;
+  flex-direction:column !important;
+  min-width:164px !important;
+  max-width:calc(100vw - 16px) !important;
+  max-height:min(70dvh,440px) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain !important;
+  pointer-events:auto !important;
+}
