@@ -3192,7 +3192,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const domain = getSourceDomain(item);
       if (officialAiPublisherDomains.has(domain)) return "official";
       if (independentNewsPublisherDomains.has(domain)) return "independent";
-      if (/^(arxiv\\.org|nature\\.com|science\\.org|acm\\.org|ieee\\.org|openreview\\.net|proceedings\\.mlr\\.press|pubmed\\.ncbi\\.nlm\\.nih\\.gov)$/.test(domain)) return "research";
+      if (/^(arxiv\.org|nature\.com|science\.org|acm\.org|ieee\.org|openreview\.net|mlr\.press)$/.test(domain)) return "research";
       return "other";
     };
     // Prioritize independent, editorial/educational and specialist references.
