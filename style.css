@@ -27221,3 +27221,8 @@ html[data-app-theme="light"] .sidebar .sidebar-project-item.active {
   line-height: 1.5 !important;
   opacity: 1 !important;
 }
+
+
+/* 2.8.96 — lift sidebar section headings slightly closer to the divider. */
+.sidebar-projects-heading { margin-top: -6px !important; }
+.sidebar-conversations > .sidebar-section-label:first-child { margin-top: -11px !important; }
