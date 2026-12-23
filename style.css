@@ -24283,3 +24283,140 @@ html[data-theme="light"] #view .developer-page #developer-limits .settings-prefe
 @media(max-width:360px){
   #view .account-page.settings-subpage .account-meta{grid-template-columns:1fr}
 }
+
+
+/* Developer dashboard stage 5: premium observability layout, navy + lime. */
+#view .developer-page {
+  width: min(100% - 32px, 1040px);
+  gap: 18px;
+}
+#view .developer-page-heading {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: end;
+  gap: 6px 18px;
+  margin-bottom: 2px;
+}
+#view .developer-page-heading h1 { margin: 0; letter-spacing: -.035em; }
+#view .developer-page-heading p { grid-column: 1; margin: 0; max-width: 620px; }
+#view .developer-page-heading .primary-button {
+  grid-column: 2; grid-row: 1 / span 2; align-self: center;
+  min-height: 44px; padding-inline: 18px; white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(196,245,43,.09);
+}
+#view .developer-page .developer-identity {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; gap: 16px;
+  padding: 19px 21px;
+  border: 1px solid rgba(196,245,43,.16);
+  background: linear-gradient(115deg, rgba(196,245,43,.075), transparent 42%), var(--panel, #121A28);
+}
+#view .developer-page .developer-identity:after {
+  content: ""; position: absolute; inset-inline-end: -42px; top: -68px;
+  width: 170px; height: 170px; border: 1px solid rgba(196,245,43,.08);
+  border-radius: 50%; box-shadow: 0 0 0 22px rgba(196,245,43,.025), 0 0 0 44px rgba(196,245,43,.018);
+  pointer-events: none;
+}
+#view .developer-page .developer-mark {
+  flex: 0 0 54px; width: 54px; height: 54px; display: grid; place-items: center;
+  border: 1px solid rgba(196,245,43,.24); border-radius: 16px;
+  color: var(--accent, #C4F52B); background: rgba(196,245,43,.07);
+}
+#view .developer-page .developer-mark-icon { width: 34px; height: 34px; }
+#view .developer-page .developer-identity > div:nth-child(2) { min-width: 0; flex: 1; }
+#view .developer-page .developer-identity > div:nth-child(2) strong { font-size: 1rem; }
+#view .developer-page .developer-identity > div:nth-child(2) p { margin-top: 4px; font-size: .82rem; line-height: 1.8; }
+#view .developer-page .developer-identity .settings-version { flex: 0 0 auto; position: relative; z-index: 1; }
+#view .developer-page .developer-overview {
+  padding: 20px;
+  border: 1px solid var(--border-color, rgba(255,255,255,.09));
+  border-radius: 20px;
+  background: linear-gradient(145deg, rgba(196,245,43,.045), transparent 45%), var(--panel, #121A28);
+  box-shadow: 0 14px 38px rgba(0,0,0,.12);
+}
+#view .developer-page .developer-overview-main { gap: 12px; }
+#view .developer-page .developer-overview-main strong { font-size: 1.02rem; letter-spacing: -.015em; }
+#view .developer-page .developer-overview-main small { margin-top: 4px; line-height: 1.7; }
+#view .developer-page .developer-overview-indicator { width: 11px; height: 11px; box-shadow: 0 0 0 5px rgba(196,245,43,.09), 0 0 16px rgba(196,245,43,.28); }
+#view .developer-page .developer-overview.is-warning .developer-overview-indicator { box-shadow: 0 0 0 5px rgba(229,164,59,.09); }
+#view .developer-page .developer-overview.is-unknown .developer-overview-indicator { box-shadow: 0 0 0 5px rgba(148,163,184,.08); }
+#view .developer-page .developer-overview > .settings-note {
+  margin: 15px 0 0; padding: 11px 13px; border-radius: 11px;
+  background: rgba(148,163,184,.045); line-height: 1.85;
+}
+#view .developer-page .developer-overview-grid {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin-top: 15px;
+}
+#view .developer-page .developer-overview-metric {
+  min-width: 0; display: flex; flex-direction: column; gap: 7px;
+  padding: 13px 14px; border: 1px solid var(--border-color, rgba(255,255,255,.08));
+  border-radius: 13px; background: rgba(148,163,184,.035); text-decoration: none;
+  transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+#view .developer-page .developer-overview-metric:hover {
+  border-color: rgba(196,245,43,.3); background: rgba(196,245,43,.045); transform: translateY(-1px);
+}
+#view .developer-page .developer-overview-metric small { font-size: .74rem; line-height: 1.6; color: var(--text-muted,#9ca3af); }
+#view .developer-page .developer-overview-metric strong { font-size: clamp(19px,2.5vw,25px); line-height: 1.2; font-variant-numeric: tabular-nums; }
+#view .developer-page .developer-quick-nav {
+  display: flex; flex-wrap: wrap; gap: 7px; margin-top: 16px; padding-top: 14px;
+  border-top: 1px solid var(--border-color, rgba(255,255,255,.08));
+}
+#view .developer-page .developer-quick-nav a {
+  min-height: 35px; display: inline-flex; align-items: center; justify-content: center;
+  padding: 6px 12px; border: 1px solid var(--border-color, rgba(255,255,255,.09));
+  border-radius: 999px; background: rgba(148,163,184,.035); font-size: .76rem;
+  text-decoration: none; transition: .18s ease;
+}
+#view .developer-page .developer-quick-nav a:hover { color: var(--accent,#C4F52B); border-color: rgba(196,245,43,.32); background: rgba(196,245,43,.055); }
+#view .developer-page .settings-group { scroll-margin-top: 20px; }
+#view .developer-page .settings-group-heading {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 9px;
+}
+#view .developer-page .settings-group-heading strong { font-size: 1rem; letter-spacing: -.015em; }
+#view .developer-page .settings-group-heading small { font-size: .72rem; color: var(--text-muted,#9ca3af); }
+#view .developer-page .settings-group > .settings-card {
+  border: 1px solid var(--border-color, rgba(255,255,255,.08));
+  border-radius: 17px; background: var(--panel,#121A28);
+  box-shadow: 0 10px 28px rgba(0,0,0,.08);
+}
+#view .developer-page .settings-preference-row { padding-block: 13px; }
+#view .developer-page .settings-preference-row + .settings-preference-row { border-top-color: rgba(148,163,184,.09); }
+#view .developer-page .developer-performance-card {
+  border: 1px solid var(--border-color, rgba(255,255,255,.08));
+  border-radius: 13px; background: linear-gradient(145deg,rgba(196,245,43,.035),transparent 60%),var(--bg2,#182235);
+}
+#view .developer-page .developer-performance-card > strong { color: var(--accent,#C4F52B); }
+#view .developer-page .developer-ai-test {
+  border: 1px solid var(--border-color,rgba(255,255,255,.08));
+  border-radius: 13px; padding: 14px; background: rgba(148,163,184,.035);
+}
+#view .developer-page button:focus-visible,
+#view .developer-page a:focus-visible {
+  outline: 2px solid var(--accent,#C4F52B); outline-offset: 3px;
+}
+html[data-theme="light"] #view .developer-page .developer-identity,
+html[data-theme="light"] #view .developer-page .developer-overview,
+html[data-theme="light"] #view .developer-page .settings-group > .settings-card {
+  box-shadow: 0 10px 28px rgba(15,23,42,.045);
+}
+@media (max-width: 700px) {
+  #view .developer-page { width: calc(100% - 24px); gap: 14px; }
+  #view .developer-page-heading { grid-template-columns: minmax(0,1fr); align-items: start; }
+  #view .developer-page-heading .primary-button { grid-column: 1; grid-row: auto; justify-self: start; margin-top: 8px; min-height: 40px; }
+  #view .developer-page .developer-overview { padding: 15px; border-radius: 16px; }
+  #view .developer-page .developer-overview-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+  #view .developer-page .developer-overview-metric { padding: 11px; }
+  #view .developer-page .developer-quick-nav { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 5px; scrollbar-width: thin; }
+  #view .developer-page .developer-quick-nav a { flex: 0 0 auto; }
+  #view .developer-page .developer-identity { align-items: flex-start; padding: 15px; gap: 11px; }
+  #view .developer-page .developer-identity .settings-version { font-size: .68rem; }
+}
+@media (max-width: 380px) {
+  #view .developer-page .developer-overview-grid { grid-template-columns: minmax(0,1fr); }
+  #view .developer-page .developer-identity { flex-wrap: wrap; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #view .developer-page .developer-overview-metric,
+  #view .developer-page .developer-quick-nav a { transition: none; }
+}
