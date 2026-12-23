@@ -2229,13 +2229,11 @@ async function searchTavily(query, limit, signal, options = {}) {
       ...(options.timeRange ? { time_range: options.timeRange } : {}),
       ...(options.startDate ? { start_date: options.startDate } : {}),
       ...(options.endDate ? { end_date: options.endDate } : {}),
-      ...(options.strictPublishedDate ? {
-        filter_by_published_date: true,
-        include_published_date: true
-      } : {}),
+      // Tavily Search accepts include_domains, but not the legacy
+      // include_domains_mode / filter_by_published_date flags. Enforce the
+      // requested date window locally using the returned publication metadata.
       ...(Array.isArray(options.includeDomains) && options.includeDomains.length ? {
-        include_domains: options.includeDomains,
-        include_domains_mode: options.includeDomainsMode || "prefer"
+        include_domains: options.includeDomains
       } : {}),
       max_results: limit,
       include_answer: false,
@@ -2277,9 +2275,20 @@ async function searchWithProviders(query, limit, signal, options = {}) {
     throw failed?.reason || new Error("لم تُرجع خدمات البحث أي نتائج.");
   }
   if (tasks.length > 1) {
+    const summarizeProviderError = result => {
+      if (result.status !== "rejected") return null;
+      const error = result.reason || {};
+      // Log provider diagnostics only; never log request headers or API keys.
+      const message = String(error.message || "Unknown provider error")
+        .replace(/(?:tvly|exa|sk)-[A-Za-z0-9_-]{12,}/gi, "[redacted]")
+        .slice(0, 180);
+      return { status: Number(error.status) || null, message };
+    };
     console.log("Search provider diagnostics:", {
       tavily: settled[0].status,
+      tavilyError: summarizeProviderError(settled[0]),
       exa: settled[1].status,
+      exaError: summarizeProviderError(settled[1]),
       combinedResults: combined.length,
       providerFailures
     });
