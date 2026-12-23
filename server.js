@@ -3408,17 +3408,27 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }));
     setSearchProgress(searchId, { stage: "verifying", received: webResults.length, candidates: filteredResults.length, validated: 0 });
+    // Count evidence exclusions without retaining source URLs or page content.
+    const extractionRejections = {
+      explicitExclusion: 0, videoPage: 0, unverifiedAggregator: 0, missingSpecificEvidence: 0
+    };
     // Never cite video pages or aggregator pages whose original article could not be verified.
     for (let index = filteredResults.length - 1; index >= 0; index--) {
       const item = filteredResults[index];
       let host = "";
       try { host = new URL(getResultFields(item).url).hostname.toLowerCase(); } catch {}
-      const isAggregator = /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(host);
+      const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(host);
       const extractedText = getResultFields(item).markdown;
       const missingRoseDetails = isRoseColourQuestion &&
         !hasRoseColourDetails(extractedText);
-      if (item.__excludeAsEvidence || isVideoUrl(getResultFields(item).url) ||
-          (isAggregator && !item.__originalPublisherVerified) || missingRoseDetails) {
+      const explicitExclusion = Boolean(item.__excludeAsEvidence);
+      const videoPage = isVideoUrl(getResultFields(item).url);
+      const unverifiedAggregator = isAggregator && !item.__originalPublisherVerified;
+      if (explicitExclusion || videoPage || unverifiedAggregator || missingRoseDetails) {
+        if (explicitExclusion) extractionRejections.explicitExclusion++;
+        else if (videoPage) extractionRejections.videoPage++;
+        else if (unverifiedAggregator) extractionRejections.unverifiedAggregator++;
+        else if (missingRoseDetails) extractionRejections.missingSpecificEvidence++;
         filteredResults.splice(index, 1);
       }
     }
@@ -3436,6 +3446,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     const finalSeenUrls = new Set();
     let aiDuplicateRejectedCount = 0;
+    let aiInvalidUrlRejectedCount = 0;
+    let aiLowSignalRejectedCount = 0;
+    let aiMissingSpecificEvidenceRejectedCount = 0;
     const isLowSignalAiCommentary = item => {
       if (!isAiTopicQuery || !requestedDateRange) return false;
       const fields = getResultFields(item);
@@ -3467,16 +3480,24 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const validatedResults = filteredResults.filter(item => {
       const fields = getResultFields(item);
       const canonicalUrl = canonicalizeUrl(fields.url);
-      if (!canonicalUrl || finalSeenUrls.has(canonicalUrl)) {
-        if (canonicalUrl && finalSeenUrls.has(canonicalUrl)) aiDuplicateRejectedCount++;
+      if (!canonicalUrl) {
+        aiInvalidUrlRejectedCount++;
+        return false;
+      }
+      if (finalSeenUrls.has(canonicalUrl)) {
+        aiDuplicateRejectedCount++;
         if (healthcareDiagnostics) healthcareDiagnostics.duplicateRejected++;
         return false;
       }
       if (isRoseColourQuestion) {
         item.__roseEvidenceKeys = getRoseColourEvidenceKeys(fields.markdown);
-        if (!item.__roseEvidenceKeys.length) return false;
+        if (!item.__roseEvidenceKeys.length) {
+          aiMissingSpecificEvidenceRejectedCount++;
+          return false;
+        }
       }
       if (isLowSignalAiCommentary(item)) {
+        aiLowSignalRejectedCount++;
         if (healthcareDiagnostics) healthcareDiagnostics.lowSignalRejected++;
         return false;
       }
@@ -3511,10 +3532,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         dateGateInput: dateGateInputCount,
         dateGateRejected: dateGateRejectedCount,
         candidatesAfterExtraction: filteredResults.length,
-        lowSignalRejected: filteredResults.filter(isLowSignalAiCommentary).length,
+        extractionRejections: { ...extractionRejections },
+        lowSignalRejected: aiLowSignalRejectedCount,
         duplicateRejected: aiDuplicateRejectedCount,
+        invalidUrlRejected: aiInvalidUrlRejectedCount,
+        missingSpecificEvidenceRejected: aiMissingSpecificEvidenceRejectedCount,
         topicalValidated: validatedResults.length,
-        topicalRejected: Math.max(0, filteredResults.length - validatedResults.length),
+        topicalRejected: aiLowSignalRejectedCount + aiDuplicateRejectedCount +
+          aiInvalidUrlRejectedCount + aiMissingSpecificEvidenceRejectedCount,
         candidatePublisherDomains: countDomains(filteredResults),
         validatedPublisherDomains: countDomains(validatedResults),
         candidatePublisherTypes: candidateTypes.counts,
