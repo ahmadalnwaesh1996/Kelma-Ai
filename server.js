@@ -51,6 +51,7 @@ const recentDeveloperChecks = [];
 const recentDeveloperEvents = [];
 let developerErrorTotal = 0;
 let lastSearchDiagnostics = null;
+let lastSearchDiagnosticsRequestId = null;
 
 function recordDeveloperEvent(level, category, message, at = new Date().toISOString()) {
   recentDeveloperEvents.unshift({
@@ -2378,6 +2379,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
   res.once("close", abortIfDisconnected);
   const timeout = setTimeout(() => controller.abort(), 55000);
   const searchStartedAt = new Date().toISOString();
+  lastSearchDiagnosticsRequestId = searchId;
   lastSearchDiagnostics = {
     status: "running",
     startedAt: searchStartedAt,
@@ -3745,7 +3747,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         }))
       } : {})
     });
-    lastSearchDiagnostics = {
+    if (lastSearchDiagnosticsRequestId === searchId) lastSearchDiagnostics = {
       status: "processing",
       startedAt: searchStartedAt,
       recordedAt: new Date().toISOString(),
@@ -3798,7 +3800,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     });
 
     if (!filteredResults.length) {
-      if (lastSearchDiagnostics) {
+      if (lastSearchDiagnostics && lastSearchDiagnosticsRequestId === searchId) {
         lastSearchDiagnostics.status = "failed";
         lastSearchDiagnostics.failedAt = new Date().toISOString();
         lastSearchDiagnostics.failureType = "no_valid_results";
@@ -4290,7 +4292,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     }
 
     const searchCompletedAt = new Date().toISOString();
-    if (lastSearchDiagnostics) {
+    if (lastSearchDiagnostics && lastSearchDiagnosticsRequestId === searchId) {
       lastSearchDiagnostics.status = "completed";
       lastSearchDiagnostics.completedAt = searchCompletedAt;
       lastSearchDiagnostics.recordedAt = searchCompletedAt;
@@ -4299,7 +4301,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     return res.json({ answer, sources, ...(companySourceInventory.length ? { discoveredSources: companySourceInventory } : {}), grounded, provider: "Tavily" });
   } catch (error) {
     const searchFailedAt = new Date().toISOString();
-    if (lastSearchDiagnostics) {
+    if (lastSearchDiagnostics && lastSearchDiagnosticsRequestId === searchId) {
       lastSearchDiagnostics.status = "failed";
       lastSearchDiagnostics.failedAt = searchFailedAt;
       lastSearchDiagnostics.failureType = error.name === "AbortError" || error.name === "TimeoutError" ? "timeout" : "search_error";
