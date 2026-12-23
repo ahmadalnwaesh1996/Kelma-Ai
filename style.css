@@ -24782,3 +24782,55 @@ html[data-theme="light"] #view .developer-page .developer-error-categories > div
   border-color: rgba(79,216,212,.2) !important;
   color: #8be4df !important;
 }
+
+/* KELMA AI — TEMPORARY CHAT PALETTE: match the Settings turquoise/navy system */
+html:not([data-app-theme="light"]) .temporary-chat-welcome {
+  border-color: rgba(79,216,212,.19) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(79,216,212,.075), transparent 54%),
+    linear-gradient(155deg, color-mix(in srgb, var(--panel,#121a28) 90%, rgba(79,216,212,.035)), var(--bg2,#101827)) !important;
+  box-shadow: 0 18px 48px rgba(0,0,0,.16), inset 0 1px rgba(255,255,255,.025) !important;
+}
+html:not([data-app-theme="light"]) .temporary-welcome-icon {
+  color: #62ded8 !important;
+  background: rgba(79,216,212,.105) !important;
+  border-color: rgba(79,216,212,.25) !important;
+  box-shadow: 0 0 22px rgba(79,216,212,.055) !important;
+}
+html:not([data-app-theme="light"]) .temporary-welcome-kicker {
+  color: #72deda !important;
+}
+html:not([data-app-theme="light"]) .temporary-benefit {
+  border-color: rgba(116,157,190,.15) !important;
+  background: linear-gradient(135deg, rgba(116,157,190,.065), rgba(79,216,212,.025)) !important;
+}
+html:not([data-app-theme="light"]) .temporary-benefit-icon {
+  color: #72deda !important;
+  background: rgba(79,216,212,.10) !important;
+}
+html:not([data-app-theme="light"]) .temporary-benefit strong {
+  color: var(--text,#edf4ef) !important;
+}
+html:not([data-app-theme="light"]) .temporary-benefit small,
+html:not([data-app-theme="light"]) .temporary-chat-welcome > p,
+html:not([data-app-theme="light"]) .temporary-welcome-note {
+  color: var(--muted,#9ba9ba) !important;
+}
+html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button,
+html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button .temporary-chat-label,
+html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button .temporary-chat-icon {
+  color: #72deda !important;
+}
+html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button .temporary-chat-icon {
+  stroke: #72deda !important;
+}
+html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button.is-active {
+  color: #72deda !important;
+  background: rgba(79,216,212,.105) !important;
+  border-color: rgba(79,216,212,.23) !important;
+}
+@media (max-width: 640px) {
+  html:not([data-app-theme="light"]) .temporary-chat-welcome {
+    box-shadow: 0 14px 34px rgba(0,0,0,.14), inset 0 1px rgba(255,255,255,.025) !important;
+  }
+}
