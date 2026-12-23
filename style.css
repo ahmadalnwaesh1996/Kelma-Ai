@@ -118,8 +118,6 @@ a {
   width: 100%;
 }
 
-/* Keep the app hidden behind its stable background until initial auth/navigation render completes. */
-body.app-booting #app { visibility: hidden; }
 
 .page {
   animation: none;
