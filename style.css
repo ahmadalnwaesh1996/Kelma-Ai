@@ -25348,3 +25348,17 @@ html[data-chat-appearance="compact"] #view .message-row .message-content p {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* KELMA AI — mobile density override: let the selected conversation spacing win. */
+/* The earlier mobile zero-gap rule was more specific than the density rules. */
+@media (max-width: 640px) {
+  html[data-chat-appearance="comfortable"] #view > .chat-page > .chat-messages > .messages-list {
+    gap: 26px !important;
+    row-gap: 26px !important;
+  }
+  html[data-chat-appearance="compact"] #view > .chat-page > .chat-messages > .messages-list {
+    gap: 8px !important;
+    row-gap: 8px !important;
+  }
+}
