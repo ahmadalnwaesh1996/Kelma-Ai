@@ -3798,6 +3798,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     });
 
     if (!filteredResults.length) {
+      if (lastSearchDiagnostics) {
+        lastSearchDiagnostics.status = "failed";
+        lastSearchDiagnostics.failedAt = new Date().toISOString();
+        lastSearchDiagnostics.failureType = "no_valid_results";
+        lastSearchDiagnostics.recordedAt = lastSearchDiagnostics.failedAt;
+      }
       return res.status(404).json({
         error: "لم يعثر البحث على صفحات مفيدة ومرتبطة بسؤالك. جرّب كتابة سؤال أكثر تحديداً."
       });
