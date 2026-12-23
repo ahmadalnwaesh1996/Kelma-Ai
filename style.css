@@ -27713,3 +27713,17 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
   display: none !important;
   order: 3 !important;
 }
+
+
+/* 2.8.114 — place compact chat action at the far left, account beside it on the right. */
+#view .sidebar .sidebar-account-area {
+  direction: ltr !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-dock-chat {
+  grid-column: 1 !important;
+  justify-self: start !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-account-card {
+  grid-column: 2 !important;
+  justify-self: end !important;
+}
