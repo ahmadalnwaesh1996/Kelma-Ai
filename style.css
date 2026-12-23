@@ -28847,3 +28847,43 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   box-shadow:none !important;
   vertical-align:middle !important;
 }
+
+
+/* KELMA AI — let Google control its own icon iframe dimensions and dark fill. */
+.auth-page .auth-card .google-login-host{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:40px !important;
+  min-width:40px !important;
+  max-width:40px !important;
+  height:40px !important;
+  min-height:40px !important;
+  max-height:40px !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  overflow:visible !important;
+  border:0 !important;
+  outline:0 !important;
+  border-radius:50% !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  line-height:normal !important;
+}
+.auth-page .auth-card .google-login-host iframe{
+  display:block !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:none !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  outline:0 !important;
+  border-radius:50% !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  vertical-align:middle !important;
+}
