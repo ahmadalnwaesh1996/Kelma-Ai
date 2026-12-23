@@ -24834,3 +24834,52 @@ html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button
     box-shadow: 0 14px 34px rgba(0,0,0,.14), inset 0 1px rgba(255,255,255,.025) !important;
   }
 }
+
+/* KELMA AI — MAIN WELCOME refinement: premium turquoise hierarchy */
+#view .chat-empty-state:not(.temporary-chat-welcome) {
+  border-color: rgba(79,216,212,.19) !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(79,216,212,.075), transparent 52%),
+    linear-gradient(150deg, color-mix(in srgb, var(--panel) 94%, rgba(79,216,212,.035)), color-mix(in srgb, var(--bg2) 96%, transparent)) !important;
+  box-shadow: 0 20px 54px rgba(0,0,0,.17), inset 0 1px rgba(255,255,255,.035) !important;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .chat-empty-icon {
+  border-color: rgba(79,216,212,.27) !important;
+  background: linear-gradient(145deg, rgba(79,216,212,.12), rgba(143,226,196,.045)) !important;
+  box-shadow: 0 0 0 8px rgba(79,216,212,.022), 0 12px 32px rgba(0,0,0,.18), inset 0 1px rgba(255,255,255,.07) !important;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .chat-empty-kicker {
+  padding: 7px 13px !important;
+  border: 1px solid rgba(79,216,212,.17);
+  border-radius: 999px;
+  background: rgba(79,216,212,.055);
+  color: #72deda !important;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .chat-empty-kicker::before {
+  background: #8fe2c4 !important;
+  box-shadow: 0 0 10px rgba(143,226,196,.55) !important;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) h2 {
+  letter-spacing: -.35px !important;
+  text-wrap: balance;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip {
+  border-color: rgba(116,157,190,.16) !important;
+  background: linear-gradient(140deg, var(--panel2), color-mix(in srgb, var(--panel) 88%, rgba(79,216,212,.04))) !important;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip:focus-visible {
+  outline: 2px solid rgba(79,216,212,.65) !important;
+  outline-offset: 3px !important;
+}
+@media (max-width: 640px) {
+  #view .chat-empty-state:not(.temporary-chat-welcome) {
+    padding-top: 22px !important;
+    padding-bottom: 20px !important;
+  }
+  #view .chat-empty-state:not(.temporary-chat-welcome) .chat-empty-icon {
+    margin-bottom: 17px !important;
+  }
+  #view .chat-empty-state:not(.temporary-chat-welcome) .chat-suggestions {
+    margin-top: 20px !important;
+  }
+}
