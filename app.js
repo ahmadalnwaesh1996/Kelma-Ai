@@ -6433,7 +6433,8 @@ function renderDeveloperPage() {
             const laneName = String(item.lane || 'general');
             const laneStatus = item.failed ? 'تعذّر' : Number(item.returned || 0) === 0 ? 'اكتمل دون نتائج' : 'اكتمل';
             const stageCounts = 'مرتبة ' + formatSearchCount(item.ranked) + ' · متحققة ' + formatSearchCount(item.validated) + ' · مختارة ' + formatSearchCount(item.selected);
-            return '<div><span>' + escapeHtml(searchLaneLabels[laneName] || laneName) + ' · ' + laneStatus + '<small class="settings-help-text">' + stageCounts + '</small></span><strong>' + Number(item.returned || 0) + '</strong></div>';
+            const dropStage = item.failed ? 'تعذّر تنفيذ المسار' : Number(item.returned || 0) === 0 ? 'لم يستلم نتائج' : typeof item.ranked !== 'number' || typeof item.validated !== 'number' || typeof item.selected !== 'number' ? 'تفاصيل المراحل غير متاحة' : Number(item.selected) > 0 ? 'ساهم في النتائج النهائية' : Number(item.ranked) === 0 ? 'توقّف قبل الترتيب' : Number(item.validated) === 0 ? 'لم يجتز التحقق' : 'اجتاز التحقق ولم يدخل الاختيار النهائي';
+            return '<div><span>' + escapeHtml(searchLaneLabels[laneName] || laneName) + ' · ' + laneStatus + '<small class="settings-help-text">' + stageCounts + '</small><small class="settings-help-text">' + dropStage + '</small></span><strong>' + Number(item.returned || 0) + '</strong></div>';
           }).join('') + '</div>' : ''}
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
