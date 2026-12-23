@@ -2382,6 +2382,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
   lastSearchDiagnosticsRequestId = searchId;
   lastSearchDiagnostics = {
     status: "running",
+    stage: "searching",
     startedAt: searchStartedAt,
     recordedAt: searchStartedAt
   };
@@ -3749,6 +3750,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     });
     if (lastSearchDiagnosticsRequestId === searchId) lastSearchDiagnostics = {
       status: "processing",
+      stage: "verifying",
       startedAt: searchStartedAt,
       recordedAt: new Date().toISOString(),
       received: webResults.length,
@@ -3802,6 +3804,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     if (!filteredResults.length) {
       if (lastSearchDiagnostics && lastSearchDiagnosticsRequestId === searchId) {
         lastSearchDiagnostics.status = "failed";
+        lastSearchDiagnostics.stage = "failed";
         lastSearchDiagnostics.failedAt = new Date().toISOString();
         lastSearchDiagnostics.failureType = "no_valid_results";
         lastSearchDiagnostics.recordedAt = lastSearchDiagnostics.failedAt;
@@ -4294,6 +4297,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const searchCompletedAt = new Date().toISOString();
     if (lastSearchDiagnostics && lastSearchDiagnosticsRequestId === searchId) {
       lastSearchDiagnostics.status = "completed";
+      lastSearchDiagnostics.stage = "completed";
       lastSearchDiagnostics.completedAt = searchCompletedAt;
       lastSearchDiagnostics.recordedAt = searchCompletedAt;
     }
@@ -4303,6 +4307,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const searchFailedAt = new Date().toISOString();
     if (lastSearchDiagnostics && lastSearchDiagnosticsRequestId === searchId) {
       lastSearchDiagnostics.status = "failed";
+      lastSearchDiagnostics.stage = "failed";
       lastSearchDiagnostics.failedAt = searchFailedAt;
       lastSearchDiagnostics.failureType = error.name === "AbortError" || error.name === "TimeoutError" ? "timeout" : "search_error";
       lastSearchDiagnostics.recordedAt = searchFailedAt;
