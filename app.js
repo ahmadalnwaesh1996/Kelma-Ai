@@ -386,6 +386,7 @@ let developerGroqFallbackTestResult = null;
 let page = 'chat';
 let pageHistory = [];
 let settingsSection = 'main';
+let sidebarAppearanceReturn = null;
 const LAST_PAGE_KEY = 'kelma_last_page';
 const LAST_CONVERSATION_KEY = 'kelma_last_conversation';
 
@@ -1368,10 +1369,24 @@ function shareCurrentConversation() {
 }
 
 function openSettingsSection(section) {
+  sidebarAppearanceReturn = null;
   settingsSection = section || 'main';
   if (page !== 'settings') pageHistory.push(page);
   page = 'settings';
   sidebarOpen = false;
+  persistNavigationState();
+  render();
+}
+
+function openSidebarAppearance() {
+  // احتفظ بالوجهة التي جاء منها المستخدم حتى يعود إليها مباشرة،
+  // بدلاً من المرور بقائمة الإعدادات الرئيسية.
+  sidebarAppearanceReturn = { page, settingsSection };
+  if (page !== 'settings') pageHistory.push(page);
+  page = 'settings';
+  settingsSection = 'appearance';
+  sidebarOpen = false;
+  chatMenuOpen = false;
   persistNavigationState();
   render();
 }
@@ -1387,7 +1402,14 @@ function goBack() {
   // داخل الإعدادات: ارجع من القسم الفرعي إلى قائمة الإعدادات أولاً.
   // ومن قائمة الإعدادات الرئيسية: ارجع إلى الشاشة التي سبقت فتح الإعدادات.
   if (page === 'settings' && settingsSection !== 'main') {
-    settingsSection = 'main';
+    if (sidebarAppearanceReturn) {
+      const origin = sidebarAppearanceReturn;
+      sidebarAppearanceReturn = null;
+      page = origin.page && origin.page !== 'home' ? origin.page : 'chat';
+      settingsSection = origin.page === 'settings' ? (origin.settingsSection || 'main') : 'main';
+    } else {
+      settingsSection = 'main';
+    }
     sidebarOpen = false;
     chatMenuOpen = false;
     persistNavigationState();
@@ -5385,7 +5407,7 @@ function renderSidebar() {
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
         <button class="sidebar-nav-button ${page === 'images' ? 'active' : ''}" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon kelma-icon kelma-icon-images" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="icon-line" x="5" y="6" width="22" height="20" rx="5"/><circle class="icon-line icon-detail" cx="12" cy="13" r="2.3"/><path class="icon-line" d="m7 23 6-6 4 4 3-3 5 5"/></svg></span><span>الصور</span></button>
         <button class="sidebar-nav-button ${page === 'library' ? 'active' : ''}" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span></button>
-        <button class="sidebar-nav-button ${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'active' : ''}" type="button" aria-current="${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'page' : 'false'}" onclick="openSettingsSection('appearance')"><span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/></svg></span><span>تخصيص</span></button>
+        <button class="sidebar-nav-button ${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'active' : ''}" type="button" aria-current="${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'page' : 'false'}" onclick="openSidebarAppearance()"><span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/></svg></span><span>تخصيص</span></button>
       </nav>
       <div class="sidebar-divider" role="separator"></div>
       <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
