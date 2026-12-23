@@ -6133,6 +6133,17 @@ function downloadDeveloperDiagnostics() {
     aiTopicPipeline: searchPipeline ? {
       finalSourceCount,
       finalPublisherDomains: safeCount(searchPipeline.finalPublisherDomains),
+      rejectionReasons: {
+        dateOutsideRange: safeCount(searchPipeline.dateGateRejected),
+        duplicate: safeCount(searchPipeline.duplicateRejected),
+        weakTopicalSignal: safeCount(searchPipeline.lowSignalRejected),
+        invalidUrl: safeCount(searchPipeline.invalidUrlRejected),
+        missingSpecificEvidence: safeCount(searchPipeline.missingSpecificEvidenceRejected),
+        extraction: searchPipeline.extractionRejections && typeof searchPipeline.extractionRejections === "object"
+          ? Object.fromEntries(["explicitExclusion", "videoPage", "unverifiedAggregator", "missingSpecificEvidence"].map(key =>
+              [key, safeCount(searchPipeline.extractionRejections[key]) ?? 0]))
+          : null
+      },
       finalSourcesWithFullText: fullTextSourceCount,
       finalSourcesSnippetOnly: safeCount(searchPipeline.finalSourcesSnippetOnly),
       finalFullTextPublisherDomains: safeCount(searchPipeline.finalFullTextPublisherDomains),
@@ -6429,6 +6440,11 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>استخدام المصادر في الإجابة</strong><p>المصادر المستشهد بها: ${searchMetricsAvailable && searchPipeline.citedSourceCount !== undefined ? formatSearchCount(searchPipeline.citedSourceCount) : '—'} · مصادر لم يُستشهد بها: ${searchMetricsAvailable && searchPipeline.uncitedSourceCount !== undefined ? formatSearchCount(searchPipeline.uncitedSourceCount) : '—'}</p><p class="settings-help-text">يُحتسب هذا المؤشر لعمليات البحث الإخبارية الزمنية التي يتوفر لها جرد استشهادات.</p><p>نسبة تغطية الاستشهادات: ${searchMetricsAvailable && citationCoverage !== null ? citationCoverage + '%' : '—'}</p></div></div>
           <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص مستخرج (250 حرفاً فأكثر): ${searchMetricsAvailable && searchPipeline.finalSourcesWithFullText !== undefined ? formatSearchCount(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف قصير: ${searchMetricsAvailable && searchPipeline.finalSourcesSnippetOnly !== undefined ? formatSearchCount(searchPipeline.finalSourcesSnippetOnly) : '—'}</p><p class="settings-help-text">يُصنّف المصدر حسب طول النص المستخرج، وليس حسب موثوقية الناشر.</p><p>تنوع الناشرين ذوي النص الكامل: ${searchMetricsAvailable && searchPipeline.finalFullTextPublisherDomains !== undefined ? formatSearchCount(searchPipeline.finalFullTextPublisherDomains) : '—'}</p>
           <p>نسبة المصادر ذات النص الكامل: ${searchMetricsAvailable && fullTextCoverage !== null ? fullTextCoverage + '%' : '—'}</p></div></div>
+          <div class="settings-preference-row"><div><strong>أسباب استبعاد النتائج</strong>
+            <p>خارج نطاق التاريخ: ${searchMetricsAvailable ? formatSearchCount(searchPipeline.dateGateRejected) : '—'} · مكررة: ${searchMetricsAvailable ? formatSearchCount(searchPipeline.duplicateRejected) : '—'} · إشارة موضوعية ضعيفة: ${searchMetricsAvailable ? formatSearchCount(searchPipeline.lowSignalRejected) : '—'}</p>
+            <p>رابط غير صالح: ${searchMetricsAvailable ? formatSearchCount(searchPipeline.invalidUrlRejected) : '—'} · دليل تخصصي غير كافٍ: ${searchMetricsAvailable ? formatSearchCount(searchPipeline.missingSpecificEvidenceRejected) : '—'}</p>
+            <p class="settings-help-text">استبعاد مرحلة استخراج النص: استبعاد صريح ${searchMetricsAvailable ? formatSearchCount(searchPipeline.extractionRejections?.explicitExclusion) : '—'} · صفحات فيديو ${searchMetricsAvailable ? formatSearchCount(searchPipeline.extractionRejections?.videoPage) : '—'} · مجمّعات غير موثّقة ${searchMetricsAvailable ? formatSearchCount(searchPipeline.extractionRejections?.unverifiedAggregator) : '—'}.</p>
+          </div></div>
           <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر. وتوضح حالة التنفيذ أو الفشل حتى لا تُعرض إحصاءات عملية سابقة على أنها نتيجة البحث الجاري.</p>
         </div>
       </section>
