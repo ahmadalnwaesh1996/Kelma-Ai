@@ -1905,8 +1905,16 @@ function hasMarkdownTableWithData(answer) {
 
 app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, res) => {
   const requestAbortController = new AbortController();
+  // حد زمني إجمالي للمحادثة، يشمل النموذج الأساسي والاحتياطي.
+  // يمنع بقاء الطلب مفتوحاً إذا علّق أحد مزوّدي الذكاء الاصطناعي.
+  const CHAT_PROVIDER_DEADLINE_MS = 85000;
+  let requestDeadlineExceeded = false;
+  const requestDeadline = setTimeout(() => {
+    requestDeadlineExceeded = true;
+    requestAbortController.abort();
+  }, CHAT_PROVIDER_DEADLINE_MS);
   const abortIfDisconnected = () => {
-    if (!res.writableEnded) requestAbortController.abort();
+    if (!res.writableEnded && !requestDeadlineExceeded) requestAbortController.abort();
   };
   req.once("aborted", abortIfDisconnected);
   res.once("close", abortIfDisconnected);
@@ -1993,6 +2001,14 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
     });
 
   } catch (error) {
+    if (requestDeadlineExceeded && !res.writableEnded) {
+      console.warn("Chat provider deadline exceeded:", { requestId: req.requestId, deadlineMs: CHAT_PROVIDER_DEADLINE_MS });
+      recordDeveloperError(req, 504, "انتهت مهلة مزوّدي الذكاء الاصطناعي");
+      return res.status(504).json({
+        code: "AI_PROVIDER_TIMEOUT",
+        error: "استغرق الحصول على الإجابة وقتاً أطول من المسموح. لم تُحفظ هذه المحاولة؛ يمكنك إعادة الإرسال."
+      });
+    }
     if (requestAbortController.signal.aborted || error.name === "AbortError") return;
     console.error(
       "Chat error:",
@@ -2032,6 +2048,7 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
         "تعذر إكمال الطلب."
     });
   } finally {
+    clearTimeout(requestDeadline);
     req.removeListener("aborted", abortIfDisconnected);
     res.removeListener("close", abortIfDisconnected);
   }
