@@ -6158,7 +6158,7 @@ function renderDeveloperPage() {
   const overviewReady = Boolean(developerDiagnostics?.ok && data.server && data.supabase && data.ai);
   const overviewHealthy = overviewReady && server.status === 'running' && data.supabase?.authStatus === 'connected' && ai.status === 'configured';
   const overviewState = !overviewReady ? 'unknown' : overviewHealthy ? 'good' : 'warning';
-  const overviewLabel = overviewState === 'good' ? 'جميع الخدمات الأساسية تعمل' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'بانتظار بيانات التشخيص';
+  const overviewLabel = overviewState === 'good' ? 'إعداد الخدمات الأساسية مكتمل' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'بانتظار بيانات التشخيص';
   const recentErrorCount = Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0;
   const totalChecksCount = Array.isArray(data.checks) ? data.checks.length : 0;
   const heapUsedMb = Number(stabilityMemory.heapUsedMb || 0);
@@ -6189,6 +6189,7 @@ function renderDeveloperPage() {
           <span class="developer-overview-indicator" aria-hidden="true"></span>
           <div><strong>${overviewLabel}</strong><small>${overviewReady ? 'آخر تحديث: ' + escapeHtml(checked) : 'اضغط تحديث الفحص لجلب الحالة الفعلية للخدمات.'}</small></div>
         </div>
+        <p class="settings-note">هذا المؤشر يتحقق من جاهزية الخادم واتصال المصادقة ووجود إعدادات مزود الذكاء الاصطناعي؛ ولا يُعد إثباتاً لنجاح استجابة المزود. استخدم اختبار استجابة الذكاء الاصطناعي للتحقق الفعلي.</p>
         <div class="developer-overview-grid">
           <a class="developer-overview-metric" href="#developer-system"><small>الخدمات الأساسية</small><strong>${overviewReady ? (overviewHealthy ? '3 / 3' : ((server.status === 'running' ? 1 : 0) + (data.supabase?.authStatus === 'connected' ? 1 : 0) + (ai.status === 'configured' ? 1 : 0)) + ' / 3') : '—'}</strong></a>
           <a class="developer-overview-metric" href="#developer-errors"><small>الأخطاء المعروضة</small><strong>${overviewReady ? recentErrorCount : '—'}</strong></a>
