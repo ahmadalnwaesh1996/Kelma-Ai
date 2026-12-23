@@ -6163,8 +6163,7 @@ function renderDeveloperPage() {
   const limits = data.limits || {};
   const search = data.search || {};
   const searchAvailable = Boolean(search.recordedAt);
-  const searchMetricsAvailable = search.status === 'completed' ||
-    (search.status === 'failed' && typeof search.received === 'number');
+  const searchMetricsAvailable = typeof search.received === 'number';
   const searchStatusLabel = search.status === 'running' || search.status === 'processing'
     ? 'البحث قيد التنفيذ'
     : search.status === 'failed'
@@ -6172,6 +6171,19 @@ function renderDeveloperPage() {
       : search.status === 'completed'
         ? 'آخر عملية بحث اكتملت'
         : 'غير مختبر منذ آخر تشغيل';
+  const searchStageLabels = {
+    searching: 'جمع النتائج من مسارات البحث',
+    verifying: 'ترتيب النتائج والتحقق من صلاحيتها',
+    completed: 'اكتملت العملية',
+    failed: 'توقفت العملية بسبب إخفاق'
+  };
+  const searchStageLabel = searchStageLabels[search.stage] || (searchAvailable ? 'المرحلة غير محددة في السجل' : 'لا توجد عملية محفوظة');
+  const searchFailureLabels = {
+    no_valid_results: 'لم تجتز أي صفحة شروط الصلة والتحقق؛ لم تتوفر نتائج صالحة.',
+    timeout: 'انتهت مهلة البحث قبل اكتمال العملية.',
+    search_error: 'حدث خطأ أثناء تنفيذ البحث أو تجهيز الإجابة.'
+  };
+  const searchFailureLabel = searchFailureLabels[search.failureType] || '';
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
@@ -6270,11 +6282,14 @@ function renderDeveloperPage() {
         <div class="settings-group-heading"><strong>مراقبة البحث المباشر</strong><small>آخر عملية بحث مسجلة داخل ذاكرة الخادم فقط</small></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>حالة بيانات البحث</strong><p>${escapeHtml(searchStatusLabel)}${searchAvailable ? ' · آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) : ' · لا يعني ذلك أن خدمة البحث متعطلة؛ تظهر المقاييس بعد اكتمال مرحلة جمع النتائج.'}</p></div>${statusPill(search.status === 'completed', 'مكتملة', search.status === 'failed' ? 'فشلت' : (search.status === 'running' || search.status === 'processing' ? 'قيد التنفيذ' : 'غير مختبرة'))}</div>
+          <div class="settings-preference-row"><div><strong>مرحلة البحث</strong><p>${escapeHtml(searchStageLabel)}</p></div>${statusPill(search.status === 'completed', 'اكتملت', search.status === 'failed' ? 'متوقفة' : (search.status === 'running' || search.status === 'processing' ? 'تعمل' : 'غير متاحة'))}</div>
+          ${search.status === 'failed' ? '<p class="settings-note developer-search-failure">' + escapeHtml(searchFailureLabel || 'لم يُسجّل سبب تفصيلي لهذا الإخفاق.') + '</p>' : ''}
           <div class="developer-performance-grid">
             <div class="settings-card developer-performance-card"><small>النتائج المستلمة</small><strong>${searchMetricsAvailable ? Number(search.received || 0) : '—'}</strong><span>من جميع مسارات البحث</span></div>
-            <div class="settings-card developer-performance-card"><small>بعد الترتيب والتحقق</small><strong>${searchMetricsAvailable ? Number(search.uniqueReturned || 0) : '—'}</strong><span>نتائج اجتازت التصفية</span></div>
+            <div class="settings-card developer-performance-card"><small>بعد المطابقة والترتيب</small><strong>${searchMetricsAvailable && Number.isFinite(Number(search.matchedAndRanked)) ? Number(search.matchedAndRanked) : '—'}</strong><span>مرشحات مرتبة قبل التحقق النهائي</span></div>
+            <div class="settings-card developer-performance-card"><small>النتائج الصالحة النهائية</small><strong>${searchMetricsAvailable && Number.isFinite(Number(search.uniqueReturned)) ? Number(search.uniqueReturned) : '—'}</strong><span>اجتازت التصفية والتحقق</span></div>
             <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? Number(search.searchQueryCount || 0) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? Number(search.searchQueryFailures || 0) : '—'}</span></div>
-            <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? Number(search.dateGateRejected || 0) : '—'}</strong><span>تم استبعادها عند وجود نطاق زمني</span></div>
+            <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? Number(search.dateGateRejected || 0) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
           </div>
           <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>عدد المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'}</p></div></div>
           ${searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => '<div><span>' + escapeHtml(String(item.lane || 'general')) + (item.failed ? ' · تعذّر' : '') + '</span><strong>' + Number(item.returned || 0) + '</strong></div>').join('') + '</div>' : ''}
