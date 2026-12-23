@@ -27741,3 +27741,22 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
   grid-column: 2 !important;
   justify-self: end !important;
 }
+
+
+/* 2.8.116 — slightly enlarge the chat button while keeping it at the far right. */
+#view .sidebar .sidebar-account-area {
+  direction: rtl !important;
+  grid-template-columns: 80px minmax(0,1fr) !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-dock-chat {
+  grid-column: 1 !important;
+  justify-self: start !important;
+  width: 80px !important;
+  min-width: 80px !important;
+  max-width: 80px !important;
+  height: 40px !important;
+  min-height: 40px !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-account-card {
+  grid-column: 2 !important;
+}
