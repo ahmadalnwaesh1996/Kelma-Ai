@@ -24883,3 +24883,51 @@ html:not([data-app-theme="light"]) .topbar-chat-actions .topbar-temporary-button
     margin-top: 20px !important;
   }
 }
+
+/* KELMA AI — welcome motion polish: subtle, accessible entrance */
+@keyframes kelmaWelcomeRise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes kelmaWelcomeGlow {
+  0% { box-shadow: 0 0 0 0 rgba(79,216,212,0); }
+  55% { box-shadow: 0 0 0 9px rgba(79,216,212,.045); }
+  100% { box-shadow: 0 0 0 7px rgba(79,216,212,.022); }
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) {
+  animation: kelmaWelcomeRise .48s cubic-bezier(.2,.7,.25,1) both;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .chat-empty-icon {
+  animation: kelmaWelcomeRise .55s cubic-bezier(.2,.7,.25,1) both,
+             kelmaWelcomeGlow 1.1s ease-out .12s both;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .chat-empty-kicker,
+#view .chat-empty-state:not(.temporary-chat-welcome) h2,
+#view .chat-empty-state:not(.temporary-chat-welcome) > p {
+  animation: kelmaWelcomeRise .42s ease-out both;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .chat-empty-kicker { animation-delay: .08s; }
+#view .chat-empty-state:not(.temporary-chat-welcome) h2 { animation-delay: .14s; }
+#view .chat-empty-state:not(.temporary-chat-welcome) > p { animation-delay: .2s; }
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip {
+  animation: kelmaWelcomeRise .38s ease-out both;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip:nth-child(1) { animation-delay: .22s; }
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip:nth-child(2) { animation-delay: .27s; }
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip:nth-child(3) { animation-delay: .32s; }
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip:nth-child(4) { animation-delay: .37s; }
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip:active {
+  transform: translateY(0) scale(.985) !important;
+}
+#view > .chat-page > .chat-composer .composer-box {
+  transition: border-color .22s ease, box-shadow .22s ease, background .22s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  #view .chat-empty-state:not(.temporary-chat-welcome),
+  #view .chat-empty-state:not(.temporary-chat-welcome) *,
+  #view > .chat-page > .chat-composer .composer-box {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
