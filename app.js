@@ -4956,18 +4956,23 @@ async function sendPrompt(customPrompt) {
       throw new Error('لم يصل رد من المساعد.');
     }
 
+    let completedAssistantMessage;
     if (streamingMessage) {
       streamingMessage.content = answer;
       streamingMessage.sources = responseSources;
       streamingMessage.reportData = files.length ? { attachmentsText } : null;
+      streamingMessage.metadata = streamingMessage.metadata || {};
       delete streamingMessage.isStreaming;
+      completedAssistantMessage = streamingMessage;
     } else {
-      messages.push({
+      completedAssistantMessage = {
         role: 'assistant',
         content: answer,
         sources: responseSources,
-        reportData: files.length ? { attachmentsText } : null
-      });
+        reportData: files.length ? { attachmentsText } : null,
+        metadata: {}
+      };
+      messages.push(completedAssistantMessage);
     }
     speakAssistantReply(answer);
 
