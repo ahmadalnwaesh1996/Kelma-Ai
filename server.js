@@ -471,7 +471,8 @@ app.post("/api/developer/test-groq", developerGroqTestLimiter, async (req, res) 
   }
 });
 
-// محاكاة آمنة لمسار Groq الاحتياطي: لا تستدعي Gemini ولا تغيّر مسار المحادثات الفعلي.
+// اختبار سلسلة الاحتياط الفعلية المستخدمة في /api/chat.
+// يُستبدل اتصال Gemini بدالة اختبار تفشل عمداً، ثم يمر الطلب عبر محرك الاحتياط نفسه.
 const developerGroqFallbackTestLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 2,
@@ -494,44 +495,64 @@ app.post("/api/developer/test-groq-fallback", developerGroqFallbackTestLimiter, 
 
   const startedAt = Date.now();
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 18000);
+  const timeout = setTimeout(() => controller.abort(), 22000);
   try {
-    // محاكاة تعذّر Gemini ثم تنفيذ نفس محوّل Groq المستخدم في المسار الاحتياطي.
-    const simulatedGeminiFailure = true;
-    if (!simulatedGeminiFailure) throw new Error("Fallback simulation was not activated.");
-    console.info("Developer fallback simulation: Gemini unavailable; invoking Groq.", {
-      requestId: req.requestId
+    const simulatedGeminiFailure = async model => {
+      console.info("Developer fallback chain test: simulating Gemini failure.", {
+        requestId: req.requestId, model
+      });
+      const error = new Error("Simulated Gemini provider failure for developer fallback test.");
+      error.status = 503;
+      throw error;
+    };
+
+    const testFallbackEngine = createAskGemini({
+      getGeminiApiKey: () => true,
+      hasGroq: () => getGroqKeys().length > 0,
+      hasOpenRouter: () => false,
+      models: () => [GEMINI_MODEL, GEMINI_FALLBACK_MODEL],
+      systemInstruction: SYSTEM_INSTRUCTION,
+      requestGemini: simulatedGeminiFailure,
+      requestGroq,
+      requestOpenRouter,
+      isTemporaryGeminiError,
+      sleep,
+      logger: console
     });
-    const answer = await requestGroq(
+
+    const answer = await testFallbackEngine(
       [{ role: "user", parts: [{ text: "أجب بكلمة واحدة فقط: نجح" }] }],
-      controller.signal,
-      "هذا اختبار لمسار Groq الاحتياطي بعد محاكاة تعذّر Gemini. أجب بكلمة واحدة فقط."
+      controller.signal
     );
     if (typeof answer !== "string" || !answer.trim()) throw new Error("EMPTY_GROQ_FALLBACK_RESPONSE");
+
     const responseTimeMs = Date.now() - startedAt;
     const testedAt = new Date().toISOString();
     const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
-    recordDeveloperCheck("اختبار انتقال Groq الاحتياطي", true, responseTimeMs, testedAt);
-    console.info("Developer Groq fallback simulation succeeded:", {
+    recordDeveloperCheck("اختبار سلسلة Gemini إلى Groq", true, responseTimeMs, testedAt);
+    console.info("Developer Groq fallback chain test succeeded:", {
       requestId: req.requestId, model, responseTimeMs
     });
     return res.json({
-      success: true, simulatedGeminiFailure: true, fallbackProvider: "Groq",
+      success: true,
+      simulatedGeminiFailure: true,
+      fallbackProvider: "Groq",
+      fallbackChain: ["Gemini primary (simulated failure)", "Gemini fallback (simulated failure)", "Groq"],
       model, responseTimeMs, testedAt,
-      note: "نجحت المحاكاة باستخدام محوّل Groq الاحتياطي دون تعطيل Gemini."
+      note: "نجح محرك الاحتياط الفعلي المستخدم في المحادثات بالانتقال إلى Groq بعد محاكاة فشل نموذجي Gemini. لم يتم استدعاء Gemini أو OpenRouter أثناء الاختبار."
     });
   } catch (error) {
     const responseTimeMs = Date.now() - startedAt;
     const testedAt = new Date().toISOString();
-    recordDeveloperCheck("اختبار انتقال Groq الاحتياطي", false, responseTimeMs, testedAt);
-    recordDeveloperError(req, 502, "فشل اختبار انتقال Groq الاحتياطي");
-    console.warn("Developer Groq fallback simulation failed:", {
+    recordDeveloperCheck("اختبار سلسلة Gemini إلى Groq", false, responseTimeMs, testedAt);
+    recordDeveloperError(req, 502, "فشل اختبار سلسلة Groq الاحتياطية");
+    console.warn("Developer Groq fallback chain test failed:", {
       requestId: req.requestId, status: Number(error?.status) || null,
-      message: String(error?.message || "Groq fallback simulation failed").slice(0, 160)
+      message: String(error?.message || "Groq fallback chain test failed").slice(0, 160)
     });
     return res.status(502).json({
       success: false, responseTimeMs, testedAt,
-      error: "فشلت محاكاة الانتقال إلى Groq. راجع حالة الخدمة وسجلات الخادم."
+      error: "فشل اختبار سلسلة الاحتياط الفعلية. تحقق من Groq وسجلات الخادم."
     });
   } finally {
     clearTimeout(timeout);
@@ -1776,9 +1797,11 @@ const { createAskGemini } = require("./ai-provider-fallback");
 
 const askGemini = createAskGemini({
   getGeminiApiKey: () => getGeminiKeys().length > 0,
+  hasGroq: () => getGroqKeys().length > 0,
   hasOpenRouter: () => getOpenRouterKeys().length > 0,
   models: () => [GEMINI_MODEL, GEMINI_FALLBACK_MODEL],
   systemInstruction: SYSTEM_INSTRUCTION,
+  requestGroq,
   getSystemInstruction: () => {
     const now = new Date();
     const dateParts = new Intl.DateTimeFormat("en", {
