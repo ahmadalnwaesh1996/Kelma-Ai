@@ -2355,6 +2355,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     const normalizedTemporalQuery = query.toLowerCase();
     const asksForRecentNews = /أحدث|آخر|جديد|حديث|مستجدات|تطورات|اخبار|أخبار|latest|recent|newest|news|updates|developments/i.test(normalizedTemporalQuery);
     const monthYearMatch = query.match(/(يناير|كانون الثاني|فبراير|شباط|مارس|آذار|ابريل|أبريل|نيسان|مايو|أيار|يونيو|حزيران|يوليو|تموز|اغسطس|أغسطس|آب|سبتمبر|أيلول|اكتوبر|أكتوبر|تشرين الأول|نوفمبر|تشرين الثاني|ديسمبر|كانون الأول)\s*(20\d{2})/i);
+    // An explicitly requested calendar year (for example "during 2026")
+    // must not fall back to the default seven-day window for "latest" queries.
+    // Month-specific requests still take precedence over the year-only range.
+    const explicitYearMatch = query.match(/(?:خلال\s+(?:عام|سنة)\s+|(?:عام|سنة|في|طوال)\s+|\b(?:during|throughout|in|year)\s+)(20\d{2})\b/i);
     const isTimeSensitive = asksForRecentNews || Boolean(monthYearMatch) ||
       /خلال هذا الشهر|هذا الأسبوع|الاسبوع الماضي|الأسبوع الماضي|آخر أسبوع|اخر اسبوع|خلال الأيام السبعة الماضية|خلال الايام السبعة الماضية|آخر 7 أيام|اخر 7 ايام|الأيام السبعة الماضية|اليوم|آخر 24 ساعة|اخر 24 ساعه|هذا العام|this month|this week|last week|past week|last 7 days|past 7 days|today|last 24 hours|this year/i.test(normalizedTemporalQuery);
     const searchQueries = [query];
@@ -2424,6 +2428,23 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           ? (todayIso < monthEnd ? todayIso : monthEnd)
           : monthEnd;
         if (startDate <= todayIso) requestedDateRange = { startDate, endDate };
+      }
+    }
+
+    // An explicitly requested calendar year must be searched as a full year
+    // (through today for the current year), even when the query also says "latest".
+    if (!requestedDateRange && explicitYearMatch) {
+      const requestedYear = Number(explicitYearMatch[1]);
+      const now = new Date();
+      const currentYear = now.getUTCFullYear();
+      if (requestedYear <= currentYear) {
+        const startDate = requestedYear + "-01-01";
+        const yearEnd = requestedYear + "-12-31";
+        const todayIso = now.toISOString().slice(0, 10);
+        requestedDateRange = {
+          startDate,
+          endDate: requestedYear === currentYear && todayIso < yearEnd ? todayIso : yearEnd
+        };
       }
     }
 
