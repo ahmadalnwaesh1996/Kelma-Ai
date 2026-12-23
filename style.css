@@ -28530,3 +28530,19 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button{
   background:rgba(196,245,43,.42) !important;
   opacity:.7 !important;
 }
+
+
+/* 2.8.126 — use the brand lime for both sidebar heading underlines and archived icon. */
+#kelmaSidebar .sidebar-projects-heading strong::after,
+#kelmaSidebar .sidebar-conversations > .sidebar-section-label:first-child::after{
+  background:#C4F52B !important;
+  opacity:1 !important;
+}
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon,
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon svg{
+  color:#C4F52B !important;
+  stroke:#C4F52B !important;
+}
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link .sidebar-nav-icon svg path{
+  stroke:#C4F52B !important;
+}
