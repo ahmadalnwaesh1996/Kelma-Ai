@@ -25317,3 +25317,34 @@ html[data-app-theme="light"] #view .chat-page .btn:not(.secondary):not(.ghost) {
     transition:none !important;
   }
 }
+
+
+/* KELMA AI — make conversation density apply to the current messages-list markup. */
+/* The active renderer uses .messages-list and .message-row, not the legacy
+   .chat-messages/.chat-message pair. Keep both density modes reversible. */
+html[data-chat-appearance="comfortable"] #view .messages-list {
+  gap: 28px !important;
+}
+html[data-chat-appearance="comfortable"] #view .message-row .message-content,
+html[data-chat-appearance="comfortable"] #view .message-row .message-content p {
+  line-height: 1.9 !important;
+}
+html[data-chat-appearance="comfortable"] #view .message-row .message-content p {
+  margin-bottom: 12px;
+}
+html[data-chat-appearance="compact"] #view .messages-list {
+  gap: 13px !important;
+}
+html[data-chat-appearance="compact"] #view .message-row .message-content,
+html[data-chat-appearance="compact"] #view .message-row .message-content p {
+  line-height: 1.7 !important;
+}
+html[data-chat-appearance="compact"] #view .message-row .message-content p {
+  margin-bottom: 7px;
+}
+@media (prefers-reduced-motion: reduce) {
+  #view .messages-list,
+  #view .message-row .message-content {
+    scroll-behavior: auto !important;
+  }
+}
