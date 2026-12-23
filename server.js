@@ -471,6 +471,73 @@ app.post("/api/developer/test-groq", developerGroqTestLimiter, async (req, res) 
   }
 });
 
+// محاكاة آمنة لمسار Groq الاحتياطي: لا تستدعي Gemini ولا تغيّر مسار المحادثات الفعلي.
+const developerGroqFallbackTestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 2,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد اختبارات المسار الاحتياطي. حاول لاحقاً." }
+});
+
+app.post("/api/developer/test-groq-fallback", developerGroqFallbackTestLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    return res.status(req.authenticatedUser?.id ? 403 : 401).json({ error: "غير مصرح بالوصول إلى أدوات المطوّر." });
+  }
+  if (!verifyDeveloperPanelToken(req)) {
+    return res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
+  }
+  if (!getGroqKeys().length) {
+    return res.status(503).json({ success: false, error: "مفتاح Groq غير مضبوط في بيئة الخادم التجريبي." });
+  }
+
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
+  try {
+    // محاكاة تعذّر Gemini ثم تنفيذ نفس محوّل Groq المستخدم في المسار الاحتياطي.
+    const simulatedGeminiFailure = true;
+    if (!simulatedGeminiFailure) throw new Error("Fallback simulation was not activated.");
+    console.info("Developer fallback simulation: Gemini unavailable; invoking Groq.", {
+      requestId: req.requestId
+    });
+    const answer = await requestGroq(
+      [{ role: "user", parts: [{ text: "أجب بكلمة واحدة فقط: نجح" }] }],
+      controller.signal,
+      "هذا اختبار لمسار Groq الاحتياطي بعد محاكاة تعذّر Gemini. أجب بكلمة واحدة فقط."
+    );
+    if (typeof answer !== "string" || !answer.trim()) throw new Error("EMPTY_GROQ_FALLBACK_RESPONSE");
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+    recordDeveloperCheck("اختبار انتقال Groq الاحتياطي", true, responseTimeMs, testedAt);
+    console.info("Developer Groq fallback simulation succeeded:", {
+      requestId: req.requestId, model, responseTimeMs
+    });
+    return res.json({
+      success: true, simulatedGeminiFailure: true, fallbackProvider: "Groq",
+      model, responseTimeMs, testedAt,
+      note: "نجحت المحاكاة باستخدام محوّل Groq الاحتياطي دون تعطيل Gemini."
+    });
+  } catch (error) {
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    recordDeveloperCheck("اختبار انتقال Groq الاحتياطي", false, responseTimeMs, testedAt);
+    recordDeveloperError(req, 502, "فشل اختبار انتقال Groq الاحتياطي");
+    console.warn("Developer Groq fallback simulation failed:", {
+      requestId: req.requestId, status: Number(error?.status) || null,
+      message: String(error?.message || "Groq fallback simulation failed").slice(0, 160)
+    });
+    return res.status(502).json({
+      success: false, responseTimeMs, testedAt,
+      error: "فشلت محاكاة الانتقال إلى Groq. راجع حالة الخدمة وسجلات الخادم."
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 // ================================
 // إعداد رفع الملفات
 // ================================
