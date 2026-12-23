@@ -6437,7 +6437,42 @@ function renderDeveloperPage() {
   const alertPriorityRank = { high: 0, medium: 1, info: 2 };
   developerAlerts.sort((left, right) => alertPriorityRank[left.priority] - alertPriorityRank[right.priority]);
   const developerAlertCounts = { high: developerAlerts.filter(item => item.priority === 'high').length, medium: developerAlerts.filter(item => item.priority === 'medium').length, info: developerAlerts.filter(item => item.priority === 'info').length };
-  const developerAlertsMarkup = developerAlerts.map(item => '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'متابعة' : 'معلومة') + '</span></div><p>' + escapeHtml(item.detail) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>').join('');
+  const diagnosticErrorRows = Array.isArray(data.errors?.recent) ? data.errors.recent : [];
+  const diagnosticEventRows = Array.isArray(data.events) ? data.events : [];
+  const diagnosticErrorGroups = Object.values(diagnosticErrorRows.reduce((groups, item) => {
+    const category = String(item.category || 'خطأ غير محدد').trim().slice(0, 80);
+    const endpoint = String(item.endpoint || 'مسار غير محدد').trim().slice(0, 120);
+    const key = category + '::' + endpoint;
+    if (!groups[key]) groups[key] = { category, endpoint, count: 0, latestAt: null, statuses: {} };
+    groups[key].count += 1;
+    const status = Number(item.status || 0);
+    if (status) groups[key].statuses[status] = (groups[key].statuses[status] || 0) + 1;
+    const stamp = Date.parse(item.at || '');
+    if (Number.isFinite(stamp) && (!groups[key].latestAt || stamp > groups[key].latestAt)) groups[key].latestAt = stamp;
+    return groups;
+  }, {})).sort((left, right) => right.count - left.count || (right.latestAt || 0) - (left.latestAt || 0)).slice(0, 4);
+  const diagnosticEventGroups = Object.values(diagnosticEventRows.reduce((groups, item) => {
+    const category = String(item.category || 'النظام').trim().slice(0, 80);
+    const level = ['info', 'warning', 'error'].includes(item.level) ? item.level : 'info';
+    const key = category + '::' + level;
+    if (!groups[key]) groups[key] = { category, level, count: 0, latestAt: null };
+    groups[key].count += 1;
+    const stamp = Date.parse(item.at || '');
+    if (Number.isFinite(stamp) && (!groups[key].latestAt || stamp > groups[key].latestAt)) groups[key].latestAt = stamp;
+    return groups;
+  }, {})).sort((left, right) => right.count - left.count || (right.latestAt || 0) - (left.latestAt || 0)).slice(0, 4);
+  const timedErrorRows = diagnosticErrorRows.map(item => ({ item, stamp: Date.parse(item.at || '') })).filter(entry => Number.isFinite(entry.stamp));
+  const timedEventRows = diagnosticEventRows.map(item => ({ item, stamp: Date.parse(item.at || '') })).filter(entry => Number.isFinite(entry.stamp));
+  const temporallyAdjacentErrors = timedErrorRows.filter(error => timedEventRows.some(event => Math.abs(event.stamp - error.stamp) <= 120000)).length;
+  const diagnosticPatternDataAvailable = diagnosticErrorRows.length > 0 || diagnosticEventRows.length > 0;
+  const diagnosticPatternMarkup = diagnosticErrorGroups.length || diagnosticEventGroups.length ?
+    '<div class="developer-pattern-columns">' +
+    '<div class="developer-pattern-column"><strong class="developer-pattern-heading">الفئات والمسارات المتكررة</strong>' +
+    (diagnosticErrorGroups.length ? diagnosticErrorGroups.map(group => '<article class="developer-pattern-row"><div><b>' + escapeHtml(group.category) + '</b><small>' + escapeHtml(group.endpoint) + '</small></div><span>' + group.count + ' مرات</span></article>').join('') : '<p class="settings-note">لا توجد أخطاء كافية لتجميعها.</p>') + '</div>' +
+    '<div class="developer-pattern-column"><strong class="developer-pattern-heading">أنماط أحداث النظام</strong>' +
+    (diagnosticEventGroups.length ? diagnosticEventGroups.map(group => '<article class="developer-pattern-row"><div><b>' + escapeHtml(group.category) + '</b><small>' + (group.level === 'error' ? 'خطأ' : group.level === 'warning' ? 'تحذير' : 'معلومة') + '</small></div><span>' + group.count + ' مرات</span></article>').join('') : '<p class="settings-note">لا توجد أحداث كافية لتجميعها.</p>') + '</div></div>' :
+    '<div class="developer-pattern-empty"><strong>لا توجد سجلات كافية لاكتشاف الأنماط</strong><p>ستظهر النتائج بعد تسجيل أخطاء أو أحداث جديدة.</p></div>';
+  const developerAlertsMarkup = developerAlerts.map(item =>  const developerAlertsMarkup = developerAlerts.map(item => '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'متابعة' : 'معلومة') + '</span></div><p>' + escapeHtml(item.detail) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>').join('');
   return `
     <main class="standard-page developer-page">
       <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير JSON</button></div>
@@ -6459,7 +6494,7 @@ function renderDeveloperPage() {
           <a class="developer-overview-metric" href="#developer-stability"><small>أخطاء آخر 15 دقيقة</small><strong>${overviewReady ? Number(stability.serverErrorsLast15Minutes || 0) + Number(stability.providerFailuresLast15Minutes || 0) : '—'}</strong></a>
         </div>
         <nav class="developer-quick-nav" aria-label="التنقل داخل لوحة المطور">
-          <a href="#developer-system">حالة النظام</a><a href="#developer-alerts">مركز التنبيهات</a><a href="#developer-search">البحث المباشر</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
+          <a href="#developer-system">حالة النظام</a><a href="#developer-alerts">مركز التنبيهات</a><a href="#developer-patterns">تحليل الأنماط</a><a href="#developer-search">البحث المباشر</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
         </nav>
       </section>
       <section class="settings-group developer-alerts-group" id="developer-alerts">
@@ -6475,6 +6510,19 @@ function renderDeveloperPage() {
             ${!developerDiagnostics?.ok ? '<div class="developer-alerts-empty"><strong>لا توجد بيانات كافية حتى الآن</strong><p>حدّث فحص النظام لعرض التنبيهات المبنية على المؤشرات الفعلية.</p></div>' : developerAlerts.length ? developerAlertsMarkup : '<div class="developer-alerts-empty is-clear"><span aria-hidden="true">✓</span><strong>لا توجد تنبيهات حالياً</strong><p>لم ترصد المؤشرات المتاحة حالات تتجاوز عتبات التنبيه المحددة.</p></div>'}
           </div>
           <p class="developer-alerts-footnote">التنبيهات للقراءة والتوجيه فقط؛ لا تنفّذ تغييرات تلقائية على الخادم ولا تعرض بيانات المستخدمين أو أسرار الخدمات.</p>
+        </div>
+      </section>
+      <section class="settings-group developer-patterns-group" id="developer-patterns">
+        <div class="settings-group-heading"><strong>تحليل أنماط الأخطاء والأحداث</strong><small>تحليل محلي للسجلات المتاحة فقط</small></div>
+        <div class="developer-pattern-panel">
+          <div class="developer-pattern-summary">
+            <div><strong>${developerDiagnostics?.ok ? diagnosticErrorRows.length : "—"}</strong><span>أخطاء معروضة</span></div>
+            <div><strong>${developerDiagnostics?.ok ? diagnosticEventRows.length : "—"}</strong><span>أحداث مسجلة</span></div>
+            <div><strong>${developerDiagnostics?.ok ? diagnosticErrorGroups.filter(group => group.count > 1).length : "—"}</strong><span>مجموعات أخطاء متكررة</span></div>
+            <div><strong>${developerDiagnostics?.ok ? temporallyAdjacentErrors : "—"}</strong><span>أخطاء قرب حدث زمني</span></div>
+          </div>
+          ${!developerDiagnostics?.ok ? '<div class="developer-pattern-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث الفحص لجلب السجلات التي يمكن تحليلها.</p></div>' : diagnosticPatternDataAvailable ? diagnosticPatternMarkup : '<div class="developer-pattern-empty"><strong>لا توجد سجلات حتى الآن</strong><p>سيبدأ التحليل عند توفر أحداث أو أخطاء مسجلة.</p></div>'}
+          <p class="developer-pattern-note">التكرار والتقارب الزمني مؤشرات للمراجعة فقط، ولا تثبت أن حدثاً تسبب في خطأ. يعتمد التحليل على آخر السجلات التي يعرضها الخادم، وليس على سجل تاريخي كامل.</p>
         </div>
       </section>
       <section class="settings-group" id="developer-system">
