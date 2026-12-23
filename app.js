@@ -6139,6 +6139,8 @@ function renderDeveloperPage() {
   const ai = data.ai || {};
   const limits = data.limits || {};
   const search = data.search || {};
+  const searchAvailable = Boolean(search.recordedAt);
+  const searchStatusLabel = searchAvailable ? 'توجد بيانات لآخر عملية بحث' : 'غير مختبر منذ آخر تشغيل';
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
@@ -6209,9 +6211,9 @@ function renderDeveloperPage() {
       <section class="settings-group" id="developer-system">
         <div class="settings-group-heading"><strong>حالة النظام</strong><small>آخر فحص: ${escapeHtml(checked)}</small></div>
         <div class="settings-card">
-          <div class="settings-preference-row"><div><strong>خادم التطبيق</strong><p>${escapeHtml(server.status === 'running' ? 'الخادم يعمل ويستجيب' : (developerDiagnostics?.ok === false ? 'تعذر جلب حالة الخادم' : 'بانتظار الفحص'))}</p></div>${statusPill(server.status === 'running','يعمل','غير متاح')}</div>
-          <div class="settings-preference-row"><div><strong>خدمة الذكاء الاصطناعي</strong><p>${escapeHtml(ai.status === 'configured' ? 'تم إعداد مزود ذكاء اصطناعي' : (ai.status === 'not_configured' ? 'لم يتم إعداد مزود ذكاء اصطناعي' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(ai.status === 'configured','مهيأة','تحتاج فحص')}</div>
-          <div class="settings-preference-row"><div><strong>خدمة الحسابات وقاعدة المصادقة</strong><p>${escapeHtml(data.supabase?.authStatus === 'connected' ? 'اتصال خدمة المصادقة ناجح' : (data.supabase?.authStatus === 'unavailable' ? 'تعذر التحقق من خدمة المصادقة' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(data.supabase?.authStatus === 'connected','متصلة','غير متاحة')}</div>
+          <div class="settings-preference-row"><div><strong>خادم التطبيق</strong><p>${escapeHtml(server.status === 'running' ? 'الخادم يعمل ويستجيب' : (server.status ? 'الخادم غير متاح' : 'لم يتم اختباره بعد'))}</p></div>${statusPill(server.status === 'running','يعمل',server.status ? 'متعطل' : 'غير مختبر')}</div>
+          <div class="settings-preference-row"><div><strong>خدمة الذكاء الاصطناعي</strong><p>${escapeHtml(ai.status === 'configured' ? 'تم إعداد مزود ذكاء اصطناعي؛ الإعداد لا يثبت نجاح الاستجابة' : (ai.status === 'not_configured' ? 'لم يتم إعداد مزود ذكاء اصطناعي' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(ai.status === 'configured', 'الإعداد مكتمل', ai.status === 'not_configured' ? 'غير مهيأة' : 'غير مختبرة')}</div>
+          <div class="settings-preference-row"><div><strong>خدمة الحسابات وقاعدة المصادقة</strong><p>${escapeHtml(data.supabase?.authStatus === 'connected' ? 'اتصال خدمة المصادقة ناجح' : (data.supabase?.authStatus === 'unavailable' ? 'تعذر الاتصال بخدمة المصادقة' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(data.supabase?.authStatus === 'connected', 'متصلة', data.supabase?.authStatus === 'unavailable' ? 'متعذرة' : 'غير مختبرة')}</div>
           ${developerDiagnostics?.ok === false ? '<p class="settings-note">' + escapeHtml(developerDiagnostics.error || 'حدث خطأ أثناء الفحص.') + '</p>' : ''}
           ${developerDiagnosticsLoading ? '<p class="settings-note">جارٍ تحديث بيانات التشخيص…</p>' : ''}
           <div class="developer-ai-test">
@@ -6235,7 +6237,7 @@ function renderDeveloperPage() {
       <section class="settings-group" id="developer-search">
         <div class="settings-group-heading"><strong>مراقبة البحث المباشر</strong><small>آخر عملية بحث مسجلة داخل ذاكرة الخادم فقط</small></div>
         <div class="settings-card">
-          ${search.recordedAt ? '<p class="settings-note">آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="settings-note">لا توجد عملية بحث مسجلة منذ آخر تشغيل للخادم. لن يتم تشغيل بحث تلقائي لملء هذه البيانات.</p>'}
+          <div class="settings-preference-row"><div><strong>حالة بيانات البحث</strong><p>${escapeHtml(searchStatusLabel)}${searchAvailable ? ' · آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) : ' · لا يعني ذلك أن خدمة البحث متعطلة؛ تُسجل البيانات بعد تنفيذ بحث فعلي.'}</p></div>${statusPill(searchAvailable, 'متاحة', 'غير مختبرة')}</div>
           <div class="developer-performance-grid">
             <div class="settings-card developer-performance-card"><small>النتائج المستلمة</small><strong>${search.recordedAt ? Number(search.received || 0) : '—'}</strong><span>من جميع مسارات البحث</span></div>
             <div class="settings-card developer-performance-card"><small>بعد الترتيب والتحقق</small><strong>${search.recordedAt ? Number(search.uniqueReturned || 0) : '—'}</strong><span>نتائج اجتازت التصفية</span></div>
@@ -6328,11 +6330,11 @@ function renderDeveloperPage() {
           </div>
           <div class="settings-preference-row"><div><strong>أخطاء الخادم الداخلية</strong><p>${escapeHtml(String(stability.serverErrorsLast15Minutes ?? '—'))} خلال آخر 15 دقيقة</p></div></div>
           <div class="settings-preference-row"><div><strong>إخفاقات مزوّد الذكاء الاصطناعي</strong><p>${escapeHtml(String(stability.providerFailuresLast15Minutes ?? '—'))} خلال آخر 15 دقيقة · تُعرض منفصلة عن أعطال الخادم</p></div></div>
-          <div class="settings-preference-row"><div><strong>استهلاك ذاكرة العملية</strong><p>الإجمالي ${escapeHtml(String(stabilityMemory.rssMb ?? '—'))} MB · الذاكرة النشطة ${escapeHtml(String(stabilityMemory.heapUsedMb ?? '—'))} MB من ${escapeHtml(String(stabilityMemory.heapTotalMb ?? '—'))} MB</p></div><span class="developer-memory-state is-${memoryState}">${memoryLabel}</span></div>
+          <div class="settings-preference-row"><div><strong>استهلاك ذاكرة العملية</strong><p>الذاكرة الكلية للعملية (RSS): ${escapeHtml(String(stabilityMemory.rssMb ?? '—'))} MB · ذاكرة JavaScript المستخدمة: ${escapeHtml(String(stabilityMemory.heapUsedMb ?? '—'))} MB من ${escapeHtml(String(stabilityMemory.heapTotalMb ?? '—'))} MB المحجوزة حالياً.</p></div><span class="developer-memory-state is-${memoryState}">${memoryLabel}</span></div>
           <div class="developer-memory-meter">
             <div class="developer-memory-meter-heading"><strong>استخدام ذاكرة JavaScript</strong><span>${heapTotalMb > 0 ? heapPercent + '%' : '—'}</span></div>
             <div class="developer-memory-meter-track"><i class="is-${memoryState}" style="width:${heapPercent}%"></i></div>
-            <small>${heapUsedMb.toFixed(1)} MB مستخدمة من ${heapTotalMb.toFixed(1)} MB</small>
+            <small>${heapUsedMb.toFixed(1)} MB مستخدمة من ${heapTotalMb.toFixed(1)} MB المحجوزة حالياً؛ النسبة لا تمثل الحد الأقصى لذاكرة الخادم.</small>
           </div>
           <div class="developer-stability-counters">
             <div><small>أخطاء الخادم</small><strong>${serverErrorCount}</strong><span>آخر 15 دقيقة</span></div>
