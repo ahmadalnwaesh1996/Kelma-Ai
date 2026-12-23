@@ -27306,3 +27306,48 @@ html[data-app-theme="light"] .sidebar-project-menu-label{color:#718096}
   .kelma-project-dialog h2{font-size:18px}
 }
 @media(prefers-reduced-motion:reduce){.kelma-project-modal{animation:none}}
+
+
+/* Stable sidebar conversation action alignment — 2.8.101 */
+.sidebar-item {
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+.sidebar-item-open {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  align-self: stretch !important;
+}
+.sidebar-item-menu {
+  position: relative !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  margin: 0 !important;
+  align-self: center !important;
+}
+.sidebar-item-menu > summary {
+  box-sizing: border-box !important;
+  display: grid !important;
+  place-items: center !important;
+  flex: 0 0 36px !important;
+  width: 36px !important;
+  min-width: 36px !important;
+  height: 36px !important;
+  min-height: 36px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  line-height: 1 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  transition: color .15s ease, background-color .15s ease !important;
+}
+@media (hover:hover) {
+  .sidebar-item-menu:not([open]) > summary { opacity: 1 !important; }
+}
