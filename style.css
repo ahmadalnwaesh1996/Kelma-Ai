@@ -29068,3 +29068,33 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
     font-size:10.5px;
   }
 }
+
+
+/* KELMA AI — match guest quota panel to the main welcome card palette */
+#view .guest-usage-counter-only{
+  border:1px solid var(--line) !important;
+  border-radius:30px !important;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(118,210,242,.075), transparent 54%),
+    linear-gradient(145deg, color-mix(in srgb, var(--panel) 94%, transparent), color-mix(in srgb, var(--bg2) 96%, transparent)) !important;
+  box-shadow:0 22px 60px rgba(0,0,0,.17),inset 0 1px rgba(255,255,255,.035) !important;
+  position:relative !important;
+  isolation:isolate !important;
+}
+#view .guest-usage-counter-only::before{
+  content:"" !important;
+  position:absolute !important;
+  z-index:-1 !important;
+  width:260px !important;
+  height:150px !important;
+  top:-100px !important;
+  left:50% !important;
+  transform:translateX(-50%) !important;
+  border-radius:50% !important;
+  background:rgba(118,210,242,.12) !important;
+  filter:blur(42px) !important;
+  pointer-events:none !important;
+}
+@media(max-width:600px){
+  #view .guest-usage-counter-only{border-radius:22px !important}
+}
