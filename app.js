@@ -6007,7 +6007,7 @@ function renderSidebar() {
           <span class="sidebar-account-copy"><strong>${currentSession ? escapeHtml(currentSession.user?.user_metadata?.full_name || currentSession.user?.user_metadata?.name || 'حسابي') : 'حساب زائر'}</strong><small>${currentSession ? escapeHtml(currentSession.user?.email || 'إدارة الحساب') : 'سجّل الدخول لحفظ محادثاتك'}</small></span>
         </button>
         ${!currentSession ? '<div class="sidebar-guest-actions"><button type="button" onclick="beginGuestAccountFlow(\'login\')">تسجيل الدخول</button><button type="button" onclick="beginGuestAccountFlow(\'register\')">إنشاء حساب مجاني</button></div>' : ''}
-        <button class="sidebar-dock-chat" type="button" onclick="startNewChat()"><span aria-hidden="true">＋</span> الدردشة</button>
+        <button class="sidebar-dock-chat" type="button" onclick="startNewChat()" aria-label="بدء دردشة جديدة"><span class="sidebar-dock-chat-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 8.4 8.4 0 0 1-4-.99L3 21l1.99-5.5A8.4 8.4 0 0 1 4 11.5 8.5 8.5 0 1 1 21 11.5Z"/></svg></span><span class="sidebar-dock-chat-label">الدردشة</span></button>
       </div>
     </aside>
   `;
