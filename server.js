@@ -348,7 +348,7 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     : serverErrorsLast15Minutes > 0 ? "warning" : "stable";
   const diagnosticResponseTimeMs = Date.now() - diagnosticStartedAt;
   const checkedAt = new Date().toISOString();
-  recordDeveloperCheck("فحص النظام", authServiceStatus === "connected" && aiConfigured, diagnosticResponseTimeMs, checkedAt);
+  recordDeveloperCheck("جاهزية الخدمات الأساسية", authServiceStatus === "connected" && aiConfigured, diagnosticResponseTimeMs, checkedAt);
   return res.json({
     checkedAt,
     server: {
