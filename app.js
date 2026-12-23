@@ -6299,6 +6299,15 @@ function renderDeveloperPage() {
     Number.isFinite(searchPipeline.finalSourcesWithFullText)
     ? Math.min(100, Math.round(searchPipeline.finalSourcesWithFullText / searchPipeline.finalSourceCount * 100))
     : null;
+  const citationInventoryTotal = typeof searchPipeline.citedSourceCount === 'number' &&
+    Number.isFinite(searchPipeline.citedSourceCount) &&
+    typeof searchPipeline.uncitedSourceCount === 'number' &&
+    Number.isFinite(searchPipeline.uncitedSourceCount)
+    ? searchPipeline.citedSourceCount + searchPipeline.uncitedSourceCount
+    : 0;
+  const citationCoverage = citationInventoryTotal > 0
+    ? Math.min(100, Math.round(searchPipeline.citedSourceCount / citationInventoryTotal * 100))
+    : null;
   const formatSearchCount = value => typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   const performanceChecks = Array.isArray(data.checks) ? data.checks.filter(item => Number.isFinite(Number(item.responseTimeMs))) : [];
   const performanceTimes = performanceChecks.map(item => Math.max(0, Number(item.responseTimeMs)));
@@ -6417,7 +6426,7 @@ function renderDeveloperPage() {
             <div><span>بحثية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.research) : '—'}</strong></div>
             <div><span>أخرى</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.other) : '—'}</strong></div>
           </div>
-          <div class="settings-preference-row"><div><strong>استخدام المصادر في الإجابة</strong><p>المصادر المستشهد بها: ${searchMetricsAvailable && searchPipeline.citedSourceCount !== undefined ? formatSearchCount(searchPipeline.citedSourceCount) : '—'} · مصادر لم يُستشهد بها: ${searchMetricsAvailable && searchPipeline.uncitedSourceCount !== undefined ? formatSearchCount(searchPipeline.uncitedSourceCount) : '—'}</p><p class="settings-help-text">يُحتسب هذا المؤشر لعمليات البحث الإخبارية الزمنية التي يتوفر لها جرد استشهادات.</p></div></div>
+          <div class="settings-preference-row"><div><strong>استخدام المصادر في الإجابة</strong><p>المصادر المستشهد بها: ${searchMetricsAvailable && searchPipeline.citedSourceCount !== undefined ? formatSearchCount(searchPipeline.citedSourceCount) : '—'} · مصادر لم يُستشهد بها: ${searchMetricsAvailable && searchPipeline.uncitedSourceCount !== undefined ? formatSearchCount(searchPipeline.uncitedSourceCount) : '—'}</p><p class="settings-help-text">يُحتسب هذا المؤشر لعمليات البحث الإخبارية الزمنية التي يتوفر لها جرد استشهادات.</p><p>نسبة تغطية الاستشهادات: ${searchMetricsAvailable && citationCoverage !== null ? citationCoverage + '%' : '—'}</p></div></div>
           <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص مستخرج (250 حرفاً فأكثر): ${searchMetricsAvailable && searchPipeline.finalSourcesWithFullText !== undefined ? formatSearchCount(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف قصير: ${searchMetricsAvailable && searchPipeline.finalSourcesSnippetOnly !== undefined ? formatSearchCount(searchPipeline.finalSourcesSnippetOnly) : '—'}</p><p class="settings-help-text">يُصنّف المصدر حسب طول النص المستخرج، وليس حسب موثوقية الناشر.</p><p>تنوع الناشرين ذوي النص الكامل: ${searchMetricsAvailable && searchPipeline.finalFullTextPublisherDomains !== undefined ? formatSearchCount(searchPipeline.finalFullTextPublisherDomains) : '—'}</p>
           <p>نسبة المصادر ذات النص الكامل: ${searchMetricsAvailable && fullTextCoverage !== null ? fullTextCoverage + '%' : '—'}</p></div></div>
           <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر. وتوضح حالة التنفيذ أو الفشل حتى لا تُعرض إحصاءات عملية سابقة على أنها نتيجة البحث الجاري.</p>
