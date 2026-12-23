@@ -4110,6 +4110,8 @@ function renderMarkdown(content) {
       try { return Number.isFinite(value) ? String.fromCodePoint(value) : _; }
       catch { return _; }
     })
+    // إزالة خصائص فتح الروابط التي قد تكون تسربت إلى نص الإجابة القديمة.
+    .replace(/(?:^|\\n)\\s*target\\s*=\\s*["']?_blank["']?\\s*\\n\\s*rel\\s*=\\s*["']?noopener\\s+noreferrer["']?\\s*&?gt;?\\s*/gim, '\\n')
     .replace(/\\([\\`*_{}\[\]()#+.\->!])/g, '$1');
 
   let text = escapeHtml(normalizedContent);
