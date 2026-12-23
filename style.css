@@ -28037,3 +28037,141 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-search-toggle:focus-visible{
   background:transparent !important;
   color:#648b18 !important;
 }
+
+
+/* 2.8.121 — ChatGPT-inspired saved conversation list.
+   Keeps existing conversation actions and data intact; refreshes only list presentation. */
+#kelmaSidebar .sidebar-conversations{
+  padding:8px 2px 12px !important;
+  border-bottom:0 !important;
+  gap:0 !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item{
+  position:relative !important;
+  display:flex !important;
+  align-items:center !important;
+  gap:3px !important;
+  min-height:39px !important;
+  margin:2px 0 !important;
+  padding:2px 5px 2px 3px !important;
+  border:1px solid transparent !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  color:#d5dced !important;
+  box-shadow:none !important;
+  transition:background .16s ease,color .16s ease !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-open{
+  display:flex !important;
+  align-items:center !important;
+  min-width:0 !important;
+  min-height:35px !important;
+  padding:6px 8px !important;
+  gap:0 !important;
+  border:0 !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  color:inherit !important;
+  text-align:right !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-conversation-glyph{
+  display:none !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-copy{
+  min-width:0 !important;
+  width:100% !important;
+  text-align:right !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-title{
+  display:block !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+  white-space:nowrap !important;
+  color:inherit !important;
+  font-size:13px !important;
+  font-weight:500 !important;
+  line-height:1.5 !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-menu{
+  flex:0 0 30px !important;
+  width:30px !important;
+  margin:0 !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-menu>summary{
+  width:29px !important;
+  height:29px !important;
+  min-width:29px !important;
+  min-height:29px !important;
+  border:0 !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  color:#aeb8c9 !important;
+  font-size:21px !important;
+  line-height:1 !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-active{
+  border-color:transparent !important;
+  background:rgba(148,163,184,.13) !important;
+  color:#f4f6fc !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-active .sidebar-item-title{
+  color:#f4f6fc !important;
+  font-weight:600 !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-pinned{
+  background:transparent !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-pinned .sidebar-item-title{
+  color:#e3e9f3 !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-menu-popover{
+  z-index:80 !important;
+}
+#kelmaSidebar .sidebar-more-button{
+  margin:4px 5px 8px !important;
+  width:calc(100% - 10px) !important;
+  min-height:37px !important;
+  padding:7px 10px !important;
+  border:0 !important;
+  border-radius:8px !important;
+  background:transparent !important;
+  color:#cbd5e1 !important;
+  text-align:right !important;
+  font-size:12px !important;
+}
+#kelmaSidebar .sidebar-more-button:hover{
+  background:rgba(148,163,184,.10) !important;
+  color:#f4f6fc !important;
+}
+@media(hover:hover) and (pointer:fine){
+  #kelmaSidebar .sidebar-conversations .sidebar-item:not(.sidebar-item-active):hover{
+    border-color:transparent !important;
+    background:rgba(148,163,184,.10) !important;
+    color:#f4f6fc !important;
+    transform:none !important;
+  }
+  #kelmaSidebar .sidebar-conversations .sidebar-item-menu:not([open])>summary{opacity:0 !important}
+  #kelmaSidebar .sidebar-conversations .sidebar-item:hover .sidebar-item-menu:not([open])>summary,
+  #kelmaSidebar .sidebar-conversations .sidebar-item-menu:focus-within>summary{opacity:1 !important}
+}
+@media(hover:none){
+  #kelmaSidebar .sidebar-conversations .sidebar-item-menu>summary{opacity:1 !important}
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations .sidebar-item{
+  color:#344054 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations .sidebar-item-active{
+  background:rgba(71,85,105,.11) !important;
+  color:#172033 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations .sidebar-item-active .sidebar-item-title{
+  color:#172033 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations .sidebar-item-menu>summary{
+  color:#667085 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-more-button{color:#475467 !important}
+@media(prefers-reduced-motion:reduce){
+  #kelmaSidebar .sidebar-conversations .sidebar-item,
+  #kelmaSidebar .sidebar-more-button{transition:none !important}
+}
