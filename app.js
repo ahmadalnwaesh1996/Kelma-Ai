@@ -5997,12 +5997,12 @@ function renderChatPage() {
             <div class="composer-send-actions">
               <button
                 type="button"
-                class="composer-live-voice"
+                class="composer-live-voice ${liveVoiceChatActive ? 'is-active' : ''}"
                 id="liveVoiceButton"
                 onclick="startLiveVoiceChat()"
-                title="محادثة صوتية مباشرة"
+                title="${liveVoiceChatActive ? 'إيقاف المحادثة الصوتية' : 'محادثة صوتية مباشرة'}"
                 aria-label="محادثة صوتية مباشرة"
-                aria-pressed="false"
+                aria-pressed="${liveVoiceChatActive ? 'true' : 'false'}"
                 ${isSending || isPreparingAttachments ? "disabled" : ""}>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4M7 6v12M11 3v18M15 7v10M19 10v4M23 11v2"/></svg>
               </button>
