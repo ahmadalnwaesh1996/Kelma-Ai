@@ -23254,6 +23254,7 @@ html[data-app-theme="light"] #view .developer-page .developer-ai-test-result.is-
 #view .developer-page .developer-check-status{font-size:10px;font-weight:800}
 #view .developer-page .developer-check-status.is-success{color:#79d9a9}
 #view .developer-page .developer-check-status.is-error{color:#e88b8b}
+#view .developer-page .developer-check-status.is-warning{color:#d8b66c}
 html[data-app-theme="light"] #view .developer-page .developer-check-status.is-success{color:#267a50}
 html[data-app-theme="light"] #view .developer-page .developer-check-status.is-error{color:#a94343}
 @media(max-width:560px){#view .developer-page .developer-check-history{padding:4px 11px}#view .developer-page .developer-check-row{gap:9px;padding:11px 1px}#view .developer-page .developer-check-copy strong{font-size:11px}}
