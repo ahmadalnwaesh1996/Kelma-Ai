@@ -27132,3 +27132,68 @@ html[data-app-theme="light"] .sidebar-item.active {
     transition: none !important;
   }
 }
+
+
+/* 2.8.93 — sidebar color harmony trial; reversible visual-only refinement. */
+:root {
+  --sidebar-divider: rgba(166,185,215,.13);
+  --sidebar-text: #d5dced;
+  --sidebar-muted: #8996ad;
+}
+.sidebar {
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(196,245,43,.035), transparent 42%),
+    linear-gradient(160deg, #121a28 0%, #0d1522 100%) !important;
+}
+.sidebar .sidebar-section-title,
+.sidebar .sidebar-heading,
+.sidebar .sidebar-label { color: var(--sidebar-muted) !important; }
+.sidebar .sidebar-divider,
+.sidebar hr {
+  border-color: var(--sidebar-divider) !important;
+  background-color: var(--sidebar-divider) !important;
+}
+.sidebar .sidebar-item,
+.sidebar .sidebar-project-item { color: var(--sidebar-text); border-radius: 12px; }
+.sidebar .sidebar-project-item:hover {
+  background: var(--sidebar-hover) !important;
+  border-color: rgba(196,245,43,.12) !important;
+}
+.sidebar .sidebar-project-item.active {
+  background: var(--sidebar-active) !important;
+  border-color: rgba(196,245,43,.20) !important;
+  color: #d8ff70 !important;
+}
+.sidebar .sidebar-projects button,
+.sidebar .sidebar-footer button,
+.sidebar .sidebar-header button {
+  transition: background .18s ease, border-color .18s ease, color .18s ease !important;
+}
+.sidebar .sidebar-projects button:hover,
+.sidebar .sidebar-footer button:hover,
+.sidebar .sidebar-header button:hover {
+  background: rgba(196,245,43,.07) !important;
+  border-color: rgba(196,245,43,.20) !important;
+  color: #d8ff70 !important;
+}
+.sidebar input,
+.sidebar .sidebar-search input { color: var(--text) !important; }
+.sidebar input::placeholder,
+.sidebar .sidebar-search input::placeholder { color: var(--muted) !important; }
+.sidebar::-webkit-scrollbar,
+.sidebar *::-webkit-scrollbar { width: 6px; }
+.sidebar::-webkit-scrollbar-thumb,
+.sidebar *::-webkit-scrollbar-thumb {
+  background: rgba(137,150,173,.24);
+  border-radius: 99px;
+}
+html[data-app-theme="light"] .sidebar {
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(22,143,120,.035), transparent 42%),
+    linear-gradient(160deg,#ffffff 0%,#f4f8f6 100%) !important;
+}
+html[data-app-theme="light"] .sidebar .sidebar-project-item.active {
+  background: rgba(22,143,120,.10) !important;
+  border-color: rgba(22,143,120,.18) !important;
+  color: #176b45 !important;
+}
