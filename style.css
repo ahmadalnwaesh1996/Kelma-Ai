@@ -24512,3 +24512,17 @@ html[data-theme="light"] #view .developer-page .developer-error-categories > div
 @media (prefers-reduced-motion:reduce) {
   #view .developer-page .developer-memory-meter-track i { transition:none; }
 }
+
+
+/* 2.8.19 — interactive, local developer diagnostic filters. */
+#view .developer-diagnostic-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0 5px}
+#view .developer-diagnostic-search{flex:1 1 220px;min-width:0}
+#view .developer-diagnostic-search input{width:100%;min-height:39px;padding:8px 12px;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:11px;background:var(--surface-secondary,#182235);color:var(--text,#e5e7eb);font:inherit;font-size:.75rem;outline:none}
+#view .developer-diagnostic-search input:focus{border-color:var(--accent,#c4f52b);box-shadow:0 0 0 3px rgba(196,245,43,.10)}
+#view .developer-diagnostic-filters{display:flex;gap:6px;flex-wrap:wrap}
+#view .developer-diagnostic-filters button{min-height:34px;padding:6px 11px;border:1px solid var(--border-color,rgba(255,255,255,.1));border-radius:999px;background:transparent;color:var(--text-muted,#9ca3af);font:inherit;font-size:.68rem;cursor:pointer;transition:background .18s ease,border-color .18s ease,color .18s ease}
+#view .developer-diagnostic-filters button.is-active{border-color:rgba(196,245,43,.42);background:rgba(196,245,43,.10);color:var(--text,#e5e7eb)}
+#view .developer-diagnostic-count{margin:5px 2px 8px;color:var(--text-muted,#9ca3af);font-size:.66rem}
+#view [data-dev-diagnostic-row][hidden],#view [data-dev-diagnostic-empty][hidden]{display:none!important}
+#view .developer-diagnostic-empty{padding:12px;text-align:center}
+@media(max-width:560px){#view .developer-diagnostic-tools{align-items:stretch;flex-direction:column}#view .developer-diagnostic-filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#view .developer-diagnostic-filters button{padding-inline:5px;font-size:.64rem}}
