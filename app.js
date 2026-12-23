@@ -435,6 +435,7 @@ let pendingConversationScrollRestore = null;
 let savedConversationsRequest = 0;
 let libraryItems = [];
 let libraryItemsRequest = 0;
+let libraryItemsLoading = false;
 let libraryFilter = 'all';
 let librarySearch = '';
 let chatMenuOpen = false;
@@ -1236,11 +1237,18 @@ async function openLibraryPage(kind = 'library') {
     go('login');
     return;
   }
-  await loadLibraryItems();
-  if (getCurrentUserId() !== userId) return;
+
+  // اعرض الصفحة فوراً، ثم حمّل العناصر في الخلفية بدلاً من إبقاء المستخدم
+  // على الشاشة السابقة حتى انتهاء طلب قاعدة البيانات وروابط الصور.
   librarySearch = '';
   libraryFilter = 'all';
+  libraryItemsLoading = true;
   go(kind);
+
+  await loadLibraryItems();
+  if (getCurrentUserId() !== userId) return;
+  libraryItemsLoading = false;
+  if (page === kind) render();
 }
 
 function openLibraryConversation(id) {
@@ -5916,7 +5924,7 @@ function renderLibraryPage(imagesOnly = false) {
         </div>` : `<div class="library-result-count">${imageCount} صورة محفوظة</div>`}
       </div>
       <div class="library-grid">
-        ${files.length ? files.map(file => {
+        ${libraryItemsLoading ? '<div class="library-loading" role="status"><span class="library-loading-spinner" aria-hidden="true"></span><strong>جارٍ تحميل المحتوى</strong><p>لحظات ونجهّز ملفاتك وصورك.</p></div>' : files.length ? files.map(file => {
           const name = file.name || 'مرفق';
           const size = formatAttachmentSize(file.size);
           const path = file.path || '';
@@ -5925,7 +5933,7 @@ function renderLibraryPage(imagesOnly = false) {
             ? `<img class="library-thumb" src="${escapeHtml(file.url)}" data-path="${escapeHtml(path)}" alt="" loading="lazy" onerror="refreshAttachmentImage(this)">`
             : `<span class="library-file-icon">${isImageAttachment(file) ? '▧' : escapeHtml(file.icon || '▤')}</span>`;
           return `
-            <article class="library-item" data-library-index="${libraryItems.indexOf(file)}" data-library-name="${escapeHtml(name.toLocaleLowerCase())}">
+            <article class="library-item ${imagesOnly ? 'library-image-item' : ''}" data-library-index="${libraryItems.indexOf(file)}" data-library-name="${escapeHtml(name.toLocaleLowerCase())}">
               <button class="library-item-open" type="button" onclick="openLibraryConversation('${safeInlineValue(file.conversationId || '')}')" aria-label="فتح المحادثة التي تحتوي على ${escapeHtml(name)}">
                 <span class="library-item-preview">
                   ${preview}
