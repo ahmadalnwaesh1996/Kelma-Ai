@@ -26980,3 +26980,23 @@ html[data-app-theme="light"] #view .conversation-search-navigator{
     margin-inline-end: 0 !important;
   }
 }
+
+
+/* 2.8.89 — anchor the temporary-chat control to the far left on the home screen. */
+@media (max-width: 600px) {
+  #view > .topbar .topbar-left:has(.topbar-temporary-button) {
+    position: absolute !important;
+    left: 12px !important;
+    right: auto !important;
+    top: 50% !important;
+    transform: translateY(-50%) !important;
+    display: flex !important;
+    flex: 0 0 auto !important;
+    width: max-content !important;
+    max-width: calc(100vw - 72px) !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    justify-content: flex-start !important;
+    direction: ltr !important;
+  }
+}
