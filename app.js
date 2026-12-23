@@ -7791,22 +7791,50 @@ document.addEventListener('input', event => {
 document.addEventListener('toggle', event => {
   const menu = event.target;
   if (!(menu instanceof HTMLDetailsElement) || !menu.matches('.sidebar-item-menu')) return;
-  menu.classList.remove('menu-opens-up');
-  if (!menu.open) return;
-  requestAnimationFrame(() => {
-    if (!menu.isConnected || !menu.open) return;
-    const summary = menu.querySelector(':scope > summary');
-    const popover = menu.querySelector(':scope > .sidebar-item-menu-popover');
-    const scrollArea = menu.closest('.sidebar-conversations') || menu.closest('.sidebar');
-    if (!summary || !popover || !scrollArea) return;
-    const triggerRect = summary.getBoundingClientRect();
-    const areaRect = scrollArea.getBoundingClientRect();
-    const menuHeight = popover.getBoundingClientRect().height;
-    const spaceBelow = areaRect.bottom - triggerRect.bottom;
-    const spaceAbove = triggerRect.top - areaRect.top;
-    if (spaceBelow < menuHeight + 8 && spaceAbove > spaceBelow) {
-      menu.classList.add('menu-opens-up');
+  const popover = menu._kelmaPopover || menu.querySelector(':scope > .sidebar-item-menu-popover');
+  if (!popover) return;
+
+  if (!menu.open) {
+    if (menu._kelmaPopoverHome && menu._kelmaPopoverHome.parentNode) {
+      menu._kelmaPopoverHome.parentNode.insertBefore(popover, menu._kelmaPopoverHome);
+      menu._kelmaPopoverHome.remove();
     }
+    menu._kelmaPopoverHome = null;
+    menu._kelmaPopover = null;
+    popover.removeAttribute('style');
+    return;
+  }
+
+  if (!menu._kelmaPopoverHome) {
+    const marker = document.createComment('kelma-menu-position');
+    popover.parentNode.insertBefore(marker, popover);
+    menu._kelmaPopoverHome = marker;
+    menu._kelmaPopover = popover;
+    document.body.appendChild(popover);
+  }
+
+  requestAnimationFrame(() => {
+    if (!menu.isConnected || !menu.open || !popover.isConnected) return;
+    const summary = menu.querySelector(':scope > summary');
+    if (!summary) return;
+    const rect = summary.getBoundingClientRect();
+    const height = popover.getBoundingClientRect().height;
+    const width = popover.getBoundingClientRect().width;
+    const gap = 7;
+    const below = window.innerHeight - rect.bottom;
+    const above = rect.top;
+    const openUp = below < height + gap && above > below;
+    let top = openUp ? rect.top - height - gap : rect.bottom + gap;
+    top = Math.max(8, Math.min(top, window.innerHeight - height - 8));
+    const right = Math.max(8, window.innerWidth - rect.right);
+    popover.style.position = 'fixed';
+    popover.style.top = top + 'px';
+    popover.style.bottom = 'auto';
+    popover.style.right = Math.min(right, Math.max(8, window.innerWidth - width - 8)) + 'px';
+    popover.style.left = 'auto';
+    popover.style.zIndex = '10000';
+    popover.style.maxHeight = 'min(70dvh, 440px)';
+    popover.style.overflowY = 'auto';
   });
 }, true);
 
@@ -7909,7 +7937,8 @@ document.addEventListener('keydown', event => {
 
 document.addEventListener('click', event => {
   document.querySelectorAll('.sidebar-item-menu[open], .history-card-menu[open]').forEach(menu => {
-    if (!menu.contains(event.target)) menu.open = false;
+    const portaledPopover = menu._kelmaPopover;
+    if (!menu.contains(event.target) && !(portaledPopover && portaledPopover.contains(event.target))) menu.open = false;
   });
   const chatMenuWrap = document.querySelector('.chat-header-menu-wrap');
   if (chatMenuOpen && event.target.isConnected && chatMenuWrap && !chatMenuWrap.contains(event.target)) {
