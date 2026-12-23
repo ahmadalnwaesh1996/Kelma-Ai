@@ -24756,3 +24756,29 @@ html[data-theme="light"] #view .developer-page .developer-error-categories > div
     transform: none !important;
   }
 }
+
+/* KELMA AI — palette polish: settings turquoise over violet accents */
+/* Keep the existing logo artwork intact; unify interface accents with Settings. */
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip::before {
+  border-color: rgba(79,216,212,.24) !important;
+  background: rgba(79,216,212,.09) !important;
+  color: #62ded8 !important;
+}
+#view .chat-empty-state:not(.temporary-chat-welcome) .suggestion-chip:hover {
+  border-color: rgba(79,216,212,.42) !important;
+  background: linear-gradient(135deg, var(--panel2), rgba(79,216,212,.075)) !important;
+}
+#view > .chat-page:has(> .chat-messages > .chat-empty-state) > .chat-composer .send-button,
+#view > .chat-page:has(> .chat-messages > .chat-empty-state) > .chat-composer .composer-send-actions .send-button {
+  background: linear-gradient(135deg, #45d9d2 0%, #56c9e7 100%) !important;
+  color: #07151b !important;
+  box-shadow: 0 5px 17px rgba(69,217,210,.16) !important;
+}
+#view > .chat-page:has(> .chat-messages > .chat-empty-state) > .chat-composer .send-button:hover {
+  box-shadow: 0 7px 21px rgba(69,217,210,.24) !important;
+}
+#view > .chat-page:has(> .chat-messages > .chat-empty-state) > .chat-composer .composer-mic,
+#view > .chat-page:has(> .chat-messages > .chat-empty-state) > .chat-composer .composer-add {
+  border-color: rgba(79,216,212,.2) !important;
+  color: #8be4df !important;
+}
