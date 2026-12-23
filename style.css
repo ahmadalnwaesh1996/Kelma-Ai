@@ -25362,3 +25362,18 @@ html[data-chat-appearance="compact"] #view .message-row .message-content p {
     row-gap: 8px !important;
   }
 }
+
+
+/* KELMA AI — unify the top offset across settings screens.
+   Keep a clear gap below the app bar without leaving excessive empty space. */
+#view > .settings-page {
+  padding-top: 16px !important;
+}
+#view > .settings-page > .page-heading {
+  margin-top: 0 !important;
+}
+@media (max-width: 600px) {
+  #view > .settings-page {
+    padding-top: 14px !important;
+  }
+}
