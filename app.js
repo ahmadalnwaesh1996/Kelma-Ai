@@ -5806,7 +5806,7 @@ function renderChatPage() {
 function renderArchivedPage() {
   const conversations = getFilteredConversations(true);
   return `
-    <main class="standard-page history-page archived-page">
+    <main class="standard-page settings-page history-page archived-page">
       <div class="page-heading"><h1>المحادثات المؤرشفة</h1><p>محادثاتك المؤرشفة محفوظة هنا، ويمكنك استعادتها في أي وقت.</p></div>
       <div class="history-list">
         ${conversations.length ? conversations.map(item => `
