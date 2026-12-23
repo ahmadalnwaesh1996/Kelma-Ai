@@ -25273,3 +25273,47 @@ html[data-app-theme="light"] .answer-source-evidence.evidence-snippet{
 @media(prefers-reduced-motion:reduce){
   .answer-source-evidence{transition:none !important}
 }
+
+
+/* KELMA AI 2.7.22 — align the main chat surface with the settings teal/navy palette.
+   Scoped to chat only: settings, sidebar, branding and behavior remain untouched. */
+#view .chat-page {
+  --lime:#4fd8d4;
+  --lime-soft:rgba(79,216,212,.11);
+  --line-hover:rgba(79,216,212,.38);
+  --mint:#8fe2c4;
+  --blue:#70c9df;
+}
+#view .chat-page :focus-visible {
+  outline-color:#4fd8d4;
+}
+#view .chat-page .primary-button,
+#view .chat-page .btn:not(.secondary):not(.ghost) {
+  background:linear-gradient(135deg,#69ded7,#43c5c7);
+  color:#092126;
+  box-shadow:0 7px 20px rgba(79,216,212,.12);
+}
+#view .chat-page .primary-button:hover,
+#view .chat-page .btn:not(.secondary):not(.ghost):hover {
+  filter:brightness(1.045);
+  box-shadow:0 9px 24px rgba(79,216,212,.17);
+}
+html[data-app-theme="light"] #view .chat-page {
+  --lime:#168f9a;
+  --lime-soft:rgba(22,143,154,.09);
+  --line-hover:rgba(22,143,154,.34);
+  --mint:#287f78;
+  --blue:#287f9b;
+}
+html[data-app-theme="light"] #view .chat-page .primary-button,
+html[data-app-theme="light"] #view .chat-page .btn:not(.secondary):not(.ghost) {
+  background:linear-gradient(135deg,#39b9b6,#269ca8);
+  color:#fff;
+  box-shadow:0 6px 18px rgba(22,143,154,.12);
+}
+@media(prefers-reduced-motion:reduce) {
+  #view .chat-page .primary-button,
+  #view .chat-page .btn:not(.secondary):not(.ghost) {
+    transition:none !important;
+  }
+}
