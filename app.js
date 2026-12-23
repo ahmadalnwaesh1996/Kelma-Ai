@@ -5503,10 +5503,10 @@ function renderTopbar() {
             <svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important"><path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path></svg>
           </button>
         `}
-        ${page === 'chat' ? `
+        ${page === 'chat' && messages.length > 0 ? `
           <div class="chat-header-menu-wrap">
             <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-haspopup="menu" aria-expanded="${chatMenuOpen}">
-              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>
             </button>
             ${chatMenuOpen ? `
               <div class="chat-more-menu" role="menu" aria-label="خيارات المحادثة">
