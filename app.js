@@ -6171,9 +6171,10 @@ function renderDeveloperPage() {
   const totalChecksCount = Array.isArray(data.checks) ? data.checks.length : 0;
   const heapUsedMb = Number(stabilityMemory.heapUsedMb || 0);
   const heapTotalMb = Number(stabilityMemory.heapTotalMb || 0);
-  const heapPercent = heapTotalMb > 0 ? Math.min(100, Math.round(heapUsedMb / heapTotalMb * 100)) : 0;
-  const memoryState = heapPercent >= 85 ? 'high' : heapPercent >= 65 ? 'moderate' : 'normal';
-  const memoryLabel = memoryState === 'high' ? 'مرتفع' : memoryState === 'moderate' ? 'متوسط' : 'طبيعي';
+  const heapLimitMb = Number(stabilityMemory.heapLimitMb || 0);
+  const heapPercent = heapLimitMb > 0 ? Math.min(100, Math.round(heapUsedMb / heapLimitMb * 100)) : null;
+  const memoryState = heapPercent === null ? 'unknown' : heapPercent >= 85 ? 'high' : heapPercent >= 65 ? 'moderate' : 'normal';
+  const memoryLabel = memoryState === 'high' ? 'مرتفع' : memoryState === 'moderate' ? 'متوسط' : memoryState === 'normal' ? 'طبيعي' : 'غير متاح';
   const serverErrorCount = Number(stability.serverErrorsLast15Minutes || 0);
   const providerErrorCount = Number(stability.providerFailuresLast15Minutes || 0);
   const chartChecks = performanceChecks.slice(0, 8).reverse();
@@ -6330,11 +6331,11 @@ function renderDeveloperPage() {
           </div>
           <div class="settings-preference-row"><div><strong>أخطاء الخادم الداخلية</strong><p>${escapeHtml(String(stability.serverErrorsLast15Minutes ?? '—'))} خلال آخر 15 دقيقة</p></div></div>
           <div class="settings-preference-row"><div><strong>إخفاقات مزوّد الذكاء الاصطناعي</strong><p>${escapeHtml(String(stability.providerFailuresLast15Minutes ?? '—'))} خلال آخر 15 دقيقة · تُعرض منفصلة عن أعطال الخادم</p></div></div>
-          <div class="settings-preference-row"><div><strong>استهلاك ذاكرة العملية</strong><p>الذاكرة الكلية للعملية (RSS): ${escapeHtml(String(stabilityMemory.rssMb ?? '—'))} MB · ذاكرة JavaScript المستخدمة: ${escapeHtml(String(stabilityMemory.heapUsedMb ?? '—'))} MB من ${escapeHtml(String(stabilityMemory.heapTotalMb ?? '—'))} MB المحجوزة حالياً.</p></div><span class="developer-memory-state is-${memoryState}">${memoryLabel}</span></div>
+          <div class="settings-preference-row"><div><strong>استهلاك ذاكرة العملية</strong><p>الذاكرة الكلية للعملية (RSS): ${escapeHtml(String(stabilityMemory.rssMb ?? '—'))} MB · ذاكرة JavaScript المستخدمة: ${escapeHtml(String(stabilityMemory.heapUsedMb ?? '—'))} MB.</p></div><span class="developer-memory-state is-${memoryState}">${memoryLabel}</span></div>
           <div class="developer-memory-meter">
-            <div class="developer-memory-meter-heading"><strong>استخدام ذاكرة JavaScript</strong><span>${heapTotalMb > 0 ? heapPercent + '%' : '—'}</span></div>
-            <div class="developer-memory-meter-track"><i class="is-${memoryState}" style="width:${heapPercent}%"></i></div>
-            <small>${heapUsedMb.toFixed(1)} MB مستخدمة من ${heapTotalMb.toFixed(1)} MB المحجوزة حالياً؛ النسبة لا تمثل الحد الأقصى لذاكرة الخادم.</small>
+            <div class="developer-memory-meter-heading"><strong>استخدام حد ذاكرة JavaScript</strong><span>${heapPercent === null ? '—' : heapPercent + '%'}</span></div>
+            <div class="developer-memory-meter-track"><i class="is-${memoryState}" style="width:${heapPercent === null ? 0 : heapPercent}%"></i></div>
+            <small>${heapUsedMb.toFixed(1)} MB مستخدمة من حد V8 التقريبي البالغ ${heapLimitMb > 0 ? heapLimitMb.toFixed(1) + ' MB' : 'غير متاح'}. الذاكرة المحجوزة حالياً (${heapTotalMb.toFixed(1)} MB) تتغير تلقائياً ولا تُستخدم وحدها لتصنيف الضغط.</small>
           </div>
           <div class="developer-stability-counters">
             <div><small>أخطاء الخادم</small><strong>${serverErrorCount}</strong><span>آخر 15 دقيقة</span></div>
