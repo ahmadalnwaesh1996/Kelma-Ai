@@ -5885,6 +5885,17 @@ function renderTopbar() {
       </div>
       ${(page === 'home' || !currentSession || showTopbarBack || (page === 'chat' && (!currentConversationId || messages.length > 0))) ? `
         <div class="topbar-left">
+        ${activeConversationSearch?.conversationId === currentConversationId && page === 'chat' ? `
+          <div class="conversation-search-navigator" id="conversationSearchNavigator" role="search" aria-label="البحث داخل المحادثة">
+            <svg class="conversation-search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg>
+            <input id="currentConversationSearchInput" type="search" aria-label="كلمة البحث داخل المحادثة" placeholder="ابحث داخل المحادثة..." oninput="updateCurrentConversationSearch(this.value)" autocomplete="off">
+            <span id="conversationSearchPosition" aria-live="polite">اكتب كلمة للبحث</span>
+            <div class="conversation-search-navigator-actions">
+              <button type="button" onclick="navigateConversationSearch(-1)" aria-label="النتيجة السابقة" title="النتيجة السابقة">↑</button>
+              <button type="button" onclick="navigateConversationSearch(1)" aria-label="النتيجة التالية" title="النتيجة التالية">↓</button>
+              <button type="button" onclick="clearActiveConversationSearch()" aria-label="إغلاق البحث" title="إغلاق البحث">×</button>
+            </div>
+          </div>` : ''}
         ${page === 'chat' && messages.length > 0 && !isTemporaryChat ? `
           <div class="chat-header-menu-wrap">
             <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-haspopup="menu" aria-expanded="${chatMenuOpen}">
@@ -6210,20 +6221,6 @@ function renderChatPage() {
 
   return `
     <main class="chat-page">
-
-      ${activeConversationSearch?.conversationId === currentConversationId ? `
-        <div class="conversation-search-navigator" id="conversationSearchNavigator" role="region" aria-label="البحث داخل المحادثة">
-          <div class="conversation-search-navigator-copy">
-            <strong>البحث داخل المحادثة</strong>
-            <input id="currentConversationSearchInput" type="search" aria-label="كلمة البحث داخل المحادثة" placeholder="اكتب كلمة أو عبارة..." oninput="updateCurrentConversationSearch(this.value)" autocomplete="off">
-            <span id="conversationSearchPosition" aria-live="polite">اكتب كلمة أو عبارة للبحث</span>
-          </div>
-          <div class="conversation-search-navigator-actions">
-            <button type="button" onclick="navigateConversationSearch(-1)" aria-label="النتيجة السابقة" title="النتيجة السابقة">↑</button>
-            <button type="button" onclick="navigateConversationSearch(1)" aria-label="النتيجة التالية" title="النتيجة التالية">↓</button>
-            <button type="button" onclick="clearActiveConversationSearch()" aria-label="إغلاق البحث" title="إغلاق البحث">×</button>
-          </div>
-        </div>` : ''}
 
       <section
         class="chat-messages"
