@@ -4164,7 +4164,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       });
       console.info("AI news final citation inventory:", {
         sourceCount: aiNewsSourceInventory.length,
-        citedSourceCount: aiNewsSourceInventory.filter(source => source.citedAfterRepair).length,
+        citedSourceCount: aiNewsSourceInventory.filter(source => source.citedInFinalAnswer).length,
         sources: aiNewsSourceInventory
       });
     }
