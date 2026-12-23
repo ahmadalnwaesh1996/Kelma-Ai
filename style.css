@@ -28570,3 +28570,18 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archi
   color:#287B69 !important;
   stroke:#287B69 !important;
 }
+
+
+/* 2.8.128 — match the Projects add (+) control to the Images icon color. */
+#kelmaSidebar .sidebar-projects-heading button,
+#kelmaSidebar .sidebar-projects-heading button svg,
+#kelmaSidebar .sidebar-projects-heading button .icon{
+  color:#8FE2C4 !important;
+  stroke:#8FE2C4 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button svg,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button .icon{
+  color:#287B69 !important;
+  stroke:#287B69 !important;
+}
