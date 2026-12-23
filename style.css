@@ -26570,3 +26570,52 @@ html[data-app-theme="light"] #view .topbar .chat-header-menu-wrap > .chat-more-m
   text-align: center;
   direction: ltr;
 }
+
+
+/* LIVE VOICE — hands-free Arabic conversation control */
+#view .composer-live-voice {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text2);
+  transition: color .18s ease, background .18s ease, border-color .18s ease, box-shadow .18s ease;
+}
+#view .composer-live-voice svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+#view .composer-live-voice:hover,
+#view .composer-live-voice.is-active {
+  color: var(--lime);
+  background: var(--lime-soft);
+  border-color: var(--line-hover);
+}
+#view .composer-live-voice.is-active {
+  box-shadow: 0 0 0 4px var(--lime-soft), 0 0 18px rgba(196,245,43,.16);
+  animation: kelmaLiveVoicePulse 1.8s ease-in-out infinite;
+}
+@keyframes kelmaLiveVoicePulse {
+  0%,100% { box-shadow: 0 0 0 3px var(--lime-soft), 0 0 12px rgba(196,245,43,.10); }
+  50% { box-shadow: 0 0 0 6px var(--lime-soft), 0 0 20px rgba(196,245,43,.20); }
+}
+#view .composer-live-voice:disabled { opacity: .4; cursor: not-allowed; }
+html[data-app-theme="light"] #view .composer-live-voice.is-active {
+  color: #168f78;
+  border-color: rgba(22,143,120,.35);
+  background: rgba(22,143,120,.10);
+  box-shadow: 0 0 0 4px rgba(22,143,120,.08);
+}
+@media (prefers-reduced-motion: reduce) {
+  #view .composer-live-voice.is-active { animation: none; }
+}
