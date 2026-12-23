@@ -4099,7 +4099,20 @@ async function extractDocumentText(files, signal) {
 ========================================== */
 
 function renderMarkdown(content) {
-  let text = escapeHtml(content || '');
+  // بعض الإجابات القديمة حُفظت بعلامات أسطر حرفية وكيانات HTML،
+  // لذلك نعيدها إلى نص Markdown طبيعي قبل ترميزه وعرضه.
+  const normalizedContent = String(content || '')
+    .replace(/\\r\\n|\\n|\\r/g, '\n')
+    .replace(/&(?:amp;)?#(x[0-9a-f]+|[0-9]+);/gi, (_, code) => {
+      const value = code[0].toLowerCase() === 'x'
+        ? parseInt(code.slice(1), 16)
+        : parseInt(code, 10);
+      try { return Number.isFinite(value) ? String.fromCodePoint(value) : _; }
+      catch { return _; }
+    })
+    .replace(/\\([\\`*_{}\[\]()#+.\->!])/g, '$1');
+
+  let text = escapeHtml(normalizedContent);
 
   // نحمي كتل الكود والكود المضمّن من بقية التحويلات
   const codeBlocks = [];
@@ -4187,11 +4200,16 @@ function renderMarkdown(content) {
   text = text.replace(
     /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
     (_, label, url) => {
+      // إزالة بقايا خصائص HTML التي قد تكون تسربت إلى نص الرابط في إجابات قديمة.
+      const cleanLabel = label
+        .replace(/^\\s*target\\s*=\\s*["']?_blank["']?\\s*rel\\s*=\\s*["']?noopener\\s+noreferrer["']?\\s*&gt;?/i, '')
+        .replace(/^\\s*target\\s*=\\s*["']?_blank["']?\\s*&gt;?/i, '')
+        .trim();
       return `
         <a href="${url}"
           target="_blank"
           rel="noopener noreferrer">
-          ${label}
+          ${cleanLabel || url}
         </a>
       `;
     }
