@@ -2366,6 +2366,14 @@ async function openSavedConversation(id) {
 
     if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
 
+    // لا تفتح سجلاً فارغاً كمحادثة جديدة؛ اترك الشاشة الحالية كما هي.
+    // قد تبقى سجلات فارغة إذا تعذّر حفظ أول رسالة أو تعذّر تنظيف السجل.
+    if (!loadedRows.length) {
+      hideConversationLoading();
+      showNotice('هذه المحادثة لا تحتوي على رسائل محفوظة بعد. لم نغيّر المحادثة الحالية أو نحذف أي بيانات.');
+      return;
+    }
+
     updateConversationLoading(`اكتمل تحميل ${loadedRows.length} رسالة، جارٍ تجهيز المحادثة...`);
 
     const rows = loadedRows.map(item => ({
