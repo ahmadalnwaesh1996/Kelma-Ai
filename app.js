@@ -5221,17 +5221,46 @@ async function editUserMessage(index) {
     showNotice('اكتب نصاً أو احتفظ بمرفق واحد على الأقل.');
     return;
   }
+  const originalTail = messages.slice(index);
+  const originalHistory = [...conversationHistory];
   try {
+    // لا نحذف الرسائل أو ملفاتها قبل نجاح إعادة الإرسال والحفظ.
     const files = await restoreMessageAttachmentFiles(target);
-    await deleteConversationMessageRows(messages.slice(index));
     messages = messages.slice(0, index);
     rebuildConversationHistory();
     selectedFiles = files;
     render();
     await sendPrompt(nextText);
+
+    const generated = messages.slice(index);
+    const generatedAnswer = [...generated].reverse().find(item =>
+      item.role === 'assistant' && item.content && !item.isError && !item.isCancelled
+    );
+    const savedSuccessfully = !!generatedAnswer && (!currentSession || !!generatedAnswer.id);
+
+    if (!savedSuccessfully) {
+      messages = [...messages.slice(0, index), ...originalTail];
+      conversationHistory = originalHistory;
+      selectedFiles = [];
+      render();
+      showNotice('لم يكتمل تعديل الرسالة؛ احتفظنا بالرسائل والمرفقات الأصلية كما هي. يمكنك المحاولة مرة أخرى.');
+      return;
+    }
+
+    // بعد نجاح الحفظ فقط، احذف النسخة القديمة ومرفقاتها.
+    try {
+      await deleteConversationMessageRows(originalTail);
+    } catch (cleanupError) {
+      console.warn('Old edited messages cleanup failed:', cleanupError);
+      showNotice('تم حفظ التعديل، لكن تعذر تنظيف النسخة القديمة. لم نفقد الرسائل الجديدة.');
+    }
   } catch (error) {
     console.error('Edit message failed:', error);
-    showNotice('تعذر تعديل الرسالة: ' + (error.message || 'خطأ غير معروف'));
+    messages = [...messages.slice(0, index), ...originalTail];
+    conversationHistory = originalHistory;
+    selectedFiles = [];
+    render();
+    showNotice('تعذر تعديل الرسالة، وقد احتفظنا بالنسخة الأصلية: ' + (error.message || 'خطأ غير معروف'));
   }
 }
 
@@ -5252,16 +5281,30 @@ async function regenerateMessage(assistantIndex) {
   if (answer.content && !previousVersions.some(item => item.content === answer.content)) {
     previousVersions.push({ content: answer.content, createdAt: new Date().toISOString() });
   }
+  const originalTail = messages.slice(userIndex);
+  const originalHistory = [...conversationHistory];
   try {
     const files = await restoreMessageAttachmentFiles(question);
-    await deleteConversationMessageRows(messages.slice(userIndex));
+    // احتفظ بالرسائل القديمة حتى يكتمل الرد الجديد وحفظه بنجاح.
     messages = messages.slice(0, userIndex);
     rebuildConversationHistory();
     selectedFiles = files;
     render();
     await sendPrompt(prompt);
-    const newAnswer = messages[messages.length - 1];
-    if (!newAnswer || newAnswer.role !== 'assistant' || newAnswer.isError || newAnswer.isCancelled) return;
+
+    const generated = messages.slice(userIndex);
+    const newAnswer = [...generated].reverse().find(item =>
+      item.role === 'assistant' && item.content && !item.isError && !item.isCancelled
+    );
+    if (!newAnswer || (currentSession && !newAnswer.id)) {
+      messages = [...messages.slice(0, userIndex), ...originalTail];
+      conversationHistory = originalHistory;
+      selectedFiles = [];
+      render();
+      showNotice('لم تكتمل إعادة التوليد؛ احتفظنا بالإجابة والملفات الأصلية.');
+      return;
+    }
+
     newAnswer.metadata = {
       ...(newAnswer.metadata || {}),
       versions: [...previousVersions, { content: newAnswer.content, createdAt: new Date().toISOString() }],
@@ -5271,11 +5314,24 @@ async function regenerateMessage(assistantIndex) {
       const result = await sb.from('messages').update({ metadata: newAnswer.metadata }).eq('id', newAnswer.id);
       if (result.error) throw result.error;
     }
+
+    // احذف الرسائل القديمة ومرفقاتها بعد حفظ النسخة الجديدة فقط.
+    try {
+      await deleteConversationMessageRows(originalTail);
+    } catch (cleanupError) {
+      console.warn('Old regenerated messages cleanup failed:', cleanupError);
+      showNotice('تم حفظ الإجابة الجديدة، لكن تعذر تنظيف النسخة السابقة.');
+    }
     render();
     showNotice('تم إنشاء نسخة جديدة من الإجابة، ويمكنك التنقل بين النسخ.');
   } catch (error) {
     console.error('Regenerate answer failed:', error);
-    showNotice('تعذرت إعادة توليد الإجابة: ' + (error.message || 'خطأ غير معروف'));
+    // لا تستبدل النسخة الأصلية إذا تعثرت إعادة التوليد أو حفظ النسخة الجديدة.
+    messages = [...messages.slice(0, userIndex), ...originalTail];
+    conversationHistory = originalHistory;
+    selectedFiles = [];
+    render();
+    showNotice('تعذرت إعادة توليد الإجابة، واحتفظنا بالنسخة الأصلية: ' + (error.message || 'خطأ غير معروف'));
   }
 }
 
