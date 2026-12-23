@@ -3625,6 +3625,17 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         try { return getPublisherDomain(new URL(getResultFields(item).url).hostname); }
         catch { return ""; }
       }).filter(Boolean)).size;
+      aiTopicDiagnostics.finalSourcesWithFullText = finalResults.filter(item =>
+        getResultFields(item).markdown.length >= 250
+      ).length;
+      aiTopicDiagnostics.finalSourcesSnippetOnly = finalResults.length -
+        aiTopicDiagnostics.finalSourcesWithFullText;
+      aiTopicDiagnostics.finalFullTextPublisherDomains = new Set(finalResults
+        .filter(item => getResultFields(item).markdown.length >= 250)
+        .map(item => {
+          try { return getPublisherDomain(new URL(getResultFields(item).url).hostname); }
+          catch { return ""; }
+        }).filter(Boolean)).size;
     }
 
     const roseColourCoverage = isRoseColourQuestion
