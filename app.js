@@ -4421,6 +4421,10 @@ function renderMessages() {
             </div>
             ${message.role === 'assistant' ? renderSourceCards(message.sources) : ''}
 
+              ${message.role === 'user' && message.content && !isSending ? `<button type="button" class="message-action-icon" title="تعديل الرسالة" aria-label="تعديل الرسالة" onclick="editUserMessage(${index})"><svg viewBox="0 0 24 24"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"></path></svg></button>` : ''}
+              ${message.role === 'assistant' && message.content && !message.isError && !message.isCancelled && !isSending ? `<button type="button" class="message-action-icon" title="إعادة توليد الإجابة" aria-label="إعادة توليد الإجابة" onclick="regenerateMessage(${index})"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.5 9a7 7 0 0 1 11.8-2L20 12M4 12l2.7 5a7 7 0 0 0 11.8-2"></path></svg></button>` : ''}
+              ${message.content && !isSending ? `<button type="button" class="message-action-icon" title="تفريع المحادثة من هنا" aria-label="تفريع المحادثة" onclick="branchConversationFromMessage(${index})"><svg viewBox="0 0 24 24"><path d="M6 4v12a4 4 0 0 0 4 4h8"></path><path d="m14 16 4 4-4 4"></path><path d="M6 8h7a4 4 0 0 0 4-4V2"></path><path d="m13 6 4-4 4 4"></path></svg></button>` : ''}
+              ${message.role === 'assistant' && message.content && !isSending ? `<button type="button" class="message-action-icon" title="استخدم جزءاً من الإجابة" aria-label="استخدم جزءاً من الإجابة" onclick="useSelectedAnswerPart(${index})"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h10M4 15h16M4 20h10"></path></svg></button>` : ''}
             <div class="message-actions" aria-label="إجراءات الرسالة">
 
               ${message.content
@@ -5066,6 +5070,99 @@ function stopGeneration() {
   requestController.abort();
 
   showNotice('جارٍ إيقاف الطلب...');
+}
+
+async function deleteConversationMessageRows(rows) {
+  if (!currentSession || !sb) return true;
+  const ids = (rows || []).map(item => item?.id).filter(Boolean);
+  if (!ids.length) return true;
+  const { error } = await sb.from('messages').delete().in('id', ids);
+  if (error) throw error;
+  return true;
+}
+
+function rebuildConversationHistory() {
+  conversationHistory = messages.map(item => ({
+    role: item.role === 'assistant' ? 'model' : 'user',
+    text: item.content || (item.role === 'user' && item.attachments?.length ? DEFAULT_ATTACHMENT_PROMPT : '')
+  })).filter(item => item.text);
+}
+
+async function editUserMessage(index) {
+  if (isSending || isTemporaryChat) return;
+  const target = messages[index];
+  if (!target || target.role !== 'user') return;
+  if (target.attachments?.length) { showNotice('تعديل الرسائل التي تحتوي على مرفقات غير متاح حالياً؛ أعد إرفاق الملفات بعد التعديل.'); return; }
+  const edited = window.prompt('عدّل رسالتك ثم اضغط موافق لإعادة إرسالها:', target.content || '');
+  if (edited === null) return;
+  const nextText = edited.trim();
+  if (!nextText) { showNotice('لا يمكن إرسال رسالة فارغة.'); return; }
+  try {
+    await deleteConversationMessageRows(messages.slice(index));
+    messages = messages.slice(0, index);
+    rebuildConversationHistory();
+    render();
+    await sendPrompt(nextText);
+  } catch (error) { console.error('Edit message failed:', error); showNotice('تعذر تعديل الرسالة: ' + (error.message || 'خطأ غير معروف')); }
+}
+
+async function regenerateMessage(assistantIndex) {
+  if (isSending || isTemporaryChat) return;
+  const answer = messages[assistantIndex], userIndex = assistantIndex - 1, question = messages[userIndex];
+  if (!answer || answer.role !== 'assistant' || !question || question.role !== 'user') { showNotice('تعذر تحديد السؤال المرتبط بهذه الإجابة.'); return; }
+  if (question.attachments?.length) { showNotice('إعادة التوليد للمرفقات غير متاحة حالياً.'); return; }
+  const prompt = question.content || '';
+  if (!prompt.trim()) return;
+  try {
+    await deleteConversationMessageRows(messages.slice(userIndex));
+    messages = messages.slice(0, userIndex);
+    rebuildConversationHistory();
+    render();
+    await sendPrompt(prompt);
+  } catch (error) { console.error('Regenerate answer failed:', error); showNotice('تعذرت إعادة توليد الإجابة: ' + (error.message || 'خطأ غير معروف')); }
+}
+
+async function branchConversationFromMessage(index) {
+  if (isSending || isTemporaryChat || !currentSession || !sb || !currentConversationId) { showNotice('تفريع المحادثة متاح للمحادثات المحفوظة بعد تسجيل الدخول.'); return; }
+  const sourceId = currentConversationId, prefix = messages.slice(0, index + 1);
+  if (!prefix.length) return;
+  let createdId = null;
+  try {
+    showConversationLoading('جارٍ إنشاء محادثة متفرعة...');
+    const titleBase = savedConversations.find(item => item.id === sourceId)?.title || 'محادثة';
+    const { data: created, error: createError } = await sb.from('conversations').insert({ user_id: getCurrentUserId(), title: ('فرع: ' + titleBase).slice(0, 80), metadata: { branchOf: sourceId, branchMessageIndex: index } }).select('id').single();
+    if (createError) throw createError;
+    createdId = created.id;
+    const newRows = [];
+    for (const item of prefix) {
+      const { data, error } = await sb.from('messages').insert({ conversation_id: createdId, role: item.role, content: String(item.content || ''), attachments: Array.isArray(item.attachments) ? item.attachments : [], metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {} }).select('id,role,content,attachments,metadata').single();
+      if (error) throw error;
+      newRows.push(data);
+    }
+    const { error: updateError } = await sb.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', createdId).eq('user_id', getCurrentUserId());
+    if (updateError) throw updateError;
+    rememberCurrentConversationScroll();
+    currentConversationId = createdId;
+    messages = newRows.map(row => ({ id: row.id, role: row.role, content: row.content || '', attachments: normalizeAttachments(row.attachments), metadata: row.metadata || {} }));
+    rebuildConversationHistory(); activeConversationSearch = null; pendingConversationSearchJump = null; chatMenuOpen = false;
+    await loadSavedConversations(false); hideConversationLoading(); page = 'chat'; sidebarOpen = false; render();
+    showNotice('تم إنشاء محادثة متفرعة مع الاحتفاظ بالسياق حتى الرسالة المحددة.');
+  } catch (error) {
+    hideConversationLoading();
+    if (createdId) { try { await sb.from('conversations').delete().eq('id', createdId).eq('user_id', getCurrentUserId()); } catch {} }
+    console.error('Branch conversation failed:', error); showNotice('تعذر إنشاء المحادثة المتفرعة: ' + (error.message || 'خطأ غير معروف'));
+  }
+}
+
+function useSelectedAnswerPart(index) {
+  const message = messages[index]; if (!message || message.role !== 'assistant') return;
+  const selection = window.getSelection?.(), selectedText = String(selection?.toString?.() || '').trim();
+  const row = document.querySelector('[data-message-index="' + index + '"] .message-content');
+  if (!selectedText || !row || !selection.rangeCount || !row.contains(selection.getRangeAt(0).commonAncestorContainer)) { showNotice('حدّد أولاً جزءاً من الإجابة، ثم اضغط هذا الزر.'); return; }
+  const task = window.prompt('ماذا تريد أن أفعل بالجزء المحدد؟', 'اشرح هذا الجزء ببساطة مع مثال.');
+  if (task === null || !task.trim()) return;
+  const prompt = task.trim() + '\n\nالنص المحدد من الإجابة:\n' + selectedText;
+  selection.removeAllRanges(); sendPrompt(prompt);
 }
 
 function retryMessage(assistantIndex) {
