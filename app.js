@@ -4252,6 +4252,20 @@ function renderSourceCards(sources) {
     ).join('') + '</div></section>';
 }
 
+function getSmartWelcomeCopy() {
+  const hour = new Date().getHours();
+  if (hour >= 5 && hour < 12) {
+    return { title: 'صباح الإبداع، ما الذي نبدأ به اليوم؟', subtitle: 'صباحك فرصة لفكرة جديدة… اسأل، خطّط، أو اكتشف شيئاً مختلفاً.' };
+  }
+  if (hour >= 12 && hour < 17) {
+    return { title: 'مساء النشاط، كيف أساعدك اليوم؟', subtitle: 'حوّل أفكارك إلى خطوات واضحة، ودعنا ننجز شيئاً مميزاً.' };
+  }
+  if (hour >= 17 && hour < 22) {
+    return { title: 'مساء الأفكار، ما الذي يشغل تفكيرك؟', subtitle: 'أنا هنا لمساعدتك في البحث والتعلّم والتخطيط والإبداع.' };
+  }
+  return { title: 'مرحباً بك، لنبدأ فكرة جديدة', subtitle: 'حتى في هذا الوقت، يمكن لفكرة صغيرة أن تصنع فرقاً.' };
+}
+
 function renderMessages() {
   if (!messages.length && !isSending) {
     if (isTemporaryChat) {
@@ -4272,12 +4286,13 @@ function renderMessages() {
         </section>
       `;
     }
+    const welcomeCopy = getSmartWelcomeCopy();
     return `
       <div class="chat-empty-state">
         <div class="chat-empty-icon" aria-hidden="true"><img class="kelma-emblem-image sidebar-brand-mark chat-welcome-mark" src="brain.svg" alt=""></div>
         <span class="chat-empty-kicker">مساحة أفكارك تبدأ هنا</span>
-        <h2>ما الذي يشغل تفكيرك اليوم؟</h2>
-        <p>اسأل، استكشف، أو ابدأ بفكرة بسيطة… وأنا هنا لأساعدك.</p>
+        <h2>${escapeHtml(welcomeCopy.title)}</h2>
+        <p>${escapeHtml(welcomeCopy.subtitle)}</p>
         <div class="chat-suggestions">
           ${SUGGESTION_PROMPTS.map((item, index) => `
             <button type="button" class="suggestion-chip" onclick="useSuggestion(${index})">
