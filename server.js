@@ -3175,11 +3175,12 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       } catch { return ""; }
     };
     const officialAiPublisherDomains = new Set([
-      "openai.com", "google.com", "deepmind.google", "anthropic.com", "meta.com",
-      "fb.com", "nvidia.com", "microsoft.com", "amazon.com", "huggingface.co",
-      "ibm.com", "apple.com", "qualcomm.com", "amd.com", "stability.ai",
-      "cohere.com", "x.ai", "alibabacloud.com", "mistral.ai", "deepseek.com",
-      "cloudflare.com", "moonshot.ai", "kimi.com"
+      "openai.com", "google.com", "blog.google", "ai.google", "deepmind.google",
+      "anthropic.com", "meta.com", "fb.com", "nvidia.com", "microsoft.com",
+      "amazon.com", "huggingface.co", "ibm.com", "apple.com", "qualcomm.com",
+      "amd.com", "stability.ai", "cohere.com", "x.ai", "alibabacloud.com",
+      "mistral.ai", "deepseek.com", "cloudflare.com", "moonshot.ai", "kimi.com",
+      "nih.gov", "fda.gov", "who.int", "nist.gov", "oecd.org", "europa.eu"
     ]);
     const independentNewsPublisherDomains = new Set([
       "reuters.com", "apnews.com", "bloomberg.com", "theverge.com",
@@ -3189,7 +3190,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     ]);
     const getAiPublisherType = item => {
       const domain = getSourceDomain(item);
-      if (item.__searchLane === "official_primary" || officialAiPublisherDomains.has(domain)) return "official";
+      if (officialAiPublisherDomains.has(domain)) return "official";
       if (independentNewsPublisherDomains.has(domain)) return "independent";
       if (/^(arxiv\\.org|nature\\.com|science\\.org|acm\\.org|ieee\\.org|openreview\\.net|proceedings\\.mlr\\.press|pubmed\\.ncbi\\.nlm\\.nih\\.gov)$/.test(domain)) return "research";
       return "other";
@@ -4218,9 +4219,20 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           citedInFinalAnswer: citedNumbers.includes(index + 1)
         };
       });
+      const citedAiNewsSources = aiNewsSourceInventory.filter(source => source.citedInFinalAnswer);
+      const citedPublisherTypes = { official: [], independent: [], research: [], other: [] };
+      for (const source of citedAiNewsSources) {
+        if (!citedPublisherTypes[source.publisherType].includes(source.publisherDomain)) {
+          citedPublisherTypes[source.publisherType].push(source.publisherDomain);
+        }
+      }
       console.info("AI news final citation inventory:", {
         sourceCount: aiNewsSourceInventory.length,
-        citedSourceCount: aiNewsSourceInventory.filter(source => source.citedInFinalAnswer).length,
+        citedSourceCount: citedAiNewsSources.length,
+        citedPublisherTypeCounts: Object.fromEntries(
+          Object.entries(citedPublisherTypes).map(([type, domains]) => [type, domains.length])
+        ),
+        citedPublisherDomainsByType: citedPublisherTypes,
         sources: aiNewsSourceInventory
       });
     }
