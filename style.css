@@ -28602,3 +28602,14 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations > .sidebar-sec
   background:var(--bg2,#f7f9fc) !important;
   box-shadow:0 5px 8px -8px rgba(16,24,40,.2) !important;
 }
+
+
+/* 2.8.130 — keep the sticky Conversations heading visually unboxed. */
+#kelmaSidebar .sidebar-conversations > .sidebar-section-label:first-child{
+  background:transparent !important;
+  box-shadow:none !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations > .sidebar-section-label:first-child{
+  background:transparent !important;
+  box-shadow:none !important;
+}
