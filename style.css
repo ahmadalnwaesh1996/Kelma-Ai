@@ -28887,3 +28887,45 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   box-shadow:none !important;
   vertical-align:middle !important;
 }
+
+
+/* KELMA AI — compact authentication brand mark */
+.auth-page .auth-card .auth-brand-header{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  gap:8px !important;
+  width:max-content !important;
+  max-width:100% !important;
+  margin:0 auto 18px !important;
+  padding:0 !important;
+  background:transparent !important;
+  border:0 !important;
+  box-shadow:none !important;
+}
+.auth-page .auth-card .auth-brand-mark{
+  display:block !important;
+  width:28px !important;
+  height:28px !important;
+  min-width:28px !important;
+  max-width:28px !important;
+  flex:0 0 28px !important;
+  object-fit:contain !important;
+  border:0 !important;
+  border-radius:0 !important;
+  filter:drop-shadow(0 0 5px rgba(196,245,43,.12)) !important;
+}
+.auth-page .auth-card .auth-brand-name{
+  font-size:17px !important;
+  line-height:1.2 !important;
+  font-weight:800 !important;
+  letter-spacing:0 !important;
+}
+@media(max-width:600px){
+  .auth-page .auth-card .auth-brand-header{gap:7px !important;margin-bottom:16px !important}
+  .auth-page .auth-card .auth-brand-mark{
+    width:26px !important;height:26px !important;
+    min-width:26px !important;max-width:26px !important;flex-basis:26px !important;
+  }
+  .auth-page .auth-card .auth-brand-name{font-size:16px !important}
+}
