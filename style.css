@@ -23441,3 +23441,71 @@ html[data-theme="light"] #view .developer-error-categories strong{color:#1f2937}
     margin: 0 auto !important;
   }
 }
+
+
+/* Developer dashboard mobile navigation and section rhythm. */
+#view .developer-page .developer-quick-nav {
+  align-items: center;
+  scrollbar-width: thin;
+  overscroll-behavior-inline: contain;
+}
+#view .developer-page .developer-quick-nav a {
+  white-space: nowrap;
+  flex: 0 0 auto;
+  min-height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#view .developer-page .settings-group > .settings-group-heading {
+  gap: 6px 14px;
+}
+#view .developer-page .settings-group > .settings-card {
+  min-width: 0;
+}
+@media (max-width: 640px) {
+  #view .developer-page {
+    gap: 12px;
+    padding-inline: 12px;
+  }
+  #view .developer-page .developer-quick-nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    margin-inline: -2px;
+    padding: 11px 2px 5px;
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  #view .developer-page .developer-quick-nav a {
+    scroll-snap-align: start;
+    min-height: 36px;
+    padding-inline: 12px;
+    font-size: .72rem;
+  }
+  #view .developer-page .settings-group > .settings-group-heading {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 3px;
+    margin-bottom: 9px;
+  }
+  #view .developer-page .settings-group > .settings-card {
+    padding: 13px;
+    border-radius: 14px;
+  }
+  #view .developer-page .developer-ai-test {
+    align-items: stretch;
+    gap: 10px;
+  }
+  #view .developer-page .developer-ai-test .primary-button {
+    width: 100%;
+  }
+}
+@media (max-width: 380px) {
+  #view .developer-page .developer-overview-grid {
+    gap: 7px;
+  }
+  #view .developer-page .developer-overview-metric {
+    padding: 10px;
+  }
+}
