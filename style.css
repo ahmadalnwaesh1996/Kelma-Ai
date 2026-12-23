@@ -27351,3 +27351,23 @@ html[data-app-theme="light"] .sidebar-project-menu-label{color:#718096}
 @media (hover:hover) {
   .sidebar-item-menu:not([open]) > summary { opacity: 1 !important; }
 }
+
+
+/* 2.8.103 — keep the sidebar conversation delete action clearly red. */
+#view .sidebar-item-menu-popover > button.item-delete {
+  color: #ff7777 !important;
+  font-weight: 700 !important;
+}
+#view .sidebar-item-menu-popover > button.item-delete:hover,
+#view .sidebar-item-menu-popover > button.item-delete:focus-visible {
+  color: #ff5c5c !important;
+  background: rgba(255, 92, 92, .12) !important;
+}
+html[data-app-theme="light"] #view .sidebar-item-menu-popover > button.item-delete {
+  color: #c62828 !important;
+}
+html[data-app-theme="light"] #view .sidebar-item-menu-popover > button.item-delete:hover,
+html[data-app-theme="light"] #view .sidebar-item-menu-popover > button.item-delete:focus-visible {
+  color: #a91f1f !important;
+  background: rgba(198, 40, 40, .08) !important;
+}
