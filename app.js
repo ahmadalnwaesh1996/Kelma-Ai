@@ -5999,10 +5999,7 @@ function renderSidebar() {
         ${!kelmaProjects.length && !projectsLoading ? '<small class="sidebar-projects-empty">أنشئ مشروعاً لتنظيم محادثاتك.</small>' : ''}
       </section>
       <div class="sidebar-divider" role="separator"></div>
-      <section class="sidebar-conversations" aria-label="المحادثات المحفوظة">
-        <div class="sidebar-conversations-heading"><span>محادثاتك</span></div>
-        <div class="sidebar-conversation-list">${items}</div>
-      </section>
+      <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
       ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">عرض الكل</button>` : ''}
       <div class="sidebar-account-area">
         <button class="sidebar-account-card" type="button" onclick="openSettingsSection('main')" aria-label="فتح الإعدادات">
