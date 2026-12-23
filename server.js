@@ -2688,11 +2688,38 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     // sources with an explicit publication date inside the requested window.
     const parsePublishedDate = item => {
       const metadata = item.metadata || {};
-      const value = metadata.publishedTime || metadata.datePublished ||
+      const metadataValue = metadata.publishedTime || metadata.datePublished ||
         metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || "";
-      const raw = String(value || "").trim();
+      const evidenceText = [metadataValue, item.title, item.description, item.snippet, item.markdown, item.content, item.raw_content]
+        .filter(Boolean).join("\n");
+      const raw = String(metadataValue || "").trim();
       const isoDate = raw.match(/^(20\d{2}-\d{2}-\d{2})/);
       if (isoDate) return isoDate[1];
+
+      // Providers may omit published_date while the original article contains an explicit date.
+      // Recover only dates printed in source content; never infer from the query or URL.
+      const isoInEvidence = evidenceText.match(/\b(20\d{2}-\d{2}-\d{2})\b/);
+      if (isoInEvidence) return isoInEvidence[1];
+
+      const englishDate = evidenceText.match(/\b(January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)\.?\s+(\d{1,2}),?\s+(20\d{2})\b/i);
+      if (englishDate) {
+        const parsed = new Date(englishDate[1] + " " + englishDate[2] + ", " + englishDate[3] + " UTC");
+        if (Number.isFinite(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+      }
+
+      const arabicMonths = {
+        "يناير":"01", "كانون الثاني":"01", "فبراير":"02", "شباط":"02",
+        "مارس":"03", "آذار":"03", "ابريل":"04", "أبريل":"04", "نيسان":"04",
+        "مايو":"05", "أيار":"05", "يونيو":"06", "حزيران":"06",
+        "يوليو":"07", "تموز":"07", "اغسطس":"08", "أغسطس":"08", "آب":"08",
+        "سبتمبر":"09", "ايلول":"09", "أيلول":"09", "اكتوبر":"10", "أكتوبر":"10",
+        "تشرين الأول":"10", "نوفمبر":"11", "تشرين الثاني":"11", "ديسمبر":"12", "كانون الأول":"12"
+      };
+      for (const [monthName, monthNumber] of Object.entries(arabicMonths)) {
+        const match = evidenceText.match(new RegExp("(\\d{1,2})\\s+" + monthName + "\\s+(20\\d{2})"));
+        if (match) return match[2] + "-" + monthNumber + "-" + String(Number(match[1])).padStart(2, "0");
+      }
+
       const parsed = raw ? new Date(raw) : null;
       return parsed && Number.isFinite(parsed.getTime()) ? parsed.toISOString().slice(0, 10) : "";
     };
