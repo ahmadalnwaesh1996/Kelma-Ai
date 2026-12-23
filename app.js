@@ -6189,6 +6189,11 @@ function renderDeveloperPage() {
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
+  const fullTextCoverage = Number.isFinite(Number(searchPipeline.finalSourceCount)) &&
+    Number(searchPipeline.finalSourceCount) > 0 &&
+    Number.isFinite(Number(searchPipeline.finalSourcesWithFullText))
+    ? Math.round(Number(searchPipeline.finalSourcesWithFullText) / Number(searchPipeline.finalSourceCount) * 100)
+    : null;
   const performanceChecks = Array.isArray(data.checks) ? data.checks.filter(item => Number.isFinite(Number(item.responseTimeMs))) : [];
   const performanceTimes = performanceChecks.map(item => Math.max(0, Number(item.responseTimeMs)));
   const performanceAverage = performanceTimes.length ? Math.round(performanceTimes.reduce((sum, value) => sum + value, 0) / performanceTimes.length) : null;
@@ -6302,7 +6307,8 @@ function renderDeveloperPage() {
             <div><span>بحثية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.research || 0) : '—'}</strong></div>
             <div><span>أخرى</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.other || 0) : '—'}</strong></div>
           </div>
-          <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص مستخرج (250 حرفاً فأكثر): ${searchMetricsAvailable && searchPipeline.finalSourcesWithFullText !== undefined ? Number(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف قصير: ${searchMetricsAvailable && searchPipeline.finalSourcesSnippetOnly !== undefined ? Number(searchPipeline.finalSourcesSnippetOnly) : '—'}</p><p class="settings-help-text">يُصنّف المصدر حسب طول النص المستخرج، وليس حسب موثوقية الناشر.</p><p>تنوع الناشرين ذوي النص الكامل: ${searchMetricsAvailable && searchPipeline.finalFullTextPublisherDomains !== undefined ? Number(searchPipeline.finalFullTextPublisherDomains) : '—'}</p></div></div>
+          <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص مستخرج (250 حرفاً فأكثر): ${searchMetricsAvailable && searchPipeline.finalSourcesWithFullText !== undefined ? Number(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف قصير: ${searchMetricsAvailable && searchPipeline.finalSourcesSnippetOnly !== undefined ? Number(searchPipeline.finalSourcesSnippetOnly) : '—'}</p><p class="settings-help-text">يُصنّف المصدر حسب طول النص المستخرج، وليس حسب موثوقية الناشر.</p><p>تنوع الناشرين ذوي النص الكامل: ${searchMetricsAvailable && searchPipeline.finalFullTextPublisherDomains !== undefined ? Number(searchPipeline.finalFullTextPublisherDomains) : '—'}</p>
+          <p>نسبة المصادر ذات النص الكامل: ${searchMetricsAvailable && fullTextCoverage !== null ? fullTextCoverage + '%' : '—'}</p></div></div>
           <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر. وتوضح حالة التنفيذ أو الفشل حتى لا تُعرض إحصاءات عملية سابقة على أنها نتيجة البحث الجاري.</p>
         </div>
       </section>
