@@ -2021,7 +2021,7 @@ async function initializeGoogleIdentityButton() {
     window.google.accounts.id.renderButton(host, {
       type: 'standard',
       theme: 'outline',
-      size: 'large',
+      size: 'medium',
       shape: 'rectangular',
       text: 'continue_with',
       logo_alignment: 'left',
