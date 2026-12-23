@@ -1,5 +1,6 @@
 
 const { randomUUID, createHmac, timingSafeEqual } = require("node:crypto");
+const v8 = require("node:v8");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
@@ -381,7 +382,8 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       memory: {
         rssMb: toMegabytes(memoryUsage.rss),
         heapUsedMb: toMegabytes(memoryUsage.heapUsed),
-        heapTotalMb: toMegabytes(memoryUsage.heapTotal)
+        heapTotalMb: toMegabytes(memoryUsage.heapTotal),
+        heapLimitMb: toMegabytes(v8.getHeapStatistics().heap_size_limit)
       }
     },
     checks: recentDeveloperChecks.slice(0, 10),
