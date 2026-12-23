@@ -5508,24 +5508,28 @@ function renderTopbar() {
           </button>
         `}
       ${(page === 'home' || page === 'chat') ? `
-        <div class="topbar-chat-actions topbar-chat-pill topbar-home-temporary" aria-label="الدردشة المؤقتة وأدوات المحادثة">
-          ${(page === 'chat' && currentConversationId && !isTemporaryChat) ? `
-            <div class="chat-header-menu-wrap topbar-chat-menu-wrap">
-              <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋮</button>
-              ${chatMenuOpen ? `
-                <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
-                  <button type="button" onclick="renameConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">✎</span><span>إعادة تسمية المحادثة</span></button>
-                  <button type="button" onclick="shareCurrentConversation()"><span aria-hidden="true">↗</span><span>مشاركة المحادثة</span></button>
-                  <button type="button" onclick="showCurrentConversationAttachments()"><span aria-hidden="true">📎</span><span>الملفات والمرفقات</span></button>
-                  <button type="button" onclick="togglePinnedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📌</span><span>${activePinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</span></button>
-                  <button type="button" onclick="archiveCurrentConversation('${escapeHtml(currentConversationId)}', ${activeArchived ? 'false' : 'true'})"><span aria-hidden="true">📦</span><span>${activeArchived ? 'إلغاء الأرشفة' : 'أرشفة المحادثة'}</span></button>
-                  <div class="chat-menu-divider" role="separator" aria-hidden="true"></div>
-                  <button type="button" class="chat-menu-danger" onclick="deleteSavedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">🗑</span><span>حذف المحادثة</span></button>
-                </div>` : ''}
-            </div>` : ''}
-          <button class="topbar-temporary-button${isTemporaryChat ? ' is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'بدء دردشة مؤقتة'}" title="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}">
-            <svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span>
-          </button>
+        <div class="topbar-chat-actions topbar-chat-pill ${page === 'home' ? 'topbar-home-temporary' : 'topbar-conversation-actions'}" aria-label="${page === 'home' ? 'الدردشة المؤقتة' : 'أدوات المحادثة'}">
+          ${page === 'home' ? `
+            <button class="topbar-temporary-button${isTemporaryChat ? ' is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'بدء دردشة مؤقتة'}" title="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}">
+              <svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span>
+            </button>` : `
+            ${(currentConversationId && !isTemporaryChat) ? `
+              <div class="chat-header-menu-wrap topbar-chat-menu-wrap">
+                <button class="chat-more-button topbar-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-expanded="${chatMenuOpen}" aria-controls="chatMoreMenu">⋮</button>
+                ${chatMenuOpen ? `
+                  <div class="chat-more-menu" id="chatMoreMenu" role="group" aria-label="خيارات المحادثة">
+                    <button type="button" onclick="renameConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">✎</span><span>إعادة تسمية المحادثة</span></button>
+                    <button type="button" onclick="shareCurrentConversation()"><span aria-hidden="true">↗</span><span>مشاركة المحادثة</span></button>
+                    <button type="button" onclick="showCurrentConversationAttachments()"><span aria-hidden="true">📎</span><span>الملفات والمرفقات</span></button>
+                    <button type="button" onclick="togglePinnedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">📌</span><span>${activePinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</span></button>
+                    <button type="button" onclick="archiveCurrentConversation('${escapeHtml(currentConversationId)}', ${activeArchived ? 'false' : 'true'})"><span aria-hidden="true">📦</span><span>${activeArchived ? 'إلغاء الأرشفة' : 'أرشفة المحادثة'}</span></button>
+                    <div class="chat-menu-divider" role="separator" aria-hidden="true"></div>
+                    <button type="button" class="chat-menu-danger" onclick="deleteSavedConversation('${escapeHtml(currentConversationId)}')"><span aria-hidden="true">🗑</span><span>حذف المحادثة</span></button>
+                  </div>` : ''}
+              </div>` : ''}
+            <button class="topbar-new-chat-button" type="button" onclick="startNewChat()" aria-label="محادثة جديدة" title="محادثة جديدة">
+              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
+            </button>`}
         </div>` : ''}
       </div>
       ${(!currentSession || showTopbarBack) ? `
