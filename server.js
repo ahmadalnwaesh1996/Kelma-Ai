@@ -3931,8 +3931,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
           sourceNumber: index + 1,
           title: String(fields.title || "").slice(0, 180),
           publisherDomain,
-          publishedDate: metadata.publishedTime || metadata.datePublished ||
+          publishedDate: (isNamedAiCompanyComparison
+            ? extractCompanyPublicationDate(item, fields.markdown)
+            : "") || metadata.publishedTime || metadata.datePublished ||
             metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || null,
+          metadataPublishedDate: metadata.publishedTime || metadata.datePublished ||
+            metadata.publishedAt || metadata.date || item.publishedTime || item.datePublished || null,
+          publicationDateSource: isNamedAiCompanyComparison &&
+            extractCompanyPublicationDate(item, fields.markdown)
+            ? "page_text_or_metadata" : "search_metadata",
           searchLane: item.__searchLane || "general",
           extractedTextChars: String(fields.markdown || "").length,
           citedAfterRepair: citedNumbers.includes(index + 1)
