@@ -28595,3 +28595,15 @@ body > .sidebar-item-menu-popover{
   max-height:min(70dvh,440px);
   overflow-y:auto;
 }
+
+
+/* 2.8.135 — keep the single active conversation menu above every sidebar layer. */
+body > .sidebar-item-menu-popover{
+  position:fixed !important;
+  z-index:2147483647 !important;
+  max-width:min(280px,calc(100vw - 16px)) !important;
+  max-height:min(70dvh,440px) !important;
+  overflow-y:auto !important;
+  overscroll-behavior:contain !important;
+  pointer-events:auto !important;
+}
