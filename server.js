@@ -49,6 +49,12 @@ app.use(helmet({
 const recentDeveloperErrors = [];
 const recentDeveloperChecks = [];
 const recentDeveloperEvents = [];
+const developerProviderFailureCategories = new Set([
+  "فشل اختبار مزود الذكاء الاصطناعي",
+  "فشل مزود الذكاء الاصطناعي",
+  "فشل اختبار اتصال Groq",
+  "فشل اختبار سلسلة Groq الاحتياطية"
+]);
 let developerErrorTotal = 0;
 let lastSearchDiagnostics = null;
 let lastSearchDiagnosticsRequestId = null;
@@ -337,8 +343,7 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     stabilityNow - Date.parse(item.at) <= 15 * 60 * 1000
   );
   const providerFailuresLast15Minutes = errorsLast15Minutes.filter(item =>
-    item.category === "فشل اختبار مزود الذكاء الاصطناعي" ||
-    item.category === "فشل مزود الذكاء الاصطناعي"
+    developerProviderFailureCategories.has(item.category)
   ).length;
   const serverErrorsLast15Minutes = errorsLast15Minutes.length - providerFailuresLast15Minutes;
   const memoryUsage = process.memoryUsage();
