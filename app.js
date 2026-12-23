@@ -111,6 +111,40 @@ async function loadDeveloperDiagnostics() {
   }
 }
 
+async function runDeveloperGroqTest() {
+  if (developerGroqTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
+  developerGroqTestLoading = true;
+  developerGroqTestResult = null;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
+    const response = await fetch(API_URL + '/api/developer/test-groq', {
+      method: 'POST', headers, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      developerGroqTestResult = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر اختبار اتصال Groq.');
+    developerGroqTestResult = {
+      success: true, provider: result.provider, model: result.model,
+      responseTimeMs: result.responseTimeMs, testedAt: result.testedAt
+    };
+    await loadDeveloperDiagnostics();
+    return;
+  } catch (error) {
+    developerGroqTestResult = { success: false, error: error.message || 'تعذر إجراء اختبار Groq.' };
+  } finally {
+    developerGroqTestLoading = false;
+    if (page === 'developer') render();
+  }
+}
+
 async function runDeveloperAiTest() {
   if (developerAiTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
   developerAiTestLoading = true;
@@ -244,6 +278,8 @@ let developerUnlockLoading = false;
 let developerUnlockError = '';
 let developerAiTestLoading = false;
 let developerAiTestResult = null;
+let developerGroqTestLoading = false;
+let developerGroqTestResult = null;
 
 let page = 'chat';
 let pageHistory = [];
@@ -6084,6 +6120,11 @@ function renderDeveloperPage() {
             <div class="developer-ai-test-copy"><strong>اختبار استجابة الذكاء الاصطناعي</strong><small>يرسل طلباً تجريبياً قصيراً لقياس الاستجابة الفعلية دون استخدام محادثات المستخدمين.</small></div>
             <button type="button" class="primary-button" onclick="runDeveloperAiTest()" ${developerAiTestLoading ? 'disabled' : ''}>${developerAiTestLoading ? 'جارٍ اختبار الاتصال…' : 'اختبار الآن'}</button>
             ${developerAiTestResult ? (developerAiTestResult.success ? '<p class="developer-ai-test-result is-success">نجح الاختبار · زمن الاستجابة: ' + escapeHtml(String(developerAiTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerAiTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerAiTestResult.error || 'فشل الاختبار') + '</p>') : ''}
+          </div>
+          <div class="developer-ai-test">
+            <div class="developer-ai-test-copy"><strong>اختبار اتصال Groq الاحتياطي</strong><small>اختبار مباشر مستقل للمزوّد، لا يوقف Gemini ولا يغيّر مسار المحادثات. يستهلك طلباً تجريبياً واحداً من Groq.</small></div>
+            <button type="button" class="primary-button" onclick="runDeveloperGroqTest()" ${developerGroqTestLoading ? 'disabled' : ''}>${developerGroqTestLoading ? 'جارٍ اختبار Groq…' : 'اختبار Groq الآن'}</button>
+            ${developerGroqTestResult ? (developerGroqTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اتصال Groq · النموذج: ' + escapeHtml(developerGroqTestResult.model || 'غير محدد') + ' · زمن الاستجابة: ' + escapeHtml(String(developerGroqTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqTestResult.error || 'فشل اختبار Groq') + '</p>') : ''}
           </div>
           <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
         </div>
