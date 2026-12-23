@@ -28929,3 +28929,33 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   }
   .auth-page .auth-card .auth-brand-name{font-size:16px !important}
 }
+
+
+/* KELMA AI — restore the standard full-width Google sign-in button */
+.auth-page .auth-card .google-login-host{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:360px !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  overflow:visible !important;
+  border:0 !important;
+  outline:0 !important;
+  border-radius:10px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  line-height:normal !important;
+}
+.auth-page .auth-card .google-login-host iframe{
+  display:block !important;
+  max-width:100% !important;
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+}
