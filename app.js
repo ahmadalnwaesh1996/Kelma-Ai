@@ -5509,9 +5509,15 @@ function renderTopbar() {
         `}
       </div>
 
-      ${(showTopbarBack || page === 'chat' || !currentSession) ? `
+      ${(showTopbarBack || page === 'chat' || page === 'home' || !currentSession) ? `
         <div class="topbar-left">
           ${!currentSession ? `<button class="topbar-login" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>` : ''}
+          ${page === 'home' ? `
+            <div class="topbar-chat-actions topbar-chat-pill topbar-home-temporary" aria-label="الدردشة المؤقتة">
+              <button class="topbar-temporary-button${isTemporaryChat ? ' is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'بدء دردشة مؤقتة'}" title="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}">
+                <svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span>
+              </button>
+            </div>` : ''}
           ${page === 'chat' ? `
             <div class="topbar-chat-actions topbar-chat-pill" aria-label="أدوات المحادثة">
               ${(!currentConversationId || isTemporaryChat) ? `<button class="topbar-temporary-button${isTemporaryChat ? ' is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'بدء دردشة مؤقتة'}" title="${isTemporaryChat ? 'إلغاء الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}"><svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span></button>` : ''}
