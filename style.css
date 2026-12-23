@@ -26966,3 +26966,17 @@ html[data-app-theme="light"] #view .conversation-search-navigator{
     margin-inline-end: auto !important;
   }
 }
+
+
+/* 2.8.88 — keep conversation actions on the far left, away from sidebar toggle. */
+@media (max-width: 600px) {
+  #view > .topbar .topbar-left {
+    direction: ltr !important;
+    justify-content: flex-start !important;
+  }
+  #view > .topbar .topbar-left .chat-header-menu-wrap {
+    flex: 0 0 auto !important;
+    margin-inline-start: 0 !important;
+    margin-inline-end: 0 !important;
+  }
+}
