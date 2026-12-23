@@ -25679,3 +25679,138 @@ html[data-app-theme="light"] #view .library-page .library-empty {
   #view .library-page .library-grid { gap: 9px !important; }
   #view .library-page .library-item { padding: 9px !important; }
 }
+
+
+/* KELMA AI — align Archived Conversations with the Appearance settings page. */
+#view > .settings-page.archived-page {
+  width: min(100% - 32px, 780px) !important;
+  margin-inline: auto !important;
+  padding: 16px 0 42px !important;
+  box-sizing: border-box !important;
+}
+#view .archived-page > .page-heading {
+  position: relative;
+  margin: 4px 0 23px !important;
+  padding: 5px 15px 15px 0 !important;
+  border-bottom: 1px solid var(--line) !important;
+  text-align: right !important;
+}
+#view .archived-page > .page-heading::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  top: 10px;
+  width: 3px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--lime);
+  box-shadow: 0 0 13px rgba(79,216,212,.25);
+}
+#view .archived-page > .page-heading h1 {
+  margin: 0 0 4px !important;
+  font-size: clamp(23px,3vw,29px) !important;
+  line-height: 1.4 !important;
+  font-weight: 750 !important;
+}
+#view .archived-page > .page-heading p {
+  margin: 0 !important;
+  color: var(--muted) !important;
+  font-size: 12px !important;
+  line-height: 1.85 !important;
+}
+#view .archived-page .history-list {
+  overflow: hidden;
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  background: var(--panel) !important;
+  box-shadow: none !important;
+}
+#view .archived-page .history-card {
+  min-height: 72px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line) !important;
+  background: transparent !important;
+}
+#view .archived-page .history-card:last-child { border-bottom: 0 !important; }
+#view .archived-page .history-card:hover {
+  background: rgba(79,216,212,.045) !important;
+}
+#view .archived-page .history-card-main strong {
+  color: var(--text) !important;
+  font-size: 13px !important;
+  font-weight: 700 !important;
+}
+#view .archived-page .history-card-main small {
+  color: var(--muted) !important;
+}
+#view .archived-page .history-icon {
+  border: 1px solid rgba(79,216,212,.2) !important;
+  border-radius: 12px !important;
+  background: rgba(79,216,212,.09) !important;
+  color: #65d9d4 !important;
+}
+#view .archived-page .archived-card-actions {
+  gap: 8px;
+  padding: 0 12px 10px;
+}
+#view .archived-page .archived-card-actions button {
+  min-height: 38px;
+  padding: 7px 13px;
+  border: 1px solid rgba(79,216,212,.25) !important;
+  border-radius: 10px !important;
+  background: rgba(79,216,212,.07) !important;
+  color: var(--text) !important;
+  font-size: 11px !important;
+}
+#view .archived-page .archived-card-actions button.item-delete {
+  border-color: rgba(218,100,112,.22) !important;
+  background: rgba(218,100,112,.06) !important;
+  color: #e58b96 !important;
+}
+#view .archived-page .history-empty-state {
+  border: 1px solid var(--line) !important;
+  border-radius: 14px !important;
+  background: var(--panel) !important;
+  color: var(--text) !important;
+  box-shadow: none !important;
+}
+html[data-app-theme="light"] #view .archived-page .history-list,
+html[data-app-theme="light"] #view .archived-page .history-empty-state {
+  background: var(--panel) !important;
+  border-color: var(--line) !important;
+}
+html[data-app-theme="light"] #view .archived-page .history-card {
+  border-color: var(--line) !important;
+}
+html[data-app-theme="light"] #view .archived-page .history-icon {
+  background: rgba(22,143,154,.08) !important;
+  border-color: rgba(22,143,154,.2) !important;
+  color: #168f9a !important;
+}
+html[data-app-theme="light"] #view .archived-page .archived-card-actions button {
+  color: #176f78 !important;
+}
+html[data-app-theme="light"] #view .archived-page .archived-card-actions button.item-delete {
+  color: #b54755 !important;
+}
+@media (max-width: 600px) {
+  #view > .settings-page.archived-page {
+    width: calc(100% - 24px) !important;
+    padding: 14px 0 34px !important;
+  }
+  #view .archived-page > .page-heading {
+    margin-bottom: 18px !important;
+    padding: 5px 13px 13px 0 !important;
+  }
+  #view .archived-page .history-card {
+    padding: 10px 9px;
+  }
+  #view .archived-page .archived-card-actions {
+    padding: 0 9px 10px;
+  }
+  #view .archived-page .archived-card-actions button {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+}
