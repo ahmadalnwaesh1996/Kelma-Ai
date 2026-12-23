@@ -3169,8 +3169,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       return labels.slice(-(multiPartSuffixes.has(suffix) ? 3 : 2)).join(".");
     };
     const getSourceDomain = result => {
-      try { return getPublisherDomain(new URL(result.fields.url).hostname); }
-      catch { return ""; }
+      try {
+        const url = result?.fields?.url || getResultFields(result).url;
+        return getPublisherDomain(new URL(url).hostname);
+      } catch { return ""; }
     };
     const officialAiPublisherDomains = new Set([
       "openai.com", "google.com", "deepmind.google", "anthropic.com", "meta.com",
