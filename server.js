@@ -413,6 +413,64 @@ app.post("/api/developer/test-ai", developerAiTestLimiter, async (req, res) => {
   }
 });
 
+// اختبار مستقل لـ Groq داخل لوحة المطوّر؛ لا يغيّر ترتيب مزوّدي المحادثات.
+const developerGroqTestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 2,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد اختبارات Groq. حاول لاحقاً." }
+});
+
+app.post("/api/developer/test-groq", developerGroqTestLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    return res.status(req.authenticatedUser?.id ? 403 : 401).json({ error: "غير مصرح بالوصول إلى أدوات المطوّر." });
+  }
+  if (!verifyDeveloperPanelToken(req)) {
+    return res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
+  }
+  if (!getGroqKeys().length) {
+    return res.status(503).json({ success: false, error: "مفتاح Groq غير مضبوط في بيئة الخادم التجريبي." });
+  }
+
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 18000);
+  try {
+    const answer = await requestGroq(
+      [{ role: "user", parts: [{ text: "أجب بكلمة واحدة فقط: جاهز" }] }],
+      controller.signal,
+      "أجب بكلمة واحدة فقط على طلب الاختبار. لا تضف أي شرح."
+    );
+    if (typeof answer !== "string" || !answer.trim()) throw new Error("EMPTY_GROQ_RESPONSE");
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    const model = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+    recordDeveloperCheck("اختبار Groq", true, responseTimeMs, testedAt);
+    console.info("Developer Groq diagnostic succeeded:", {
+      requestId: req.requestId, model, responseTimeMs
+    });
+    return res.json({ success: true, provider: "Groq", model, responseTimeMs, testedAt });
+  } catch (error) {
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    recordDeveloperCheck("اختبار Groq", false, responseTimeMs, testedAt);
+    recordDeveloperError(req, 502, "فشل اختبار اتصال Groq");
+    console.warn("Developer Groq diagnostic failed:", {
+      requestId: req.requestId,
+      status: Number(error?.status) || null,
+      message: String(error?.message || "Groq request failed").slice(0, 160)
+    });
+    return res.status(502).json({
+      success: false, responseTimeMs, testedAt,
+      error: "تعذر الحصول على رد من Groq. تحقق من صلاحية المفتاح وحالة الخدمة وسجلات الخادم."
+    });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 // ================================
 // إعداد رفع الملفات
 // ================================
