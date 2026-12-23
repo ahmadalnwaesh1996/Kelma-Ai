@@ -28585,3 +28585,20 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects-heading button .ico
   color:#287B69 !important;
   stroke:#287B69 !important;
 }
+
+
+/* 2.8.129 — keep the Conversations heading visible while its list scrolls normally. */
+#kelmaSidebar .sidebar-conversations > .sidebar-section-label:first-child{
+  position:sticky !important;
+  top:0 !important;
+  z-index:5 !important;
+  background:var(--bg2,#0d111c) !important;
+  padding-top:8px !important;
+  padding-bottom:7px !important;
+  margin-top:0 !important;
+  box-shadow:0 5px 8px -8px rgba(0,0,0,.55) !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-conversations > .sidebar-section-label:first-child{
+  background:var(--bg2,#f7f9fc) !important;
+  box-shadow:0 5px 8px -8px rgba(16,24,40,.2) !important;
+}
