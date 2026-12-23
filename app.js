@@ -7788,6 +7788,28 @@ document.addEventListener('input', event => {
   if (!event.target.matches('[data-dev-diagnostic-search]')) return;
   applyDeveloperDiagnosticFilter(event.target.closest('.settings-group'));
 });
+document.addEventListener('toggle', event => {
+  const menu = event.target;
+  if (!(menu instanceof HTMLDetailsElement) || !menu.matches('.sidebar-item-menu')) return;
+  menu.classList.remove('menu-opens-up');
+  if (!menu.open) return;
+  requestAnimationFrame(() => {
+    if (!menu.isConnected || !menu.open) return;
+    const summary = menu.querySelector(':scope > summary');
+    const popover = menu.querySelector(':scope > .sidebar-item-menu-popover');
+    const scrollArea = menu.closest('.sidebar-conversations') || menu.closest('.sidebar');
+    if (!summary || !popover || !scrollArea) return;
+    const triggerRect = summary.getBoundingClientRect();
+    const areaRect = scrollArea.getBoundingClientRect();
+    const menuHeight = popover.getBoundingClientRect().height;
+    const spaceBelow = areaRect.bottom - triggerRect.bottom;
+    const spaceAbove = triggerRect.top - areaRect.top;
+    if (spaceBelow < menuHeight + 8 && spaceAbove > spaceBelow) {
+      menu.classList.add('menu-opens-up');
+    }
+  });
+}, true);
+
 document.addEventListener('click', event => {
   const filter = event.target.closest('[data-dev-diagnostic-filter]');
   if (!filter) return;
