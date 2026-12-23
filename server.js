@@ -3417,7 +3417,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const item = filteredResults[index];
       let host = "";
       try { host = new URL(getResultFields(item).url).hostname.toLowerCase(); } catch {}
-      const isAggregator = /(^|\\.)(nabd\\.com|newsbreak\\.com|flipboard\\.com)$/i.test(host);
+      const isAggregator = /(^|\.)(nabd\.com|newsbreak\.com|flipboard\.com)$/i.test(host);
       const extractedText = getResultFields(item).markdown;
       const missingRoseDetails = isRoseColourQuestion &&
         !hasRoseColourDetails(extractedText);
