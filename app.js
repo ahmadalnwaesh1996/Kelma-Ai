@@ -1925,9 +1925,10 @@ function renderResetPasswordPage() {
   `;
 }
 
-let googleIdentityInitialized = false;
 let googleIdentityScriptPromise = null;
 let googleIdentityPending = false;
+let googleIdentityNonce = null;
+let googleIdentityButtonInitializing = false;
 
 function loadGoogleIdentityServices() {
   if (window.google?.accounts?.id) return Promise.resolve();
@@ -1954,9 +1955,28 @@ function loadGoogleIdentityServices() {
   return googleIdentityScriptPromise;
 }
 
+async function createGoogleSignInNonce() {
+  const randomBytes = new Uint8Array(32);
+  crypto.getRandomValues(randomBytes);
+  const nonce = btoa(String.fromCharCode(...randomBytes));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(nonce));
+  const hashedNonce = Array.from(new Uint8Array(digest))
+    .map(byte => byte.toString(16).padStart(2, '0'))
+    .join('');
+  return { nonce, hashedNonce };
+}
+
 async function handleGoogleIdentityCredential(response) {
   if (!sb || !response?.credential || googleIdentityPending) {
     if (!response?.credential) showNotice('لم يتم استلام رمز تسجيل الدخول من Google.');
+    return;
+  }
+
+  const nonce = googleIdentityNonce;
+  googleIdentityNonce = null;
+  if (!nonce) {
+    showNotice('انتهت صلاحية محاولة تسجيل الدخول. أعد المحاولة.');
+    await initializeGoogleIdentityButton();
     return;
   }
 
@@ -1964,12 +1984,14 @@ async function handleGoogleIdentityCredential(response) {
   try {
     const { error } = await sb.auth.signInWithIdToken({
       provider: 'google',
-      token: response.credential
+      token: response.credential,
+      nonce
     });
     if (error) throw error;
   } catch (error) {
     console.error('Google ID token sign-in error:', error);
     showNotice(getAuthErrorMessage(error, 'google'));
+    await initializeGoogleIdentityButton();
   } finally {
     googleIdentityPending = false;
   }
@@ -1977,21 +1999,24 @@ async function handleGoogleIdentityCredential(response) {
 
 async function initializeGoogleIdentityButton() {
   const host = document.getElementById('googleSignInButton');
-  if (!host) return;
+  if (!host || googleIdentityButtonInitializing) return;
 
+  googleIdentityButtonInitializing = true;
   host.textContent = 'جارٍ تحميل تسجيل الدخول عبر Google…';
   try {
     await loadGoogleIdentityServices();
     if (!host.isConnected) return;
 
-    if (!googleIdentityInitialized) {
-      window.google.accounts.id.initialize({
-        client_id: '411271601383-1qpg0u0fkvofoappjpur4qt4ajhmh7k9.apps.googleusercontent.com',
-        callback: handleGoogleIdentityCredential,
-        use_fedcm_for_button: true
-      });
-      googleIdentityInitialized = true;
-    }
+    const noncePair = await createGoogleSignInNonce();
+    if (!host.isConnected) return;
+    googleIdentityNonce = noncePair.nonce;
+
+    window.google.accounts.id.initialize({
+      client_id: '411271601383-1qpg0u0fkvofoappjpur4qt4ajhmh7k9.apps.googleusercontent.com',
+      callback: handleGoogleIdentityCredential,
+      nonce: noncePair.hashedNonce,
+      use_fedcm_for_button: true
+    });
 
     host.replaceChildren();
     window.google.accounts.id.renderButton(host, {
@@ -2009,6 +2034,8 @@ async function initializeGoogleIdentityButton() {
     if (host.isConnected) {
       host.textContent = 'تعذر الاتصال بخدمة تسجيل الدخول من Google. تحقق من اتصالك ثم أعد المحاولة.';
     }
+  } finally {
+    googleIdentityButtonInitializing = false;
   }
 }
 async function signOut() {
