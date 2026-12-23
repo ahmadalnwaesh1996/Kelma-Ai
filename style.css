@@ -26617,3 +26617,25 @@ html[data-app-theme="light"] #view .composer-live-voice.is-active {
 @media (prefers-reduced-motion: reduce) {
   #view .composer-live-voice.is-active { animation: none; }
 }
+
+
+/* KELMA AI — in-chat search field */
+#view .conversation-search-navigator-copy input {
+  width:min(360px,100%);
+  min-width:0;
+  box-sizing:border-box;
+  margin:4px 0;
+  padding:9px 11px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  outline:none;
+  background:var(--panel);
+  color:var(--text);
+  font:inherit;
+  font-size:13px;
+  direction:rtl;
+}
+#view .conversation-search-navigator-copy input:focus {
+  border-color:var(--line-hover);
+  box-shadow:0 0 0 3px var(--lime-soft);
+}
