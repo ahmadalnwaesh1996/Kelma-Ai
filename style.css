@@ -28622,3 +28622,23 @@ html > .sidebar-item-menu-popover{
   overscroll-behavior:contain !important;
   pointer-events:auto !important;
 }
+
+
+/* 2.8.137 — keep the delete action red in the root-level conversation menu. */
+html > .sidebar-item-menu-popover > button.item-delete{
+  color:#ff5c5c !important;
+  font-weight:700 !important;
+}
+html > .sidebar-item-menu-popover > button.item-delete:hover,
+html > .sidebar-item-menu-popover > button.item-delete:focus-visible{
+  color:#ff3333 !important;
+  background:rgba(255,76,76,.13) !important;
+}
+html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete{
+  color:#c62828 !important;
+}
+html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:hover,
+html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:focus-visible{
+  color:#a91f1f !important;
+  background:rgba(198,40,40,.09) !important;
+}
