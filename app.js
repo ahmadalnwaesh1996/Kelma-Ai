@@ -5185,6 +5185,7 @@ async function branchConversationFromMessage(index) {
   if (isSending || isTemporaryChat || !currentSession || !sb || !currentConversationId) { showNotice('تفريع المحادثة متاح للمحادثات المحفوظة بعد تسجيل الدخول.'); return; }
   const sourceId = currentConversationId, prefix = messages.slice(0, index + 1);
   if (!prefix.length) return;
+  if (prefix.some(item => item.attachments?.length)) { showNotice('تفريع السياق الذي يحتوي على مرفقات غير متاح حالياً؛ اختر رسالة نصية لا تسبقها مرفقات.'); return; }
   let createdId = null;
   try {
     showConversationLoading('جارٍ إنشاء محادثة متفرعة...');
