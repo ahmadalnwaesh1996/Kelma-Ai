@@ -5421,9 +5421,9 @@ function renderSidebarConversationItem(item, archived = false) {
       </button>
       <details class="sidebar-item-menu"><summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="sidebar-item-menu-popover">
-          ${!archived ? `<button type="button" onclick="togglePinnedConversation('${escapeHtml(item.id)}')">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="archiveCurrentConversation('${escapeHtml(item.id)}')">أرشفة المحادثة</button>` : `<button type="button" onclick="restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة إلى السجل</button>`}
-          <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
-          <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+          ${!archived ? `<button type="button" onclick="event.stopPropagation(); togglePinnedConversation('${escapeHtml(item.id)}')">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="event.stopPropagation(); archiveCurrentConversation('${escapeHtml(item.id)}')">أرشفة المحادثة</button>` : `<button type="button" onclick="event.stopPropagation(); restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة إلى السجل</button>`}
+          <button type="button" onclick="event.stopPropagation(); renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+          <button type="button" class="item-delete" onclick="event.stopPropagation(); deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
         </div>
       </details>
     </div>`;
