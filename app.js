@@ -2019,7 +2019,7 @@ async function initializeGoogleIdentityButton() {
 
     host.replaceChildren();
     window.google.accounts.id.renderButton(host, {
-      type: 'standard',
+      type: 'icon',
       theme: 'outline_dark',
       size: 'medium',
       shape: 'rectangular',
