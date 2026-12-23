@@ -25973,3 +25973,37 @@ html[data-app-theme="light"] #view .topbar-chat-pill button:hover {
 @media (prefers-reduced-motion: reduce) {
   #view .topbar-chat-pill button { transition: none !important; }
 }
+
+
+/* 2.8.57 — place chat actions at the physical far-left edge. */
+#view .topbar .topbar-chat-actions.topbar-chat-pill {
+  inset-inline-end: 10px !important;
+  inset-inline-start: auto !important;
+}
+#view .topbar .topbar-chat-actions.topbar-home-temporary {
+  min-width: 48px !important;
+  justify-content: center !important;
+}
+#view .topbar-home-temporary .topbar-temporary-button {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: auto !important;
+  min-width: 39px !important;
+  padding: 0 9px !important;
+}
+#view .topbar-home-temporary .temporary-chat-label {
+  display: inline !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  white-space: nowrap !important;
+}
+@media (max-width: 640px) {
+  #view .topbar .topbar-chat-actions.topbar-chat-pill {
+    inset-inline-end: 8px !important;
+  }
+  #view .topbar-home-temporary .topbar-temporary-button {
+    padding-inline: 7px !important;
+  }
+}
