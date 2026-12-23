@@ -28704,3 +28704,28 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   min-height:40px !important;
   margin:0 0 0 auto !important;
 }
+
+
+/* KELMA AI — unified premium authentication header */
+.auth-page .auth-card .auth-brand-header{
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  width:max-content;max-width:100%;margin:0 auto 25px;
+  padding:0;background:transparent;border:0;box-shadow:none;
+  direction:rtl;
+}
+.auth-page .auth-card .auth-brand-mark{
+  display:block;width:38px;height:38px;flex:0 0 38px;
+  object-fit:contain;filter:drop-shadow(0 0 9px rgba(196,245,43,.16));
+}
+.auth-page .auth-card .auth-brand-name{
+  color:var(--text);font-size:19px;font-weight:800;
+  letter-spacing:-.45px;white-space:nowrap;
+}
+.auth-page .auth-card .auth-brand-name b{color:var(--lime);font-weight:850}
+.auth-page .auth-card > h1,
+.auth-page .auth-card > p{text-align:center}
+@media(max-width:600px){
+  .auth-page .auth-card .auth-brand-header{margin-bottom:22px}
+  .auth-page .auth-card .auth-brand-mark{width:35px;height:35px;flex-basis:35px}
+  .auth-page .auth-card .auth-brand-name{font-size:18px}
+}
