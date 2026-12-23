@@ -6212,6 +6212,8 @@ function clearActiveConversationSearch() {
     node.removeAttribute('tabindex');
   });
   document.getElementById('conversationSearchNavigator')?.remove();
+  // Re-render the top bar so the three-dot menu returns immediately after closing search.
+  render();
 }
 
 function renderChatPage() {
