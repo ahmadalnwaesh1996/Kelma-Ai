@@ -3756,7 +3756,9 @@ app.post("/api/search", searchLimiter, async (req, res) => {
 
     const sourceContext = filteredResults.map((item, index) => {
       const fields = getResultFields(item);
-      const pageBody = selectBusinessEvidence(fields.markdown, isBusinessAiToolsQueryRequest ? 4200 : 6500);
+      const pageBody = isBusinessAiToolsQueryRequest
+        ? selectBusinessEvidence(fields.markdown, 4200)
+        : String(fields.markdown || "").slice(0, 6500);
       const snippets = [fields.highlights, fields.description].filter(Boolean).join("\n");
       const hasFullText = pageBody.length >= 250;
       const evidence = hasFullText
