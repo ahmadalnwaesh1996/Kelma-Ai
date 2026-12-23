@@ -6240,8 +6240,7 @@ function renderLoginPage() {
   return `
     <main class="auth-page">
       <div class="auth-card ${attachmentLogin ? 'auth-card-attachment' : ''}">
-        <div class="auth-brand-kicker"><span class="auth-brand-dot"></span> كلمة AI · مساحة ذكية لأفكارك</div>
-        <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
+        <div class="auth-brand-header" aria-label="كلمة AI"><img class="auth-brand-mark" src="brain.svg" alt="" aria-hidden="true"><span class="auth-brand-name">كــلــمــة <b>AI</b></span></div>
         <h1>${attachmentLogin ? 'افتح إمكانيات المرفقات' : 'مرحباً بعودتك'}</h1>
         <p>${attachmentLogin ? 'تسجيل الدخول مطلوب لرفع الصور والملفات واستخدام الكاميرا داخل محادثاتك.' : 'سجّل الدخول لمتابعة محادثاتك.'}</p>
         ${attachmentLogin ? `
@@ -6282,8 +6281,7 @@ function renderRegisterPage() {
   return `
     <main class="auth-page">
       <div class="auth-card">
-        <div class="auth-brand-kicker"><span class="auth-brand-dot"></span> كلمة AI · مساحة ذكية لأفكارك</div>
-        <div class="home-logo brain-logo" aria-label="كلمة AI"><img src="brain.svg" alt="" aria-hidden="true"></div>
+        <div class="auth-brand-header" aria-label="كلمة AI"><img class="auth-brand-mark" src="brain.svg" alt="" aria-hidden="true"><span class="auth-brand-name">كــلــمــة <b>AI</b></span></div>
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد إنشاء الحساب.</div>' : ''}
