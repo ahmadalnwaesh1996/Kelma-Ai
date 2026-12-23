@@ -28760,3 +28760,22 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
   max-width:100% !important;
   border-radius:11px !important;
 }
+
+
+/* KELMA AI — remove the outer light border around the Google sign-in host. */
+.auth-page .auth-card .google-login-host{
+  border:0 !important;
+  outline:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
+.auth-page .auth-card .google-login-host:focus,
+.auth-page .auth-card .google-login-host:focus-visible{
+  outline:0 !important;
+  box-shadow:none !important;
+}
+.auth-page .auth-card .google-login-host iframe{
+  border:0 !important;
+  outline:0 !important;
+  box-shadow:none !important;
+}
