@@ -1198,7 +1198,7 @@ function toggleSidebar() {
   render();
   requestAnimationFrame(() => {
     const target = opening
-      ? document.querySelector('#kelmaSidebar .sidebar-close')
+      ? document.querySelector('#kelmaSidebar .sidebar-search-toggle')
       : document.querySelector('.menu-toggle');
     target?.focus();
   });
@@ -5982,7 +5982,7 @@ function renderSidebar() {
         </div>
         <div class="sidebar-head-actions">
           <button class="sidebar-search-toggle" type="button" onclick="toggleSidebarSearch()" aria-label="بحث في المحادثات" aria-expanded="${sidebarSearchOpen}" aria-controls="conversationSearch" title="بحث"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"/><path d="m16 16 5 5"/></svg></button>
-          <button class="sidebar-close" type="button" onclick="closeSidebar()" aria-label="إغلاق القائمة" title="إغلاق">×</button>
+          
         </div>
       </div>
       ${sidebarSearchOpen ? `<div class="sidebar-search sidebar-search-active"><input id="conversationSearch" type="search" aria-label="البحث في المحادثات" placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}" oninput="scheduleConversationSearch(this.value)" oncompositionstart="beginConversationSearchComposition()" oncompositionend="endConversationSearchComposition(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off"></div>` : ''}
