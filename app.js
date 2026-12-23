@@ -4120,7 +4120,28 @@ function renderMarkdown(content) {
     .replace(/(?:^|\n)\s*target\s*=\s*["']?_blank["']?\s*\n\s*rel\s*=\s*["']?noopener\s+noreferrer["']?\s*&?gt;?\s*/gim, '\n')
     .replace(/\\([\\`*_{}\[\]()#+.\->!])/g, '$1');
 
-  let text = escapeHtml(normalizedContent);
+  // نحمي روابط Markdown قبل أي تحويل للقوائم أو الأسطر، ثم نعيدها كعناصر HTML آمنة في النهاية.
+  const markdownLinks = [];
+  const contentWithLinkTokens = normalizedContent.replace(
+    /(?<!!)\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+    (_, label, rawUrl) => {
+      try {
+        const parsedUrl = new URL(rawUrl);
+        if (parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') return label;
+        const cleanLabel = String(label)
+          .replace(/(?:^|\s)target\s*=\s*["']?(?:\\)?_blank["']?/gi, ' ')
+          .replace(/(?:^|\s)rel\s*=\s*["']?noopener\s+noreferrer["']?/gi, ' ')
+          .replace(/(?:\\)?(?:&gt;|>)/gi, ' ')
+          .trim();
+        const index = markdownLinks.push({ label: cleanLabel, url: parsedUrl.href }) - 1;
+        return \`\uE100L\${index}\uE101\`;
+      } catch {
+        return label;
+      }
+    }
+  );
+
+  let text = escapeHtml(contentWithLinkTokens);
 
   // نحمي كتل الكود والكود المضمّن من بقية التحويلات
   const codeBlocks = [];
@@ -4206,33 +4227,8 @@ function renderMarkdown(content) {
   );
 
   text = text.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    (_, label, url) => {
-      // إزالة خصائص HTML المتسربة داخل عنوان رابط Markdown القديم،
-      // سواء ظهرت على أسطر منفصلة أو متجاورة، مع إبقاء اسم المصدر والرابط.
-      const cleanLabel = label
-        .replace(/^\s*target\s*=\s*["']?(?:\\)?_blank["']?\s*rel\s*=\s*["']?noopener\s+noreferrer["']?\s*(?:\\)?(?:&gt;|>)?\s*/i, '')
-        .replace(/^\s*target\s*=\s*["']?(?:\\)?_blank["']?\s*(?:&gt;|>)?\s*/i, '')
-        .replace(/^\s*rel\s*=\s*["']?noopener\s+noreferrer["']?\s*(?:&gt;|>)?\s*/i, '')
-        .replace(/^\s*(?:\\)?(?:&gt;|>)\s*/i, '')
-        .trim();
-      return `
-        <a href="${url}"
-          target="_blank"
-          rel="noopener noreferrer">
-          ${cleanLabel || url}
-        </a>
-      `;
-    }
-  );
-
-  text = text.replace(
     /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,
     (_, alt, url) => '<figure class="answer-image"><img src="' + url + '" alt="' + alt + '" loading="lazy"><figcaption>' + alt + '</figcaption></figure>'
-  );
-  text = text.replace(
-    /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
-    (_, label, url) => '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + label + '</a>'
   );
   // جداول Markdown: دعم المحاذاة والأنابيب المهروبة وتوحيد عدد الخلايا.
   text = text.replace(/(^|\n)(\|[^\n]+\|\n\|[ \t:|\-]+\|(?:\n\|[^\n]+\|?)*)/g, (_, prefix, block) => {
@@ -4273,6 +4269,16 @@ function renderMarkdown(content) {
   text = text.replace(
     /\uE000B(\d+)\uE001/g,
     (_, index) => codeBlocks[Number(index)] || ''
+  );
+
+  text = text.replace(
+    /\uE100L(\d+)\uE101/g,
+    (_, index) => {
+      const link = markdownLinks[Number(index)];
+      if (!link) return '';
+      return '<a href="' + escapeHtml(link.url) + '" target="_blank" rel="noopener noreferrer">' +
+        escapeHtml(link.label || link.url) + '</a>';
+    }
   );
 
   return text;
