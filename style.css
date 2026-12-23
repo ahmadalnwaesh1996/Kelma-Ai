@@ -26526,3 +26526,47 @@ html[data-app-theme="light"] #view .topbar .chat-header-menu-wrap > .chat-more-m
   #view .message-row .message-content { line-height: 1.7; }
   #view .message-row .message-content p { margin-bottom: 7px; line-height: 1.7; }
 }
+
+
+/* MESSAGE ACTIONS — answer versions and the new chat tools */
+#view .answer-version-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 8px;
+  padding: 3px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface, rgba(120,140,160,.07));
+  color: var(--text2);
+  vertical-align: middle;
+}
+#view .answer-version-control button {
+  width: 25px;
+  height: 25px;
+  min-width: 25px;
+  padding: 0;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+}
+#view .answer-version-control button:hover:not(:disabled) {
+  background: var(--lime-soft);
+  color: var(--lime);
+}
+#view .answer-version-control button:disabled {
+  opacity: .3;
+  cursor: default;
+}
+#view .answer-version-control small {
+  min-width: 34px;
+  color: var(--text2);
+  font-size: 11px;
+  text-align: center;
+  direction: ltr;
+}
