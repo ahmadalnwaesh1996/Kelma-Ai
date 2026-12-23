@@ -3740,6 +3740,14 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       }
     }
     filteredResults.splice(0, filteredResults.length, ...finalResults);
+    // Per-lane contribution counts across the pipeline. These are aggregate
+    // counts only; do not retain queries, URLs, or page content.
+    for (const lane of searchLaneDiagnostics) {
+      const laneName = String(lane.lane || "general");
+      lane.ranked = rankedResults.filter(result => result.item?.__searchLane === laneName).length;
+      lane.validated = validatedResults.filter(item => item.__searchLane === laneName).length;
+      lane.selected = finalResults.filter(item => item.__searchLane === laneName).length;
+    }
     if (aiTopicDiagnostics) {
       aiTopicDiagnostics.finalSourceCount = finalResults.length;
       aiTopicDiagnostics.finalPublisherDomains = new Set(finalResults.map(getSourceDomain).filter(Boolean)).size;
