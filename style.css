@@ -25059,3 +25059,98 @@ html[data-app-theme="light"] #view .message-content.is-streaming::after{
     opacity:1 !important;
   }
 }
+
+
+/* KELMA AI 2.7.20 — final answer hierarchy and rich-text polish. */
+/* Scoped to assistant answers; keeps user bubbles and message layout unchanged. */
+#view .message-row.assistant-row .message-content h1,
+#view .message-row.assistant-row .message-content h2,
+#view .message-row.assistant-row .message-content h3,
+#view .message-row.assistant-row .message-content h4{
+  color:var(--text-primary,#e8f1f3);
+  font-weight:750;
+  letter-spacing:-.012em;
+  text-wrap:pretty;
+}
+#view .message-row.assistant-row .message-content h1{
+  font-size:1.28em;
+  margin-block:1.15em .55em;
+}
+#view .message-row.assistant-row .message-content h2{
+  font-size:1.16em;
+  margin-block:1.05em .5em;
+}
+#view .message-row.assistant-row .message-content h3,
+#view .message-row.assistant-row .message-content h4{
+  font-size:1.06em;
+  margin-block:.95em .42em;
+}
+#view .message-row.assistant-row .message-content ul,
+#view .message-row.assistant-row .message-content ol{
+  padding-inline-start:1.55em;
+  padding-inline-end:0;
+  margin-block:.55em .85em;
+}
+#view .message-row.assistant-row .message-content li{
+  padding-inline-start:.12em;
+  margin-block:.22em;
+}
+#view .message-row.assistant-row .message-content li::marker{
+  color:#59ceca;
+  font-weight:700;
+}
+#view .message-row.assistant-row .message-content blockquote{
+  margin:1em 0;
+  padding:.65em .95em;
+  border-inline-start:3px solid rgba(79,216,212,.68);
+  border-radius:0 10px 10px 0;
+  background:rgba(79,216,212,.055);
+  color:var(--text-secondary,#b8cbd0);
+}
+#view .message-row.assistant-row .message-content :not(pre) > code{
+  padding:.12em .42em;
+  border:1px solid rgba(79,216,212,.16);
+  border-radius:6px;
+  background:rgba(79,216,212,.075);
+  color:#8fe4df;
+  font-size:.91em;
+  overflow-wrap:anywhere;
+}
+#view .message-row.assistant-row .message-content a{
+  color:#69d8d3;
+  text-decoration-color:rgba(105,216,211,.42);
+  text-underline-offset:3px;
+}
+#view .message-row.assistant-row .message-content a:focus-visible{
+  outline:2px solid rgba(79,216,212,.7);
+  outline-offset:3px;
+  border-radius:3px;
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content h1,
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content h2,
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content h3,
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content h4{
+  color:#203b45;
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content li::marker{
+  color:#168f9a;
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content blockquote{
+  background:rgba(22,143,154,.055);
+  border-inline-start-color:rgba(22,143,154,.58);
+  color:#526b73;
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content :not(pre) > code{
+  background:rgba(22,143,154,.07);
+  border-color:rgba(22,143,154,.16);
+  color:#176f78;
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content a{
+  color:#167f88;
+  text-decoration-color:rgba(22,127,136,.38);
+}
+@media(max-width:600px){
+  #view .message-row.assistant-row .message-content h1{font-size:1.2em}
+  #view .message-row.assistant-row .message-content h2{font-size:1.12em}
+  #view .message-row.assistant-row .message-content blockquote{padding:.58em .78em}
+}
