@@ -5896,7 +5896,7 @@ function renderTopbar() {
               <button type="button" onclick="clearActiveConversationSearch()" aria-label="إغلاق البحث" title="إغلاق البحث">×</button>
             </div>
           </div>` : ''}
-        ${page === 'chat' && messages.length > 0 && !isTemporaryChat ? `
+        ${page === 'chat' && messages.length > 0 && !isTemporaryChat && activeConversationSearch?.conversationId !== currentConversationId ? `
           <div class="chat-header-menu-wrap">
             <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-haspopup="menu" aria-expanded="${chatMenuOpen}">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>
