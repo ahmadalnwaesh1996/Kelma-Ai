@@ -27727,3 +27727,17 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
   grid-column: 2 !important;
   justify-self: end !important;
 }
+
+
+/* 2.8.115 — reverse the footer controls: chat right, account left. */
+#view .sidebar .sidebar-account-area {
+  direction: rtl !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-dock-chat {
+  grid-column: 1 !important;
+  justify-self: start !important;
+}
+#view .sidebar .sidebar-account-area > .sidebar-account-card {
+  grid-column: 2 !important;
+  justify-self: end !important;
+}
