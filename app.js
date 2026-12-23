@@ -6277,6 +6277,8 @@ function renderDeveloperPage() {
   };
   const searchFailureLabel = searchFailureLabels[search.failureType] || '';
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
+  const searchLaneFailureCount = searchLanes.filter(item => item && item.failed === true).length;
+  const searchLaneSuccessCount = searchLanes.length - searchLaneFailureCount;
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
   const fullTextCoverage = typeof searchPipeline.finalSourceCount === 'number' &&
@@ -6391,7 +6393,7 @@ function renderDeveloperPage() {
             <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? formatSearchCount(search.searchQueryCount) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? formatSearchCount(search.searchQueryFailures) : '—'}</span></div>
             <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? formatSearchCount(search.dateGateRejected) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
           </div>
-          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>عدد المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'}</p></div></div>
+          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>إجمالي المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'} · الناجحة: ${searchMetricsAvailable ? searchLaneSuccessCount : '—'} · المتعثرة: ${searchMetricsAvailable ? searchLaneFailureCount : '—'}</p></div></div>
           ${searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => '<div><span>' + escapeHtml(String(item.lane || 'general')) + (item.failed ? ' · تعذّر' : '') + '</span><strong>' + Number(item.returned || 0) + '</strong></div>').join('') + '</div>' : ''}
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
