@@ -5503,6 +5503,35 @@ function renderTopbar() {
             <svg class="menu-toggle-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="25" height="25" aria-hidden="true" focusable="false" style="display:block!important;width:25px!important;height:25px!important;min-width:25px!important;max-width:25px!important;opacity:1!important;visibility:visible!important;overflow:visible!important;fill:none!important;stroke:#8FE2C4!important;stroke-width:2!important;stroke-linecap:round!important;stroke-linejoin:round!important"><path d="M4 7H24 M4 14H19 M4 21H15" fill="none" stroke="#8FE2C4" stroke-width="2" stroke-linecap="round"></path></svg>
           </button>
         `}
+        ${page === 'chat' ? `
+          <div class="chat-header-menu-wrap">
+            <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-haspopup="menu" aria-expanded="${chatMenuOpen}">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="5" cy="12" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="19" cy="12" r="1.5" fill="currentColor"/></svg>
+            </button>
+            ${chatMenuOpen ? `
+              <div class="chat-more-menu" role="menu" aria-label="خيارات المحادثة">
+                <button type="button" role="menuitem" onclick="chatMenuOpen=false;startNewChat()">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>محادثة جديدة</span>
+                </button>
+                ${currentSession && currentConversationId ? `
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;renameConversation('${escapeHtml(currentConversationId)}')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.1 2.1 0 0 0-3-3L4 16.5Z"/><path d="m14.8 6.7 3 3"/></svg><span>إعادة تسمية المحادثة</span>
+                  </button>
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;togglePinnedConversation('${escapeHtml(currentConversationId)}')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 0 1 5 3 3v2H4v-2l3-3 1-5ZM12 14v7"/></svg><span>${isConversationPinned(currentConversationId) ? 'إلغاء التثبيت' : 'إضافة إلى المفضلة'}</span>
+                  </button>
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;archiveCurrentConversation('${escapeHtml(currentConversationId)}',true)">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM6 9v10h12V9M9 13h6"/></svg><span>أرشفة المحادثة</span>
+                  </button>
+                  <div class="chat-more-menu-divider" role="separator"></div>
+                  <button type="button" role="menuitem" class="is-danger" onclick="chatMenuOpen=false;deleteSavedConversation('${escapeHtml(currentConversationId)}')">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg><span>حذف المحادثة</span>
+                  </button>
+                ` : ''}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
       </div>
       ${(page === 'home' || !currentSession || showTopbarBack || (page === 'chat' && !currentConversationId)) ? `
         <div class="topbar-left">
