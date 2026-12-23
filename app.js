@@ -4112,6 +4112,10 @@ function renderMarkdown(content) {
     })
     // تنظيف خصائص HTML من النص الخام قبل escapeHtml، لأنها قد تكون داخل عنوان رابط Markdown.
     .replace(/target\s*=\s*["']?(?:\\)?_blank["']?\s*[\r\n]+\s*rel\s*=\s*["']?noopener\s+noreferrer["']?\s*(?:\\)?(?:>|&gt;)?\s*/gi, '')
+    // تنظيف كل خاصية منفردة أيضاً، لأن بعض السجلات القديمة حفظتها خارج صيغة Markdown.
+    .replace(/(?:^|\n)[ \t]*target\s*=\s*["']?(?:\\)?_blank["']?[ \t]*/gim, '\n')
+    .replace(/(?:^|\n)[ \t]*rel\s*=\s*["']?noopener\s+noreferrer["']?[ \t]*(?:\\)?(?:>|&gt;)?[ \t]*/gim, '\n')
+    .replace(/(?:^|\n)[ \t]*(?:\\)?(?:>|&gt;)[ \t]*(?=\n|$)/gim, '\n')
     // إزالة خصائص فتح الروابط التي قد تكون تسربت إلى نص الإجابة القديمة.
     .replace(/(?:^|\n)\s*target\s*=\s*["']?_blank["']?\s*\n\s*rel\s*=\s*["']?noopener\s+noreferrer["']?\s*&?gt;?\s*/gim, '\n')
     .replace(/\\([\\`*_{}\[\]()#+.\->!])/g, '$1');
