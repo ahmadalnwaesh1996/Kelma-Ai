@@ -27197,3 +27197,12 @@ html[data-app-theme="light"] .sidebar .sidebar-project-item.active {
   border-color: rgba(22,143,120,.18) !important;
   color: #176b45 !important;
 }
+
+
+/* 2.8.94 — align the saved-conversations heading more closely with its divider. */
+.sidebar-conversations > .sidebar-section-label:first-child {
+  margin-top: -5px !important;
+  margin-bottom: 8px !important;
+  padding-inline: 10px !important;
+  line-height: 1.45 !important;
+}
