@@ -6129,7 +6129,7 @@ function renderDeveloperPage() {
   const backendVersion = String(server.version || '').trim();
   const versionComparisonAvailable = Boolean(backendVersion);
   const versionsMatch = versionComparisonAvailable && frontendVersion === backendVersion;
-  const versionStatusLabel = !versionComparisonAvailable ? 'بانتظار فحص الخادم' : versionsMatch ? 'الإصداران متطابقان' : 'يوجد اختلاف بين الإصدارين';
+  const versionStatusLabel = !versionComparisonAvailable ? 'بانتظار فحص الخادم' : versionsMatch ? 'رقما الإصدار متطابقان' : 'الواجهة والخادم يستخدمان رقمَي إصدار مستقلين';
   const ai = data.ai || {};
   const limits = data.limits || {};
   const search = data.search || {};
@@ -6251,10 +6251,10 @@ function renderDeveloperPage() {
       <section class="settings-group" id="developer-server">
         <div class="settings-group-heading"><strong>الأداء ومعلومات الخادم</strong><small>بيانات تشغيل فعلية من خادم التجربة</small></div>
         <div class="settings-card">
-          <div class="settings-preference-row"><div><strong>مقارنة إصدارات التطبيق</strong><p>${escapeHtml(versionStatusLabel)}</p></div>${statusPill(versionsMatch, 'متطابق', versionComparisonAvailable ? 'مختلف' : 'غير متاح')}</div>
+          <div class="settings-preference-row"><div><strong>مقارنة إصدارات الواجهة والخادم</strong><p>${escapeHtml(versionStatusLabel)}</p></div></div>
           <div class="settings-preference-row"><div><strong>إصدار الواجهة</strong><p>${escapeHtml(frontendVersion)}</p></div></div>
           <div class="settings-preference-row"><div><strong>إصدار الخادم</strong><p>${escapeHtml(backendVersion || 'غير متاح')}</p></div></div>
-          <p class="settings-note">تُقارن أرقام الإصدارات التي أبلغت عنها الواجهة والخادم بعد تحديث الفحص. هذه المقارنة لا تثبت حالة نشر Render أو رقم commit.</p>
+          <p class="settings-note">قد تختلف الأرقام بصورة طبيعية لأن الواجهة والخادم مكوّنان مستقلان ولكل منهما رقم إصدار خاص. اختلاف الرقمين وحده لا يعني وجود خطأ. حالة نشر Render ورقم commit لا يُستنتجان من هذه المقارنة.</p>
           <div class="settings-preference-row"><div><strong>مدة تشغيل الخادم</strong><p>${escapeHtml(uptimeText)}</p></div></div>
           <div class="settings-preference-row"><div><strong>زمن تنفيذ الفحص</strong><p>${Number.isFinite(Number(server.responseTimeMs)) ? escapeHtml(String(server.responseTimeMs) + ' مللي ثانية') : 'غير متاح'}</p></div></div>
           <div class="settings-preference-row"><div><strong>النموذج الأساسي</strong><p>${escapeHtml(ai.primaryModel || 'غير متاح')}</p></div></div>
