@@ -5506,7 +5506,7 @@ function renderTopbar() {
       </div>
       ${(page === 'home' || !currentSession || showTopbarBack || (page === 'chat' && (!currentConversationId || messages.length > 0))) ? `
         <div class="topbar-left">
-        ${page === 'chat' && messages.length > 0 ? `
+        ${page === 'chat' && messages.length > 0 && !isTemporaryChat ? `
           <div class="chat-header-menu-wrap">
             <button class="chat-more-button" type="button" onclick="toggleChatMenu()" aria-label="خيارات المحادثة" title="خيارات المحادثة" aria-haspopup="menu" aria-expanded="${chatMenuOpen}">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>
