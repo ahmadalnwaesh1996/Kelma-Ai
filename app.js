@@ -6128,6 +6128,9 @@ function downloadDeveloperDiagnostics() {
     searchLanes: (Array.isArray(searchSnapshot.searchLanes) ? searchSnapshot.searchLanes : []).map(item => ({
       lane: String(item.lane || "general").slice(0, 40),
       returned: safeCount(item.returned) ?? 0,
+      ranked: safeCount(item.ranked),
+      validated: safeCount(item.validated),
+      selected: safeCount(item.selected),
       failed: Boolean(item.failed)
     })),
     aiTopicPipeline: searchPipeline ? {
@@ -6428,7 +6431,8 @@ function renderDeveloperPage() {
           ${searchMetricsAvailable && searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => {
             const laneName = String(item.lane || 'general');
             const laneStatus = item.failed ? 'تعذّر' : Number(item.returned || 0) === 0 ? 'اكتمل دون نتائج' : 'اكتمل';
-            return '<div><span>' + escapeHtml(searchLaneLabels[laneName] || laneName) + ' · ' + laneStatus + '</span><strong>' + Number(item.returned || 0) + '</strong></div>';
+            const stageCounts = 'مرتبة ' + formatSearchCount(item.ranked) + ' · متحققة ' + formatSearchCount(item.validated) + ' · مختارة ' + formatSearchCount(item.selected);
+            return '<div><span>' + escapeHtml(searchLaneLabels[laneName] || laneName) + ' · ' + laneStatus + '<small class="settings-help-text">' + stageCounts + '</small></span><strong>' + Number(item.returned || 0) + '</strong></div>';
           }).join('') + '</div>' : ''}
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
