@@ -25154,3 +25154,101 @@ html[data-app-theme="light"] #view .message-row.assistant-row .message-content a
   #view .message-row.assistant-row .message-content h2{font-size:1.12em}
   #view .message-row.assistant-row .message-content blockquote{padding:.58em .78em}
 }
+
+
+/* KELMA AI 2.7.21 — polished code blocks and mobile table surfaces. */
+/* Code blocks: preserve horizontal scrolling and LTR code direction. */
+#view .message-row.assistant-row .message-content pre{
+  box-sizing:border-box;
+  max-width:100%;
+  border:1px solid rgba(79,216,212,.17);
+  border-radius:13px;
+  background:linear-gradient(145deg,rgba(10,23,34,.96),rgba(13,30,42,.94));
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 8px 22px rgba(0,0,0,.10);
+  scrollbar-color:rgba(79,216,212,.38) rgba(255,255,255,.035);
+  scrollbar-width:thin;
+}
+#view .message-row.assistant-row .message-content pre code{
+  color:#d5e9eb;
+  tab-size:2;
+  -moz-tab-size:2;
+}
+#view .message-row.assistant-row .message-content pre code::selection,
+#view .message-row.assistant-row .message-content pre code *::selection{
+  background:rgba(79,216,212,.25);
+}
+#view .message-row.assistant-row .message-content pre::-webkit-scrollbar,
+#view .message-row.assistant-row .message-content .answer-table-wrap::-webkit-scrollbar{
+  height:6px;
+}
+#view .message-row.assistant-row .message-content pre::-webkit-scrollbar-thumb,
+#view .message-row.assistant-row .message-content .answer-table-wrap::-webkit-scrollbar-thumb{
+  border-radius:99px;
+  background:rgba(79,216,212,.38);
+}
+#view .message-row.assistant-row .message-content pre::-webkit-scrollbar-track,
+#view .message-row.assistant-row .message-content .answer-table-wrap::-webkit-scrollbar-track{
+  background:rgba(255,255,255,.035);
+}
+/* Tables: contained surface, subtle row separation and clear header. */
+#view .message-row.assistant-row .message-content .answer-table-wrap{
+  border:1px solid rgba(79,216,212,.15);
+  border-radius:12px;
+  background:rgba(12,26,37,.42);
+  scrollbar-color:rgba(79,216,212,.38) rgba(255,255,255,.035);
+}
+#view .message-row.assistant-row .message-content table.answer-table{
+  margin:0;
+  border-collapse:separate;
+  border-spacing:0;
+}
+#view .message-row.assistant-row .message-content table.answer-table th{
+  background:rgba(79,216,212,.095);
+  color:#c6eeec;
+  font-weight:750;
+  border-bottom:1px solid rgba(79,216,212,.19);
+}
+#view .message-row.assistant-row .message-content table.answer-table td{
+  border-bottom:1px solid rgba(180,210,218,.075);
+}
+#view .message-row.assistant-row .message-content table.answer-table tbody tr:nth-child(even) td{
+  background:rgba(255,255,255,.018);
+}
+#view .message-row.assistant-row .message-content table.answer-table tbody tr:last-child td{
+  border-bottom:0;
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content pre{
+  border-color:rgba(22,143,154,.19);
+  background:linear-gradient(145deg,#f1f8fa,#eaf3f6);
+  box-shadow:inset 0 1px #fff,0 7px 18px rgba(31,82,96,.06);
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content pre code{
+  color:#263f4b;
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content .answer-table-wrap{
+  border-color:rgba(22,143,154,.17);
+  background:rgba(239,248,249,.7);
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content table.answer-table th{
+  background:rgba(22,143,154,.09);
+  color:#245d66;
+  border-bottom-color:rgba(22,143,154,.18);
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content table.answer-table td{
+  border-bottom-color:rgba(48,91,104,.09);
+}
+html[data-app-theme="light"] #view .message-row.assistant-row .message-content table.answer-table tbody tr:nth-child(even) td{
+  background:rgba(22,143,154,.025);
+}
+@media(max-width:600px){
+  #view .message-row.assistant-row .message-content pre{
+    max-width:100%;
+    padding:11px;
+    border-radius:11px;
+  }
+  #view .message-row.assistant-row .message-content pre code{font-size:12px}
+  #view .message-row.assistant-row .message-content .answer-table-wrap{
+    max-width:100%;
+    border-radius:10px;
+  }
+}
