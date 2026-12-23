@@ -27601,3 +27601,15 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
   grid-column: 1 / -1 !important;
   grid-row: 2 !important;
 }
+
+
+/* Sidebar footer order: account at the far right, chat immediately to its left. */
+#view .sidebar .sidebar-account-area {
+  direction: rtl !important;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+}
+#view .sidebar .sidebar-account-card { order: 1 !important; }
+#view .sidebar .sidebar-dock-chat { order: 2 !important; }
