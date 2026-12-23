@@ -1229,7 +1229,7 @@ function toggleSidebarShowAll() {
   requestAnimationFrame(() => {
     const nextList = document.querySelector('.sidebar-conversations');
     if (nextList) nextList.scrollTop = Math.min(previousScrollTop, Math.max(0, nextList.scrollHeight - nextList.clientHeight));
-    document.querySelector('.sidebar-more-button')?.focus({ preventScroll: true });
+    document.querySelector('.sidebar-archived-link')?.focus({ preventScroll: true });
   });
 }
 
@@ -3128,8 +3128,8 @@ async function setConversationSearch(value) {
       const more = document.querySelector('.sidebar-more-button');
       const count = getFilteredConversations().length;
       if (more) {
-        more.hidden = conversationSearchLoading || conversationSearchError || count <= 8;
-        more.innerHTML = (sidebarShowAll ? 'عرض أقل' : 'عرض المزيد') + ' <span aria-hidden="true">⌄</span>';
+        more.hidden = conversationSearchLoading || conversationSearchError || count <= 8 || sidebarShowAll;
+        more.textContent = 'عرض الكل';
         more.setAttribute('aria-expanded', String(sidebarShowAll));
       }
     }
@@ -5914,7 +5914,7 @@ function renderSidebar() {
       </section>
       <div class="sidebar-divider" role="separator"></div>
       <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
-      ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">${sidebarShowAll ? 'عرض أقل' : 'عرض المزيد'} <span>⌄</span></button>` : ''}
+      ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">عرض الكل</button>` : ''}
       <button class="sidebar-archived-link ${page === 'archived' ? 'active' : ''}" type="button" onclick="openArchivedConversations()" aria-current="${page === 'archived' ? 'page' : 'false'}"><span aria-hidden="true">📦</span> المحادثات المؤرشفة</button>
       <div class="sidebar-account-area">
         <button class="sidebar-account-card" type="button" onclick="openSettingsSection('main')" aria-label="فتح الإعدادات">
