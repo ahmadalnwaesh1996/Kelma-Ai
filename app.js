@@ -1925,24 +1925,72 @@ function renderResetPasswordPage() {
   `;
 }
 
-async function signInWithGoogle() {
-  if (!sb) {
-    showNotice('خدمة تسجيل الدخول غير متاحة.');
+let googleIdentityInitialized = false;
+let googleIdentityPending = false;
+
+async function handleGoogleIdentityCredential(response) {
+  if (!sb || !response?.credential || googleIdentityPending) {
+    if (!response?.credential) showNotice('لم يتم استلام رمز تسجيل الدخول من Google.');
     return;
   }
 
+  googleIdentityPending = true;
   try {
-    const { error } = await sb.auth.signInWithOAuth({
+    const { error } = await sb.auth.signInWithIdToken({
       provider: 'google',
-      options: {
-        redirectTo: window.location.origin
-      }
+      token: response.credential
     });
-
     if (error) throw error;
-
   } catch (error) {
+    console.error('Google ID token sign-in error:', error);
     showNotice(getAuthErrorMessage(error, 'google'));
+  } finally {
+    googleIdentityPending = false;
+  }
+}
+
+async function initializeGoogleIdentityButton() {
+  const host = document.getElementById('googleSignInButton');
+  if (!host) return;
+
+  try {
+    if (!window.google?.accounts?.id) {
+      const script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
+      if (!script) throw new Error('Google Identity Services script is missing.');
+      await new Promise((resolve, reject) => {
+        if (window.google?.accounts?.id) return resolve();
+        script.addEventListener('load', resolve, { once: true });
+        script.addEventListener('error', reject, { once: true });
+      });
+    }
+
+    if (!window.google?.accounts?.id) {
+      throw new Error('Google Identity Services did not initialize.');
+    }
+
+    if (!googleIdentityInitialized) {
+      window.google.accounts.id.initialize({
+        client_id: '411271601383-1qpg0u0fkvofoappjpur4qt4ajhmh7k9.apps.googleusercontent.com',
+        callback: handleGoogleIdentityCredential,
+        use_fedcm_for_button: true
+      });
+      googleIdentityInitialized = true;
+    }
+
+    host.replaceChildren();
+    window.google.accounts.id.renderButton(host, {
+      type: 'standard',
+      theme: 'outline',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'rectangular',
+      logo_alignment: 'left',
+      width: Math.min(400, Math.max(200, Math.floor(host.getBoundingClientRect().width || 400))),
+      locale: 'ar'
+    });
+  } catch (error) {
+    console.error('Google Identity Services initialization error:', error);
+    host.textContent = 'تعذر تحميل تسجيل الدخول عبر Google. أعد تحميل الصفحة وحاول مجدداً.';
   }
 }
 
@@ -6164,7 +6212,7 @@ function renderLoginPage() {
           <p class="auth-attachment-hint">يمكنك إنشاء حساب مجاني للبدء، أو العودة للمتابعة كزائر دون مرفقات.</p>
         ` : ''}
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد تسجيل الدخول.</div>' : ''}
-        <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
+        <div id="googleSignInButton" class="google-login-host" aria-label="تسجيل الدخول باستخدام Google" style="display:flex;justify-content:center;width:100%;min-height:44px"></div>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signInWithEmail()">
           <label for="loginEmail">البريد الإلكتروني</label>
@@ -6198,7 +6246,7 @@ function renderRegisterPage() {
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد إنشاء الحساب.</div>' : ''}
-        <button class="google-login-button" type="button" onclick="signInWithGoogle()"><span aria-hidden="true">G</span> المتابعة باستخدام Google</button>
+        <div id="googleSignInButton" class="google-login-host" aria-label="تسجيل الدخول باستخدام Google" style="display:flex;justify-content:center;width:100%;min-height:44px"></div>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signUpWithEmail()">
           <label for="registerEmail">البريد الإلكتروني</label>
@@ -7692,6 +7740,9 @@ function renderApp() {
     ${content}
     ${renderSidebar()}
   `;
+  if (page === 'login' || page === 'register') {
+    initializeGoogleIdentityButton();
+  }
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
 
   if (page === 'chat') {
