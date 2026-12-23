@@ -6163,7 +6163,15 @@ function renderDeveloperPage() {
   const limits = data.limits || {};
   const search = data.search || {};
   const searchAvailable = Boolean(search.recordedAt);
-  const searchStatusLabel = searchAvailable ? 'توجد بيانات لآخر عملية بحث' : 'غير مختبر منذ آخر تشغيل';
+  const searchMetricsAvailable = search.status === 'completed' ||
+    (search.status === 'failed' && typeof search.received === 'number');
+  const searchStatusLabel = search.status === 'running' || search.status === 'processing'
+    ? 'البحث قيد التنفيذ'
+    : search.status === 'failed'
+      ? 'آخر عملية بحث فشلت'
+      : search.status === 'completed'
+        ? 'آخر عملية بحث اكتملت'
+        : 'غير مختبر منذ آخر تشغيل';
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
@@ -6261,24 +6269,24 @@ function renderDeveloperPage() {
       <section class="settings-group" id="developer-search">
         <div class="settings-group-heading"><strong>مراقبة البحث المباشر</strong><small>آخر عملية بحث مسجلة داخل ذاكرة الخادم فقط</small></div>
         <div class="settings-card">
-          <div class="settings-preference-row"><div><strong>حالة بيانات البحث</strong><p>${escapeHtml(searchStatusLabel)}${searchAvailable ? ' · آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) : ' · لا يعني ذلك أن خدمة البحث متعطلة؛ تُسجل البيانات بعد تنفيذ بحث فعلي.'}</p></div>${statusPill(searchAvailable, 'متاحة', 'غير مختبرة')}</div>
+          <div class="settings-preference-row"><div><strong>حالة بيانات البحث</strong><p>${escapeHtml(searchStatusLabel)}${searchAvailable ? ' · آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) : ' · لا يعني ذلك أن خدمة البحث متعطلة؛ تظهر المقاييس بعد اكتمال مرحلة جمع النتائج.'}</p></div>${statusPill(search.status === 'completed', 'مكتملة', search.status === 'failed' ? 'فشلت' : (search.status === 'running' || search.status === 'processing' ? 'قيد التنفيذ' : 'غير مختبرة'))}</div>
           <div class="developer-performance-grid">
-            <div class="settings-card developer-performance-card"><small>النتائج المستلمة</small><strong>${search.recordedAt ? Number(search.received || 0) : '—'}</strong><span>من جميع مسارات البحث</span></div>
-            <div class="settings-card developer-performance-card"><small>بعد الترتيب والتحقق</small><strong>${search.recordedAt ? Number(search.uniqueReturned || 0) : '—'}</strong><span>نتائج اجتازت التصفية</span></div>
-            <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${search.recordedAt ? Number(search.searchQueryCount || 0) : '—'}</strong><span>إخفاقات: ${search.recordedAt ? Number(search.searchQueryFailures || 0) : '—'}</span></div>
-            <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${search.recordedAt ? Number(search.dateGateRejected || 0) : '—'}</strong><span>تم استبعادها عند وجود نطاق زمني</span></div>
+            <div class="settings-card developer-performance-card"><small>النتائج المستلمة</small><strong>${searchMetricsAvailable ? Number(search.received || 0) : '—'}</strong><span>من جميع مسارات البحث</span></div>
+            <div class="settings-card developer-performance-card"><small>بعد الترتيب والتحقق</small><strong>${searchMetricsAvailable ? Number(search.uniqueReturned || 0) : '—'}</strong><span>نتائج اجتازت التصفية</span></div>
+            <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? Number(search.searchQueryCount || 0) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? Number(search.searchQueryFailures || 0) : '—'}</span></div>
+            <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? Number(search.dateGateRejected || 0) : '—'}</strong><span>تم استبعادها عند وجود نطاق زمني</span></div>
           </div>
-          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>عدد المسارات: ${search.recordedAt ? searchLanes.length : '—'}</p></div></div>
+          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>عدد المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'}</p></div></div>
           ${searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => '<div><span>' + escapeHtml(String(item.lane || 'general')) + (item.failed ? ' · تعذّر' : '') + '</span><strong>' + Number(item.returned || 0) + '</strong></div>').join('') + '</div>' : ''}
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
-            <div><span>رسمية</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.official || 0) : '—'}</strong></div>
-            <div><span>صحفية مستقلة</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.independent || 0) : '—'}</strong></div>
-            <div><span>بحثية</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.research || 0) : '—'}</strong></div>
-            <div><span>أخرى</span><strong>${search.recordedAt && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.other || 0) : '—'}</strong></div>
+            <div><span>رسمية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.official || 0) : '—'}</strong></div>
+            <div><span>صحفية مستقلة</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.independent || 0) : '—'}</strong></div>
+            <div><span>بحثية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.research || 0) : '—'}</strong></div>
+            <div><span>أخرى</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? Number(searchPublisherTypes.other || 0) : '—'}</strong></div>
           </div>
-          <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص كامل: ${search.recordedAt && searchPipeline.finalSourcesWithFullText !== undefined ? Number(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف فقط: ${search.recordedAt && searchPipeline.finalSourcesSnippetOnly !== undefined ? Number(searchPipeline.finalSourcesSnippetOnly) : '—'}</p></div></div>
-          <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر.</p>
+          <div class="settings-preference-row"><div><strong>جودة النصوص المستخرجة</strong><p>نص كامل: ${searchMetricsAvailable && searchPipeline.finalSourcesWithFullText !== undefined ? Number(searchPipeline.finalSourcesWithFullText) : '—'} · مقتطف فقط: ${searchMetricsAvailable && searchPipeline.finalSourcesSnippetOnly !== undefined ? Number(searchPipeline.finalSourcesSnippetOnly) : '—'}</p></div></div>
+          <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر. وتوضح حالة التنفيذ أو الفشل حتى لا تُعرض إحصاءات عملية سابقة على أنها نتيجة البحث الجاري.</p>
         </div>
       </section>
       <section class="settings-group" id="developer-server">
