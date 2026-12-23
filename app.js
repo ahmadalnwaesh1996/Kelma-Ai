@@ -6516,11 +6516,18 @@ function renderDeveloperPage() {
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>إجمالي أخطاء الخادم</strong><p>${escapeHtml(String(data.errors?.totalSinceRestart ?? 0))} خطأ داخلي منذ آخر تشغيل · لا يشمل أخطاء الطلبات 4xx الناتجة عن إدخال أو صلاحيات أو حدود استخدام.</p></div></div>
           ${topErrorCategories.length ? '<p class="settings-note">توزيع الفئات أدناه محسوب من آخر ' + (Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0) + ' أخطاء معروضة، وليس من السجل الكامل.</p><div class="developer-error-categories">' + topErrorCategories.map(([category, count]) => '<div><span>' + escapeHtml(category) + '</span><strong>' + count + '</strong></div>').join('') + '</div>' : ''}
+          <div class="developer-diagnostic-tools" data-dev-tools="errors">
+            <label class="developer-diagnostic-search"><span class="sr-only">البحث في أخطاء الخادم</span><input type="search" data-dev-diagnostic-search placeholder="ابحث في الفئة أو المسار أو معرّف التتبع…" autocomplete="off"></label>
+            <div class="developer-diagnostic-filters" role="group" aria-label="تصفية أخطاء الخادم"><button type="button" class="is-active" data-dev-diagnostic-filter="all" aria-pressed="true">الكل</button><button type="button" data-dev-diagnostic-filter="critical" aria-pressed="false">أخطاء 5xx</button><button type="button" data-dev-diagnostic-filter="warning" aria-pressed="false">أخطاء 4xx</button></div>
+          </div>
+          <p class="developer-diagnostic-count" data-dev-diagnostic-count>—</p>
           ${Array.isArray(data.errors?.recent) && data.errors.recent.length ? data.errors.recent.map(item => {
             const statusCode = Number(item.status || 500);
             const severity = statusCode >= 500 ? 'critical' : statusCode >= 400 ? 'warning' : 'info';
-            return '<article class="developer-error-item is-' + severity + '"><div class="developer-error-item-heading"><strong>' + escapeHtml(item.category || "خطأ في الخادم") + '</strong><span>HTTP ' + escapeHtml(String(statusCode)) + '</span></div><p>' + escapeHtml(item.endpoint || "مسار غير محدد") + '</p><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString("ar-JO") : "وقت غير متاح") + ' · معرّف التتبع: ' + escapeHtml(item.requestId || "—") + '</small></article>';
+            const searchable = [item.category, item.endpoint, item.requestId, statusCode].filter(Boolean).join(' ');
+            return '<article class="developer-error-item is-' + severity + '" data-dev-diagnostic-row data-dev-level="' + severity + '" data-dev-search="' + escapeHtml(searchable) + '"><div class="developer-error-item-heading"><strong>' + escapeHtml(item.category || "خطأ في الخادم") + '</strong><span>HTTP ' + escapeHtml(String(statusCode)) + '</span></div><p>' + escapeHtml(item.endpoint || "مسار غير محدد") + '</p><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString("ar-JO") : "وقت غير متاح") + ' · معرّف التتبع: ' + escapeHtml(item.requestId || "—") + '</small></article>';
           }).join("") : '<p class="settings-note">لا توجد أخطاء خادم مسجلة منذ آخر تشغيل.</p>'}
+          <p class="settings-note developer-diagnostic-empty" data-dev-diagnostic-empty hidden>لا توجد نتائج تطابق البحث والتصفية الحالية.</p>
         </div>
       </section>
       <section class="settings-group" id="developer-performance">
@@ -6553,12 +6560,20 @@ function renderDeveloperPage() {
       </section>
       <section class="settings-group" id="developer-events">
         <div class="settings-group-heading"><strong>سجل أحداث النظام</strong><small>آخر 30 حدثاً منذ تشغيل الخادم · يُعاد ضبطه عند إعادة التشغيل</small></div>
+        <div class="developer-diagnostic-tools" data-dev-tools="events">
+          <label class="developer-diagnostic-search"><span class="sr-only">البحث في أحداث النظام</span><input type="search" data-dev-diagnostic-search placeholder="ابحث في نوع الحدث أو تفاصيله…" autocomplete="off"></label>
+          <div class="developer-diagnostic-filters" role="group" aria-label="تصفية أحداث النظام"><button type="button" class="is-active" data-dev-diagnostic-filter="all" aria-pressed="true">الكل</button><button type="button" data-dev-diagnostic-filter="info" aria-pressed="false">معلومة</button><button type="button" data-dev-diagnostic-filter="warning" aria-pressed="false">تحذير</button><button type="button" data-dev-diagnostic-filter="error" aria-pressed="false">خطأ</button></div>
+        </div>
+        <p class="developer-diagnostic-count" data-dev-diagnostic-count>—</p>
         <div class="settings-card developer-check-history">
           ${Array.isArray(data.events) && data.events.length ? data.events.map(item => {
             const level = ["info", "warning", "error"].includes(item.level) ? item.level : "info";
             const levelLabel = level === "error" ? "خطأ" : level === "warning" ? "تحذير" : "معلومة";
-            return '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.category || "النظام") + '</strong><small>' + escapeHtml(item.message || "") + '</small><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (level === "error" ? "is-error" : level === "warning" ? "is-warning" : "is-success") + '">' + levelLabel + '</span></div></div>';
+            const searchable = [item.category, item.message].filter(Boolean).join(' ');
+            return '<div class="developer-check-row" data-dev-diagnostic-row data-dev-level="' + level + '" data-dev-search="' + escapeHtml(searchable) + '"><div class="developer-check-copy"><strong>' + escapeHtml(item.category || "النظام") + '</strong><small>' + escapeHtml(item.message || "") + '</small><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (level === "error" ? "is-error" : level === "warning" ? "is-warning" : "is-success") + '">' + levelLabel + '</span></div></div>';
           }).join('') : '<p class="settings-note">لا توجد أحداث مسجلة بعد. ستظهر هنا أحداث بدء التشغيل والفحوصات وأخطاء الخادم.</p>'}
+        </div>
+        <p class="settings-note developer-diagnostic-empty" data-dev-diagnostic-empty hidden>لا توجد نتائج تطابق البحث والتصفية الحالية.</p>
         </div>
       </section>
       <section class="settings-group" id="developer-stability">
@@ -6861,6 +6876,44 @@ function render() {
     }
   }
 }
+
+// تصفية محلية لسجلات لوحة المطوّر دون طلب بيانات إضافية من الخادم.
+function applyDeveloperDiagnosticFilter(host) {
+  if (!host) return;
+  const tools = host.querySelector('[data-dev-tools]');
+  if (!tools) return;
+  const query = (tools.querySelector('[data-dev-diagnostic-search]')?.value || '').trim().toLocaleLowerCase();
+  const activeFilter = tools.querySelector('[data-dev-diagnostic-filter].is-active')?.dataset.devDiagnosticFilter || 'all';
+  const rows = Array.from(host.querySelectorAll('[data-dev-diagnostic-row]'));
+  let visible = 0;
+  rows.forEach(row => {
+    const levelMatch = activeFilter === 'all' || row.dataset.devLevel === activeFilter;
+    const searchMatch = !query || (row.dataset.devSearch || '').toLocaleLowerCase().includes(query);
+    const show = levelMatch && searchMatch;
+    row.hidden = !show;
+    if (show) visible += 1;
+  });
+  const count = host.querySelector('[data-dev-diagnostic-count]');
+  if (count) count.textContent = 'عرض ' + visible + ' من ' + rows.length + ' سجل';
+  const empty = host.querySelector('[data-dev-diagnostic-empty]');
+  if (empty) empty.hidden = visible !== 0 || rows.length === 0;
+}
+document.addEventListener('input', event => {
+  if (!event.target.matches('[data-dev-diagnostic-search]')) return;
+  applyDeveloperDiagnosticFilter(event.target.closest('.settings-group'));
+});
+document.addEventListener('click', event => {
+  const filter = event.target.closest('[data-dev-diagnostic-filter]');
+  if (!filter) return;
+  const tools = filter.closest('[data-dev-tools]');
+  if (!tools) return;
+  tools.querySelectorAll('[data-dev-diagnostic-filter]').forEach(button => {
+    const active = button === filter;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  applyDeveloperDiagnosticFilter(filter.closest('.settings-group'));
+});
 
 /* ==========================================
    28. ربط الأحداث
