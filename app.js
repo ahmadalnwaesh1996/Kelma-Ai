@@ -2699,6 +2699,10 @@ async function deleteSavedConversation(id) {
   }
 }
 
+function closeRenameConversationModal() {
+  document.getElementById('kelmaRenameModal')?.remove();
+}
+
 async function renameConversation(id) {
   if (!currentSession || !sb || !id) return;
 
@@ -2707,41 +2711,82 @@ async function renameConversation(id) {
     showNotice('تعذر العثور على المحادثة. حدّث القائمة وحاول مجدداً.');
     return;
   }
+  if (document.getElementById('kelmaRenameModal')) return;
 
-  const value = prompt('اكتب الاسم الجديد (حتى 80 حرفاً):', conversation.title || '');
-  if (value === null) return;
+  const modal = document.createElement('div');
+  modal.id = 'kelmaRenameModal';
+  modal.className = 'kelma-project-modal';
+  modal.innerHTML = `
+    <div class="kelma-project-dialog" role="dialog" aria-modal="true" aria-labelledby="kelmaRenameTitle">
+      <button type="button" class="kelma-project-close" aria-label="إغلاق">×</button>
+      <div class="kelma-project-modal-icon" aria-hidden="true">✎</div>
+      <h2 id="kelmaRenameTitle">إعادة تسمية المحادثة</h2>
+      <p>اكتب عنواناً واضحاً يسهل عليك العثور على هذه المحادثة لاحقاً.</p>
+      <form id="kelmaRenameForm">
+        <label for="kelmaRenameInput">اسم المحادثة</label>
+        <input id="kelmaRenameInput" name="conversationName" type="text" maxlength="80" autocomplete="off" required>
+        <div class="kelma-project-modal-actions">
+          <button type="button" class="kelma-project-cancel">إلغاء</button>
+          <button type="submit" class="kelma-project-submit">حفظ الاسم</button>
+        </div>
+      </form>
+    </div>`;
+  document.body.appendChild(modal);
 
-  const title = value.trim().slice(0, 80);
-  if (!title) {
-    showNotice('اكتب اسماً صحيحاً.');
-    return;
-  }
-  if (title === String(conversation.title || '').trim()) return;
+  const input = modal.querySelector('#kelmaRenameInput');
+  const form = modal.querySelector('#kelmaRenameForm');
+  input.value = String(conversation.title || '').slice(0, 80);
+  const close = () => closeRenameConversationModal();
+  modal.addEventListener('click', event => { if (event.target === modal) close(); });
+  modal.querySelector('.kelma-project-close').addEventListener('click', close);
+  modal.querySelector('.kelma-project-cancel').addEventListener('click', close);
+  modal.addEventListener('keydown', event => { if (event.key === 'Escape') close(); });
 
-  const userId = getCurrentUserId();
-  try {
-    const { data, error } = await sb
-      .from('conversations')
-      .update({
-        title,
-        updated_at: new Date().toISOString()
-      })
-      .eq('id', id)
-      .eq('user_id', userId)
-      .select('id,title,created_at,updated_at,is_pinned,is_archived')
-      .maybeSingle();
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const title = String(input.value || '').trim().slice(0, 80);
+    if (!title) {
+      input.focus();
+      showNotice('اكتب اسماً صحيحاً للمحادثة.');
+      return;
+    }
+    if (title === String(conversation.title || '').trim()) {
+      close();
+      return;
+    }
 
-    if (error) throw error;
-    if (!data) throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية تعديلها.');
+    const submit = form.querySelector('.kelma-project-submit');
+    submit.disabled = true;
+    submit.textContent = 'جارٍ الحفظ…';
+    const userId = getCurrentUserId();
+    try {
+      const { data, error } = await sb
+        .from('conversations')
+        .update({ title, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .eq('user_id', userId)
+        .select('id,title,created_at,updated_at,is_pinned,is_archived')
+        .maybeSingle();
 
-    if (getCurrentUserId() !== userId) return;
-    savedConversations = savedConversations.map(item => item.id === id ? data : item);
-    render();
-    showNotice('تم تغيير اسم المحادثة.');
-  } catch (error) {
-    console.error('Rename conversation:', error);
-    showNotice('تعذرت إعادة التسمية: ' + (error.message || 'خطأ غير معروف'));
-  }
+      if (error) throw error;
+      if (!data) throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية تعديلها.');
+      if (getCurrentUserId() !== userId) return;
+      savedConversations = savedConversations.map(item => item.id === id ? { ...item, ...data } : item);
+      close();
+      render();
+      showNotice('تم تغيير اسم المحادثة.');
+    } catch (error) {
+      console.error('Rename conversation:', error);
+      submit.disabled = false;
+      submit.textContent = 'حفظ الاسم';
+      showNotice('تعذرت إعادة التسمية: ' + (error.message || 'خطأ غير معروف'));
+    }
+  });
+
+  requestAnimationFrame(() => {
+    input.focus();
+    input.select();
+  });
 }
 
 async function deleteAllConversations() {
