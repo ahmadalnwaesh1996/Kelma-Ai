@@ -1998,21 +1998,75 @@ async function signOut() {
 ========================================== */
 
 /* إدارة المشاريع ومساحات العمل */
-async function createKelmaProject() {
-  if (!currentSession || !sb) { showNotice('سجّل الدخول لإنشاء مشروع وحفظه.'); return; }
-  const name = window.prompt('ما اسم المشروع؟');
-  if (name === null) return;
-  const cleanName = String(name).trim().slice(0, 80);
-  if (!cleanName) { showNotice('اكتب اسماً للمشروع أولاً.'); return; }
-  try {
-    const { data, error } = await sb.from('projects').insert({ user_id: getCurrentUserId(), name: cleanName })
-      .select('id,name,description,instructions,color,created_at,updated_at').single();
-    if (error) throw error;
-    kelmaProjects = [data, ...kelmaProjects];
-    activeProjectId = data.id;
-    render();
-    showNotice('تم إنشاء المشروع. ستُحفظ المحادثات الجديدة داخله.');
-  } catch (error) { console.error('Create project:', error); showNotice('تعذر إنشاء المشروع: ' + (error.message || 'خطأ غير معروف')); }
+function closeKelmaProjectModal() {
+  const modal = document.getElementById('kelmaProjectModal');
+  if (!modal) return;
+  modal.remove();
+}
+
+function createKelmaProject() {
+  if (!currentSession || !sb) {
+    showNotice('سجّل الدخول لإنشاء مشروع وحفظه.');
+    return;
+  }
+  if (document.getElementById('kelmaProjectModal')) return;
+  const modal = document.createElement('div');
+  modal.id = 'kelmaProjectModal';
+  modal.className = 'kelma-project-modal';
+  modal.innerHTML = `
+    <div class="kelma-project-dialog" role="dialog" aria-modal="true" aria-labelledby="kelmaProjectTitle">
+      <button type="button" class="kelma-project-close" aria-label="إغلاق">×</button>
+      <div class="kelma-project-modal-icon" aria-hidden="true">▦</div>
+      <h2 id="kelmaProjectTitle">إنشاء مشروع جديد</h2>
+      <p>اجمع محادثاتك وملفاتك وتعليماتك في مساحة واحدة.</p>
+      <form id="kelmaProjectForm">
+        <label for="kelmaProjectName">اسم المشروع</label>
+        <input id="kelmaProjectName" name="projectName" type="text" maxlength="80" placeholder="مثلاً: مشروع العمل" autocomplete="off" required>
+        <div class="kelma-project-modal-actions">
+          <button type="button" class="kelma-project-cancel">إلغاء</button>
+          <button type="submit" class="kelma-project-submit">إنشاء المشروع</button>
+        </div>
+      </form>
+    </div>`;
+  document.body.appendChild(modal);
+  const input = modal.querySelector('#kelmaProjectName');
+  const form = modal.querySelector('#kelmaProjectForm');
+  const close = () => closeKelmaProjectModal();
+  modal.addEventListener('click', event => { if (event.target === modal) close(); });
+  modal.querySelector('.kelma-project-close').addEventListener('click', close);
+  modal.querySelector('.kelma-project-cancel').addEventListener('click', close);
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = form.querySelector('.kelma-project-submit');
+    const cleanName = String(input.value || '').trim().slice(0, 80);
+    if (!cleanName) {
+      input.focus();
+      showNotice('اكتب اسماً للمشروع أولاً.');
+      return;
+    }
+    submit.disabled = true;
+    submit.textContent = 'جارٍ الإنشاء…';
+    try {
+      const { data, error } = await sb.from('projects').insert({
+        user_id: getCurrentUserId(), name: cleanName
+      }).select('id,name,description,instructions,color,created_at,updated_at').single();
+      if (error) throw error;
+      kelmaProjects = [data, ...kelmaProjects];
+      activeProjectId = data.id;
+      close();
+      render();
+      showNotice('تم إنشاء المشروع. ستُحفظ المحادثات الجديدة داخله.');
+    } catch (error) {
+      console.error('Create project:', error);
+      submit.disabled = false;
+      submit.textContent = 'إنشاء المشروع';
+      showNotice('تعذر إنشاء المشروع: ' + (error.message || 'خطأ غير معروف'));
+    }
+  });
+  modal.addEventListener('keydown', event => {
+    if (event.key === 'Escape') close();
+  });
+  requestAnimationFrame(() => input.focus());
 }
 
 function selectKelmaProject(projectId) {
