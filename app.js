@@ -1926,7 +1926,33 @@ function renderResetPasswordPage() {
 }
 
 let googleIdentityInitialized = false;
+let googleIdentityScriptPromise = null;
 let googleIdentityPending = false;
+
+function loadGoogleIdentityServices() {
+  if (window.google?.accounts?.id) return Promise.resolve();
+  if (googleIdentityScriptPromise) return googleIdentityScriptPromise;
+
+  googleIdentityScriptPromise = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = 'https://accounts.google.com/gsi/client';
+    script.async = true;
+    script.onload = () => {
+      if (window.google?.accounts?.id) resolve();
+      else {
+        googleIdentityScriptPromise = null;
+        reject(new Error('Google Identity Services loaded without its API.'));
+      }
+    };
+    script.onerror = () => {
+      googleIdentityScriptPromise = null;
+      reject(new Error('Could not download Google Identity Services.'));
+    };
+    document.head.appendChild(script);
+  });
+
+  return googleIdentityScriptPromise;
+}
 
 async function handleGoogleIdentityCredential(response) {
   if (!sb || !response?.credential || googleIdentityPending) {
@@ -1953,20 +1979,10 @@ async function initializeGoogleIdentityButton() {
   const host = document.getElementById('googleSignInButton');
   if (!host) return;
 
+  host.textContent = 'جارٍ تحميل تسجيل الدخول عبر Google…';
   try {
-    if (!window.google?.accounts?.id) {
-      const script = document.querySelector('script[src="https://accounts.google.com/gsi/client"]');
-      if (!script) throw new Error('Google Identity Services script is missing.');
-      await new Promise((resolve, reject) => {
-        if (window.google?.accounts?.id) return resolve();
-        script.addEventListener('load', resolve, { once: true });
-        script.addEventListener('error', reject, { once: true });
-      });
-    }
-
-    if (!window.google?.accounts?.id) {
-      throw new Error('Google Identity Services did not initialize.');
-    }
+    await loadGoogleIdentityServices();
+    if (!host.isConnected) return;
 
     if (!googleIdentityInitialized) {
       window.google.accounts.id.initialize({
@@ -1990,10 +2006,11 @@ async function initializeGoogleIdentityButton() {
     });
   } catch (error) {
     console.error('Google Identity Services initialization error:', error);
-    host.textContent = 'تعذر تحميل تسجيل الدخول عبر Google. أعد تحميل الصفحة وحاول مجدداً.';
+    if (host.isConnected) {
+      host.textContent = 'تعذر الاتصال بخدمة تسجيل الدخول من Google. تحقق من اتصالك ثم أعد المحاولة.';
+    }
   }
 }
-
 async function signOut() {
   if (!sb) return;
 
