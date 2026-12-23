@@ -27000,3 +27000,26 @@ html[data-app-theme="light"] #view .conversation-search-navigator{
     direction: ltr !important;
   }
 }
+
+
+/* 2.8.90 — show a compact in-chat search counter on mobile. */
+@media (max-width: 600px) {
+  #view > .topbar .conversation-search-navigator > span#conversationSearchPosition {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 38px;
+    max-width: 54px;
+    padding: 4px 6px;
+    border: 1px solid rgba(196,245,43,.28);
+    border-radius: 999px;
+    background: rgba(196,245,43,.09);
+    color: var(--lime);
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: nowrap;
+    direction: ltr;
+  }
+}
