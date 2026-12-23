@@ -6092,9 +6092,22 @@ function downloadDeveloperDiagnostics() {
     ? Math.min(100, Math.round(heapUsedMb / heapLimitMb * 100))
     : null;
   const memoryState = heapPercent === null ? 'unknown' : heapPercent >= 85 ? 'high' : heapPercent >= 65 ? 'moderate' : 'normal';
+  const searchSnapshot = data.search && typeof data.search === 'object' ? data.search : null;
+  const searchPipeline = searchSnapshot?.aiTopicPipeline && typeof searchSnapshot.aiTopicPipeline === 'object'
+    ? searchSnapshot.aiTopicPipeline
+    : null;
+  const fullTextSourceCount = typeof searchPipeline?.finalSourcesWithFullText === 'number'
+    ? searchPipeline.finalSourcesWithFullText
+    : null;
+  const finalSourceCount = typeof searchPipeline?.finalSourceCount === 'number'
+    ? searchPipeline.finalSourceCount
+    : null;
+  const fullTextCoveragePercent = finalSourceCount > 0 && fullTextSourceCount !== null
+    ? Math.round(fullTextSourceCount / finalSourceCount * 100)
+    : null;
   const report = {
     reportType: 'kelma-ai-developer-diagnostics',
-    schemaVersion: 2,
+    schemaVersion: 3,
     exportedAt: new Date().toISOString(),
     appVersion: APP_VERSION,
     serverVersion: data.server?.version || null,
@@ -6103,6 +6116,14 @@ function downloadDeveloperDiagnostics() {
       authentication: data.supabase?.authStatus || 'unknown',
       aiConfiguration: data.ai?.status || 'unknown',
       search: data.search?.recordedAt ? 'has_recent_run' : 'not_tested_since_restart',
+      searchQuality: {
+        available: Boolean(searchSnapshot?.recordedAt && searchPipeline),
+        finalSourceCount,
+        fullTextSourceCount,
+        snippetOnlySourceCount: typeof searchPipeline?.finalSourcesSnippetOnly === 'number' ? searchPipeline.finalSourcesSnippetOnly : null,
+        fullTextPublisherDomains: typeof searchPipeline?.finalFullTextPublisherDomains === 'number' ? searchPipeline.finalFullTextPublisherDomains : null,
+        fullTextCoveragePercent
+      },
       memory: {
         heapUsedMb,
         heapLimitMb,
