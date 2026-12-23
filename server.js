@@ -4292,6 +4292,10 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         };
       });
       const citedAiNewsSources = aiNewsSourceInventory.filter(source => source.citedInFinalAnswer);
+      if (aiTopicDiagnostics) {
+        aiTopicDiagnostics.citedSourceCount = citedAiNewsSources.length;
+        aiTopicDiagnostics.uncitedSourceCount = aiNewsSourceInventory.length - citedAiNewsSources.length;
+      }
       const citedPublisherTypes = { official: [], independent: [], research: [], other: [] };
       for (const source of citedAiNewsSources) {
         if (!citedPublisherTypes[source.publisherType].includes(source.publisherDomain)) {
