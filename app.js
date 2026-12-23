@@ -6303,6 +6303,16 @@ function renderDeveloperPage() {
           ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص النظام أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
         </div>
       </section>
+      <section class="settings-group" id="developer-events">
+        <div class="settings-group-heading"><strong>سجل أحداث النظام</strong><small>آخر 30 حدثاً منذ تشغيل الخادم · يُعاد ضبطه عند إعادة التشغيل</small></div>
+        <div class="settings-card developer-check-history">
+          \${Array.isArray(data.events) && data.events.length ? data.events.map(item => {
+            const level = ["info", "warning", "error"].includes(item.level) ? item.level : "info";
+            const levelLabel = level === "error" ? "خطأ" : level === "warning" ? "تحذير" : "معلومة";
+            return '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.category || "النظام") + '</strong><small>' + escapeHtml(item.message || "") + '</small><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (level === "error" ? "is-error" : level === "warning" ? "is-warning" : "is-success") + '">' + levelLabel + '</span></div></div>';
+          }).join('') : '<p class="settings-note">لا توجد أحداث مسجلة بعد. ستظهر هنا أحداث بدء التشغيل والفحوصات وأخطاء الخادم.</p>'}
+        </div>
+      </section>
       <section class="settings-group" id="developer-stability">
         <div class="settings-group-heading"><strong>مراقبة استقرار الخادم</strong><small>مؤشرات متجددة خلال آخر 15 دقيقة</small></div>
         <div class="settings-card developer-stability-card">
