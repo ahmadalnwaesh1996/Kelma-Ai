@@ -23411,3 +23411,33 @@ html[data-theme="light"] #view .developer-error-categories strong{color:#1f2937}
 #view .assistant-message .message-content br + br{
   line-height:1.35;
 }
+
+
+/* Developer panel: center and neatly position the frontend version label. */
+#view .developer-page > .developer-identity > .settings-version {
+  align-self: center !important;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  margin: 0 auto !important;
+  padding: 5px 13px;
+  border-radius: 999px;
+  line-height: 1.4;
+  text-align: center;
+}
+@media (max-width: 640px) {
+  #view .developer-page > .developer-identity {
+    align-items: center !important;
+    text-align: center;
+    gap: 12px;
+  }
+  #view .developer-page > .developer-identity > div:nth-child(2) {
+    flex: 0 1 auto !important;
+    width: 100%;
+    text-align: center;
+  }
+  #view .developer-page > .developer-identity > .settings-version {
+    margin: 0 auto !important;
+  }
+}
