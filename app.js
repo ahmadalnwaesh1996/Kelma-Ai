@@ -4417,6 +4417,7 @@ function renderMessages() {
               ${message.role === 'assistant' && message.content && !message.isError && !message.isCancelled && !isSending ? `<button type="button" class="message-action-icon" title="إعادة توليد الإجابة" aria-label="إعادة توليد الإجابة" onclick="regenerateMessage(${index})"><svg viewBox="0 0 24 24"><path d="M20 7v5h-5"></path><path d="M4 17v-5h5"></path><path d="M5.5 9a7 7 0 0 1 11.8-2L20 12M4 12l2.7 5a7 7 0 0 0 11.8-2"></path></svg></button>` : ''}
               ${message.content && !isSending ? `<button type="button" class="message-action-icon" title="تفريع المحادثة من هنا" aria-label="تفريع المحادثة" onclick="branchConversationFromMessage(${index})"><svg viewBox="0 0 24 24"><path d="M6 4v12a4 4 0 0 0 4 4h8"></path><path d="m14 16 4 4-4 4"></path><path d="M6 8h7a4 4 0 0 0 4-4V2"></path><path d="m13 6 4-4 4 4"></path></svg></button>` : ''}
               ${message.role === 'assistant' && message.content && !isSending ? `<button type="button" class="message-action-icon" title="استخدم جزءاً من الإجابة" aria-label="استخدم جزءاً من الإجابة" onclick="useSelectedAnswerPart(${index})"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h10M4 15h16M4 20h10"></path></svg></button>` : ''}
+              ${message.role === 'assistant' && Array.isArray(message.metadata?.versions) && message.metadata.versions.length > 1 ? `<span class="answer-version-control"><button type="button" onclick="switchAnswerVersion(${index}, -1)" aria-label="الإجابة السابقة">‹</button><small>${Number(message.metadata.activeVersion ?? message.metadata.versions.length - 1) + 1} / ${message.metadata.versions.length}</small><button type="button" onclick="switchAnswerVersion(${index}, 1)" aria-label="الإجابة التالية">›</button></span>` : ''}
             <div class="message-actions" aria-label="إجراءات الرسالة">
 
               ${message.content
@@ -5100,19 +5101,33 @@ async function editUserMessage(index) {
 }
 
 async function regenerateMessage(assistantIndex) {
-  if (isSending || isTemporaryChat) return;
+  if (isSending) return;
   const answer = messages[assistantIndex], userIndex = assistantIndex - 1, question = messages[userIndex];
   if (!answer || answer.role !== 'assistant' || !question || question.role !== 'user') { showNotice('تعذر تحديد السؤال المرتبط بهذه الإجابة.'); return; }
   if (question.attachments?.length) { showNotice('إعادة التوليد للمرفقات غير متاحة حالياً.'); return; }
-  const prompt = question.content || '';
-  if (!prompt.trim()) return;
+  const prompt = question.content || ''; if (!prompt.trim()) return;
+  const previousVersions = Array.isArray(answer.metadata?.versions) ? [...answer.metadata.versions] : [];
+  if (answer.content && !previousVersions.some(item => item.content === answer.content)) previousVersions.push({ content: answer.content, createdAt: new Date().toISOString() });
   try {
     await deleteConversationMessageRows(messages.slice(userIndex));
-    messages = messages.slice(0, userIndex);
-    rebuildConversationHistory();
-    render();
+    messages = messages.slice(0, userIndex); rebuildConversationHistory(); render();
     await sendPrompt(prompt);
+    const newAnswer = messages[messages.length - 1];
+    if (!newAnswer || newAnswer.role !== 'assistant' || newAnswer.isError || newAnswer.isCancelled) return;
+    newAnswer.metadata = { ...(newAnswer.metadata || {}), versions: [...previousVersions, { content: newAnswer.content, createdAt: new Date().toISOString() }], activeVersion: previousVersions.length };
+    if (currentSession && newAnswer.id) { const result = await sb.from('messages').update({ metadata: newAnswer.metadata }).eq('id', newAnswer.id); if (result.error) throw result.error; }
+    render(); showNotice('تم إنشاء نسخة جديدة من الإجابة، ويمكنك التنقل بين النسخ.');
   } catch (error) { console.error('Regenerate answer failed:', error); showNotice('تعذرت إعادة توليد الإجابة: ' + (error.message || 'خطأ غير معروف')); }
+}
+
+function switchAnswerVersion(index, direction) {
+  const message = messages[index], versions = Array.isArray(message?.metadata?.versions) ? message.metadata.versions : [];
+  if (!versions.length) return;
+  const current = Math.max(0, Math.min(versions.length - 1, Number(message.metadata.activeVersion ?? versions.length - 1)));
+  const next = Math.max(0, Math.min(versions.length - 1, current + direction)); if (next === current) return;
+  message.metadata.activeVersion = next; message.content = String(versions[next]?.content || '');
+  if (currentSession && message.id) sb.from('messages').update({ content: message.content, metadata: message.metadata }).eq('id', message.id).then(({ error }) => { if (error) console.warn('Could not persist answer version:', error); });
+  rebuildConversationHistory(); render();
 }
 
 async function branchConversationFromMessage(index) {
