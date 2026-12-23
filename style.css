@@ -26007,3 +26007,21 @@ html[data-app-theme="light"] #view .topbar-chat-pill button:hover {
     padding-inline: 7px !important;
   }
 }
+
+
+/* 2.8.58 — keep the sidebar toggle visible; place chat actions beside it. */
+#view .topbar .topbar-chat-actions.topbar-chat-pill {
+  inset-inline-start: 64px !important;
+  inset-inline-end: auto !important;
+  left: 64px !important;
+  right: auto !important;
+  z-index: 10010 !important;
+}
+@media (max-width: 640px) {
+  #view .topbar .topbar-chat-actions.topbar-chat-pill {
+    left: 62px !important;
+    right: auto !important;
+    inset-inline-start: 62px !important;
+    inset-inline-end: auto !important;
+  }
+}
