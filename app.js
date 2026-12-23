@@ -1996,26 +1996,12 @@ async function loadSavedConversations(shouldRender = true) {
 
 /* إدراج رسالة مع بديل احتياطي إذا كان عمود attachments نصياً */
 async function insertMessageRow(row) {
-  const { error } = await sb
-    .from('messages')
-    .insert(row);
-
-  if (!error) return;
-
-  if (
-    Array.isArray(row.attachments) &&
-    row.attachments.length
-  ) {
-    const retry = await sb
-      .from('messages')
-      .insert({
-        ...row,
-        attachments: JSON.stringify(row.attachments)
-      });
-
-    if (!retry.error) return;
+  const { data, error } = await sb.from('messages').insert(row).select('id').single();
+  if (!error) return data;
+  if (Array.isArray(row.attachments) && row.attachments.length) {
+    const retry = await sb.from('messages').insert({ ...row, attachments: JSON.stringify(row.attachments) }).select('id').single();
+    if (!retry.error) return retry.data;
   }
-
   throw error;
 }
 
@@ -2079,7 +2065,8 @@ async function saveConversation(
   userText,
   answer,
   files = [],
-  userMessage = null
+  userMessage = null,
+  assistantMessage = null
 ) {
   if (!currentSession || !sb) return;
 
@@ -2143,23 +2130,27 @@ async function saveConversation(
       };
     });
 
-    await insertMessageRow({
+    const savedUserRow = await insertMessageRow({
       conversation_id: conversationId,
       role: 'user',
       content: userText,
-      attachments: dbAttachments
+      attachments: dbAttachments,
+      metadata: userMessage?.metadata || {}
     });
+    if (userMessage && savedUserRow?.id) userMessage.id = savedUserRow.id;
 
     // أصبحت الملفات مرتبطة برسالة محفوظة، فلا تُحذف عند أي فشل لاحق
     userMessageSaved = true;
     uploadedPaths = [];
 
-    await insertMessageRow({
+    const savedAssistantRow = await insertMessageRow({
       conversation_id: conversationId,
       role: 'assistant',
       content: answer,
-      attachments: []
+      attachments: [],
+      metadata: assistantMessage?.metadata || {}
     });
+    if (assistantMessage && savedAssistantRow?.id) assistantMessage.id = savedAssistantRow.id;
 
     // تحديث مرفقات الرسالة الظاهرة حالياً بروابط قابلة للعرض
     if (userMessage) {
@@ -2303,7 +2294,7 @@ async function openSavedConversation(id) {
     while (true) {
       const { data, error } = await sb
         .from('messages')
-        .select('id,role,content,attachments,created_at')
+        .select('id,role,content,attachments,metadata,created_at')
         .eq('conversation_id', id)
         .order('created_at', { ascending: true })
         .order('id', { ascending: true })
@@ -2366,6 +2357,7 @@ async function openSavedConversation(id) {
       id: item.id,
       role: item.role,
       content: item.content || '',
+      metadata: item.metadata || {},
       attachments: item.attachments.map(attachment => ({
         ...attachment,
         url: attachment.path
@@ -5000,7 +4992,8 @@ async function sendPrompt(customPrompt) {
         promptText,
         savedAnswer,
         files,
-        userMessage
+        userMessage,
+        completedAssistantMessage
       );
     } else if (!currentSession) {
       guestMessages++;
