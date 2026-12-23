@@ -23583,3 +23583,91 @@ html[data-theme="light"] #view .developer-error-categories strong{color:#1f2937}
     padding-top: 2px;
   }
 }
+
+
+/* Developer dashboard: clearer performance and V8 memory readings on mobile. */
+#view .developer-page .developer-performance-card {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#view .developer-page .developer-performance-card > strong {
+  max-width: 100%;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
+}
+#view .developer-page .developer-performance-card > span {
+  min-width: 0;
+}
+#view .developer-page .developer-latency-chart {
+  min-width: 0;
+  overflow: hidden;
+}
+#view .developer-page .developer-chart-heading {
+  flex-wrap: wrap;
+}
+#view .developer-page .developer-chart-heading small {
+  font-variant-numeric: tabular-nums;
+}
+#view .developer-page .developer-memory-meter {
+  min-width: 0;
+}
+#view .developer-page .developer-memory-meter-heading {
+  flex-wrap: wrap;
+}
+#view .developer-page .developer-memory-meter-heading span {
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+#view .developer-page .developer-memory-meter-track {
+  height: 11px;
+}
+#view .developer-page .developer-memory-meter > small {
+  display: block;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+#view .developer-page .developer-stability-counters > div {
+  min-width: 0;
+}
+#view .developer-page .developer-stability-counters strong {
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 640px) {
+  #view .developer-page .developer-performance-grid {
+    gap: 8px;
+  }
+  #view .developer-page .developer-performance-card {
+    padding: 12px 10px;
+    gap: 6px;
+  }
+  #view .developer-page .developer-performance-card > strong {
+    font-size: clamp(16px, 4.5vw, 20px);
+  }
+  #view .developer-page .developer-latency-chart {
+    padding: 11px;
+  }
+  #view .developer-page .developer-chart-bars {
+    gap: 4px;
+    padding-inline: 1px;
+  }
+  #view .developer-page .developer-memory-meter {
+    padding-block: 12px;
+  }
+  #view .developer-page .developer-memory-meter-heading {
+    align-items: flex-start;
+  }
+  #view .developer-page .developer-memory-meter > small {
+    font-size: .7rem;
+  }
+}
+@media (max-width: 360px) {
+  #view .developer-page .developer-performance-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  #view .developer-page .developer-performance-card > strong {
+    font-size: 19px;
+  }
+}
