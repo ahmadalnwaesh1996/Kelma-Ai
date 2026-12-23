@@ -28292,3 +28292,110 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-project-item.active{
   #kelmaSidebar .sidebar-project-item,
   #kelmaSidebar .sidebar-projects-heading button{transition:none !important}
 }
+
+ 
+/* 2.8.123 — compact 2×2 utility links to give the saved conversations more room. */
+#kelmaSidebar .sidebar-primary-nav{
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
+  gap:3px 5px !important;
+  padding:7px 9px 9px !important;
+  margin:0 !important;
+}
+#kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button,
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:flex-start !important;
+  gap:7px !important;
+  width:100% !important;
+  min-width:0 !important;
+  min-height:36px !important;
+  height:36px !important;
+  margin:0 !important;
+  padding:5px 8px !important;
+  border:1px solid transparent !important;
+  border-radius:8px !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  color:#cbd5e1 !important;
+  font-size:12px !important;
+  font-weight:500 !important;
+  line-height:1.35 !important;
+  text-align:right !important;
+  white-space:nowrap !important;
+  overflow:hidden !important;
+  opacity:1 !important;
+  transition:background .16s ease,color .16s ease !important;
+}
+#kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button > span:last-child,
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link > span:last-child{
+  min-width:0 !important;
+  overflow:hidden !important;
+  text-overflow:ellipsis !important;
+}
+#kelmaSidebar .sidebar-primary-nav .sidebar-nav-icon{
+  display:inline-grid !important;
+  place-items:center !important;
+  flex:0 0 19px !important;
+  width:19px !important;
+  height:19px !important;
+  margin:0 !important;
+  color:#9eabc0 !important;
+}
+#kelmaSidebar .sidebar-primary-nav .sidebar-nav-icon svg{
+  display:block !important;
+  width:18px !important;
+  height:18px !important;
+}
+#kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button.active,
+#kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button[aria-current="page"],
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link.active{
+  border-color:transparent !important;
+  background:rgba(148,163,184,.13) !important;
+  color:#f4f6fc !important;
+}
+#kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button.active .sidebar-nav-icon,
+#kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link.active .sidebar-nav-icon{
+  color:#c4f52b !important;
+}
+@media(hover:hover) and (pointer:fine){
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button:not(.active):hover,
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link:not(.active):hover{
+    border-color:transparent !important;
+    background:rgba(148,163,184,.10) !important;
+    color:#f4f6fc !important;
+    transform:none !important;
+  }
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button:hover .sidebar-nav-icon,
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link:hover .sidebar-nav-icon{
+    color:#c4f52b !important;
+    transform:none !important;
+  }
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link{
+  color:#475467 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button.active,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button[aria-current="page"],
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link.active{
+  background:rgba(71,85,105,.11) !important;
+  color:#172033 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav .sidebar-nav-icon{
+  color:#71809a !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button.active .sidebar-nav-icon,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link.active .sidebar-nav-icon{
+  color:#648b18 !important;
+}
+@media(max-width:360px){
+  #kelmaSidebar .sidebar-primary-nav{gap:2px 3px !important;padding-inline:7px !important}
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button,
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link{gap:5px !important;padding-inline:6px !important;font-size:11px !important}
+}
+@media(prefers-reduced-motion:reduce){
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-nav-button,
+  #kelmaSidebar .sidebar-primary-nav > .sidebar-archived-link{transition:none !important}
+}
