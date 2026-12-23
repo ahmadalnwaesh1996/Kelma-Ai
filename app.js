@@ -6404,7 +6404,7 @@ function renderDeveloperPage() {
             <div class="settings-card developer-performance-card"><small>استعلامات البحث</small><strong>${searchMetricsAvailable ? formatSearchCount(search.searchQueryCount) : '—'}</strong><span>إخفاقات: ${searchMetricsAvailable ? formatSearchCount(search.searchQueryFailures) : '—'}</span></div>
             <div class="settings-card developer-performance-card"><small>نتائج خارج نطاق التاريخ</small><strong>${searchMetricsAvailable ? formatSearchCount(search.dateGateRejected) : '—'}</strong><span>استبعاد زمني عند تطبيق النطاق</span></div>
           </div>
-          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>إجمالي المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'} · الناجحة: ${searchMetricsAvailable ? searchLaneSuccessCount : '—'} · دون نتائج: ${searchMetricsAvailable ? searchLaneEmptyCount : '—'} · المتعثرة: ${searchMetricsAvailable ? searchLaneFailureCount : '—'}</p></div></div>
+          <div class="settings-preference-row"><div><strong>مسارات البحث</strong><p>إجمالي المسارات: ${searchMetricsAvailable ? searchLanes.length : '—'} · المكتملة: ${searchMetricsAvailable ? searchLaneSuccessCount : '—'} · دون نتائج: ${searchMetricsAvailable ? searchLaneEmptyCount : '—'} · المتعثرة: ${searchMetricsAvailable ? searchLaneFailureCount : '—'}</p></div></div>
           ${searchMetricsAvailable && searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => {
             const laneName = String(item.lane || 'general');
             const laneStatus = item.failed ? 'تعذّر' : Number(item.returned || 0) === 0 ? 'اكتمل دون نتائج' : 'اكتمل';
