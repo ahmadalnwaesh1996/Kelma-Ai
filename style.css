@@ -27613,3 +27613,60 @@ html[data-app-theme="light"] #view .sidebar-account-area .sidebar-dock-chat:focu
 }
 #view .sidebar .sidebar-account-card { order: 1 !important; }
 #view .sidebar .sidebar-dock-chat { order: 2 !important; }
+
+
+/* 2.8.111 — compact sidebar footer: chat on the far right, account on the far left. */
+#view .sidebar .sidebar-account-area {
+  direction: ltr !important;
+  display: flex !important;
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+#view .sidebar .sidebar-account-card {
+  order: 1 !important;
+  direction: rtl !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: calc(100% - 82px) !important;
+  min-height: 42px !important;
+  flex: 0 1 auto !important;
+  padding: 4px 2px !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+#view .sidebar .sidebar-dock-chat {
+  order: 2 !important;
+  width: 72px !important;
+  min-width: 72px !important;
+  max-width: 72px !important;
+  min-height: 38px !important;
+  height: 38px !important;
+  flex: 0 0 72px !important;
+  gap: 5px !important;
+  padding: 0 7px !important;
+  border-radius: 10px !important;
+  font-size: 12px !important;
+  box-shadow: none !important;
+}
+#view .sidebar .sidebar-dock-chat .sidebar-dock-chat-icon {
+  width: 17px !important;
+  height: 17px !important;
+  display: inline-grid !important;
+  place-items: center !important;
+}
+#view .sidebar .sidebar-dock-chat .sidebar-dock-chat-icon svg {
+  width: 16px !important;
+  height: 16px !important;
+}
+#view .sidebar .sidebar-dock-chat .sidebar-dock-chat-label {
+  font-size: 11px !important;
+  white-space: nowrap !important;
+}
+#view .sidebar .sidebar-guest-actions {
+  display: none !important;
+}
