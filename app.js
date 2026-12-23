@@ -1273,8 +1273,6 @@ function isConversationArchived(id) {
   return Boolean(savedConversations.find(item => item.id === id)?.is_archived);
 }
 const conversationFlagRequests = new Set();
-// تسلسل عمليات حفظ حالات المحادثات لتجنب تداخل طلبات الأرشفة/التثبيت المتتابعة.
-let conversationFlagWriteQueue = Promise.resolve();
 
 async function updateConversationFlag(id, field, enabled) {
   if (!currentSession || !sb || !id || !['is_pinned', 'is_archived'].includes(field)) {
@@ -1299,14 +1297,13 @@ async function updateConversationFlag(id, field, enabled) {
   }
 
   try {
-    // احتفظ بالاستجابة الفورية محلياً، لكن نفّذ تحديثات قاعدة البيانات بالتتابع.
-    const writeRequest = conversationFlagWriteQueue.then(() => sb.from('conversations')
+    // احفظ كل محادثة فوراً وبشكل مستقل؛ القفل المحلي يمنع تكرار
+    // العملية على المحادثة نفسها دون تعطيل أرشفة محادثات أخرى.
+    const { data, error } = await sb.from('conversations')
       .update({ [field]: enabled, updated_at: optimisticUpdatedAt })
       .eq('id', id).eq('user_id', userId)
       .select(`id,${field}`)
-      .maybeSingle());
-    conversationFlagWriteQueue = writeRequest.then(() => undefined, () => undefined);
-    const { data, error } = await writeRequest;
+      .maybeSingle();
     if (error) throw error;
     if (!data || data[field] !== enabled) {
       throw new Error('لم يؤكد الخادم حفظ التغيير. حدّث القائمة وحاول مرة أخرى.');
