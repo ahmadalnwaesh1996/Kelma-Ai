@@ -7946,7 +7946,7 @@ let developerActiveSection = 'overview';
 
 function setDeveloperSection(section) {
   const sections = {
-    overview: ['developer-command-overview', 'developer-copilot', 'developer-alerts', 'developer-patterns'],
+    overview: ['developer-command-overview', 'developer-copilot', 'developer-early-warning', 'developer-alerts', 'developer-patterns'],
     feedback: ['developer-feedback'],
     system: ['developer-system', 'developer-stability', 'developer-server'],
     ai: ['developer-search'],
@@ -8091,6 +8091,19 @@ function renderDeveloperPage() {
     return summary;
   }, {});
   const topErrorCategories = Object.entries(errorCategories).sort((left, right) => right[1] - left[1]).slice(0, 4);
+  // Early-warning indicators are directional, not predictions.
+  const earlyWarningSignals = [];
+  if (developerDiagnostics?.ok) {
+    if (performanceTrendPercent !== null && performanceTrendPercent >= 10 && performanceTrendPercent < 25) earlyWarningSignals.push({ title: 'ارتفاع تدريجي في زمن الاستجابة', detail: 'متوسط آخر الفحوصات أعلى بنسبة ' + performanceTrendPercent + '% من المجموعة السابقة، لكنه لم يصل إلى عتبة التنبيه المرتفع.', action: 'قارن الفحوصات القادمة وتحقق مما إذا كان الارتفاع مستمراً.' });
+    if (heapPercent !== null && heapPercent >= 55 && heapPercent < 65) earlyWarningSignals.push({ title: 'اقتراب استهلاك الذاكرة من عتبة المتابعة', detail: 'استخدام الذاكرة عند ' + heapPercent + '% من الحد التقريبي.', action: 'راقب القياس في الفحوصات التالية قبل اتخاذ أي إجراء.' });
+    if (performanceSuccessRate !== null && performanceSuccessRate >= 80 && performanceSuccessRate < 100) earlyWarningSignals.push({ title: 'ظهور إخفاقات محدودة في الفحوصات', detail: 'نسبة النجاح الحالية ' + performanceSuccessRate + '%؛ لم تصل بعد إلى مستوى التنبيه الحرج.', action: 'راجع الفحوصات غير الناجحة وتابع النسبة بعد التحديث القادم.' });
+    if (search.status === 'failed' && search.recordedAt) earlyWarningSignals.push({ title: 'آخر عملية بحث لم تكتمل', detail: searchFailureLabel || 'سجل البحث يحدد آخر عملية على أنها فاشلة.', action: 'تحقق من تفاصيل المرحلة ومسارات البحث قبل تغيير الإعدادات.' });
+  }
+  const earlyWarningMarkup = !developerDiagnostics?.ok
+    ? '<div class="developer-early-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث الفحص لتقييم المؤشرات المبكرة.</p></div>'
+    : earlyWarningSignals.length
+      ? earlyWarningSignals.map(item => '<article class="developer-early-item"><span aria-hidden="true">↗</span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.detail) + '</p><small><b>المتابعة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('')
+      : '<div class="developer-early-empty is-clear"><strong>لا توجد إشارات مبكرة حالياً</strong><p>لم تظهر المؤشرات المتاحة اتجاهاً يستدعي تنبيهاً استباقياً.</p></div>';
   const developerAlerts = [];
   const addDeveloperAlert = (priority, title, detail, recommendation, metric = '') => developerAlerts.push({ priority, title, detail, recommendation, metric });
   if (developerDiagnostics?.ok) {
@@ -8247,6 +8260,11 @@ function renderDeveloperPage() {
         <div class="developer-copilot-footer"><span>قراءة فقط · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي</span><button type="button" class="secondary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث التحليل</button></div>
       </section>
       ${renderDeveloperFeedbackBox()}
+      <section class="settings-group developer-early-group" id="developer-early-warning">
+        <div class="settings-group-heading"><strong>مؤشرات مبكرة</strong><small>${developerDiagnostics?.ok ? earlyWarningSignals.length + ' إشارات للمتابعة' : 'بانتظار الفحص'}</small></div>
+        <div class="developer-early-panel">${earlyWarningMarkup}</div>
+        <p class="developer-early-note">هذه مؤشرات اتجاهية مبنية على آخر الفحوصات المتاحة، وليست تنبؤاً مؤكداً أو مراقبة مستمرة. قد تتغير بعد تحديث التشخيص.</p>
+      </section>
       <section class="settings-group developer-alerts-group" id="developer-alerts">
         <div class="settings-group-heading"><strong>مركز التنبيهات الذكي</strong><small>${developerDiagnostics?.ok ? "آخر تحديث: " + escapeHtml(checked) : "بانتظار بيانات التشخيص"}</small></div>
         <div class="developer-alerts-panel">
