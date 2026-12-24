@@ -29867,3 +29867,80 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 #view .settings-page.settings-overview .settings-data-export-actions button:focus-visible{outline:2px solid var(--accent,#c4f52b);outline-offset:3px}
 @media(max-width:560px){#view .settings-page.settings-overview .settings-data-export-actions{grid-template-columns:1fr;gap:8px}}
 @media(prefers-reduced-motion:reduce){#view .settings-page.settings-overview .settings-data-export-actions button{transition:none}}
+
+
+/* Feedback and issue reporting in the help center */
+#view .settings-page .settings-feedback-card{
+  display:grid;
+  gap:10px;
+  padding:18px;
+  border:1px solid var(--border-color,rgba(145,165,157,.2));
+  border-radius:16px;
+  background:var(--surface-soft,rgba(145,165,157,.045));
+}
+#view .settings-page .settings-feedback-card label{
+  margin-top:5px;
+  color:var(--text-color,inherit);
+  font-size:12px;
+  font-weight:750;
+}
+#view .settings-page .settings-feedback-control{
+  display:block;
+  width:100%;
+  min-width:0;
+  box-sizing:border-box;
+  padding:12px 13px;
+  border:1px solid var(--border-color,rgba(145,165,157,.24));
+  border-radius:11px;
+  outline:none;
+  background:var(--input-bg,rgba(7,13,22,.42));
+  color:var(--text-color,#f4f6fc);
+  font:inherit;
+  font-size:13px;
+  line-height:1.75;
+  text-align:start;
+  transition:border-color .18s ease,box-shadow .18s ease;
+}
+#view .settings-page .settings-feedback-control:focus{
+  border-color:var(--accent,#c4f52b);
+  box-shadow:0 0 0 3px rgba(196,245,43,.09);
+}
+#view .settings-page .settings-feedback-control option{
+  color:#202923;
+  background:#fff;
+}
+#view .settings-page .settings-feedback-message{
+  min-height:132px;
+  resize:vertical;
+}
+#view .settings-page .settings-feedback-privacy{
+  margin:0;
+  color:var(--muted,#929aa8);
+  font-size:11px;
+  line-height:1.8;
+}
+#view .settings-page .settings-feedback-submit{
+  width:100%;
+  min-height:44px;
+  margin-top:3px;
+}
+#view .settings-page .settings-feedback-submit:disabled{
+  opacity:.65;
+  cursor:wait;
+}
+#view .settings-page .settings-feedback-status{
+  min-height:0;
+  margin:0;
+  color:var(--muted,#929aa8);
+  font-size:11px;
+  line-height:1.8;
+  text-align:center;
+}
+@media(max-width:560px){
+  #view .settings-page .settings-feedback-card{padding:14px;border-radius:14px;gap:9px}
+  #view .settings-page .settings-feedback-control{padding:11px 12px;font-size:12px}
+  #view .settings-page .settings-feedback-message{min-height:120px}
+}
+@media(prefers-reduced-motion:reduce){
+  #view .settings-page .settings-feedback-control{transition:none}
+}
