@@ -8587,8 +8587,8 @@ window.addEventListener('pagehide', () => {
   if (page === 'developer') revokeDeveloperPanelAccess();
 });
 
-/* Pull to refresh: allow a downward gesture from anywhere in the main viewport
-   while the page is at its top, without hijacking normal content scrolling. */
+/* Pull to refresh: works across application screens and their scroll containers,
+   while preserving normal scrolling whenever the active area is not at its top. */
 (function installKelmaPullToRefresh() {
   if (!('ontouchstart' in window) && !navigator.maxTouchPoints) return;
 
@@ -8597,6 +8597,7 @@ window.addEventListener('pagehide', () => {
   let startY = 0;
   let pulling = false;
   let tracking = false;
+  let activeScrollContext = null;
   let indicator = null;
 
   function getIndicator() {
@@ -8610,26 +8611,27 @@ window.addEventListener('pagehide', () => {
     return indicator;
   }
 
-  function pageIsAtTop() {
-    const root = document.scrollingElement || document.documentElement;
-    return (window.scrollY || root.scrollTop || 0) <= 2;
-  }
-
-  function hasScrolledNestedArea(target) {
-    for (let node = target; node && node !== document.body; node = node.parentElement) {
+  function getScrollContext(target) {
+    for (let node = target; node && node !== document.body && node !== document.documentElement; node = node.parentElement) {
       if (!(node instanceof HTMLElement)) continue;
       const style = getComputedStyle(node);
       const scrollable = /(auto|scroll|overlay)/.test(style.overflowY);
-      if (scrollable && node.scrollHeight > node.clientHeight + 2 && node.scrollTop > 2) {
-        return true;
-      }
+      if (scrollable && node.scrollHeight > node.clientHeight + 2) return node;
     }
-    return false;
+    return document.scrollingElement || document.documentElement;
+  }
+
+  function contextIsAtTop(context) {
+    if (!context) return false;
+    return context === document.scrollingElement || context === document.documentElement
+      ? (window.scrollY || context.scrollTop || 0) <= 2
+      : context.scrollTop <= 2;
   }
 
   function reset() {
     tracking = false;
     pulling = false;
+    activeScrollContext = null;
     if (indicator) {
       indicator.classList.remove('is-visible', 'is-ready', 'is-refreshing');
       indicator.style.setProperty('--pull-distance', '0px');
@@ -8637,7 +8639,7 @@ window.addEventListener('pagehide', () => {
   }
 
   document.addEventListener('touchstart', event => {
-    if (event.touches.length !== 1 || !pageIsAtTop()) {
+    if (event.touches.length !== 1) {
       reset();
       return;
     }
@@ -8647,18 +8649,22 @@ window.addEventListener('pagehide', () => {
       reset();
       return;
     }
-    if (hasScrolledNestedArea(target)) {
+
+    const context = getScrollContext(target);
+    if (!contextIsAtTop(context)) {
       reset();
       return;
     }
+
     startX = event.touches[0].clientX;
     startY = event.touches[0].clientY;
+    activeScrollContext = context;
     tracking = true;
     pulling = false;
   }, { passive: true });
 
   document.addEventListener('touchmove', event => {
-    if (!tracking || event.touches.length !== 1 || !pageIsAtTop()) return;
+    if (!tracking || event.touches.length !== 1 || !contextIsAtTop(activeScrollContext)) return;
     const touch = event.touches[0];
     const deltaX = touch.clientX - startX;
     const deltaY = touch.clientY - startY;
@@ -8672,8 +8678,6 @@ window.addEventListener('pagehide', () => {
     }
     if (deltaY < 8) return;
 
-    // Once the gesture is clearly vertical and downward, keep it separate
-    // from browser scrolling and show a small native-looking refresh cue.
     if (event.cancelable) event.preventDefault();
     pulling = true;
     const distance = Math.min(deltaY * 0.55, threshold + 24);
@@ -8702,7 +8706,7 @@ window.addEventListener('pagehide', () => {
   }, { passive: true });
 
   document.addEventListener('touchcancel', reset, { passive: true });
-})();
+})(););
  
 /* معالجة الأخطاء العامة حتى لا يتعطل التطبيق بصمت */
 let lastGlobalNoticeAt = 0;
