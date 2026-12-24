@@ -103,12 +103,31 @@ async function loadDeveloperDiagnostics() {
     }
     if (!response.ok) throw new Error(result.error || 'تعذر جلب بيانات التشخيص.');
     developerDiagnostics = { ok: true, data: result };
+    await loadDeveloperEarlyWarningHistory();
   } catch (error) {
     developerDiagnostics = { ok: false, error: error.message || 'تعذر الاتصال بالخادم.' };
   } finally {
     developerDiagnosticsLoading = false;
     if (page === 'developer') renderDeveloperPreservingScroll();
   }
+}
+
+async function loadDeveloperEarlyWarningHistory() {
+  if (!isDeveloperAdmin || !developerPanelToken) return;
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
+    const response = await fetch(API_URL + '/api/developer/early-warnings', { method: 'GET', headers, cache: 'no-store' });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'تعذر تحميل سجل الإشارات.');
+    developerEarlyWarningHistory = Array.isArray(result.items) ? result.items : [];
+    developerEarlyWarningHistoryStats = result.stats && typeof result.stats === 'object' ? result.stats : {
+      totalCount: developerEarlyWarningHistory.length,
+      activeCount: developerEarlyWarningHistory.filter(item => item.is_active).length,
+      disappearedCount: developerEarlyWarningHistory.filter(item => !item.is_active).length,
+      reappearedCount: developerEarlyWarningHistory.filter(item => Number(item.reappearance_count) > 0).length
+    };
+    developerEarlyWarningHistoryLoaded = true;
+  } catch (error) { console.warn('Early warning history load failed:', error); }
 }
 
 async function syncDeveloperEarlyWarningHistory(signals, checkedAt) {
@@ -132,6 +151,12 @@ async function syncDeveloperEarlyWarningHistory(signals, checkedAt) {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(result.error || 'تعذر حفظ سجل الإشارات.');
     developerEarlyWarningHistory = Array.isArray(result.items) ? result.items : [];
+    developerEarlyWarningHistoryStats = result.stats && typeof result.stats === 'object' ? result.stats : {
+      totalCount: developerEarlyWarningHistory.length,
+      activeCount: developerEarlyWarningHistory.filter(item => item.is_active).length,
+      disappearedCount: developerEarlyWarningHistory.filter(item => !item.is_active).length,
+      reappearedCount: developerEarlyWarningHistory.filter(item => Number(item.reappearance_count) > 0).length
+    };
     developerEarlyWarningHistoryLoaded = true;
     if (page === 'developer') renderDeveloperPreservingScroll();
   } catch (error) {
@@ -701,6 +726,7 @@ let developerFeedbackStatus = 'all';
 let developerFeedbackUpdating = null;
 let developerAlertRecords = [];
 let developerEarlyWarningHistory = [];
+let developerEarlyWarningHistoryStats = { totalCount: 0, activeCount: 0, disappearedCount: 0, reappearedCount: 0 };
 let developerEarlyWarningHistoryLoaded = false;
 let developerEarlyWarningSyncKey = '';
 let developerEarlyWarningSyncInFlight = false;
@@ -8638,7 +8664,20 @@ function renderDeveloperPage() {
       : '<div class="developer-early-empty is-clear"><strong>لا توجد إشارات مبكرة حالياً</strong><p>لم تظهر المؤشرات المتاحة اتجاهاً يستدعي تنبيهاً استباقياً.</p></div>')
     + (startupCorrelation ? '<div class="developer-early-correlation"><strong>حدث تشغيل قريب زمنياً</strong><p>آخر فحص تشخيصي جاء بعد ' + startupCorrelation.minutes + ' دقيقة من حدث تشغيل، وكان سببه المسجل: ' + escapeHtml(startupCorrelation.cause) + '.</p><small>هذا تزامن زمني للمراجعة فقط، ولا يثبت أن حدث التشغيل تسبب في المؤشر.</small></div>' : '');
   if (developerDiagnostics?.ok) syncDeveloperEarlyWarningHistory(earlyWarningSignals, data.checkedAt);
-  const earlyWarningHistoryMarkup = '<div class="developer-early-history"><div class="developer-early-history-heading"><strong>السجل التاريخي للإشارات</strong><small>' + (developerEarlyWarningHistoryLoaded ? developerEarlyWarningHistory.length + ' سجل' : 'بانتظار تحميل السجل') + '</small></div>' +
+  const earlyStats = developerEarlyWarningHistoryStats || {};
+  const earlyTotal = Math.max(0, Number(earlyStats.totalCount) || 0);
+  const earlyActive = Math.max(0, Number(earlyStats.activeCount) || 0);
+  const earlyDisappeared = Math.max(0, Number(earlyStats.disappearedCount) || 0);
+  const earlyReappeared = Math.max(0, Number(earlyStats.reappearedCount) || 0);
+  const earlyReturnRate = earlyTotal ? Math.round(earlyReappeared / earlyTotal * 100) : 0;
+  const earlyStatsMarkup = '<div class="developer-early-stats-grid">' +
+    '<article><span>إجمالي الإشارات</span><strong>' + earlyTotal.toLocaleString('ar-JO') + '</strong><small>سجلات فريدة محفوظة</small></article>' +
+    '<article class="is-active"><span>الإشارات النشطة</span><strong>' + earlyActive.toLocaleString('ar-JO') + '</strong><small>مرصودة في آخر فحص</small></article>' +
+    '<article class="is-disappeared"><span>الإشارات المختفية</span><strong>' + earlyDisappeared.toLocaleString('ar-JO') + '</strong><small>لم تظهر في آخر فحص</small></article>' +
+    '<article class="is-returned"><span>نسبة عودة الإشارات</span><strong>' + earlyReturnRate.toLocaleString('ar-JO') + '٪</strong><small>' + earlyReappeared.toLocaleString('ar-JO') + ' إشارة عادت بعد اختفائها</small></article>' +
+    '</div>';
+  const earlyWarningHistoryMarkup = '<div class="developer-early-history"><div class="developer-early-history-heading"><strong>السجل التاريخي للإشارات</strong><small>' + (developerEarlyWarningHistoryLoaded ? earlyTotal.toLocaleString('ar-JO') + ' سجل' : 'بانتظار تحميل السجل') + '</small></div>' +
+    (developerEarlyWarningHistoryLoaded ? earlyStatsMarkup : '') +
     (!developerEarlyWarningHistoryLoaded
       ? '<p class="developer-early-history-empty">سيظهر هنا تاريخ الإشارات بعد مزامنة الفحص.</p>'
       : developerEarlyWarningHistory.length
@@ -8646,7 +8685,7 @@ function renderDeveloperPage() {
             const firstSeen = item.first_seen ? new Date(item.first_seen).toLocaleString('ar-JO') : 'غير متاح';
             const lastSeen = item.last_seen ? new Date(item.last_seen).toLocaleString('ar-JO') : 'غير متاح';
             const disappearedAt = item.disappeared_at ? new Date(item.disappeared_at).toLocaleString('ar-JO') : '';
-            return '<article class="developer-early-history-item ' + (item.is_active ? 'is-active' : 'is-disappeared') + '"><div><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.is_active ? 'مرصودة حالياً' : 'اختفت من الفحص') + '</span></div><p>' + escapeHtml(item.detail || '') + '</p><small>أول ظهور: ' + escapeHtml(firstSeen) + ' · آخر ظهور: ' + escapeHtml(lastSeen) + (disappearedAt ? ' · اختفت: ' + escapeHtml(disappearedAt) : '') + '</small><small><b>التوصية عند الرصد:</b> ' + escapeHtml(item.recommendation || 'لا توجد توصية مسجلة.') + '</small></article>';
+            return '<article class="developer-early-history-item ' + (item.is_active ? 'is-active' : 'is-disappeared') + '"><div><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.is_active ? 'مرصودة حالياً' : 'اختفت من الفحص') + '</span></div><p>' + escapeHtml(item.detail || '') + '</p><small>أول ظهور: ' + escapeHtml(firstSeen) + ' · آخر ظهور: ' + escapeHtml(lastSeen) + (disappearedAt ? ' · اختفت: ' + escapeHtml(disappearedAt) : '') + '</small><small>مرات الظهور: ' + Math.max(1, Number(item.occurrence_count) || 1).toLocaleString('ar-JO') + ' · مرات العودة: ' + Math.max(0, Number(item.reappearance_count) || 0).toLocaleString('ar-JO') + '</small><small><b>التوصية عند الرصد:</b> ' + escapeHtml(item.recommendation || 'لا توجد توصية مسجلة.') + '</small></article>';
           }).join('') + '</div>'
         : '<p class="developer-early-history-empty">لا توجد إشارات مسجلة حتى الآن. سيُحفظ أول مؤشر عند ظهوره فعلياً.</p>') +
     '<p class="developer-early-history-note">اختفاء الإشارة يعني أنها لم تعد ظاهرة في آخر فحص فقط، ولا يعني تأكيد معالجتها.</p></div>';
