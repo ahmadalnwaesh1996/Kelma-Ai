@@ -29608,3 +29608,29 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 @media(prefers-reduced-motion:reduce){
   #view .privacy-center-hub .privacy-hub-link{transition:none}
 }
+
+
+/* Privacy approach card — inspired by ChatGPT's clear, principles-led privacy surface */
+#view .privacy-center-hub .privacy-legal-group{margin-bottom:18px}
+#view .privacy-center-hub .privacy-approach-card{
+  display:block;margin-top:18px;padding:19px 20px;
+  border:1px solid rgba(107,184,145,.18);border-radius:18px;
+  background:linear-gradient(145deg,rgba(196,245,43,.055),var(--panel,rgba(255,255,255,.025)) 58%);
+}
+#view .privacy-approach-heading{display:flex;align-items:flex-start;gap:13px}
+#view .privacy-approach-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;background:rgba(196,245,43,.10);color:var(--lime)}
+#view .privacy-approach-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#view .privacy-approach-heading>div{min-width:0;flex:1}
+#view .privacy-approach-heading strong{display:block;font-size:15px;line-height:1.5}
+#view .privacy-approach-heading p{margin:5px 0 0;color:var(--muted);font-size:12.5px;line-height:1.8}
+#view .privacy-approach-points{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:17px;padding-top:15px;border-top:1px solid rgba(127,160,140,.14)}
+#view .privacy-approach-points>div{display:flex;flex-direction:column;gap:5px;min-width:0}
+#view .privacy-approach-points strong{font-size:12px;line-height:1.5}
+#view .privacy-approach-points small{font-size:11px;line-height:1.7;color:var(--muted)}
+[data-app-theme="light"] #view .privacy-center-hub .privacy-approach-card{background:linear-gradient(145deg,rgba(196,245,43,.10),#fff 62%);border-color:rgba(43,116,79,.16)}
+@media(max-width:620px){
+  #view .privacy-center-hub .privacy-approach-card{margin-top:15px;padding:16px}
+  #view .privacy-approach-points{grid-template-columns:minmax(0,1fr);gap:11px}
+  #view .privacy-approach-points>div{padding-bottom:9px;border-bottom:1px solid rgba(127,160,140,.12)}
+  #view .privacy-approach-points>div:last-child{padding-bottom:0;border-bottom:0}
+}
