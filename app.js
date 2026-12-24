@@ -8153,7 +8153,12 @@ function renderDeveloperPage() {
     const failedChecksForCopilot = (Array.isArray(data.checks) ? data.checks : []).filter(item => item && item.success === false);
     const repeatedErrorForCopilot = diagnosticErrorGroups.find(item => item.count >= 2);
     const latestSearchFailed = search.status === 'failed';
-    const memoryPercentForCopilot = heapLimitMb > 0 ? Math.round(heapUsedMb / heapLimitMb * 100) : null;
+    const copilotMemory = data.stability?.memory || {};
+    const copilotHeapUsed = Number(copilotMemory.heapUsedMb);
+    const copilotHeapLimit = Number(copilotMemory.heapLimitMb);
+    const memoryPercentForCopilot = Number.isFinite(copilotHeapUsed) && Number.isFinite(copilotHeapLimit) && copilotHeapLimit > 0
+      ? Math.min(100, Math.round(copilotHeapUsed / copilotHeapLimit * 100))
+      : null;
     if (serverErrorCount > 0) copilotInsights.push({ level: serverErrorCount >= 3 ? 'high' : 'medium', title: 'أخطاء خادم ضمن آخر 15 دقيقة', evidence: serverErrorCount + ' خطأ مسجل في نافذة الاستقرار.', action: 'افتح سجل الأخطاء، وابدأ بأحدث خطأ ثم قارن المسار ورمز HTTP ومعرّف الطلب.' });
     if (providerErrorCount > 0) copilotInsights.push({ level: providerErrorCount >= 3 ? 'high' : 'medium', title: 'إخفاقات في مزوّد الذكاء الاصطناعي', evidence: providerErrorCount + ' إخفاق مسجل خلال آخر 15 دقيقة.', action: 'راجع سجل المزود، ثم نفّذ اختبار استجابة مستقل عند الحاجة قبل تغيير إعدادات المزود.' });
     if (repeatedErrorForCopilot) copilotInsights.push({ level: 'medium', title: 'نمط خطأ متكرر', evidence: repeatedErrorForCopilot.category + ' · ' + repeatedErrorForCopilot.count + ' مرات على المسار ' + repeatedErrorForCopilot.endpoint + '.', action: 'تحقق مما إذا كانت الحالات المتكررة مرتبطة بالمسار نفسه أو بدأت بعد تحديث محدد.' });
