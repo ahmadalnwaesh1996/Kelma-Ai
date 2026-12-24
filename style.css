@@ -30128,3 +30128,24 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 #view .kelma-memory-page .kelma-switch input:focus-visible + span{
   outline:2px solid var(--lime) !important;outline-offset:3px !important;
 }
+
+
+/* About Kelma AI page refresh */
+#view .settings-about-page{gap:18px}
+#view .settings-about-hero{display:flex;flex-direction:column;align-items:center;text-align:center;padding:25px 18px 22px;border:1px solid rgba(196,245,43,.17);border-radius:22px;background:radial-gradient(ellipse at 50% 0,rgba(196,245,43,.10),transparent 68%),var(--panel)}
+#view .settings-about-hero>img{width:66px;height:66px;object-fit:contain;margin-bottom:10px;filter:drop-shadow(0 0 18px rgba(196,245,43,.22))}
+#view .settings-about-eyebrow{font-size:10px;letter-spacing:.22em;font-weight:800;color:var(--lime)}
+#view .settings-about-hero h1{margin:7px 0 5px;font-size:clamp(22px,5vw,28px)}
+#view .settings-about-hero p{max-width:440px;margin:0 0 14px;color:var(--muted);font-size:13px;line-height:1.9}
+#view .settings-about-hero .settings-version{padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);font-size:11px}
+#view .settings-about-features,#view .settings-about-links{display:grid;gap:10px}
+#view .settings-about-feature{display:flex;align-items:flex-start;gap:13px;padding:15px}
+#view .settings-about-feature>div{min-width:0;flex:1}
+#view .settings-about-feature strong{display:block;color:var(--text);font-size:13px}
+#view .settings-about-feature p{margin:5px 0 0;color:var(--muted);font-size:12px;line-height:1.85}
+#view .settings-about-feature-icon{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid rgba(196,245,43,.17);border-radius:12px;background:rgba(196,245,43,.07);color:var(--lime)}
+#view .settings-about-feature-icon svg{width:19px;height:19px}
+#view .settings-about-link{width:100%;display:flex;align-items:center;justify-content:space-between;padding:13px 15px;text-align:right;color:var(--text);font:inherit;cursor:pointer}
+#view .settings-about-link b{color:var(--muted);font-size:20px}
+#view .settings-about-footer{padding:8px 0 18px;font-size:12px}
+@media(max-width:600px){#view .settings-about-hero{padding:21px 14px 18px}#view .settings-about-feature{padding:13px;gap:10px}}
