@@ -8457,7 +8457,33 @@ function renderDeveloperPage() {
   const versionStatusLabel = !versionComparisonAvailable ? 'بانتظار فحص الخادم' : versionsMatch ? 'رقما الإصدار متطابقان' : 'الواجهة والخادم يستخدمان رقمَي إصدار مستقلين';
   const ai = data.ai || {};
   const limits = data.limits || {};
-  const search = data.search || {};
+  const liveSearch = data.search || {};
+  const durableSearchRuns = Array.isArray(data.searchHistory) ? data.searchHistory : [];
+  const latestDurableSearch = durableSearchRuns
+    .slice()
+    .sort((a, b) => Date.parse(b.completed_at || b.started_at || '') - Date.parse(a.completed_at || a.started_at || ''))[0] || null;
+  const durableSearchAt = latestDurableSearch?.completed_at || latestDurableSearch?.started_at || null;
+  const liveSearchAt = liveSearch.recordedAt || liveSearch.completedAt || liveSearch.startedAt || null;
+  const useDurableSearch = Boolean(latestDurableSearch &&
+    (!liveSearchAt || (Number.isFinite(Date.parse(durableSearchAt || '')) &&
+      Date.parse(durableSearchAt) >= Date.parse(liveSearchAt))));
+  const search = useDurableSearch ? {
+    ...liveSearch,
+    status: latestDurableSearch.status || liveSearch.status || 'unknown',
+    stage: latestDurableSearch.status === 'completed' ? 'completed' : latestDurableSearch.status === 'failed' ? 'failed' : (liveSearch.stage || ''),
+    startedAt: latestDurableSearch.started_at || liveSearch.startedAt || null,
+    completedAt: latestDurableSearch.completed_at || null,
+    recordedAt: durableSearchAt,
+    durationMs: latestDurableSearch.duration_ms ?? liveSearch.durationMs ?? null,
+    received: Number(latestDurableSearch.received_count || 0),
+    candidateCount: Number(latestDurableSearch.candidate_count || 0),
+    validatedCount: Number(latestDurableSearch.validated_count || 0),
+    finalResultCount: Number(latestDurableSearch.final_result_count || 0),
+    searchQueryCount: Number(latestDurableSearch.search_query_count || 0),
+    failedQueryCount: Number(latestDurableSearch.failed_query_count || 0),
+    failureType: latestDurableSearch.failure_type || null,
+    searchLanes: Array.isArray(latestDurableSearch.metrics?.searchLanes) ? latestDurableSearch.metrics.searchLanes : (liveSearch.searchLanes || [])
+  } : liveSearch;
   const searchAvailable = Boolean(search.recordedAt);
   const searchMetricsAvailable = typeof search.received === 'number';
   const searchStatusLabel = search.status === 'running' || search.status === 'processing'
