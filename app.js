@@ -1752,7 +1752,9 @@ async function initAuth() {
 
     // الصفحة الحالية رُسمت بالفعل قبل تحميل المحادثات.
     // لا نكرر الرسم إذا لم توجد محادثة سابقة تحتاج إلى فتح.
-    await restoreNavigationState();
+    const restoredConversation = await restoreNavigationState();
+    // Projects are loaded after the first paint; redraw once their saved selection is known.
+    if (!restoredConversation && page === 'chat' && activeProjectId) render();
 
   } catch (error) {
     console.error('Auth error:', error);
