@@ -7973,6 +7973,18 @@ function setDeveloperSection(section) {
 
 function renderDeveloperPage() {
   const data = developerDiagnostics?.data || {};
+  const timelineItems = [
+    ...(Array.isArray(data.events) ? data.events.map(item => ({ kind:'event', at:item.at, level:item.level, title:item.category || 'حدث النظام', detail:item.message || '' })) : []),
+    ...(Array.isArray(data.checks) ? data.checks.map(item => ({ kind:'check', at:item.at, level:item.success ? 'info' : 'warning', title:item.type || 'فحص النظام', detail:(item.success ? 'اكتمل بنجاح' : 'لم يجتز الفحص') + ' · ' + String(item.responseTimeMs ?? 0) + ' مللي ثانية' })) : []),
+    ...(Array.isArray(data.errors?.recent) ? data.errors.recent.map(item => ({ kind:'error', at:item.at, level:'error', title:item.category || 'خطأ في الخادم', detail:String(item.endpoint || 'مسار غير محدد') + ' · HTTP ' + String(item.status || 500) })) : [])
+  ].filter(item => Number.isFinite(Date.parse(item.at || '')))
+   .sort((left, right) => Date.parse(right.at) - Date.parse(left.at)).slice(0, 40);
+  const timelineMarkup = timelineItems.length ? timelineItems.map(item => {
+    const level = ['info','warning','error'].includes(item.level) ? item.level : 'info';
+    const label = item.kind === 'check' ? 'فحص' : item.kind === 'error' ? 'خطأ' : level === 'warning' ? 'تحذير' : level === 'error' ? 'خطأ' : 'حدث';
+    const icon = item.kind === 'check' ? '✓' : item.kind === 'error' ? '!' : '◈';
+    return '<article class="developer-timeline-item is-' + level + '"><span class="developer-timeline-marker" aria-hidden="true">' + icon + '</span><div class="developer-timeline-content"><div class="developer-timeline-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-timeline-type">' + label + '</span></div><p>' + escapeHtml(item.detail) + '</p><time datetime="' + escapeHtml(item.at) + '">' + escapeHtml(new Date(item.at).toLocaleString('ar-JO')) + '</time></div></article>';
+  }).join('') : '<p class="settings-note">لا توجد أحداث زمنية مسجلة حالياً. ستظهر هنا الفحوصات والأحداث والأخطاء بعد تسجيلها.</p>';
   const server = data.server || {};
   const frontendVersion = APP_VERSION;
   const backendVersion = String(server.version || '').trim();
@@ -8420,7 +8432,7 @@ function renderDeveloperPage() {
         </div>
       </section>
 
-      <section class="settings-group" id="developer-history">
+      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>تسلسل موحّد لأحدث الفحوصات والأحداث والأخطاء</small><p class="settings-note">يعرض السجل حتى 40 عنصراً من البيانات المتاحة حالياً، مرتبة من الأحدث إلى الأقدم. السجلات مؤقتة في ذاكرة الخادم وتُعاد عند إعادة تشغيله.</p></div>\n        <div class="developer-timeline">${timelineMarkup}</div>\n      </section>\n      <section class="settings-group" id="developer-history">
         <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small><p class="settings-note">«جاهزية الخدمات الأساسية» تتحقق من اتصال Supabase Auth ووجود إعداد لمزوّد AI فقط. لا تعني أن المزوّد أجاب بنجاح؛ لذلك يُعرض اختبار الذكاء الاصطناعي الفعلي كسجل مستقل.</p></div>
         <div class="settings-card developer-check-history">
           ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
