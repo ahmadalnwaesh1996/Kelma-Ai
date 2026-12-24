@@ -7169,6 +7169,67 @@ function renderAccountPage(backToSettings = false) {
   `;
 }
 
+async function submitKelmaFeedback() {
+  const category = document.getElementById('kelmaFeedbackCategory')?.value || '';
+  const messageInput = document.getElementById('kelmaFeedbackMessage');
+  const emailInput = document.getElementById('kelmaFeedbackEmail');
+  const button = document.getElementById('kelmaFeedbackSubmit');
+  const status = document.getElementById('kelmaFeedbackStatus');
+  const message = String(messageInput?.value || '').trim();
+  const contactEmail = String(emailInput?.value || '').trim();
+
+  if (!['suggestion', 'issue'].includes(category)) {
+    if (status) status.textContent = 'اختر نوع الرسالة أولاً.';
+    return;
+  }
+  if (message.length < 10 || message.length > 3000) {
+    if (status) status.textContent = 'اكتب تفاصيل واضحة تتراوح بين 10 و3000 حرف.';
+    messageInput?.focus();
+    return;
+  }
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
+    if (status) status.textContent = 'تحقق من صحة البريد الإلكتروني.';
+    emailInput?.focus();
+    return;
+  }
+  if (button?.disabled) return;
+
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'جارٍ الإرسال…';
+  }
+  if (status) status.textContent = 'جارٍ إرسال رسالتك بشكل آمن…';
+
+  try {
+    const headers = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
+    const response = await fetch(API_URL + '/api/feedback', {
+      method: 'POST',
+      headers,
+      cache: 'no-store',
+      body: JSON.stringify({
+        category,
+        message,
+        contactEmail,
+        page: window.location.pathname
+      })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'تعذر إرسال رسالتك. حاول مرة أخرى.');
+    const form = document.getElementById('kelmaFeedbackForm');
+    form?.reset();
+    if (status) status.textContent = 'وصلتنا رسالتك، شكراً لمساهمتك في تحسين كلمة AI.';
+    showNotice('تم إرسال رسالتك بنجاح. شكراً لك.');
+  } catch (error) {
+    if (status) status.textContent = error?.message || 'تعذر إرسال رسالتك حالياً.';
+    showNotice(error?.message || 'تعذر إرسال رسالتك حالياً.');
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'إرسال الرسالة';
+    }
+  }
+}
+
 /* ==========================================
    25. الإعدادات
 ========================================== */
@@ -7302,7 +7363,14 @@ function renderSettingsPage() {
   }
   if (section === 'help') return '<main class="standard-page settings-page settings-subpage"><div class="page-heading"><h1>المساعدة والدعم</h1><p>إجابات واضحة تساعدك على استخدام أدوات كلمة AI والاستفادة منها.</p></div>' +
     '<section class="settings-group"><div class="settings-group-heading"><strong>البدء والاستخدام</strong><small>إرشادات للمهام الأساسية.</small></div><details class="settings-card settings-help-item"><summary>كيف أبدأ محادثة جديدة؟</summary><p>اختر «محادثة جديدة» من القائمة الجانبية، واكتب سؤالك في مربع الكتابة ثم اضغط إرسال.</p></details><details class="settings-card settings-help-item"><summary>كيف أرفق ملفاً أو صورة؟</summary><p>اضغط زر الإضافة بجانب مربع الكتابة، ثم اختر المصدر المناسب مثل الكاميرا أو الصور أو الملفات. رفع المرفقات متاح للحسابات المسجلة.</p></details><details class="settings-card settings-help-item"><summary>أين أجد محادثاتي السابقة؟</summary><p>افتح القائمة الجانبية للوصول إلى محادثاتك المحفوظة، ويمكنك استخدام البحث للعثور على محادثة.</p></details></section>' +
-    '<section class="settings-group"><div class="settings-group-heading"><strong>التخصيص والحساب</strong><small>إدارة تجربتك داخل التطبيق.</small></div><details class="settings-card settings-help-item"><summary>كيف أغيّر المظهر؟</summary><p>افتح الإعدادات ثم المظهر، واختر الوضع الداكن أو الفاتح، وحدد كثافة عرض الرسائل المناسبة لك.</p></details><details class="settings-card settings-help-item"><summary>هل الذاكرة الذكية إلزامية؟</summary><p>لا، الذاكرة اختيارية. لا تُستخدم ملاحظاتك إلا بعد تفعيل الموافقة، ويمكنك إيقافها ومسحها في أي وقت من صفحة الذاكرة الذكية.</p></details><details class="settings-card settings-help-item"><summary>كيف أحافظ على حسابي؟</summary><p>استخدم كلمة مرور قوية، وأكد بريدك الإلكتروني، ولا تشارك بيانات تسجيل الدخول أو روابط الاستعادة مع الآخرين.</p></details></section></main>';
+    '<section class="settings-group"><div class="settings-group-heading"><strong>التخصيص والحساب</strong><small>إدارة تجربتك داخل التطبيق.</small></div><details class="settings-card settings-help-item"><summary>كيف أغيّر المظهر؟</summary><p>افتح الإعدادات ثم المظهر، واختر الوضع الداكن أو الفاتح، وحدد كثافة عرض الرسائل المناسبة لك.</p></details><details class="settings-card settings-help-item"><summary>هل الذاكرة الذكية إلزامية؟</summary><p>لا، الذاكرة اختيارية. لا تُستخدم ملاحظاتك إلا بعد تفعيل الموافقة، ويمكنك إيقافها ومسحها في أي وقت من صفحة الذاكرة الذكية.</p></details><details class="settings-card settings-help-item"><summary>كيف أحافظ على حسابي؟</summary><p>استخدم كلمة مرور قوية، وأكد بريدك الإلكتروني، ولا تشارك بيانات تسجيل الدخول أو روابط الاستعادة مع الآخرين.</p></details></section>' +
+    '<section class="settings-group settings-feedback-section"><div class="settings-group-heading"><strong>شاركنا رأيك</strong><small>اقتراحاتك وتقاريرك تساعدنا على تطوير كلمة AI.</small></div>' +
+    '<form class="settings-card settings-feedback-card" id="kelmaFeedbackForm" onsubmit="event.preventDefault();submitKelmaFeedback();">' +
+    '<label for="kelmaFeedbackCategory">نوع الرسالة</label><select id="kelmaFeedbackCategory" class="settings-feedback-control" required><option value="suggestion">إرسال اقتراح</option><option value="issue">الإبلاغ عن مشكلة</option></select>' +
+    '<label for="kelmaFeedbackMessage">التفاصيل</label><textarea id="kelmaFeedbackMessage" class="settings-feedback-control settings-feedback-message" rows="5" minlength="10" maxlength="3000" required placeholder="اكتب اقتراحك أو اشرح المشكلة التي واجهتك…"></textarea>' +
+    '<label for="kelmaFeedbackEmail">البريد الإلكتروني للتواصل (اختياري)</label><input id="kelmaFeedbackEmail" class="settings-feedback-control" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com" value="' + escapeHtml(currentSession?.user?.email || '') + '">' +
+    '<p class="settings-feedback-privacy">لن نطلب منك كلمة المرور أو أي رموز تحقق. أرسل فقط التفاصيل اللازمة لفهم الاقتراح أو المشكلة.</p>' +
+    '<button type="submit" class="primary-button settings-feedback-submit" id="kelmaFeedbackSubmit">إرسال الرسالة</button><p class="settings-feedback-status" id="kelmaFeedbackStatus" role="status" aria-live="polite"></p></form></section></main>';
   return '<main class="standard-page settings-page settings-subpage"><div class="page-heading"><h1>حول كلمة AI</h1><p>مساحة ذكية تساعدك على الكتابة والتفكير والتعلّم وإنجاز المهام.</p></div>' +
     '<section class="settings-card settings-about-card"><div><strong>كلمة AI</strong><p>مساعدك الذكي العربي، صُمم لتقديم تجربة محادثة واضحة وسهلة الاستخدام.</p></div><span class="settings-version">الإصدار ' + escapeHtml(APP_VERSION) + '</span></section>' +
     '<section class="settings-group"><div class="settings-group-heading"><strong>ماذا يقدّم التطبيق؟</strong><small>أدواتك الأساسية في مكان واحد.</small></div><div class="settings-card"><strong>محادثات ذكية</strong><p>اسأل، اكتب، لخّص، تعلّم، واستكشف الأفكار من خلال محادثة واحدة.</p></div><div class="settings-card"><strong>الملفات والمرفقات</strong><p>أرفق المستندات والصور المدعومة واطلب المساعدة في فهم محتواها.</p></div><div class="settings-card"><strong>تجربة قابلة للتخصيص</strong><p>اختر المظهر وكثافة المحادثة، وأدر تفضيلاتك وذاكرتك المحلية من الإعدادات.</p></div></section><p class="settings-note settings-about-footer">شكراً لاستخدامك كلمة AI.</p></main>';
