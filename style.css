@@ -31183,3 +31183,23 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 .developer-search-run-status.is-success{color:#9bdc8c}
 .developer-search-run-status.is-warning{color:#e9b66c}
 @media(max-width:640px){.developer-search-run-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.developer-search-run-main{grid-column:1/-1}.developer-search-run-row>span:nth-of-type(2),.developer-search-run-row>span:nth-of-type(3){justify-self:start}}
+
+
+/* 2.8.188 — longitudinal direct-search quality analysis */
+#view .developer-search-evolution{margin:12px 0;padding:13px;border:1px solid var(--border-color,rgba(255,255,255,.1));border-radius:13px;background:rgba(148,163,184,.025)}
+#view .developer-search-evolution-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#view .developer-search-evolution-heading strong{font-size:12px}
+#view .developer-search-evolution-heading span,#view .developer-search-evolution>p,#view .developer-search-evolution-note{font-size:10px;color:var(--text-muted,#9ca3af);line-height:1.8}
+#view .developer-search-evolution-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:11px}
+#view .developer-search-evolution-grid article{display:grid;gap:5px;padding:10px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:10px}
+#view .developer-search-evolution-grid small{font-size:10px;color:var(--text-muted,#9ca3af)}
+#view .developer-search-evolution-grid b{font-size:21px;font-variant-numeric:tabular-nums}
+#view .developer-search-evolution-grid span{font-size:10px;color:var(--text-muted,#9ca3af)}
+#view .developer-search-evolution-grid span.is-better{color:#78cda0}
+#view .developer-search-evolution-grid span.is-worse{color:#e6a08e}
+#view .developer-search-evolution-lane{margin:10px 0 0}
+#view .developer-search-evolution-lane b{color:var(--text,#e5e7eb)}
+#view .developer-search-evolution-alert{margin-top:9px;padding:9px 10px;border:1px solid rgba(230,160,142,.2);border-radius:9px;background:rgba(230,120,100,.045);font-size:10px;color:var(--text,#e5e7eb)}
+#view .developer-search-evolution-alert ul{margin:5px 0 0;padding-right:18px;line-height:1.8;color:var(--text-muted,#c2a9a3)}
+#view .developer-search-evolution-ok,#view .developer-search-evolution-note{margin:8px 0 0;font-size:9px}
+@media(max-width:560px){#view .developer-search-evolution{padding:10px}#view .developer-search-evolution-grid{gap:6px}}
