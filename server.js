@@ -60,21 +60,46 @@ let lastSearchDiagnostics = null;
 let lastSearchDiagnosticsRequestId = null;
 let lastSuccessfulSearchAt = null;
 
-function recordDeveloperEvent(level, category, message, at = new Date().toISOString()) {
-  recentDeveloperEvents.unshift({
-    at,
+function persistDeveloperLog(kind, level, category, message, metadata = {}, at = new Date().toISOString()) {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!secret) return;
+  const baseUrl = process.env.SUPABASE_URL || "https://dpnodnnlxbjjxqmgjwuq.supabase.co";
+  const row = {
+    kind,
     level: ["info", "warning", "error"].includes(level) ? level : "info",
-    category: String(category || "النظام").slice(0, 60),
-    message: String(message || "").replace(/[\\r\\n]+/g, " ").slice(0, 180)
+    category: String(category || "النظام").replace(/[\\r\\n]+/g, " ").slice(0, 80) || "النظام",
+    message: String(message || "").replace(/[\\r\\n]+/g, " ").slice(0, 240),
+    metadata: metadata && typeof metadata === "object" ? metadata : {},
+    occurred_at: at
+  };
+  fetch(baseUrl + "/rest/v1/developer_system_logs", {
+    method: "POST",
+    headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
+    body: JSON.stringify(row),
+    signal: AbortSignal.timeout(8000)
+  }).then(response => {
+    if (!response.ok) console.error("Developer log persistence failed:", { status: response.status });
+  }).catch(error => {
+    console.error("Developer log persistence unavailable:", { message: String(error?.message || "database error").slice(0, 100) });
   });
+}
+
+function recordDeveloperEvent(level, category, message, at = new Date().toISOString()) {
+  const safeLevel = ["info", "warning", "error"].includes(level) ? level : "info";
+  const safeCategory = String(category || "النظام").slice(0, 60);
+  const safeMessage = String(message || "").replace(/[\\r\\n]+/g, " ").slice(0, 180);
+  recentDeveloperEvents.unshift({ at, level: safeLevel, category: safeCategory, message: safeMessage });
   if (recentDeveloperEvents.length > 30) recentDeveloperEvents.length = 30;
+  persistDeveloperLog("event", safeLevel, safeCategory, safeMessage, {}, at);
 }
 
 function recordDeveloperCheck(type, success, responseTimeMs, at = new Date().toISOString()) {
   const label = String(type || "فحص النظام").slice(0, 60);
   const passed = Boolean(success);
-  recentDeveloperChecks.unshift({ type: label, success: passed, responseTimeMs: Math.max(0, Number(responseTimeMs) || 0), at });
+  const safeResponseTime = Math.max(0, Number(responseTimeMs) || 0);
+  recentDeveloperChecks.unshift({ type: label, success: passed, responseTimeMs: safeResponseTime, at });
   if (recentDeveloperChecks.length > 10) recentDeveloperChecks.length = 10;
+  persistDeveloperLog("check", passed ? "info" : "warning", label, passed ? "اكتمل الفحص بنجاح" : "لم يجتز الفحص", { success: passed, responseTimeMs: safeResponseTime }, at);
   recordDeveloperEvent(passed ? "info" : "warning", "فحص النظام", passed ? label + " — اكتمل بنجاح" : label + " — يحتاج إلى مراجعة", at);
 }
 
@@ -90,6 +115,11 @@ function recordDeveloperError(req, status, category) {
     requestId: String(req.requestId || "").slice(0, 8)
   });
   if (recentDeveloperErrors.length > 20) recentDeveloperErrors.length = 20;
+  persistDeveloperLog("error", "error", safeCategory, "HTTP " + (Number(status) || 500), {
+    status: Number(status) || 500,
+    endpoint: String(req.path || "/").slice(0, 100),
+    requestId: String(req.requestId || "").slice(0, 8)
+  });
   recordDeveloperEvent("error", "خطأ في الخادم", safeCategory + " (HTTP " + (Number(status) || 500) + ")");
 }
 
@@ -549,6 +579,31 @@ app.get("/api/developer/diagnostics", async (req, res) => {
   const diagnosticResponseTimeMs = Date.now() - diagnosticStartedAt;
   const checkedAt = new Date().toISOString();
   recordDeveloperCheck("جاهزية الخدمات الأساسية", authServiceStatus === "connected" && aiConfigured, diagnosticResponseTimeMs, checkedAt);
+  let persistentHistory = [];
+  let historyAvailable = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  if (historyAvailable) {
+    try {
+      const historyParams = new URLSearchParams({
+        select: "id,kind,level,category,message,metadata,occurred_at",
+        order: "occurred_at.desc",
+        limit: "500"
+      });
+      const historyResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_system_logs?" + historyParams.toString(), {
+        headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (historyResponse.ok) {
+        const rows = await historyResponse.json();
+        persistentHistory = Array.isArray(rows) ? rows : [];
+      } else {
+        historyAvailable = false;
+        console.error("Developer history read failed:", { requestId: req.requestId, status: historyResponse.status });
+      }
+    } catch (historyError) {
+      historyAvailable = false;
+      console.error("Developer history read unavailable:", { requestId: req.requestId, message: String(historyError?.message || "database error").slice(0, 100) });
+    }
+  }
   return res.json({
     checkedAt,
     server: {
@@ -589,6 +644,9 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     },
     checks: recentDeveloperChecks.slice(0, 10),
     events: recentDeveloperEvents.slice(0, 30),
+    history: persistentHistory,
+    historyAvailable,
+    historyCount: persistentHistory.length,
     search: {
       ...(lastSearchDiagnostics || {}),
       lastSuccessfulAt: lastSuccessfulSearchAt
