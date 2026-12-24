@@ -111,6 +111,37 @@ async function loadDeveloperDiagnostics() {
   }
 }
 
+async function syncDeveloperEarlyWarningHistory(signals, checkedAt) {
+  if (!isDeveloperAdmin || !developerPanelToken || !checkedAt || developerEarlyWarningSyncInFlight || developerEarlyWarningSyncKey === checkedAt) return;
+  developerEarlyWarningSyncKey = checkedAt;
+  developerEarlyWarningSyncInFlight = true;
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
+    const response = await fetch(API_URL + '/api/developer/early-warnings/sync', {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        warnings: (Array.isArray(signals) ? signals : []).map(item => ({
+          title: item.title,
+          detail: item.detail,
+          recommendation: item.action
+        }))
+      }),
+      cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || 'تعذر حفظ سجل الإشارات.');
+    developerEarlyWarningHistory = Array.isArray(result.items) ? result.items : [];
+    developerEarlyWarningHistoryLoaded = true;
+    if (page === 'developer') renderDeveloperPreservingScroll();
+  } catch (error) {
+    developerEarlyWarningSyncKey = '';
+    console.warn('Early warning history sync failed:', error);
+  } finally {
+    developerEarlyWarningSyncInFlight = false;
+  }
+}
+
 function filterDeveloperAlertRecords() {
   const root = document.querySelector('#view .developer-page');
   if (!root) return;
@@ -669,6 +700,10 @@ let developerFeedbackCategory = 'all';
 let developerFeedbackStatus = 'all';
 let developerFeedbackUpdating = null;
 let developerAlertRecords = [];
+let developerEarlyWarningHistory = [];
+let developerEarlyWarningHistoryLoaded = false;
+let developerEarlyWarningSyncKey = '';
+let developerEarlyWarningSyncInFlight = false;
 let developerAlertHistory = [];
 let developerAlertRecordsLoaded = false;
 let developerAlertSyncKey = '';
@@ -8602,6 +8637,19 @@ function renderDeveloperPage() {
       ? earlyWarningSignals.map(item => '<article class="developer-early-item"><span aria-hidden="true">↗</span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.detail) + '</p><small><b>المتابعة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('')
       : '<div class="developer-early-empty is-clear"><strong>لا توجد إشارات مبكرة حالياً</strong><p>لم تظهر المؤشرات المتاحة اتجاهاً يستدعي تنبيهاً استباقياً.</p></div>')
     + (startupCorrelation ? '<div class="developer-early-correlation"><strong>حدث تشغيل قريب زمنياً</strong><p>آخر فحص تشخيصي جاء بعد ' + startupCorrelation.minutes + ' دقيقة من حدث تشغيل، وكان سببه المسجل: ' + escapeHtml(startupCorrelation.cause) + '.</p><small>هذا تزامن زمني للمراجعة فقط، ولا يثبت أن حدث التشغيل تسبب في المؤشر.</small></div>' : '');
+  if (developerDiagnostics?.ok) syncDeveloperEarlyWarningHistory(earlyWarningSignals, data.checkedAt);
+  const earlyWarningHistoryMarkup = '<div class="developer-early-history"><div class="developer-early-history-heading"><strong>السجل التاريخي للإشارات</strong><small>' + (developerEarlyWarningHistoryLoaded ? developerEarlyWarningHistory.length + ' سجل' : 'بانتظار تحميل السجل') + '</small></div>' +
+    (!developerEarlyWarningHistoryLoaded
+      ? '<p class="developer-early-history-empty">سيظهر هنا تاريخ الإشارات بعد مزامنة الفحص.</p>'
+      : developerEarlyWarningHistory.length
+        ? '<div class="developer-early-history-list">' + developerEarlyWarningHistory.map(item => {
+            const firstSeen = item.first_seen ? new Date(item.first_seen).toLocaleString('ar-JO') : 'غير متاح';
+            const lastSeen = item.last_seen ? new Date(item.last_seen).toLocaleString('ar-JO') : 'غير متاح';
+            const disappearedAt = item.disappeared_at ? new Date(item.disappeared_at).toLocaleString('ar-JO') : '';
+            return '<article class="developer-early-history-item ' + (item.is_active ? 'is-active' : 'is-disappeared') + '"><div><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.is_active ? 'مرصودة حالياً' : 'اختفت من الفحص') + '</span></div><p>' + escapeHtml(item.detail || '') + '</p><small>أول ظهور: ' + escapeHtml(firstSeen) + ' · آخر ظهور: ' + escapeHtml(lastSeen) + (disappearedAt ? ' · اختفت: ' + escapeHtml(disappearedAt) : '') + '</small><small><b>التوصية عند الرصد:</b> ' + escapeHtml(item.recommendation || 'لا توجد توصية مسجلة.') + '</small></article>';
+          }).join('') + '</div>'
+        : '<p class="developer-early-history-empty">لا توجد إشارات مسجلة حتى الآن. سيُحفظ أول مؤشر عند ظهوره فعلياً.</p>') +
+    '<p class="developer-early-history-note">اختفاء الإشارة يعني أنها لم تعد ظاهرة في آخر فحص فقط، ولا يعني تأكيد معالجتها.</p></div>';
   const developerAlerts = [];
   const addDeveloperAlert = (priority, title, detail, recommendation, metric = '') => developerAlerts.push({ priority, title, detail, recommendation, metric });
   if (developerDiagnostics?.ok) {
@@ -8883,6 +8931,7 @@ function renderDeveloperPage() {
           <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث الفحص…' : 'تحديث الفحص'}</button>
         </div>
         <div class="developer-early-panel">${earlyWarningMarkup}</div>
+        ${earlyWarningHistoryMarkup}
         <p class="developer-early-note">هذه مؤشرات اتجاهية مبنية على آخر الفحوصات المتاحة، وليست تنبؤاً مؤكداً أو مراقبة مستمرة. قد تتغير بعد تحديث التشخيص.</p>
       </section>
       <section class="settings-group developer-alerts-group" id="developer-alerts">
