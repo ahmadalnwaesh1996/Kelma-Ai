@@ -3085,6 +3085,121 @@ async function renameConversation(id) {
   });
 }
 
+async function exportKelmaAccountData() {
+  if (!currentSession || !sb) {
+    showNotice('سجّل الدخول أولاً لتصدير بيانات حسابك.');
+    return;
+  }
+
+  const userId = getCurrentUserId();
+  const button = document.getElementById('kelmaExportDataButton');
+  if (button?.disabled) return;
+  if (button) {
+    button.disabled = true;
+    button.textContent = 'جارٍ تجهيز بياناتك…';
+  }
+  showNotice('جارٍ جمع بيانات الحساب والمحادثات لتجهيز ملف التصدير.');
+
+  const fetchAllRows = async (table, select, configure = query => query) => {
+    const pageSize = 500;
+    const rows = [];
+    let offset = 0;
+    while (true) {
+      let query = sb.from(table).select(select);
+      query = configure(query);
+      const { data, error } = await query.range(offset, offset + pageSize - 1);
+      if (error) throw error;
+      const batch = data || [];
+      rows.push(...batch);
+      if (batch.length < pageSize) break;
+      offset += batch.length;
+    }
+    return rows;
+  };
+
+  try {
+    const [conversations, projects] = await Promise.all([
+      fetchAllRows(
+        'conversations',
+        'id,title,created_at,updated_at,is_pinned,is_archived,metadata',
+        query => query.eq('user_id', userId).order('created_at', { ascending: true }).order('id', { ascending: true })
+      ),
+      fetchAllRows(
+        'projects',
+        'id,name,description,instructions,color,created_at,updated_at',
+        query => query.eq('user_id', userId).order('created_at', { ascending: true }).order('id', { ascending: true })
+      )
+    ]);
+
+    const conversationIds = conversations.map(item => item.id);
+    const messages = [];
+    const pageSize = 500;
+    for (let index = 0; index < conversationIds.length; index += 100) {
+      const ids = conversationIds.slice(index, index + 100);
+      let offset = 0;
+      while (true) {
+        const { data, error } = await sb.from('messages')
+          .select('id,conversation_id,role,content,attachments,metadata,created_at')
+          .in('conversation_id', ids)
+          .order('created_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(offset, offset + pageSize - 1);
+        if (error) throw error;
+        const batch = data || [];
+        messages.push(...batch);
+        if (batch.length < pageSize) break;
+        offset += batch.length;
+      }
+      if (getCurrentUserId() !== userId) throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');
+    }
+
+    if (getCurrentUserId() !== userId) throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');
+
+    const payload = {
+      format: 'kelma-ai-account-export',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      account: { email: currentSession?.user?.email || null },
+      projects,
+      conversations,
+      messages,
+      localPreferences: {
+        theme: safeGetItem('kelma_app_theme') || 'dark',
+        chatAppearance: safeGetItem('kelma_chat_appearance') || 'comfortable',
+        language: safeGetItem('kelma_language') || 'ar',
+        memoryConsent: safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true',
+        smartMemory: safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true'
+          ? (safeGetItem(KELMA_MEMORY_KEY) || '')
+          : null
+      },
+      notes: [
+        'يتضمن هذا التصدير بيانات المحادثات والرسائل والمشاريع وبيانات المرفقات الوصفية.',
+        'لا يتضمن كلمات المرور أو رموز الجلسات أو مفاتيح الخدمات أو محتوى الملفات الثنائية المرفقة.'
+      ]
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'kelma-ai-data-' + new Date().toISOString().slice(0, 10) + '.json';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 30000);
+    showNotice('تم تجهيز ملف بياناتك وبدء تنزيله.');
+  } catch (error) {
+    console.error('Export account data:', error);
+    showNotice(error?.message || 'تعذر تصدير بياناتك. حاول مرة أخرى.');
+  } finally {
+    if (button) {
+      button.disabled = false;
+      button.textContent = 'تصدير بياناتي';
+    }
+  }
+}
+
 async function deleteAllConversations() {
   if (!currentSession || !sb) return;
   openConversationRequest++;
@@ -7230,7 +7345,7 @@ function renderSettingsPage() {
   if (section === 'data') {
     return '<main class="standard-page settings-page settings-subpage privacy-center-page"><div class="page-heading"><h1>إدارة بياناتك</h1><p>الخيارات المتاحة حالياً للتحكم بمعلوماتك داخل التطبيق.</p></div>' +
       (currentSession
-        ? '<section class="settings-group"><div class="settings-card"><strong>المحادثات المحفوظة</strong><p>يمكنك حذف جميع محادثات حسابك ومرفقاتها نهائياً. لن تتمكن من استعادتها بعد الحذف.</p><button type="button" class="danger-button" onclick="deleteAllConversations()">حذف جميع المحادثات</button></div><div class="settings-card"><strong>الذاكرة الذكية</strong><p>يمكنك مراجعة ملاحظات الذاكرة أو مسحها وإيقافها من صفحة الذاكرة الذكية.</p><button type="button" class="secondary-button" onclick="openSettingsSection(&quot;memory&quot;)">إدارة الذاكرة الذكية</button></div><div class="settings-card"><strong>جلسة الحساب</strong><p>يمكنك إنهاء جلسة الدخول على هذا الجهاز.</p><button type="button" class="secondary-button" onclick="signOut()">تسجيل الخروج</button></div></section>'
+        ? '<section class="settings-group"><div class="settings-card"><strong>تصدير بياناتك</strong><p>نزّل نسخة JSON من محادثاتك ورسائلك ومشاريعك وبياناتها الأساسية، مع بيانات المرفقات الوصفية. لا يتضمن الملف كلمات المرور أو مفاتيح الدخول أو الملفات المرفقة نفسها.</p><button type="button" class="primary-button" id="kelmaExportDataButton" onclick="exportKelmaAccountData()">تصدير بياناتي</button></div><div class="settings-card"><strong>المحادثات المحفوظة</strong><p>يمكنك حذف جميع محادثات حسابك ومرفقاتها نهائياً. لن تتمكن من استعادتها بعد الحذف.</p><button type="button" class="danger-button" onclick="deleteAllConversations()">حذف جميع المحادثات</button></div><div class="settings-card"><strong>الذاكرة الذكية</strong><p>يمكنك مراجعة ملاحظات الذاكرة أو مسحها وإيقافها من صفحة الذاكرة الذكية.</p><button type="button" class="secondary-button" onclick="openSettingsSection(&quot;memory&quot;)">إدارة الذاكرة الذكية</button></div><div class="settings-card"><strong>جلسة الحساب</strong><p>يمكنك إنهاء جلسة الدخول على هذا الجهاز.</p><button type="button" class="secondary-button" onclick="signOut()">تسجيل الخروج</button></div></section>'
         : '<section class="settings-group"><div class="settings-card"><strong>حساب الزائر</strong><p>تُحفظ بعض تفضيلات الواجهة وحالة الاستخدام محلياً على هذا الجهاز. سجّل الدخول للوصول إلى أدوات إدارة المحادثات والبيانات المرتبطة بالحساب.</p><button type="button" class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div><div class="settings-card"><strong>الذاكرة الذكية</strong><p>يمكنك مراجعة الملاحظات المحلية ومسحها من صفحة الذاكرة الذكية.</p><button type="button" class="secondary-button" onclick="openSettingsSection(&quot;memory&quot;)">إدارة الذاكرة الذكية</button></div></section>') +
       '</main>';
   }
