@@ -8616,6 +8616,33 @@ function renderDeveloperPage() {
   const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
   const statusPill = (ok, yes, no) => '<span class="settings-version">' + (ok ? yes : no) + '</span>';
   const overviewReady = Boolean(developerDiagnostics?.ok && data.server && data.supabase && data.ai);
+  // Unified service health: configuration and a real provider response are deliberately separate.
+  const aiResponseState = developerAiTestResult
+    ? (developerAiTestResult.success ? 'good' : 'warning')
+    : 'unknown';
+  const serviceHealthItems = [
+    { key:'server', title:'خادم التطبيق', state:server.status === 'running' ? 'good' : server.status ? 'warning' : 'unknown',
+      status:server.status === 'running' ? 'يعمل ويستجيب' : server.status ? 'غير متاح' : 'لم يُختبر',
+      reason:server.status === 'running' ? 'استجاب فحص التشخيص للخادم بنجاح.' : 'لا تتوفر استجابة مؤكدة من الخادم في آخر فحص.', at:checked },
+    { key:'auth', title:'المصادقة', state:data.supabase?.authStatus === 'connected' ? 'good' : data.supabase?.authStatus === 'unavailable' ? 'warning' : 'unknown',
+      status:data.supabase?.authStatus === 'connected' ? 'متصلة' : data.supabase?.authStatus === 'unavailable' ? 'تعذر الاتصال' : 'لم تُختبر',
+      reason:data.supabase?.authStatus === 'connected' ? 'نجح طلب التحقق من خدمة المصادقة.' : 'لم ينجح التحقق من اتصال خدمة المصادقة.', at:checked },
+    { key:'ai', title:'مزود الذكاء الاصطناعي', state:aiResponseState,
+      status:aiResponseState === 'good' ? 'استجابة ناجحة' : aiResponseState === 'warning' ? 'فشل اختبار الاستجابة' : ai.status === 'configured' ? 'مهيأ · يحتاج اختباراً' : ai.status === 'not_configured' ? 'غير مهيأ' : 'غير مختبر',
+      reason:aiResponseState === 'good' ? 'نجح آخر اختبار فعلي للحصول على رد من المزود.' : aiResponseState === 'warning' ? (developerAiTestResult.error || 'لم يُرجع المزود استجابة صالحة في آخر اختبار.') : ai.status === 'configured' ? 'وجود إعداد المزود لا يثبت قدرته على الرد؛ شغّل اختبار الاستجابة.' : 'لا تتوفر بيانات كافية لتأكيد جاهزية المزود.',
+      at:developerAiTestResult?.testedAt ? new Date(developerAiTestResult.testedAt).toLocaleString('ar-JO') : checked },
+    { key:'search', title:'البحث المباشر', state:search.status === 'completed' ? 'good' : search.status === 'failed' ? 'warning' : 'unknown',
+      status:search.status === 'completed' ? 'آخر عملية مكتملة' : search.status === 'failed' ? 'آخر عملية فاشلة' : 'لا توجد عملية حديثة',
+      reason:search.status === 'completed' ? 'اكتملت آخر عملية بحث مسجلة.' : search.status === 'failed' ? (searchFailureLabel || 'فشلت آخر عملية بحث مسجلة؛ راجع تفاصيل مراقبة البحث.') : 'لا توجد نتيجة بحث مكتملة حديثاً للحكم على الخدمة.',
+      at:search.recordedAt ? new Date(search.recordedAt).toLocaleString('ar-JO') : 'لا يوجد وقت مسجل' }
+  ];
+  const serviceHealthCounts = {
+    good:serviceHealthItems.filter(item => item.state === 'good').length,
+    warning:serviceHealthItems.filter(item => item.state === 'warning').length,
+    unknown:serviceHealthItems.filter(item => item.state === 'unknown').length
+  };
+  const serviceHealthState = serviceHealthCounts.warning ? 'warning' : serviceHealthCounts.unknown ? 'unknown' : 'good';
+  const serviceHealthTitle = serviceHealthState === 'good' ? 'جميع الخدمات المختبرة سليمة' : serviceHealthState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'توجد خدمات لم يكتمل اختبارها';
   const overviewHealthy = overviewReady && server.status === 'running' && data.supabase?.authStatus === 'connected' && ai.status === 'configured';
   const overviewState = !overviewReady ? 'unknown' : overviewHealthy ? 'good' : 'warning';
   const overviewLabel = overviewState === 'good' ? 'إعداد الخدمات الأساسية مكتمل' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'بانتظار بيانات التشخيص';
@@ -8958,6 +8985,14 @@ function renderDeveloperPage() {
             <div class="developer-service-node ${search.status === 'completed' ? 'is-ok' : search.status === 'failed' ? 'is-down' : 'is-unknown'}"><i></i><strong>البحث المباشر</strong><small>${search.status === 'completed' ? 'آخر عملية اكتملت' : search.status === 'failed' ? 'آخر عملية تعثرت' : 'لا توجد حالة مكتملة حديثاً'}</small></div>
           </div>
           <p class="developer-service-map-note">هذه الخريطة تلخص بيانات التشخيص المتاحة، ولا تعني أن كل خدمة تخضع لمراقبة مستمرة في الوقت الحقيقي.</p>
+        </div>
+        <div class="developer-health-card" data-health-state="${serviceHealthState}">
+          <div class="developer-health-heading"><div><strong>مركز صحة النظام</strong><small>${escapeHtml(serviceHealthTitle)} · آخر قراءة: ${escapeHtml(checked)}</small></div>
+            <span class="developer-health-total">${serviceHealthCounts.good} سليمة · ${serviceHealthCounts.warning} للمراجعة · ${serviceHealthCounts.unknown} غير مختبرة</span></div>
+          <div class="developer-health-list">
+            ${serviceHealthItems.map(item => '<article class="developer-health-item is-' + item.state + '"><div class="developer-health-item-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.status) + '</span></div><p>' + escapeHtml(item.reason) + '</p><small>آخر تحقق: ' + escapeHtml(item.at) + '</small></article>').join('')}
+          </div>
+          <p class="developer-health-note">الحالة مبنية على آخر بيانات متاحة وليست مراقبة مستمرة. مزود AI لا يُصنّف سليماً إلا بعد نجاح اختبار استجابة فعلي.</p>
         </div>
       </section>
       <section class="developer-copilot" id="developer-copilot">
