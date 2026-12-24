@@ -7275,12 +7275,12 @@ function renderSettingsPage() {
       '</button>' +
       '<section class="settings-control-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">PERSONALIZE</span><h2>تخصيص التجربة</h2></div><span class="settings-section-mark">' + kelmaActionIcon('sliders') + '</span></div>' +
         '<div class="settings-control-grid">' +
-          hubTile('appearance','المظهر والألوان','ألوان الواجهة وكثافة المحادثة','appearance','mint') +
-          hubTile('language','لغة التطبيق','لغة القوائم واتجاه العرض','language','blue') +
-          hubTile('memory','الذاكرة الذكية','إدارة ما تتذكره كلمة AI عن تفضيلاتك لتحسين المحادثات القادمة','memory','violet') +
-          hubTile('privacy','مركز الخصوصية','سياسة الخصوصية ونهجنا في حماية بياناتك','privacy','green') +
-          hubTile('help','مركز المساعدة','إجابات وإرشادات لاستخدام كلمة AI','help','amber') +
-          hubTile('about','حول كلمة AI','معلومات التطبيق والإصدار','about','cyan') +
+          hubTile('appearance','المظهر والألوان','خصّص ألوان الواجهة وطريقة عرض المحادثات.','appearance','mint') +
+          hubTile('language','لغة التطبيق','اختر لغة التطبيق واتجاه العرض.','language','blue') +
+          hubTile('memory','الذاكرة الذكية','أدر ملاحظاتك وتفضيلاتك لتحسين المحادثات القادمة.','memory','violet') +
+          hubTile('privacy','مركز الخصوصية','تعرّف على سياسة الخصوصية وكيفية حماية بياناتك.','privacy','green') +
+          hubTile('help','مركز المساعدة','اعثر على إجابات وإرشادات لاستخدام كلمة AI.','help','amber') +
+          hubTile('about','حول كلمة AI','تعرّف على التطبيق وميزاته ومعلومات الإصدار.','about','cyan') +
         '</div>' +
       '</section>' +
       (isDeveloperAdmin ? '<section class="settings-control-section settings-admin-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">ADMIN TOOLS</span><h2>إدارة التطبيق</h2></div><span class="settings-section-mark">' + kelmaActionIcon('developer') + '</span></div><button type="button" class="settings-admin-entry" onclick="go(&quot;developer&quot;)"><span class="settings-admin-icon">' + kelmaActionIcon('developer') + '</span><span><strong>لوحة المطوّر</strong><small>مراقبة الأداء والخدمات وتشخيص النسخة التجريبية</small></span><b>‹</b></button></section>' : '') +
