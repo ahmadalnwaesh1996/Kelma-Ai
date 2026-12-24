@@ -30912,6 +30912,24 @@ html[data-theme="light"] #view .developer-service-node{background:rgba(255,255,2
 #view .developer-early-empty strong{font-size:11px}
 #view .developer-early-empty p{margin:5px 0 0;color:var(--text-muted,#9ca3af);font-size:10px;line-height:1.8}
 #view .developer-early-empty.is-clear strong{color:#8ed66b}
+#view .developer-early-history{margin-top:12px;padding:13px;border:1px solid var(--border-color,rgba(255,255,255,.09));border-radius:14px;background:var(--surface-secondary,rgba(255,255,255,.025))}
+#view .developer-early-history-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+#view .developer-early-history-heading strong{font-size:11px}
+#view .developer-early-history-heading small{color:var(--text-muted,#929aa8);font-size:9px}
+#view .developer-early-history-list{display:grid;gap:8px}
+#view .developer-early-history-item{padding:10px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:11px;background:var(--panel,#121a28)}
+#view .developer-early-history-item>div{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#view .developer-early-history-item>div strong{font-size:10px;line-height:1.7}
+#view .developer-early-history-item>div span{flex:0 0 auto;color:#8ed66b;font-size:9px}
+#view .developer-early-history-item.is-disappeared>div span{color:var(--text-muted,#929aa8)}
+#view .developer-early-history-item p{margin:5px 0;color:var(--text-muted,#9ca3af);font-size:9px;line-height:1.8}
+#view .developer-early-history-item>small{display:block;margin-top:4px;color:var(--text-muted,#929aa8);font-size:9px;line-height:1.8}
+#view .developer-early-history-item>small b{color:var(--text,#f4f6fc)}
+#view .developer-early-history-empty,#view .developer-early-history-note{margin:5px 0;color:var(--text-muted,#929aa8);font-size:9px;line-height:1.8}
+html[data-theme="light"] #view .developer-early-history{background:#fff}
+html[data-theme="light"] #view .developer-early-history-item{background:#fbfcfa}
+@media(max-width:520px){#view .developer-early-history{padding:10px}#view .developer-early-history-item>div{align-items:flex-start;flex-direction:column;gap:2px}}
+
 #view .developer-early-note{margin:7px 2px 0;color:var(--text-muted,#929aa8);font-size:9px;line-height:1.8}
 html[data-theme="light"] #view .developer-early-panel{background:#fff}
 @media(max-width:520px){#view .developer-early-item{padding:11px}}
