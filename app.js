@@ -7946,7 +7946,7 @@ let developerActiveSection = 'overview';
 
 function setDeveloperSection(section) {
   const sections = {
-    overview: ['developer-alerts', 'developer-patterns'],
+    overview: ['developer-command-overview', 'developer-alerts', 'developer-patterns'],
     feedback: ['developer-feedback'],
     system: ['developer-system', 'developer-stability', 'developer-server'],
     ai: ['developer-search'],
@@ -8180,6 +8180,32 @@ function renderDeveloperPage() {
         </div>
       </nav>
       <div class="developer-section-current" aria-live="polite"><span></span><strong data-developer-section-title>نظرة عامة</strong><small>المحتوى المعروض حسب القسم المحدد</small></div>
+      <section class="developer-command-overview" id="developer-command-overview">
+        <div class="developer-command-hero">
+          <div class="developer-command-hero-copy">
+            <span class="developer-command-kicker">KELMA AI · SYSTEM INTELLIGENCE</span>
+            <h2>${overviewLabel}</h2>
+            <p>${developerDiagnostics?.ok ? 'آخر قراءة فعلية من خدمات التطبيق · ' + escapeHtml(checked) : 'تظهر مؤشرات النظام بعد نجاح جلب بيانات التشخيص.'}</p>
+          </div>
+          <div class="developer-command-orbit" aria-hidden="true"><i></i><b></b><span>AI</span></div>
+        </div>
+        <div class="developer-command-metrics">
+          <article><span>مدة تشغيل الخادم</span><strong>${escapeHtml(uptimeText)}</strong><small>منذ آخر إعادة تشغيل</small></article>
+          <article><span>أخطاء الخادم</span><strong>${developerDiagnostics?.ok ? serverErrorCount : '—'}</strong><small>آخر 15 دقيقة</small></article>
+          <article><span>إخفاقات مزوّد AI</span><strong>${developerDiagnostics?.ok ? providerErrorCount : '—'}</strong><small>آخر 15 دقيقة</small></article>
+          <article><span>فحوصات مسجلة</span><strong>${developerDiagnostics?.ok ? totalChecksCount : '—'}</strong><small>ضمن السجل المتاح</small></article>
+        </div>
+        <div class="developer-service-map">
+          <div class="developer-service-map-heading"><div><strong>خريطة خدمات كلمة AI</strong><small>حالة الاتصالات التي أبلغ عنها آخر فحص</small></div><span>LIVE STATUS</span></div>
+          <div class="developer-service-nodes">
+            <div class="developer-service-node ${server.status === 'running' ? 'is-ok' : server.status ? 'is-down' : 'is-unknown'}"><i></i><strong>خادم التطبيق</strong><small>${server.status === 'running' ? 'يعمل' : server.status ? 'غير متاح' : 'غير مختبر'}</small></div>
+            <div class="developer-service-node ${ai.status === 'configured' ? 'is-ok' : ai.status === 'not_configured' ? 'is-down' : 'is-unknown'}"><i></i><strong>مزود الذكاء الاصطناعي</strong><small>${ai.status === 'configured' ? 'الإعداد متاح · يحتاج اختبار استجابة' : ai.status === 'not_configured' ? 'غير مهيأ' : 'غير مختبر'}</small></div>
+            <div class="developer-service-node ${data.supabase?.authStatus === 'connected' ? 'is-ok' : data.supabase?.authStatus === 'unavailable' ? 'is-down' : 'is-unknown'}"><i></i><strong>المصادقة</strong><small>${data.supabase?.authStatus === 'connected' ? 'متصلة' : data.supabase?.authStatus === 'unavailable' ? 'غير متاحة' : 'غير مختبرة'}</small></div>
+            <div class="developer-service-node ${search.status === 'completed' ? 'is-ok' : search.status === 'failed' ? 'is-down' : 'is-unknown'}"><i></i><strong>البحث المباشر</strong><small>${search.status === 'completed' ? 'آخر عملية اكتملت' : search.status === 'failed' ? 'آخر عملية تعثرت' : 'لا توجد حالة مكتملة حديثاً'}</small></div>
+          </div>
+          <p class="developer-service-map-note">هذه الخريطة تلخص بيانات التشخيص المتاحة، ولا تعني أن كل خدمة تخضع لمراقبة مستمرة في الوقت الحقيقي.</p>
+        </div>
+      </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-alerts-group" id="developer-alerts">
         <div class="settings-group-heading"><strong>مركز التنبيهات الذكي</strong><small>${developerDiagnostics?.ok ? "آخر تحديث: " + escapeHtml(checked) : "بانتظار بيانات التشخيص"}</small></div>
