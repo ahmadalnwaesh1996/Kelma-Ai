@@ -2329,9 +2329,31 @@ async function deleteKelmaProject(projectId) {
 }
 
 function selectKelmaProject(projectId) {
-  activeProjectId = projectId || null;
+  const nextProjectId = projectId || null;
+
+  if (nextProjectId !== activeProjectId) {
+    if (isSending) {
+      showNotice('انتظر انتهاء الرد الحالي قبل الانتقال إلى مشروع آخر.');
+      return;
+    }
+
+    // لا نعرض محادثة المشروع السابق عند فتح مشروع مختلف.
+    openConversationRequest++;
+    currentConversationId = null;
+    messages = [];
+    conversationHistory = [];
+    isTemporaryChat = false;
+    chatMenuOpen = false;
+    activeConversationSearch = null;
+    pendingConversationSearchJump = null;
+    clearSelectedFiles();
+    clearComposer();
+  }
+
+  activeProjectId = nextProjectId;
   page = 'chat';
   sidebarOpen = false;
+  persistNavigationState();
   render();
 }
 
