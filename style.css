@@ -29568,15 +29568,43 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 }
 @media(prefers-reduced-motion:reduce){.kelma-delete-dialog{animation:none !important}}
 
-/* Privacy and usage center */
-#view .privacy-center-page .privacy-hub-link{display:flex;flex-direction:row;align-items:center;gap:13px;width:100%;min-height:76px;margin:9px 0;padding:14px 16px;text-align:right;border:1px solid rgba(107,184,145,.15);border-radius:16px;background:var(--panel,rgba(255,255,255,.025));color:var(--text);cursor:pointer;box-sizing:border-box}
-#view .privacy-center-page .privacy-hub-link>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:5px}
-#view .privacy-center-page .privacy-hub-link strong{font-size:14px}
-#view .privacy-center-page .privacy-hub-link small{font-size:12px;line-height:1.6;color:var(--muted)}
-#view .privacy-center-page .privacy-hub-link>b{color:var(--lime);font-size:20px}
-#view .privacy-hub-icon{width:40px;height:40px;flex:0 0 40px;display:grid;place-items:center;border-radius:12px;background:rgba(196,245,43,.08);color:var(--lime)}
+/* Privacy and usage center — aligned cards and responsive spacing */
+#view .privacy-center-page .settings-group{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:12px;
+  margin-top:22px;
+}
+#view .privacy-center-page .settings-group-heading{grid-column:1/-1;margin:0 0 2px}
+#view .privacy-center-page .privacy-hub-link{
+  display:flex;flex-direction:row;align-items:center;gap:13px;
+  width:100%;min-width:0;min-height:86px;margin:0;padding:15px 16px;
+  text-align:right;border:1px solid rgba(107,184,145,.17);
+  border-radius:16px;background:var(--panel,rgba(255,255,255,.025));
+  color:var(--text);cursor:pointer;box-sizing:border-box;
+  transition:border-color .18s ease,background .18s ease,transform .18s ease;
+}
+#view .privacy-center-page .privacy-hub-link:active{transform:scale(.99)}
+#view .privacy-center-page .privacy-hub-link>span:nth-child(2){display:flex;flex:1;min-width:0;flex-direction:column;gap:6px}
+#view .privacy-center-page .privacy-hub-link strong{font-size:14px;line-height:1.5}
+#view .privacy-center-page .privacy-hub-link small{font-size:12px;line-height:1.65;color:var(--muted)}
+#view .privacy-center-page .privacy-hub-link>b{
+  display:grid;place-items:center;flex:0 0 25px;width:25px;height:25px;
+  border-radius:8px;background:rgba(196,245,43,.07);
+  color:var(--lime);font-size:20px;line-height:1;
+}
+#view .privacy-hub-icon{width:42px;height:42px;flex:0 0 42px;display:grid;place-items:center;border-radius:12px;background:rgba(196,245,43,.08);color:var(--lime)}
 #view .privacy-hub-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#view .privacy-storage-note{margin-top:18px}
+#view .privacy-storage-note{margin-top:20px}
 #view .privacy-inline-link{display:flex;align-items:center;justify-content:space-between;width:100%;padding:13px 2px;border:0;background:transparent;color:var(--lime);font:inherit;text-align:right;cursor:pointer}
 [data-app-theme="light"] #view .privacy-center-page .privacy-hub-link{background:#fff;color:#173326;border-color:rgba(43,116,79,.15)}
 [data-app-theme="light"] #view .privacy-center-page .privacy-hub-link small{color:#668674}
+@media(max-width:620px){
+  #view .privacy-center-page .settings-group{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:19px}
+  #view .privacy-center-page .settings-group-heading{margin-bottom:1px}
+  #view .privacy-center-page .privacy-hub-link{min-height:78px;padding:13px 14px}
+}
+@media(prefers-reduced-motion:reduce){
+  #view .privacy-center-page .privacy-hub-link{transition:none}
+}
