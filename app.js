@@ -7277,7 +7277,7 @@ function renderSettingsPage() {
           hubTile('language','لغة التطبيق','لغة القوائم واتجاه العرض','language','blue') +
           hubTile('memory','الذاكرة الذكية','ملاحظاتك وتفضيلاتك','memory','violet') +
           hubTile('privacy','مركز الخصوصية','سياسة الخصوصية ونهجنا في حماية بياناتك','privacy','green') +
-          hubTile('help','المساعدة والدعم','إرشادات وإجابات سريعة','help','amber') +
+          hubTile('help','مركز المساعدة','إجابات وإرشادات لاستخدام كلمة AI','help','amber') +
           hubTile('about','حول كلمة AI','معلومات التطبيق والإصدار','about','cyan') +
         '</div>' +
       '</section>' +
