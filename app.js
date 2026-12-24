@@ -7944,6 +7944,17 @@ function downloadDeveloperDiagnostics() {
 
 let developerActiveSection = 'overview';
 
+function toggleDeveloperImmersive() {
+  const root = document.querySelector('#view .developer-page');
+  const button = root?.querySelector('[data-developer-immersive]');
+  if (!root || !button) return;
+  const enabled = !root.classList.contains('is-immersive');
+  root.classList.toggle('is-immersive', enabled);
+  button.setAttribute('aria-pressed', enabled ? 'true' : 'false');
+  button.innerHTML = enabled ? '✕ <span>إنهاء العرض</span>' : '⛶ <span>وضع العرض</span>';
+  document.body.classList.toggle('developer-immersive-open', enabled);
+}
+
 function setDeveloperSection(section) {
   const sections = {
     overview: ['developer-command-overview', 'developer-copilot', 'developer-early-warning', 'developer-alerts', 'developer-patterns'],
@@ -8207,7 +8218,7 @@ function renderDeveloperPage() {
   const developerAlertsMarkup = developerAlerts.map(item => '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'متابعة' : 'معلومة') + '</span></div><p>' + escapeHtml(item.detail) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>').join('');
   return `
     <main class="standard-page developer-page">
-      <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير JSON</button></div>
+      <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p><button type="button" class="developer-immersive-toggle" data-developer-immersive aria-label="تفعيل وضع العرض" aria-pressed="false" onclick="toggleDeveloperImmersive()">⛶ <span>وضع العرض</span></button><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير JSON</button></div>
       <section class="settings-card developer-identity">
         <div class="developer-mark" aria-hidden="true"><svg class="developer-mark-icon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="4.5" width="41" height="29" rx="4.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M17 42h14M24 33.5V42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="31.5" cy="20" r="6.2" fill="#1b2b20" stroke="currentColor" stroke-width="2.8"/><path d="M31.5 10.5v3M31.5 26.5v3M22 20h3M38 20h3M24.8 13.3l2.1 2.1M36.1 24.6l2.1 2.1M38.2 13.3l-2.1 2.1M26.9 24.6l-2.1 2.1" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div>
         <div><strong>مرحباً، مسؤول التطبيق</strong><p>هذه اللوحة خاصة بحساب المسؤول، ولا تعرض مفاتيح الخدمات أو بيانات المستخدمين.</p></div>
