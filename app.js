@@ -8650,9 +8650,19 @@ function renderDeveloperPage() {
   const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
   const statusPill = (ok, yes, no) => '<span class="settings-version">' + (ok ? yes : no) + '</span>';
   const overviewReady = Boolean(developerDiagnostics?.ok && data.server && data.supabase && data.ai);
-  // Unified service health: configuration and a real provider response are deliberately separate.
-  const aiResponseState = developerAiTestResult
-    ? (developerAiTestResult.success ? 'good' : 'warning')
+  // Unified service health: prefer the latest in-memory result, then recover the latest persisted AI test after refresh/reload.
+  const persistedAiTest = (Array.isArray(data.history) ? data.history : [])
+    .filter(item => item?.kind === 'check' && item?.category === 'اختبار الذكاء الاصطناعي' &&
+      typeof item?.metadata?.success === 'boolean')
+    .sort((a, b) => Date.parse(b.occurred_at || '') - Date.parse(a.occurred_at || ''))[0] || null;
+  const effectiveAiTest = developerAiTestResult || (persistedAiTest ? {
+    success: persistedAiTest.metadata.success,
+    testedAt: persistedAiTest.occurred_at,
+    responseTimeMs: persistedAiTest.metadata.responseTimeMs,
+    error: persistedAiTest.metadata.success ? null : 'فشل آخر اختبار استجابة مسجل؛ أعد الاختبار للتحقق من المزود.'
+  } : null);
+  const aiResponseState = effectiveAiTest
+    ? (effectiveAiTest.success ? 'good' : 'warning')
     : 'unknown';
   const serviceHealthItems = [
     { key:'server', title:'خادم التطبيق', state:server.status === 'running' ? 'good' : server.status ? 'warning' : 'unknown',
@@ -8663,8 +8673,8 @@ function renderDeveloperPage() {
       reason:data.supabase?.authStatus === 'connected' ? 'نجح طلب التحقق من خدمة المصادقة.' : 'لم ينجح التحقق من اتصال خدمة المصادقة.', at:checked },
     { key:'ai', title:'مزود الذكاء الاصطناعي', state:aiResponseState,
       status:aiResponseState === 'good' ? 'استجابة ناجحة' : aiResponseState === 'warning' ? 'فشل اختبار الاستجابة' : ai.status === 'configured' ? 'مهيأ · يحتاج اختباراً' : ai.status === 'not_configured' ? 'غير مهيأ' : 'غير مختبر',
-      reason:aiResponseState === 'good' ? 'نجح آخر اختبار فعلي للحصول على رد من المزود.' : aiResponseState === 'warning' ? (developerAiTestResult.error || 'لم يُرجع المزود استجابة صالحة في آخر اختبار.') : ai.status === 'configured' ? 'وجود إعداد المزود لا يثبت قدرته على الرد؛ شغّل اختبار الاستجابة.' : 'لا تتوفر بيانات كافية لتأكيد جاهزية المزود.',
-      at:developerAiTestResult?.testedAt ? new Date(developerAiTestResult.testedAt).toLocaleString('ar-JO') : checked },
+      reason:aiResponseState === 'good' ? 'نجح آخر اختبار فعلي للحصول على رد من المزود.' : aiResponseState === 'warning' ? (effectiveAiTest.error || 'لم يُرجع المزود استجابة صالحة في آخر اختبار.') : ai.status === 'configured' ? 'وجود إعداد المزود لا يثبت قدرته على الرد؛ شغّل اختبار الاستجابة.' : 'لا تتوفر بيانات كافية لتأكيد جاهزية المزود.',
+      at:effectiveAiTest?.testedAt ? new Date(effectiveAiTest.testedAt).toLocaleString('ar-JO') : checked },
     { key:'search', title:'البحث المباشر', state:search.status === 'completed' ? 'good' : search.status === 'failed' ? 'warning' : 'unknown',
       status:search.status === 'completed' ? 'آخر عملية مكتملة' : search.status === 'failed' ? 'آخر عملية فاشلة' : 'لا توجد عملية حديثة',
       reason:search.status === 'completed' ? 'اكتملت آخر عملية بحث مسجلة.' : search.status === 'failed' ? (searchFailureLabel || 'فشلت آخر عملية بحث مسجلة؛ راجع تفاصيل مراقبة البحث.') : 'لا توجد نتيجة بحث مكتملة حديثاً للحكم على الخدمة.',
