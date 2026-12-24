@@ -30594,3 +30594,31 @@ html[data-app-theme="light"] .auth-page .auth-card .google-oauth-button:hover{
   border-color:transparent !important;
   box-shadow:none !important;
 }
+
+
+/* 2.8.147 — apply the project overflow button treatment to conversation menus too. */
+#kelmaSidebar .sidebar-conversations .sidebar-item-menu{
+  flex:0 0 30px !important;
+  width:30px !important;
+  min-width:30px !important;
+  height:30px !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-menu>summary,
+#kelmaSidebar .sidebar-conversations .sidebar-item-menu[open]>summary{
+  box-sizing:border-box !important;
+  width:29px !important;
+  min-width:29px !important;
+  height:29px !important;
+  min-height:29px !important;
+  border:1px solid transparent !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  color:var(--muted) !important;
+  box-shadow:none !important;
+}
+#kelmaSidebar .sidebar-conversations .sidebar-item-menu[open]>summary{
+  border-color:var(--kelma-icon-stroke) !important;
+  background:transparent !important;
+  color:var(--kelma-icon-accent) !important;
+  box-shadow:0 0 0 3px rgba(121,223,189,.075) !important;
+}
