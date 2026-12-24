@@ -30265,3 +30265,32 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   background:transparent !important;
   box-shadow:none !important;
 }
+
+
+/* KELMA AI — constrain Google's rendered button frame to its real height. */
+.auth-page .auth-card #googleSignInButton.google-login-host{
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  overflow:hidden !important;
+}
+.auth-page .auth-card #googleSignInButton.google-login-host > div{
+  display:block !important;
+  width:100% !important;
+  max-width:360px !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0 auto !important;
+  overflow:hidden !important;
+}
+.auth-page .auth-card #googleSignInButton.google-login-host iframe{
+  display:block !important;
+  width:100% !important;
+  max-width:360px !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0 auto !important;
+  overflow:hidden !important;
+}
