@@ -7391,9 +7391,19 @@ function renderSettingsPage() {
     '<label for="kelmaFeedbackEmail">البريد الإلكتروني للتواصل (اختياري)</label><input id="kelmaFeedbackEmail" class="settings-feedback-control" type="email" maxlength="254" autocomplete="email" placeholder="name@example.com" value="' + escapeHtml(currentSession?.user?.email || '') + '">' +
     '<p class="settings-feedback-privacy">لن نطلب منك كلمة المرور أو أي رموز تحقق. أرسل فقط التفاصيل اللازمة لفهم الاقتراح أو المشكلة.</p>' +
     '<button type="submit" class="primary-button settings-feedback-submit" id="kelmaFeedbackSubmit">إرسال الرسالة</button><p class="settings-feedback-status" id="kelmaFeedbackStatus" role="status" aria-live="polite"></p></form></section></main>';
-  return '<main class="standard-page settings-page settings-subpage"><div class="page-heading"><h1>حول كلمة AI</h1><p>مساحة ذكية تساعدك على الكتابة والتفكير والتعلّم وإنجاز المهام.</p></div>' +
-    '<section class="settings-card settings-about-card"><div><strong>كلمة AI</strong><p>مساعدك الذكي العربي، صُمم لتقديم تجربة محادثة واضحة وسهلة الاستخدام.</p></div><span class="settings-version">الإصدار ' + escapeHtml(APP_VERSION) + '</span></section>' +
-    '<section class="settings-group"><div class="settings-group-heading"><strong>ماذا يقدّم التطبيق؟</strong><small>أدواتك الأساسية في مكان واحد.</small></div><div class="settings-card"><strong>محادثات ذكية</strong><p>اسأل، اكتب، لخّص، تعلّم، واستكشف الأفكار من خلال محادثة واحدة.</p></div><div class="settings-card"><strong>الملفات والمرفقات</strong><p>أرفق المستندات والصور المدعومة واطلب المساعدة في فهم محتواها.</p></div><div class="settings-card"><strong>تجربة قابلة للتخصيص</strong><p>اختر المظهر وكثافة المحادثة، وأدر تفضيلاتك وذاكرتك المحلية من الإعدادات.</p></div></section><p class="settings-note settings-about-footer">شكراً لاستخدامك كلمة AI.</p></main>';
+  return '<main class="standard-page settings-page settings-subpage settings-about-page">' +
+    '<header class="settings-about-hero"><img src="brain.svg" alt="" aria-hidden="true"><span class="settings-about-eyebrow">KELMA AI</span><h1>حول كلمة AI</h1><p>مساحة ذكية، أقرب إلى أفكارك، وأسهل في إنجاز مهامك.</p><span class="settings-version">الإصدار ' + escapeHtml(APP_VERSION) + '</span></header>' +
+    '<section class="settings-group settings-about-features"><div class="settings-group-heading"><strong>ماذا يقدّم التطبيق؟</strong><small>أدوات تساعدك في مكان واحد.</small></div>' +
+      '<article class="settings-card settings-about-feature"><span class="settings-about-feature-icon">' + kelmaActionIcon('message') + '</span><div><strong>محادثات ذكية</strong><p>اسأل، اكتب، لخّص، تعلّم، واستكشف الأفكار من خلال محادثة واحدة.</p></div></article>' +
+      '<article class="settings-card settings-about-feature"><span class="settings-about-feature-icon">' + kelmaActionIcon('file') + '</span><div><strong>الملفات والمرفقات</strong><p>أرفق المستندات والصور المدعومة، واطلب المساعدة في فهم محتواها وتحليله.</p></div></article>' +
+      '<article class="settings-card settings-about-feature"><span class="settings-about-feature-icon">' + kelmaActionIcon('search') + '</span><div><strong>البحث عن المعلومات الحديثة</strong><p>يساعدك البحث المباشر في الوصول إلى معلومات حديثة ومصادر ذات صلة عندما يحتاج سؤالك إلى ذلك.</p></div></article>' +
+      '<article class="settings-card settings-about-feature"><span class="settings-about-feature-icon">' + kelmaActionIcon('sliders') + '</span><div><strong>تجربة قابلة للتخصيص</strong><p>اختر المظهر وكثافة المحادثة، وأدر تفضيلاتك والذاكرة الذكية من الإعدادات.</p></div></article>' +
+    '</section>' +
+    '<section class="settings-group settings-about-links"><div class="settings-group-heading"><strong>معلومات وروابط مهمة</strong><small>اطّلع على التفاصيل والإرشادات.</small></div>' +
+      '<button type="button" class="settings-card settings-about-link" onclick="openSettingsSection(&quot;policy&quot;)"><span>سياسة الخصوصية</span><b>‹</b></button>' +
+      '<button type="button" class="settings-card settings-about-link" onclick="openSettingsSection(&quot;terms&quot;)"><span>شروط الاستخدام</span><b>‹</b></button>' +
+      '<button type="button" class="settings-card settings-about-link" onclick="openSettingsSection(&quot;help&quot;)"><span>مركز المساعدة</span><b>‹</b></button>' +
+    '</section><p class="settings-note settings-about-footer">كلمة AI — شكراً لكونك جزءاً من رحلتنا.</p></main>';
 
 }
 function filterKelmaHelp(value) {
