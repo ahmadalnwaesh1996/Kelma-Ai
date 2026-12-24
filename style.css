@@ -31172,3 +31172,14 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 /* Diagnostic evidence shown by the smart alert analysis. */
 .developer-alert-analysis-metric{margin:8px 0;padding:8px 10px;border:1px solid rgba(196,245,43,.14);border-radius:10px;background:rgba(196,245,43,.035);color:var(--text-secondary,#aab0bd);font-size:.84rem;line-height:1.7}
 .developer-alert-analysis-metric b{color:var(--text-primary,#f3f5f7);font-weight:700}
+
+/* Persistent direct-search history */
+.developer-search-run-list{display:grid;gap:8px;margin-top:12px}
+.developer-search-run-row{display:grid;grid-template-columns:minmax(0,1.7fr) auto auto auto;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:12px;background:rgba(255,255,255,.025);font-size:12px}
+.developer-search-run-main{display:grid;gap:4px;min-width:0}
+.developer-search-run-main strong{font-weight:650}
+.developer-search-run-main small{color:var(--muted-text,#9299a8);font-size:11px}
+.developer-search-run-status{padding:4px 8px;border-radius:999px;background:rgba(255,255,255,.06);white-space:nowrap}
+.developer-search-run-status.is-success{color:#9bdc8c}
+.developer-search-run-status.is-warning{color:#e9b66c}
+@media(max-width:640px){.developer-search-run-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}.developer-search-run-main{grid-column:1/-1}.developer-search-run-row>span:nth-of-type(2),.developer-search-run-row>span:nth-of-type(3){justify-self:start}}
