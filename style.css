@@ -30149,3 +30149,20 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 #view .settings-about-link b{color:var(--muted);font-size:20px}
 #view .settings-about-footer{padding:8px 0 18px;font-size:12px}
 @media(max-width:600px){#view .settings-about-hero{padding:21px 14px 18px}#view .settings-about-feature{padding:13px;gap:10px}}
+
+
+/* Refined About page feature cards */
+#view .settings-about-features{gap:9px}
+#view .settings-about-features .settings-group-heading{margin-bottom:3px}
+#view .settings-about-feature{
+  align-items:center;gap:14px;padding:15px 16px;border:1px solid var(--line);
+  border-radius:16px;background:color-mix(in srgb,var(--panel) 88%,transparent);
+  box-shadow:0 3px 14px rgba(0,0,0,.08);transition:border-color .18s ease,background .18s ease;
+}
+#view .settings-about-feature:hover{border-color:rgba(196,245,43,.28);background:var(--panel)}
+#view .settings-about-feature>div{display:flex;flex-direction:column;gap:2px}
+#view .settings-about-feature strong{font-size:13.5px;font-weight:750;letter-spacing:-.1px}
+#view .settings-about-feature p{margin:3px 0 0;font-size:12px;line-height:1.9;color:var(--muted)}
+#view .settings-about-feature-icon{width:40px;height:40px;flex-basis:40px;border-radius:13px;background:rgba(196,245,43,.075);border-color:rgba(196,245,43,.2)}
+#view .settings-about-feature-icon svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:600px){#view .settings-about-feature{padding:13px 12px;gap:11px}#view .settings-about-feature p{font-size:11.8px}}
