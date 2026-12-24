@@ -7252,9 +7252,9 @@ function renderSettingsPage() {
   const back = '';
   const row = (icon, title, desc, target) => '<button type="button" class="settings-link-card settings-hub-row" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="settings-link-icon" aria-hidden="true">' + kelmaActionIcon(({ "◇":"account", "文":"language", "◐":"appearance", "✧":"memory", "♧":"privacy", "?":"help", "ⓘ":"about" })[icon] || "about") + '</span><span class="settings-row-copy"><strong>' + title + '</strong><small>' + desc + '</small></span><span class="settings-link-arrow" aria-hidden="true">‹</span></button>';
   if (section === 'main') {
-    const accountTitle = currentSession ? 'حسابك جاهز' : 'تجربة الزائر';
+    const accountTitle = currentSession ? 'حسابك' : 'تجربة الزائر';
     const accountDescription = currentSession
-      ? 'إدارة ملفك الشخصي وبيانات تسجيل الدخول'
+      ? 'بياناتك الشخصية وبريدك الإلكتروني وإعدادات تسجيل الدخول.'
       : 'سجّل الدخول لحفظ محادثاتك ومتابعتها';
     const hubTile = (icon, title, desc, target, tone) =>
       '<button type="button" class="settings-control-tile tone-' + tone + (target === 'privacy' ? ' settings-tile-privacy' : '') + '" onclick="openSettingsSection(&quot;' + target + '&quot;)">' +
@@ -7271,7 +7271,7 @@ function renderSettingsPage() {
       '<button type="button" class="settings-account-feature" onclick="openSettingsSection(&quot;account&quot;)">' +
         '<span class="settings-account-avatar" aria-hidden="true">' + kelmaActionIcon('account') + '</span>' +
         '<span class="settings-account-copy"><strong>' + accountTitle + '</strong><small>' + accountDescription + '</small></span>' +
-        '<span class="settings-account-action">' + (currentSession ? 'إدارة الحساب' : 'تسجيل الدخول') + ' <b>‹</b></span>' +
+        '<span class="settings-account-action">' + (currentSession ? 'عرض الحساب' : 'تسجيل الدخول') + ' <b>‹</b></span>' +
       '</button>' +
       '<section class="settings-control-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">PERSONALIZE</span><h2>تخصيص التجربة</h2></div><span class="settings-section-mark">' + kelmaActionIcon('sliders') + '</span></div>' +
         '<div class="settings-control-grid">' +
