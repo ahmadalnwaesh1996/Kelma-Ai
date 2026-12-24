@@ -7366,10 +7366,22 @@ function renderSettingsPage() {
         : '<section class="settings-group"><div class="settings-card"><strong>حساب الزائر</strong><p>تُحفظ بعض تفضيلات الواجهة وحالة الاستخدام محلياً على هذا الجهاز. سجّل الدخول للوصول إلى أدوات إدارة المحادثات والبيانات المرتبطة بالحساب.</p><button type="button" class="primary-button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></div><div class="settings-card"><strong>الذاكرة الذكية</strong><p>يمكنك مراجعة الملاحظات المحلية ومسحها من صفحة الذاكرة الذكية.</p><button type="button" class="secondary-button" onclick="openSettingsSection(&quot;memory&quot;)">إدارة الذاكرة الذكية</button></div></section>') +
       '</main>';
   }
-  if (section === 'help') return '<main class="standard-page settings-page settings-subpage"><div class="page-heading"><h1>المساعدة والدعم</h1><p>إجابات واضحة تساعدك على استخدام أدوات كلمة AI والاستفادة منها.</p></div>' +
-    '<section class="settings-group"><div class="settings-group-heading"><strong>البدء والاستخدام</strong><small>إرشادات للمهام الأساسية.</small></div><details class="settings-card settings-help-item"><summary>كيف أبدأ محادثة جديدة؟</summary><p>اختر «محادثة جديدة» من القائمة الجانبية، واكتب سؤالك في مربع الكتابة ثم اضغط إرسال.</p></details><details class="settings-card settings-help-item"><summary>كيف أرفق ملفاً أو صورة؟</summary><p>اضغط زر الإضافة بجانب مربع الكتابة، ثم اختر المصدر المناسب مثل الكاميرا أو الصور أو الملفات. رفع المرفقات متاح للحسابات المسجلة.</p></details><details class="settings-card settings-help-item"><summary>أين أجد محادثاتي السابقة؟</summary><p>افتح القائمة الجانبية للوصول إلى محادثاتك المحفوظة، ويمكنك استخدام البحث للعثور على محادثة.</p></details></section>' +
-    '<section class="settings-group"><div class="settings-group-heading"><strong>التخصيص والحساب</strong><small>إدارة تجربتك داخل التطبيق.</small></div><details class="settings-card settings-help-item"><summary>كيف أغيّر المظهر؟</summary><p>افتح الإعدادات ثم المظهر، واختر الوضع الداكن أو الفاتح، وحدد كثافة عرض الرسائل المناسبة لك.</p></details><details class="settings-card settings-help-item"><summary>هل الذاكرة الذكية إلزامية؟</summary><p>لا، الذاكرة اختيارية. لا تُستخدم ملاحظاتك إلا بعد تفعيل الموافقة، ويمكنك إيقافها ومسحها في أي وقت من صفحة الذاكرة الذكية.</p></details><details class="settings-card settings-help-item"><summary>كيف أحافظ على حسابي؟</summary><p>استخدم كلمة مرور قوية، وأكد بريدك الإلكتروني، ولا تشارك بيانات تسجيل الدخول أو روابط الاستعادة مع الآخرين.</p></details></section>' +
-    '<section class="settings-group settings-feedback-section"><div class="settings-group-heading"><strong>شاركنا رأيك</strong><small>اقتراحاتك وتقاريرك تساعدنا على تطوير كلمة AI.</small></div>' +
+  if (section === 'help') return '<main class="standard-page settings-page settings-subpage kelma-help-page">' +
+    '<div class="page-heading help-page-heading"><span class="help-page-eyebrow">KELMA AI · HELP CENTER</span><h1>كيف نقدر نساعدك؟</h1><p>اختر الموضوع الذي تريد معرفة المزيد عنه، وستجد إجابات تساعدك خطوة بخطوة.</p></div>' +
+    '<label class="help-search-wrap"><span aria-hidden="true">' + kelmaActionIcon('search') + '</span><input id="kelmaHelpSearch" type="search" class="settings-feedback-control" placeholder="ابحث في مواضيع المساعدة…" oninput="filterKelmaHelp(this.value)" autocomplete="off"></label>' +
+    '<div class="help-topics" id="kelmaHelpTopics">' +
+      '<details class="settings-card help-topic-card" open><summary><span class="help-topic-icon">' + kelmaActionIcon('message') + '</span><span class="help-topic-copy"><strong>البدء والاستخدام</strong><small>إنشاء المحادثات وإرفاق الملفات وإدارتها.</small></span><b class="help-topic-chevron">‹</b></summary><div class="help-topic-questions">' +
+        '<details class="settings-card settings-help-item" data-help-item><summary>كيف أبدأ محادثة جديدة؟</summary><p>اختر «محادثة جديدة» من القائمة الجانبية، واكتب سؤالك في مربع الكتابة ثم اضغط إرسال.</p></details>' +
+        '<details class="settings-card settings-help-item" data-help-item><summary>كيف أرفق ملفاً أو صورة؟</summary><p>اضغط زر الإضافة بجانب مربع الكتابة، ثم اختر المصدر المناسب مثل الكاميرا أو الصور أو الملفات. رفع المرفقات متاح للحسابات المسجلة.</p></details>' +
+        '<details class="settings-card settings-help-item" data-help-item><summary>أين أجد محادثاتي السابقة؟</summary><p>افتح القائمة الجانبية للوصول إلى محادثاتك المحفوظة، ويمكنك استخدام البحث للعثور على محادثة.</p></details>' +
+      '</div></details>' +
+      '<details class="settings-card help-topic-card" open><summary><span class="help-topic-icon">' + kelmaActionIcon('sliders') + '</span><span class="help-topic-copy"><strong>التخصيص والحساب</strong><small>المظهر والذاكرة وأمان الحساب.</small></span><b class="help-topic-chevron">‹</b></summary><div class="help-topic-questions">' +
+        '<details class="settings-card settings-help-item" data-help-item><summary>كيف أغيّر المظهر؟</summary><p>افتح الإعدادات ثم المظهر، واختر الوضع الداكن أو الفاتح، وحدد كثافة عرض الرسائل المناسبة لك.</p></details>' +
+        '<details class="settings-card settings-help-item" data-help-item><summary>هل الذاكرة الذكية إلزامية؟</summary><p>لا، الذاكرة اختيارية. لا تُستخدم ملاحظاتك إلا بعد تفعيل الموافقة، ويمكنك إيقافها ومسحها في أي وقت من صفحة الذاكرة الذكية.</p></details>' +
+        '<details class="settings-card settings-help-item" data-help-item><summary>كيف أحافظ على حسابي؟</summary><p>استخدم كلمة مرور قوية، وأكد بريدك الإلكتروني، ولا تشارك بيانات تسجيل الدخول أو روابط الاستعادة مع الآخرين.</p></details>' +
+      '</div></details>' +
+    '</div><p class="help-search-empty" id="kelmaHelpNoResults" hidden>لم نعثر على موضوع مطابق. جرّب كلمات بحث أخرى.</p>' +
+    '<section class="settings-group settings-feedback-section help-contact-section"><div class="help-contact-heading"><span class="help-contact-icon">' + kelmaActionIcon('message') + '</span><div class="settings-group-heading"><strong>تحتاج إلى مساعدة مباشرة؟</strong><small>أرسل اقتراحاً أو أبلغنا عن مشكلة وسنراجع رسالتك.</small></div></div>' +
     '<form class="settings-card settings-feedback-card" id="kelmaFeedbackForm" onsubmit="event.preventDefault();submitKelmaFeedback();">' +
     '<label for="kelmaFeedbackCategory">نوع الرسالة</label><select id="kelmaFeedbackCategory" class="settings-feedback-control" required><option value="suggestion">إرسال اقتراح</option><option value="issue">الإبلاغ عن مشكلة</option></select>' +
     '<label for="kelmaFeedbackMessage">التفاصيل</label><textarea id="kelmaFeedbackMessage" class="settings-feedback-control settings-feedback-message" rows="5" minlength="10" maxlength="3000" required placeholder="اكتب اقتراحك أو اشرح المشكلة التي واجهتك…"></textarea>' +
@@ -7381,6 +7393,27 @@ function renderSettingsPage() {
     '<section class="settings-group"><div class="settings-group-heading"><strong>ماذا يقدّم التطبيق؟</strong><small>أدواتك الأساسية في مكان واحد.</small></div><div class="settings-card"><strong>محادثات ذكية</strong><p>اسأل، اكتب، لخّص، تعلّم، واستكشف الأفكار من خلال محادثة واحدة.</p></div><div class="settings-card"><strong>الملفات والمرفقات</strong><p>أرفق المستندات والصور المدعومة واطلب المساعدة في فهم محتواها.</p></div><div class="settings-card"><strong>تجربة قابلة للتخصيص</strong><p>اختر المظهر وكثافة المحادثة، وأدر تفضيلاتك وذاكرتك المحلية من الإعدادات.</p></div></section><p class="settings-note settings-about-footer">شكراً لاستخدامك كلمة AI.</p></main>';
 
 }
+function filterKelmaHelp(value) {
+  const query = String(value || '').trim().toLocaleLowerCase('ar');
+  const topics = document.querySelectorAll('#kelmaHelpTopics .help-topic-card');
+  let visibleCount = 0;
+  topics.forEach(topic => {
+    const items = topic.querySelectorAll('[data-help-item]');
+    let topicCount = 0;
+    items.forEach(item => {
+      const haystack = (item.querySelector('summary')?.textContent || '') + ' ' + (item.querySelector('p')?.textContent || '');
+      const matches = !query || haystack.toLocaleLowerCase('ar').includes(query);
+      item.hidden = !matches;
+      if (matches) topicCount++;
+    });
+    topic.hidden = topicCount === 0;
+    if (query && topicCount) topic.open = true;
+    visibleCount += topicCount;
+  });
+  const empty = document.getElementById('kelmaHelpNoResults');
+  if (empty) empty.hidden = visibleCount > 0;
+}
+
 /* ==========================================
    26. صفحة المطور
 ========================================== */
