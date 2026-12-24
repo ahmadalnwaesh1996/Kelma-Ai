@@ -9638,7 +9638,7 @@ document.addEventListener('click', event => {
   applyDeveloperDiagnosticFilter(filter.closest('.settings-group'));
 });
 
-/* ==========================================
+// ==========================================
 async function runDeveloperEarlyWarningLifecycleTest() {
   if (developerEarlyWarningTestLoading) return;
   if (!isDeveloperAdmin || !developerPanelToken) {
@@ -9704,8 +9704,8 @@ async function runDeveloperEarlyWarningLifecycleTest() {
   }
 }
 
-   28. ربط الأحداث
-========================================== */
+// 28. ربط الأحداث
+// ==========================================
 
 // إبقاء التنقل بلوحة المفاتيح داخل القائمة الجانبية المفتوحة على الشاشات الصغيرة.
 function trapSidebarFocus(event) {
