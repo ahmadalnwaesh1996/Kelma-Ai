@@ -476,6 +476,35 @@ app.patch("/api/developer/feedback/:id", developerFeedbackLimiter, async (req, r
   }
 });
 
+app.delete("/api/developer/feedback/:id", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperFeedbackAccess(req, res)) return;
+  const id = String(req.params.id || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: "معرّف الرسالة غير صالح." });
+  }
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/kelma_feedback_submissions?id=eq." + encodeURIComponent(id), {
+      method: "DELETE",
+      headers: {
+        apikey: secret,
+        Prefer: "return=representation"
+      },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      console.error("Developer feedback delete failed:", { requestId: req.requestId, status: response.status });
+      return res.status(502).json({ error: "تعذر حذف الرسالة من قاعدة البيانات." });
+    }
+    const rows = await response.json();
+    if (!Array.isArray(rows) || !rows.length) return res.status(404).json({ error: "لم يتم العثور على الرسالة." });
+    return res.json({ success: true, deletedId: id });
+  } catch (error) {
+    console.error("Developer feedback delete error:", { requestId: req.requestId, message: error.message });
+    return res.status(502).json({ error: "تعذر الاتصال بقاعدة البيانات حالياً." });
+  }
+});
+
 // تفاصيل تشخيصية للمسؤول فقط؛ لا تتضمن مفاتيح أو بيانات مستخدمين.
 app.get("/api/developer/diagnostics", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
