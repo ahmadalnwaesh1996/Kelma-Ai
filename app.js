@@ -2098,11 +2098,11 @@ function openGoogleSignInSheet() {
       <button class="google-sheet-close" type="button" aria-label="إغلاق" onclick="closeGoogleSignInSheet()">×</button>
       <div class="google-sheet-heading">
         <h2 id="googleSheetTitle">تسجيل الدخول باستخدام Google</h2>
-        <p>اختر المتابعة للانتقال إلى Google وإتمام تسجيل الدخول بأمان.</p>
+        <p>اختر حساب Google الذي تريد استخدامه للمتابعة إلى كلمة AI.</p>
       </div>
       <button class="google-sheet-continue" type="button" onclick="startGoogleAccountChooser(this)">
         <span class="google-brand-mark" aria-hidden="true">G</span>
-        <span>المتابعة باستخدام Google</span>
+        <span>اختيار حساب Google والمتابعة</span>
       </button>
       <div class="google-sheet-security"><span aria-hidden="true">✓</span><div><strong>تسجيل دخول آمن</strong><small>لن نطلب منك مشاركة كلمة مرور Google مع كلمة AI.</small></div></div>
       <button class="google-sheet-cancel" type="button" onclick="closeGoogleSignInSheet()">إلغاء</button>
