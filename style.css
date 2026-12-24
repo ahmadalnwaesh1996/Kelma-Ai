@@ -30312,7 +30312,10 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   border-radius:12px !important;
   background:#202124 !important;
   color:#fff !important;
-  font:600 15px/1.4 inherit !important;
+  font:inherit !important;
+  font-size:15px !important;
+  font-weight:600 !important;
+  line-height:1.4 !important;
   cursor:pointer !important;
   box-shadow:0 4px 16px rgba(0,0,0,.16) !important;
   transition:background .18s ease,border-color .18s ease,transform .18s ease !important;
