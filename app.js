@@ -7582,15 +7582,27 @@ async function updateDeveloperFeedbackStatus(id, status) {
 
 function renderDeveloperFeedbackBox() {
   const items = developerFeedback?.items || [];
+  const resolvedCount = items.filter(item => item.status === 'resolved').length;
   const statusLabel = value => value === 'reviewing' ? 'قيد المراجعة' : value === 'resolved' ? 'تم الحل' : 'جديدة';
   return `
     <section class="settings-group developer-feedback-group" id="developer-feedback">
       <div class="settings-group-heading developer-feedback-heading">
-        <div><strong>صندوق الاقتراحات والبلاغات</strong><small>إدارة رسائل المساعدة والدعم الواردة من المستخدمين.</small></div>
+        <div><strong>صندوق الاقتراحات والبلاغات</strong><small>إدارة ومتابعة رسائل المستخدمين الواردة إلى فريق كلمة AI.</small></div>
         <span class="developer-feedback-count">${developerFeedback?.ok ? items.length : '—'} رسالة</span>
       </div>
       <div class="settings-card developer-feedback-panel">
         <p class="developer-feedback-intro">تظهر هذه الرسائل لمسؤول التطبيق فقط من خلال لوحة المطوّر.</p>
+        <div class="developer-feedback-stats">
+          <div class="developer-feedback-stat">
+            <span class="developer-feedback-stat-icon" aria-hidden="true">▤</span>
+            <div><small>إجمالي الرسائل</small><strong>${developerFeedback?.ok ? items.length : '—'}</strong></div>
+          </div>
+          <div class="developer-feedback-stat is-resolved">
+            <span class="developer-feedback-stat-icon" aria-hidden="true">✓</span>
+            <div><small>تم الحل</small><strong>${developerFeedback?.ok ? resolvedCount : '—'}</strong></div>
+          </div>
+        </div>
+        <div class="developer-feedback-filter-heading">تصفية الرسائل</div>
         <div class="developer-feedback-filters">
           <label><span>نوع الرسالة</span>
             <select class="settings-input" value="${escapeHtml(developerFeedbackCategory)}" onchange="developerFeedbackCategory=this.value;developerFeedback=null;loadDeveloperFeedback()">
@@ -7623,7 +7635,7 @@ function renderDeveloperFeedbackBox() {
               <p>${escapeHtml(item.message)}</p>
             </div>
             <div class="developer-feedback-meta">
-              <div><span>التواصل</span><strong>${item.contact_email ? escapeHtml(item.contact_email) : 'لم يرفق بريداً للتواصل'}</strong></div>
+              <div><span>البريد الإلكتروني</span><strong>${item.contact_email ? escapeHtml(item.contact_email) : 'غير مرفق'}</strong></div>
               <div><span>الصفحة</span><strong>${item.page ? escapeHtml(item.page) : 'غير محددة'}</strong></div>
             </div>
             <div class="developer-feedback-item-actions">
