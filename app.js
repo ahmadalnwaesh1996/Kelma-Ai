@@ -3158,7 +3158,6 @@ async function exportKelmaAccountData(format = 'json') {
 
 async function deleteAllConversations() {
   if (!currentSession || !sb) return;
-  openConversationRequest++;
 
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي أولاً.');
@@ -3170,11 +3169,14 @@ async function deleteAllConversations() {
     return;
   }
 
-  if (!confirm(
-    'سيتم حذف جميع محادثاتك ومرفقاتها نهائياً. هل أنت متأكد؟'
-  )) {
-    return;
-  }
+  const confirmed = await showKelmaDeleteConfirm({
+    title: 'حذف جميع المحادثات؟',
+    description: 'سيتم حذف جميع محادثاتك المحفوظة ورسائلها ومرفقاتها نهائياً. لا يمكن التراجع عن هذا الإجراء.',
+    confirmText: 'حذف جميع المحادثات'
+  });
+  if (!confirmed) return;
+
+  openConversationRequest++;
 
   try {
     const ids = savedConversations.map(item => item.id);
@@ -7283,7 +7285,7 @@ function renderSettingsPage() {
       '</section>' +
       (isDeveloperAdmin ? '<section class="settings-control-section settings-admin-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">ADMIN TOOLS</span><h2>إدارة التطبيق</h2></div><span class="settings-section-mark">' + kelmaActionIcon('developer') + '</span></div><button type="button" class="settings-admin-entry" onclick="go(&quot;developer&quot;)"><span class="settings-admin-icon">' + kelmaActionIcon('developer') + '</span><span><strong>لوحة المطوّر</strong><small>مراقبة الأداء والخدمات وتشخيص النسخة التجريبية</small></span><b>‹</b></button></section>' : '') +
       (currentSession
-        ? '<section class="settings-control-section settings-account-actions"><div class="settings-control-heading"><div><span class="settings-section-kicker">ACCOUNT ACTIONS</span><h2>إدارة الحساب والبيانات</h2></div></div><div class="settings-data-export-card"><span class="settings-data-export-icon">' + kelmaActionIcon('download') + '</span><div class="settings-data-export-copy"><div class="settings-data-export-title"><strong>تصدير بياناتي</strong><span class="settings-data-export-format">نسختك من بياناتك</span></div><p>احتفظ بنسخة من مشاريعك ومحادثاتك ورسائلك، واختر الصيغة المناسبة لك.</p><small>JSON للبيانات التقنية · HTML للقراءة بسهولة</small></div><div class="settings-data-export-actions"><button type="button" id="kelmaExportJsonButton" onclick="exportKelmaAccountData(\'json\')">تصدير JSON <span>↓</span></button><button type="button" class="settings-export-html-button" id="kelmaExportHtmlButton" onclick="exportKelmaAccountData(\'html\')">تصدير HTML <span>↓</span></button></div></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف نهائي للمحادثات المحفوظة ومرفقاتها، ولا يمكن التراجع عنه.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف المحادثات</button></div></section>'
+        ? '<section class="settings-control-section settings-account-actions"><div class="settings-control-heading"><div><span class="settings-section-kicker">ACCOUNT ACTIONS</span><h2>إدارة الحساب والبيانات</h2></div></div><div class="settings-data-export-card"><span class="settings-data-export-icon">' + kelmaActionIcon('download') + '</span><div class="settings-data-export-copy"><div class="settings-data-export-title"><strong>تصدير بياناتي</strong><span class="settings-data-export-format">نسختك من بياناتك</span></div><p>احتفظ بنسخة من مشاريعك ومحادثاتك ورسائلك، واختر الصيغة المناسبة لك.</p><small>JSON للبيانات التقنية · HTML للقراءة بسهولة</small></div><div class="settings-data-export-actions"><button type="button" id="kelmaExportJsonButton" onclick="exportKelmaAccountData(\'json\')">تصدير JSON <span>↓</span></button><button type="button" class="settings-export-html-button" id="kelmaExportHtmlButton" onclick="exportKelmaAccountData(\'html\')">تصدير HTML <span>↓</span></button></div></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف نهائي للمحادثات المحفوظة ومرفقاتها، ولا يمكن التراجع عنه.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف جميع المحادثات</button></div></section>'
         : '<section class="settings-login-feature"><span class="settings-login-feature-icon">' + kelmaActionIcon('account') + '</span><div><strong>احتفظ بمحادثاتك معك</strong><p>سجّل الدخول للوصول إلى محادثاتك المحفوظة من أجهزتك.</p></div><button type="button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></section>') +
       '<p class="settings-control-footer">كلمة AI <span>·</span> مساحة ذكية صُممت لتكون تجربتك أكثر سلاسة.</p>' +
       '</main>';
