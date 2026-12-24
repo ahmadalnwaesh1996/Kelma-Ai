@@ -29463,3 +29463,17 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   background:rgba(71,85,105,.10) !important;
   color:#344054 !important;
 }
+
+
+/* 2.8.140 — remove the inner focus/pressed highlight from project overflow,
+   matching the clean conversation overflow control. */
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:hover,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions[open]>summary,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:focus,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:focus-visible,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:active{
+  box-shadow:none !important;
+  outline:none !important;
+  border-color:transparent !important;
+}
