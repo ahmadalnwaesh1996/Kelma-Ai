@@ -30692,3 +30692,101 @@ html[data-app-theme="light"] .auth-page .auth-card .google-oauth-button:hover{
  #view .developer-feedback-stat strong{font-size:18px}
  #view .developer-feedback-filters{padding:10px}
 }
+
+
+/* 2.8.152 — align developer feedback inbox controls with the dashboard palette */
+#view .developer-feedback-group .developer-feedback-count{
+  border-color:var(--border-color,rgba(145,165,157,.2));
+  background:var(--surface-soft,rgba(145,165,157,.045));
+  color:var(--text-color,inherit);
+}
+#view .developer-feedback-group .developer-feedback-panel{
+  border-color:var(--border-color,rgba(145,165,157,.2));
+  background:var(--surface-color,var(--surface-soft,rgba(145,165,157,.035)));
+}
+#view .developer-feedback-group .developer-feedback-stat{
+  border-color:var(--border-color,rgba(145,165,157,.18));
+  background:var(--surface-soft,rgba(145,165,157,.035));
+  box-shadow:none;
+}
+#view .developer-feedback-group .developer-feedback-stat-icon{
+  border:1px solid rgba(196,245,43,.16);
+  background:rgba(196,245,43,.07);
+  color:var(--lime,#c4f52b);
+}
+#view .developer-feedback-group .developer-feedback-stat.is-resolved .developer-feedback-stat-icon{
+  border-color:rgba(196,245,43,.16);
+  background:rgba(196,245,43,.07);
+  color:var(--lime,#c4f52b);
+}
+#view .developer-feedback-group .developer-feedback-filters{
+  border-color:var(--border-color,rgba(145,165,157,.18));
+  background:var(--surface-soft,rgba(145,165,157,.025));
+}
+#view .developer-feedback-group .developer-feedback-filters .settings-input,
+#view .developer-feedback-group .developer-feedback-item-actions .settings-input{
+  border:1px solid var(--border-color,rgba(145,165,157,.24));
+  background:var(--input-bg,rgba(7,13,22,.42));
+  color:var(--text-color,#f4f6fc);
+  box-shadow:none;
+}
+#view .developer-feedback-group .developer-feedback-filters .settings-input:focus,
+#view .developer-feedback-group .developer-feedback-item-actions .settings-input:focus{
+  border-color:var(--accent,var(--lime,#c4f52b));
+  box-shadow:0 0 0 3px rgba(196,245,43,.08);
+  outline:none;
+}
+#view .developer-feedback-group .developer-feedback-refresh,
+#view .developer-feedback-group .developer-feedback-refresh.secondary-button{
+  border:1px solid var(--border-color,rgba(145,165,157,.24));
+  background:var(--surface-soft,rgba(145,165,157,.045));
+  color:var(--text-color,inherit);
+  box-shadow:none;
+  font-weight:750;
+  transition:border-color .18s ease,background .18s ease,color .18s ease;
+}
+#view .developer-feedback-group .developer-feedback-refresh:hover:not(:disabled){
+  border-color:rgba(196,245,43,.42);
+  background:rgba(196,245,43,.055);
+  color:var(--lime,#c4f52b);
+}
+#view .developer-feedback-group .developer-feedback-item{
+  border-color:var(--border-color,rgba(145,165,157,.2));
+  background:var(--surface-soft,rgba(145,165,157,.035));
+  box-shadow:none;
+}
+#view .developer-feedback-group .developer-feedback-message,
+#view .developer-feedback-group .developer-feedback-meta>div{
+  border-color:var(--border-color,rgba(145,165,157,.15));
+  background:rgba(145,165,157,.025);
+}
+#view .developer-feedback-group .developer-feedback-status{
+  border:1px solid var(--border-color,rgba(145,165,157,.2));
+  background:var(--surface-soft,rgba(145,165,157,.045));
+  color:var(--muted,#929aa8);
+}
+#view .developer-feedback-group .developer-feedback-status.is-new{
+  border-color:rgba(230,182,94,.2);
+  background:rgba(230,182,94,.07);
+  color:#d8b36b;
+}
+#view .developer-feedback-group .developer-feedback-status.is-reviewing{
+  border-color:rgba(196,245,43,.2);
+  background:rgba(196,245,43,.065);
+  color:var(--lime,#c4f52b);
+}
+#view .developer-feedback-group .developer-feedback-status.is-resolved{
+  border-color:rgba(128,201,154,.2);
+  background:rgba(128,201,154,.065);
+  color:#91c9a0;
+}
+#view .developer-feedback-group .developer-feedback-type.is-issue{
+  border-color:rgba(230,182,94,.18);
+  background:rgba(230,182,94,.055);
+  color:#d8b36b;
+}
+#view .developer-feedback-group .developer-feedback-type.is-suggestion{
+  border-color:rgba(196,245,43,.18);
+  background:rgba(196,245,43,.055);
+  color:var(--lime,#c4f52b);
+}
