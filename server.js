@@ -798,12 +798,25 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
         item.reappearance_count = safeSearchRunCount(existing?.reappearance_count) + (returnedAfterDisappearance ? 1 : 0);
       });
     }
-    const deactivateResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?is_active=eq.true", {
-      method: "PATCH",
-      headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ is_active: false, disappeared_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
-      signal: AbortSignal.timeout(8000)
-    });
+    // Only mark previously active warnings that are absent from this scan as disappeared.
+    // Keeping currently observed keys out of this PATCH prevents a transient false-disappeared state
+    // and preserves their active status if the subsequent upsert fails.
+    const deactivateParams = new URLSearchParams({ is_active: "eq.true" });
+    if (warnings.length) {
+      deactivateParams.set(
+        "warning_key",
+        "not.in.(" + warnings.map(item => item.warning_key).join(",") + ")"
+      );
+    }
+    const deactivateResponse = await fetch(
+      SUPABASE_URL + "/rest/v1/developer_early_warning_history?" + deactivateParams.toString(),
+      {
+        method: "PATCH",
+        headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ is_active: false, disappeared_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
+        signal: AbortSignal.timeout(8000)
+      }
+    );
     if (!deactivateResponse.ok) throw new Error("EARLY_WARNING_DEACTIVATE_FAILED");
 
     if (warnings.length) {
