@@ -29973,3 +29973,44 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
  #view .developer-feedback-item-actions{align-items:flex-start;flex-direction:column}
  #view .developer-feedback-item-actions label{width:100%;min-width:0}
 }
+
+
+/* Help center refresh — topic cards, search and separated contact form */
+#view .kelma-help-page{gap:18px}
+#view .help-page-heading{margin-bottom:0}
+#view .help-page-eyebrow{display:inline-block;margin-bottom:8px;color:var(--lime,#c4f52b);font-size:9px;font-weight:800;letter-spacing:1.5px}
+#view .help-page-heading h1{margin-bottom:7px}
+#view .help-page-heading p{max-width:560px}
+#view .help-search-wrap{display:flex;align-items:center;gap:11px;min-height:52px;padding:0 14px;border:1px solid var(--border-color,rgba(145,165,157,.2));border-radius:15px;background:var(--surface-soft,rgba(145,165,157,.045));color:var(--muted,#929aa8)}
+#view .help-search-wrap>span{display:grid;place-items:center;flex:0 0 21px;color:var(--lime,#c4f52b)}
+#view .help-search-wrap svg{width:19px;height:19px}
+#view .help-search-wrap input{min-width:0;min-height:48px;padding:0;border:0!important;background:transparent!important;box-shadow:none!important;color:var(--text-color,inherit);font:inherit;font-size:13px}
+#view .help-topics{display:grid;gap:12px}
+#view .help-topic-card{margin:0;padding:0;overflow:hidden;border-radius:17px}
+#view .help-topic-card>summary{display:flex;align-items:center;gap:13px;min-height:82px;padding:15px;list-style:none;cursor:pointer}
+#view .help-topic-card>summary::-webkit-details-marker{display:none}
+#view .help-topic-icon,#view .help-contact-icon{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:13px;background:var(--lime-soft,rgba(196,245,43,.09));color:var(--lime,#c4f52b)}
+#view .help-topic-icon svg,#view .help-contact-icon svg{width:21px;height:21px}
+#view .help-topic-copy{display:grid;flex:1;min-width:0;gap:5px}
+#view .help-topic-copy strong{font-size:13px;font-weight:800}
+#view .help-topic-copy small{color:var(--muted,#929aa8);font-size:11px;line-height:1.7}
+#view .help-topic-chevron{display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:var(--lime-soft,rgba(196,245,43,.08));color:var(--lime,#c4f52b);font-size:22px;font-weight:400;transition:transform .2s}
+#view .help-topic-card[open]>summary .help-topic-chevron{transform:rotate(-90deg)}
+#view .help-topic-questions{display:grid;gap:8px;padding:0 12px 12px}
+#view .help-topic-questions .settings-help-item{margin:0;padding:13px 14px;border-radius:12px;background:var(--surface-soft,rgba(145,165,157,.035))}
+#view .help-topic-questions .settings-help-item[hidden],#view .help-topic-card[hidden]{display:none!important}
+#view .help-search-empty{margin:0;padding:17px;text-align:center;color:var(--muted,#929aa8);font-size:12px}
+#view .help-contact-section{margin-top:5px;padding-top:17px;border-top:1px solid var(--border-color,rgba(145,165,157,.16))}
+#view .help-contact-heading{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+#view .help-contact-heading .settings-group-heading{margin:0}
+#view .help-contact-heading .settings-group-heading strong{font-size:13px}
+#view .help-contact-heading .settings-group-heading small{display:block;margin-top:5px}
+#view .help-contact-icon{flex-basis:40px;width:40px;height:40px}
+@media(max-width:560px){
+ #view .kelma-help-page{gap:15px}
+ #view .help-topic-card>summary{min-height:76px;padding:13px}
+ #view .help-topic-questions{padding:0 9px 9px;gap:7px}
+ #view .help-topic-questions .settings-help-item{padding:12px}
+ #view .help-contact-section{padding-top:14px}
+}
+@media(prefers-reduced-motion:reduce){#view .help-topic-chevron{transition:none}}
