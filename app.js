@@ -6280,13 +6280,14 @@ function renderSidebar() {
    18. الشريط العلوي
 ========================================== */
 
-// Close project menus on outside interaction, including clicks intercepted by other UI.
+// Close project and conversation menus through the shared popover manager.
+// Project popovers are portaled to <html>, so removing [open] alone leaves them visible.
 function closeAllProjectMenus() {
-  document.querySelectorAll('#kelmaSidebar .sidebar-project-actions[open]').forEach(menu => {
-    menu.removeAttribute('open');
-  });
+  closeSidebarConversationMenus();
 }
 document.addEventListener('pointerdown', event => {
+  // A portaled menu is outside the sidebar in the DOM; clicks inside it are not outside clicks.
+  if (event.target.closest('.sidebar-item-menu-popover')) return;
   if (event.target.closest('#kelmaSidebar .sidebar-project-actions')) return;
   closeAllProjectMenus();
 }, true);
