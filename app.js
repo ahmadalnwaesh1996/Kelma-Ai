@@ -8690,21 +8690,34 @@ function renderDeveloperPage() {
   const aiResponseState = effectiveAiTest
     ? (effectiveAiTest.success ? 'good' : 'warning')
     : 'unknown';
+  const formatHealthAge = timestamp => {
+    if (!timestamp) return 'لم يُختبر بعد';
+    const time = Date.parse(timestamp);
+    if (!Number.isFinite(time)) return 'وقت التحقق غير متاح';
+    const elapsed = Math.max(0, Date.now() - time);
+    const minutes = Math.floor(elapsed / 60000);
+    if (minutes < 1) return 'قبل أقل من دقيقة';
+    if (minutes < 60) return 'قبل ' + minutes + ' دقيقة';
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return 'قبل ' + hours + ' ساعة';
+    const days = Math.floor(hours / 24);
+    return 'قبل ' + days + ' يوم';
+  };
   const serviceHealthItems = [
     { key:'server', title:'خادم التطبيق', state:server.status === 'running' ? 'good' : server.status ? 'warning' : 'unknown',
       status:server.status === 'running' ? 'يعمل ويستجيب' : server.status ? 'غير متاح' : 'لم يُختبر',
-      reason:server.status === 'running' ? 'استجاب فحص التشخيص للخادم بنجاح.' : 'لا تتوفر استجابة مؤكدة من الخادم في آخر فحص.', at:checked },
+      reason:server.status === 'running' ? 'استجاب فحص التشخيص للخادم بنجاح.' : 'لا تتوفر استجابة مؤكدة من الخادم في آخر فحص.', at:checked, age:formatHealthAge(data.checkedAt) },
     { key:'auth', title:'المصادقة', state:data.supabase?.authStatus === 'connected' ? 'good' : data.supabase?.authStatus === 'unavailable' ? 'warning' : 'unknown',
       status:data.supabase?.authStatus === 'connected' ? 'متصلة' : data.supabase?.authStatus === 'unavailable' ? 'تعذر الاتصال' : 'لم تُختبر',
-      reason:data.supabase?.authStatus === 'connected' ? 'نجح طلب التحقق من خدمة المصادقة.' : 'لم ينجح التحقق من اتصال خدمة المصادقة.', at:checked },
+      reason:data.supabase?.authStatus === 'connected' ? 'نجح طلب التحقق من خدمة المصادقة.' : 'لم ينجح التحقق من اتصال خدمة المصادقة.', at:checked, age:formatHealthAge(data.checkedAt) },
     { key:'ai', title:'مزود الذكاء الاصطناعي', state:aiResponseState,
       status:aiResponseState === 'good' ? 'استجابة ناجحة' : aiResponseState === 'warning' ? 'فشل اختبار الاستجابة' : ai.status === 'configured' ? 'مهيأ · يحتاج اختباراً' : ai.status === 'not_configured' ? 'غير مهيأ' : 'غير مختبر',
       reason:aiResponseState === 'good' ? 'نجح آخر اختبار فعلي للحصول على رد من المزود.' : aiResponseState === 'warning' ? (effectiveAiTest.error || 'لم يُرجع المزود استجابة صالحة في آخر اختبار.') : ai.status === 'configured' ? 'وجود إعداد المزود لا يثبت قدرته على الرد؛ شغّل اختبار الاستجابة.' : 'لا تتوفر بيانات كافية لتأكيد جاهزية المزود.',
-      at:effectiveAiTest?.testedAt ? new Date(effectiveAiTest.testedAt).toLocaleString('ar-JO') : checked },
+      at:effectiveAiTest?.testedAt ? new Date(effectiveAiTest.testedAt).toLocaleString('ar-JO') : 'لم يُختبر بعد', age:formatHealthAge(effectiveAiTest?.testedAt) },
     { key:'search', title:'البحث المباشر', state:search.status === 'completed' ? 'good' : search.status === 'failed' ? 'warning' : 'unknown',
       status:search.status === 'completed' ? 'آخر عملية مكتملة' : search.status === 'failed' ? 'آخر عملية فاشلة' : 'لا توجد عملية حديثة',
       reason:search.status === 'completed' ? 'اكتملت آخر عملية بحث مسجلة.' : search.status === 'failed' ? (searchFailureLabel || 'فشلت آخر عملية بحث مسجلة؛ راجع تفاصيل مراقبة البحث.') : 'لا توجد نتيجة بحث مكتملة حديثاً للحكم على الخدمة.',
-      at:search.recordedAt ? new Date(search.recordedAt).toLocaleString('ar-JO') : 'لا يوجد وقت مسجل' }
+      at:search.recordedAt ? new Date(search.recordedAt).toLocaleString('ar-JO') : 'لا يوجد وقت مسجل', age:formatHealthAge(search.recordedAt) }
   ];
   const serviceHealthCounts = {
     good:serviceHealthItems.filter(item => item.state === 'good').length,
@@ -9060,7 +9073,7 @@ function renderDeveloperPage() {
           <div class="developer-health-heading"><div><strong>مركز صحة النظام</strong><small>${escapeHtml(serviceHealthTitle)} · آخر قراءة: ${escapeHtml(checked)}</small></div>
             <div class="developer-health-actions"><span class="developer-health-total">${serviceHealthCounts.good} سليمة · ${serviceHealthCounts.warning} للمراجعة · ${serviceHealthCounts.unknown} غير مختبرة</span><button type="button" class="primary-button developer-health-refresh" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ فحص صحة النظام…' : 'تحديث الفحص'}</button></div></div>
           <div class="developer-health-list">
-            ${serviceHealthItems.map(item => '<article class="developer-health-item is-' + item.state + '"><div class="developer-health-item-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.status) + '</span></div><p>' + escapeHtml(item.reason) + '</p><small>آخر تحقق: ' + escapeHtml(item.at) + '</small></article>').join('')}
+            ${serviceHealthItems.map(item => '<article class="developer-health-item is-' + item.state + '"><div class="developer-health-item-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.status) + '</span></div><p>' + escapeHtml(item.reason) + '</p><small>آخر تحقق: ' + escapeHtml(item.at) + '</small><small>عمر آخر تحقق: ' + escapeHtml(item.age) + '</small></article>').join('')}
           </div>
           <p class="developer-health-note">الحالة مبنية على آخر بيانات متاحة وليست مراقبة مستمرة. مزود AI لا يُصنّف سليماً إلا بعد نجاح اختبار استجابة فعلي.</p>
         </div>
