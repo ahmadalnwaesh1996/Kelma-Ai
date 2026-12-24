@@ -8643,9 +8643,8 @@ function renderDeveloperPage() {
   };
   const serviceHealthState = serviceHealthCounts.warning ? 'warning' : serviceHealthCounts.unknown ? 'unknown' : 'good';
   const serviceHealthTitle = serviceHealthState === 'good' ? 'جميع الخدمات المختبرة سليمة' : serviceHealthState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'توجد خدمات لم يكتمل اختبارها';
-  const overviewHealthy = overviewReady && server.status === 'running' && data.supabase?.authStatus === 'connected' && ai.status === 'configured';
-  const overviewState = !overviewReady ? 'unknown' : overviewHealthy ? 'good' : 'warning';
-  const overviewLabel = overviewState === 'good' ? 'إعداد الخدمات الأساسية مكتمل' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'بانتظار بيانات التشخيص';
+  const overviewState = !overviewReady ? 'unknown' : serviceHealthState;
+  const overviewLabel = overviewState === 'good' ? 'جميع الخدمات المختبرة سليمة' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'توجد خدمات لم يكتمل اختبارها';
   const recentErrorCount = Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0;
   const totalChecksCount = Array.isArray(data.checks) ? data.checks.length : 0;
   const heapUsedMb = Number(stabilityMemory.heapUsedMb || 0);
