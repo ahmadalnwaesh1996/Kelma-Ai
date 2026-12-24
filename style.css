@@ -30080,3 +30080,51 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   #view .kelma-memory-page .memory-action-buttons{grid-template-columns:1fr}
   #view .kelma-memory-page .memory-action-buttons button{width:100%}
 }
+
+
+/* Smart memory: render both settings as compact native toggle switches, not buttons */
+#view .kelma-memory-page .memory-consent-card,
+#view .kelma-memory-page .memory-voice-section{
+  display:flex !important;align-items:center !important;justify-content:space-between !important;
+  gap:14px !important;cursor:default !important;
+}
+#view .kelma-memory-page .memory-consent-card:hover,
+#view .kelma-memory-page .memory-voice-section:hover{
+  transform:none !important;box-shadow:none !important;
+}
+#view .kelma-memory-page .kelma-switch{
+  display:inline-flex !important;align-items:center !important;justify-content:center !important;
+  position:relative !important;flex:0 0 46px !important;width:46px !important;height:28px !important;
+  min-width:46px !important;padding:0 !important;margin:0 !important;
+  border:0 !important;border-radius:999px !important;background:transparent !important;
+  box-shadow:none !important;cursor:pointer !important;
+}
+#view .kelma-memory-page .kelma-switch input{
+  position:absolute !important;inset:0 !important;width:100% !important;height:100% !important;
+  margin:0 !important;opacity:0 !important;cursor:pointer !important;z-index:2 !important;
+}
+#view .kelma-memory-page .kelma-switch span{
+  display:block !important;position:relative !important;width:46px !important;height:26px !important;
+  min-width:46px !important;padding:0 !important;margin:0 !important;
+  border:1px solid var(--line) !important;border-radius:999px !important;
+  background:var(--panel3) !important;box-shadow:none !important;
+  transition:background .18s ease,border-color .18s ease !important;
+}
+#view .kelma-memory-page .kelma-switch span::before{content:none !important;display:none !important}
+#view .kelma-memory-page .kelma-switch span::after{
+  content:"" !important;display:block !important;position:absolute !important;
+  top:3px !important;inset-inline-start:3px !important;width:18px !important;height:18px !important;
+  margin:0 !important;border:0 !important;border-radius:50% !important;
+  background:var(--text) !important;box-shadow:0 1px 3px rgba(0,0,0,.22) !important;
+  transform:none !important;transition:transform .18s ease,background .18s ease !important;
+}
+#view .kelma-memory-page .kelma-switch input:checked + span{
+  border-color:var(--lime) !important;background:var(--lime) !important;
+  box-shadow:0 0 10px var(--lime-soft) !important;
+}
+#view .kelma-memory-page .kelma-switch input:checked + span::after{
+  background:#10130a !important;transform:translateX(-19px) !important;
+}
+#view .kelma-memory-page .kelma-switch input:focus-visible + span{
+  outline:2px solid var(--lime) !important;outline-offset:3px !important;
+}
