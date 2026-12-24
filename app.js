@@ -7971,19 +7971,50 @@ function setDeveloperSection(section) {
   root.querySelectorAll('[data-developer-section-title]').forEach(node => node.textContent = titles[selected]);
 }
 
+function filterDeveloperTimeline(input) {
+  const section = input?.closest('#developer-time-machine');
+  if (!section) return;
+  const query = String(input.value || '').trim().toLocaleLowerCase();
+  const rows = Array.from(section.querySelectorAll('[data-dev-history-row]'));
+  let visible = 0;
+  rows.forEach(row => {
+    const matches = !query || String(row.dataset.devHistorySearch || '').toLocaleLowerCase().includes(query);
+    row.hidden = !matches;
+    if (matches) visible++;
+  });
+  const count = section.querySelector('[data-dev-history-count]');
+  const empty = section.querySelector('[data-dev-history-empty]');
+  if (count) count.textContent = visible + ' سجل معروض من ' + rows.length;
+  if (empty) empty.hidden = visible > 0;
+}
+
 function renderDeveloperPage() {
   const data = developerDiagnostics?.data || {};
-  const timelineItems = [
-    ...(Array.isArray(data.events) ? data.events.map(item => ({ kind:'event', at:item.at, level:item.level, title:item.category || 'حدث النظام', detail:item.message || '' })) : []),
-    ...(Array.isArray(data.checks) ? data.checks.map(item => ({ kind:'check', at:item.at, level:item.success ? 'info' : 'warning', title:item.type || 'فحص النظام', detail:(item.success ? 'اكتمل بنجاح' : 'لم يجتز الفحص') + ' · ' + String(item.responseTimeMs ?? 0) + ' مللي ثانية' })) : []),
-    ...(Array.isArray(data.errors?.recent) ? data.errors.recent.map(item => ({ kind:'error', at:item.at, level:'error', title:item.category || 'خطأ في الخادم', detail:String(item.endpoint || 'مسار غير محدد') + ' · HTTP ' + String(item.status || 500) })) : [])
-  ].filter(item => Number.isFinite(Date.parse(item.at || '')))
-   .sort((left, right) => Date.parse(right.at) - Date.parse(left.at)).slice(0, 40);
+  const persistentHistory = Array.isArray(data.history) ? data.history : [];
+  const timelineItems = (persistentHistory.length
+    ? persistentHistory.map(item => {
+        const metadata = item.metadata && typeof item.metadata === 'object' ? item.metadata : {};
+        const kind = ['event', 'check', 'error'].includes(item.kind) ? item.kind : 'event';
+        const detail = kind === 'check'
+          ? String(item.message || '') + ' · ' + String(metadata.responseTimeMs ?? 0) + ' مللي ثانية'
+          : kind === 'error'
+            ? String(item.message || '') + ' · ' + String(metadata.endpoint || 'مسار غير محدد')
+            : String(item.message || '');
+        return { kind, at: item.occurred_at, level: item.level, title: item.category || 'حدث النظام', detail };
+      })
+    : [
+        ...(Array.isArray(data.events) ? data.events.map(item => ({ kind:'event', at:item.at, level:item.level, title:item.category || 'حدث النظام', detail:item.message || '' })) : []),
+        ...(Array.isArray(data.checks) ? data.checks.map(item => ({ kind:'check', at:item.at, level:item.success ? 'info' : 'warning', title:item.type || 'فحص النظام', detail:(item.success ? 'اكتمل بنجاح' : 'لم يجتز الفحص') + ' · ' + String(item.responseTimeMs ?? 0) + ' مللي ثانية' })) : []),
+        ...(Array.isArray(data.errors?.recent) ? data.errors.recent.map(item => ({ kind:'error', at:item.at, level:'error', title:item.category || 'خطأ في الخادم', detail:String(item.endpoint || 'مسار غير محدد') + ' · HTTP ' + String(item.status || 500) })) : [])
+      ])
+    .filter(item => Number.isFinite(Date.parse(item.at || '')))
+    .sort((left, right) => Date.parse(right.at) - Date.parse(left.at)).slice(0, 40);
   const timelineMarkup = timelineItems.length ? timelineItems.map(item => {
     const level = ['info','warning','error'].includes(item.level) ? item.level : 'info';
     const label = item.kind === 'check' ? 'فحص' : item.kind === 'error' ? 'خطأ' : level === 'warning' ? 'تحذير' : level === 'error' ? 'خطأ' : 'حدث';
     const icon = item.kind === 'check' ? '✓' : item.kind === 'error' ? '!' : '◈';
-    return '<article class="developer-timeline-item is-' + level + '"><span class="developer-timeline-marker" aria-hidden="true">' + icon + '</span><div class="developer-timeline-content"><div class="developer-timeline-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-timeline-type">' + label + '</span></div><p>' + escapeHtml(item.detail) + '</p><time datetime="' + escapeHtml(item.at) + '">' + escapeHtml(new Date(item.at).toLocaleString('ar-JO')) + '</time></div></article>';
+    const searchable = [item.title, item.detail, label, item.at].join(' ');
+    return '<article class="developer-timeline-item is-' + level + '" data-dev-history-row data-dev-history-search="' + escapeHtml(searchable) + '"><span class="developer-timeline-marker" aria-hidden="true">' + icon + '</span><div class="developer-timeline-content"><div class="developer-timeline-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-timeline-type">' + label + '</span></div><p>' + escapeHtml(item.detail) + '</p><time datetime="' + escapeHtml(item.at) + '">' + escapeHtml(new Date(item.at).toLocaleString('ar-JO')) + '</time></div></article>';
   }).join('') : '<p class="settings-note">لا توجد أحداث زمنية مسجلة حالياً. ستظهر هنا الفحوصات والأحداث والأخطاء بعد تسجيلها.</p>';
   const server = data.server || {};
   const frontendVersion = APP_VERSION;
@@ -8052,7 +8083,11 @@ function renderDeveloperPage() {
     ? Math.min(100, Math.round(searchPipeline.citedSourceCount / citationInventoryTotal * 100))
     : null;
   const formatSearchCount = value => typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
-  const performanceChecks = Array.isArray(data.checks) ? data.checks.filter(item => Number.isFinite(Number(item.responseTimeMs))) : [];
+  const persistedChecks = persistentHistory
+    .filter(item => item.kind === 'check' && item.metadata && Number.isFinite(Number(item.metadata.responseTimeMs)))
+    .map(item => ({ type: item.category, success: item.metadata.success === true, responseTimeMs: Number(item.metadata.responseTimeMs), at: item.occurred_at }));
+  const performanceChecks = (persistedChecks.length ? persistedChecks : (Array.isArray(data.checks) ? data.checks : []))
+    .filter(item => Number.isFinite(Number(item.responseTimeMs)));
   const performanceTimes = performanceChecks.map(item => Math.max(0, Number(item.responseTimeMs)));
   const performanceAverage = performanceTimes.length ? Math.round(performanceTimes.reduce((sum, value) => sum + value, 0) / performanceTimes.length) : null;
   const sortedPerformanceTimes = [...performanceTimes].sort((left, right) => left - right);
@@ -8432,10 +8467,10 @@ function renderDeveloperPage() {
         </div>
       </section>
 
-      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>تسلسل موحّد لأحدث الفحوصات والأحداث والأخطاء</small><p class="settings-note">يعرض السجل حتى 40 عنصراً من البيانات المتاحة حالياً، مرتبة من الأحدث إلى الأقدم. السجلات مؤقتة في ذاكرة الخادم وتُعاد عند إعادة تشغيله.</p></div>\n        <div class="developer-timeline">${timelineMarkup}</div>\n      </section>\n      <section class="settings-group" id="developer-history">
-        <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>آخر 10 عمليات فحص منذ تشغيل الخادم</small><p class="settings-note">«جاهزية الخدمات الأساسية» تتحقق من اتصال Supabase Auth ووجود إعداد لمزوّد AI فقط. لا تعني أن المزوّد أجاب بنجاح؛ لذلك يُعرض اختبار الذكاء الاصطناعي الفعلي كسجل مستقل.</p></div>
+      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>سجل دائم للأحداث والفحوصات والأخطاء</small><p class="settings-note">${data.historyAvailable ? 'تُحفظ السجلات في قاعدة البيانات وتبقى بعد إعادة تشغيل الخادم. المعروض أحدث 40 سجلاً من أصل ' + escapeHtml(String(data.historyCount || 0)) + ' سجل محفوظ.' : 'التخزين الدائم غير متاح حالياً؛ يعرض النظام البيانات المؤقتة إن وجدت. تحقق من إعداد مفتاح قاعدة البيانات على الخادم.'}</p></div>\n        <div class="developer-diagnostic-tools"><label class="developer-diagnostic-search"><span class="sr-only">البحث في السجل الزمني</span><input type="search" data-dev-history-search oninput="filterDeveloperTimeline(this)" placeholder="ابحث في الأحداث والفحوصات والأخطاء…" autocomplete="off"></label></div>\n        <p class="developer-diagnostic-count" data-dev-history-count>${timelineItems.length} سجل معروض</p>\n        <div class="developer-timeline">${timelineMarkup}</div>\n        <p class="settings-note developer-diagnostic-empty" data-dev-history-empty hidden>لا توجد نتائج تطابق البحث.</p>\n      </section>\n      <section class="settings-group" id="developer-history">
+        <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>الفحوصات المحفوظة تاريخياً</small><p class="settings-note">«جاهزية الخدمات الأساسية» تتحقق من اتصال Supabase Auth ووجود إعداد لمزوّد AI فقط. لا تعني أن المزوّد أجاب بنجاح؛ لذلك يُعرض اختبار الذكاء الاصطناعي الفعلي كسجل مستقل.</p></div>
         <div class="settings-card developer-check-history">
-          ${Array.isArray(data.checks) && data.checks.length ? data.checks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات مسجلة بعد. شغّل فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
+          ${(persistedChecks.length ? persistedChecks.slice(0, 30) : (Array.isArray(data.checks) ? data.checks : []).slice(0, 10)).length ? (persistedChecks.length ? persistedChecks.slice(0, 30) : data.checks.slice(0, 10)).map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات محفوظة بعد. شغّل فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
         </div>
       </section>
       <section class="settings-group" id="developer-events">
