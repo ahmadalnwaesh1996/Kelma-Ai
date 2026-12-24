@@ -2038,12 +2038,14 @@ function startGoogleAccountChooser(button, automatic = false) {
   // Start Google's secure account UI as soon as the bottom sheet is ready.
   window.google.accounts.id.prompt(notification => {
     const notShown = notification.isNotDisplayed?.() || notification.isSkippedMoment?.();
-    if (notShown && button?.isConnected) {
-      button.hidden = false;
-      button.disabled = false;
-      button.removeAttribute('aria-busy');
-      button.innerHTML = '<span class="google-brand-mark" aria-hidden="true">G</span><span>اختيار حساب Google</span>';
-      if (!automatic) showNotice('لم يتمكن Google من عرض اختيار الحساب. يمكنك إعادة المحاولة.');
+    if (notShown) {
+      if (button?.isConnected) {
+        button.hidden = false;
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        button.innerHTML = '<span class="google-brand-mark" aria-hidden="true">G</span><span>اختيار حساب Google</span>';
+      }
+      showNotice('لم يتمكن Google من عرض اختيار الحساب. حاول مرة أخرى أو تحقق من إعدادات المتصفح.');
     }
   });
 }
@@ -2093,70 +2095,21 @@ function closeGoogleSignInSheet() {
 }
 
 function openGoogleSignInSheet() {
-  if (document.getElementById('googleSignInSheet')) return;
-  const sheet = document.createElement('div');
-  sheet.id = 'googleSignInSheet';
-  sheet.className = 'google-signin-sheet';
-  sheet.innerHTML = `
-    <button class="google-sheet-backdrop" type="button" aria-label="إغلاق" onclick="closeGoogleSignInSheet()"></button>
-    <section class="google-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="googleSheetTitle" dir="rtl">
-      <div class="google-sheet-handle" aria-hidden="true"></div>
-      <button class="google-sheet-close" type="button" aria-label="إغلاق" onclick="closeGoogleSignInSheet()">×</button>
-      <div class="google-sheet-heading">
-        <h2 id="googleSheetTitle">اختيار حساب</h2>
-        <p>اختر حساب Google للمتابعة إلى كلمة AI.</p>
-      </div>
-      <div class="google-sheet-loading" role="status">جارٍ تجهيز حسابات Google…</div>
-      <button class="google-sheet-continue" type="button" hidden onclick="startGoogleAccountChooser(this)">
-        <span class="google-brand-mark" aria-hidden="true">G</span>
-        <span>اختيار حساب Google</span>
-      </button>
-      <div class="google-sheet-secure-note"><span aria-hidden="true">◇</span> تسجيل دخول آمن عبر Google</div>
-      <button class="google-sheet-cancel" type="button" onclick="closeGoogleSignInSheet()">إلغاء</button>
-    </section>`;
-  document.body.appendChild(sheet);
-  document.body.classList.add('google-sheet-open');
-  const chooserButton = sheet.querySelector('.google-sheet-continue');
-  const loading = sheet.querySelector('.google-sheet-loading');
-  requestAnimationFrame(() => sheet.classList.add('is-open'));
+  if (googleIdentityPending) return;
+
+  // Keep the page clean: launch Google's account UI without a Kelma AI bottom sheet.
+  if (window.google?.accounts?.id && googleIdentityNonce) {
+    startGoogleAccountChooser(null, true);
+    return;
+  }
+
   prepareGoogleAccountChooser().then(() => {
-    if (!sheet.isConnected) return;
-    loading.hidden = true;
-    startGoogleAccountChooser(chooserButton, true);
+    startGoogleAccountChooser(null, true);
   }).catch(error => {
     console.error('Google account chooser preparation failed:', error);
-    if (!sheet.isConnected) return;
-    loading.hidden = true;
-    chooserButton.hidden = false;
-    chooserButton.disabled = false;
-    chooserButton.innerHTML = '<span class="google-brand-mark" aria-hidden="true">G</span><span>إعادة المحاولة</span>';
-    chooserButton.onclick = () => {
-      chooserButton.disabled = true;
-      chooserButton.hidden = true;
-      loading.hidden = false;
-      loading.textContent = 'جارٍ تجهيز حسابات Google…';
-      prepareGoogleAccountChooser().then(() => {
-        if (!sheet.isConnected) return;
-        loading.hidden = true;
-        startGoogleAccountChooser(chooserButton, true);
-      }).catch(() => {
-        if (!sheet.isConnected) return;
-        loading.hidden = true;
-        chooserButton.hidden = false;
-        chooserButton.disabled = false;
-        chooserButton.textContent = 'إعادة المحاولة';
-      });
-    };
+    showNotice('تعذر تجهيز تسجيل الدخول باستخدام Google. حاول مرة أخرى.');
   });
-  const closeOnEscape = event => {
-    if (event.key === 'Escape') {
-      closeGoogleSignInSheet();
-      document.removeEventListener('keydown', closeOnEscape);
-    }
-  };
-  document.addEventListener('keydown', closeOnEscape);
 }
-
 async function signInWithGoogleOAuth(button) {
   if (!sb || googleIdentityPending) return;
   googleIdentityPending = true;
