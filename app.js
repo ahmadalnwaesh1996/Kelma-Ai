@@ -8633,18 +8633,21 @@ function renderDeveloperPage() {
     : priority === 'medium'
       ? 'المؤشر يستحق المتابعة، لكن البيانات الحالية لا تصنفه كحالة عالية.'
       : 'هذه ملاحظة للمراقبة ولا تتقدم على التنبيهات الأعلى أولوية.';
-  const developerAlertAnalysisMarkup = !developerAlertRecordsLoaded
-    ? '<div class="developer-alert-analysis-empty">جارٍ تحميل السجلات اللازمة للتحليل…</div>'
-    : activeAlertAnalysisRecords.length
-      ? '<div class="developer-alert-analysis"><div class="developer-alert-analysis-heading"><div><strong>محلل أسباب التنبيهات والأولويات</strong><span>استنتاجات محلية قابلة للتفسير من السجلات النشطة</span></div><b>' + activeAlertAnalysisRecords.length + ' نشط</b></div>'
-        + (mostAffectedAlertService ? '<p class="developer-alert-analysis-summary">الخدمة الأكثر ظهوراً في التنبيهات النشطة: <strong>' + escapeHtml(mostAffectedAlertService[0]) + '</strong> · ' + mostAffectedAlertService[1] + ' سجل. هذا تجمّع للمؤشرات وليس إثباتاً لسبب جذري.</p>' : '')
-        + '<div class="developer-alert-analysis-list">' + activeAlertAnalysisRecords.slice(0, 3).map((item, index) => {
-            const priority = ['high', 'medium', 'info'].includes(item.priority) ? item.priority : 'info';
-            return '<article class="developer-alert-analysis-item is-' + priority + '"><div class="developer-alert-analysis-top"><strong>' + (index + 1) + '. ' + escapeHtml(item.title || 'تنبيه دون عنوان') + '</strong><span>' + alertAnalysisPriorityLabel(priority) + '</span></div><p><b>سبب الرصد المسجل:</b> ' + escapeHtml(item.detail || 'لا يتوفر وصف تفصيلي في السجل.') + '</p><small>' + escapeHtml(alertAnalysisPriorityReason(priority)) + '</small><p class="developer-alert-analysis-action"><b>الإجراء المقترح:</b> ' + escapeHtml(item.recommendation || 'راجع سجل الخدمة واجمع تفاصيل إضافية قبل اتخاذ إجراء.') + '</p></article>';
-          }).join('') + '</div>'
-        + (activeAlertAnalysisRecords.length > 3 ? '<p class="developer-alert-analysis-more">يعرض التحليل أعلى 3 حالات أولوية؛ توجد ' + (activeAlertAnalysisRecords.length - 3) + ' حالات نشطة أخرى في السجل.</p>' : '')
-        + '<p class="developer-alert-analysis-note">التحليل مبني على الأولوية والوصف والتوصية المحفوظة، ولا يشخّص السبب الجذري تلقائياً ولا ينفّذ تغييرات على الخادم.</p></div>'
-      : '<div class="developer-alert-analysis is-clear"><strong>لا توجد تنبيهات نشطة غير معالجة</strong><p>لا توجد حالياً حالات نشطة تستدعي ترتيباً للأولوية.</p></div>';
+  const developerAlertAnalysisMarkup = '<div class="developer-alert-analysis">'
+    + '<div class="developer-alert-analysis-heading"><div><strong>التحليل الذكي للتنبيهات</strong><span>تفسير الأولويات وأسباب الرصد والتوصيات العملية</span></div>'
+    + (developerAlertRecordsLoaded ? '<b>' + activeAlertAnalysisRecords.length + ' نشط</b>' : '<b>قيد التحميل</b>') + '</div>'
+    + (!developerAlertRecordsLoaded
+      ? '<div class="developer-alert-analysis-empty">جارٍ تحميل السجلات اللازمة للتحليل…</div>'
+      : activeAlertAnalysisRecords.length
+        ? (mostAffectedAlertService ? '<p class="developer-alert-analysis-summary">الخدمة الأكثر ظهوراً في التنبيهات النشطة: <strong>' + escapeHtml(mostAffectedAlertService[0]) + '</strong> · ' + mostAffectedAlertService[1] + ' سجل. هذا تجمّع للمؤشرات وليس إثباتاً لسبب جذري.</p>' : '')
+          + '<div class="developer-alert-analysis-list">' + activeAlertAnalysisRecords.slice(0, 3).map((item, index) => {
+              const priority = ['high', 'medium', 'info'].includes(item.priority) ? item.priority : 'info';
+              return '<article class="developer-alert-analysis-item is-' + priority + '"><div class="developer-alert-analysis-top"><strong>' + (index + 1) + '. ' + escapeHtml(item.title || 'تنبيه دون عنوان') + '</strong><span>' + alertAnalysisPriorityLabel(priority) + '</span></div><p><b>سبب الرصد المسجل:</b> ' + escapeHtml(item.detail || 'لا يتوفر وصف تفصيلي في السجل.') + '</p><small>' + escapeHtml(alertAnalysisPriorityReason(priority)) + '</small><p class="developer-alert-analysis-action"><b>الإجراء المقترح:</b> ' + escapeHtml(item.recommendation || 'راجع سجل الخدمة واجمع تفاصيل إضافية قبل اتخاذ إجراء.') + '</p></article>';
+            }).join('') + '</div>'
+          + (activeAlertAnalysisRecords.length > 3 ? '<p class="developer-alert-analysis-more">يعرض التحليل أعلى 3 حالات أولوية؛ توجد ' + (activeAlertAnalysisRecords.length - 3) + ' حالات نشطة أخرى في السجل.</p>' : '')
+          + '<p class="developer-alert-analysis-note">التحليل مبني على الأولوية والوصف والتوصية المحفوظة، ولا يشخّص السبب الجذري تلقائياً ولا ينفّذ تغييرات على الخادم.</p>'
+        : '<div class="developer-alert-analysis is-clear"><strong>لا توجد تنبيهات نشطة غير معالجة</strong><p>التحليل جاهز، وسيعرض أسباب الرصد والأولويات والتوصيات هنا عند ظهور تنبيهات نشطة.</p></div>')
+    + '</div>';
   const developerAlertStatsMarkup = !developerAlertRecordsLoaded
     ? '<div class="developer-alert-stats-loading">بانتظار تحميل السجلات لحساب الإحصائيات…</div>'
     : '<div class="developer-alert-insights"><div class="developer-alert-insights-heading"><div><strong>تحليلات التنبيهات</strong><span>ملخص مباشر للسجلات المحفوظة</span></div><span class="developer-alert-insights-period">آخر 7 أيام</span></div><div class="developer-alert-stat-grid"><article><span>إجمالي التنبيهات</span><strong>' + alertStats.total + '</strong></article><article class="is-new"><span>جديدة</span><strong>' + alertStats.new + '</strong></article><article class="is-reviewing"><span>قيد المعالجة</span><strong>' + alertStats.reviewing + '</strong></article><article class="is-resolved"><span>تمت معالجتها</span><strong>' + alertStats.resolved + '</strong></article></div><div class="developer-alert-resolution"><div><span>نسبة المعالجة</span><strong>' + alertResolutionRate + '%</strong></div><div class="developer-alert-resolution-track"><span style="width:' + alertResolutionRate + '%"></span></div></div><div class="developer-alert-trend"><div class="developer-alert-trend-heading"><strong>التنبيهات المرصودة يومياً</strong><span>حسب تاريخ أول رصد</span></div><div class="developer-alert-trend-bars">' + alertTrendDays.map(day => '<div class="developer-alert-trend-day"><strong>' + day.count + '</strong><span class="developer-alert-trend-bar" style="height:' + Math.max(day.count ? 10 : 3, Math.round(day.count / alertTrendMax * 72)) + 'px"></span><small>' + escapeHtml(day.label) + '</small></div>').join('') + '</div></div><p class="developer-alert-stats-note">تعتمد الأرقام على السجلات المحفوظة المحمّلة حالياً. يوضح المخطط تاريخ أول رصد لكل تنبيه، وليس عدد مرات تكراره.</p>' + developerAlertAnalysisMarkup + '</div>';
