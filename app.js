@@ -166,6 +166,62 @@ function sortDeveloperAlertRecords() {
   rows.forEach(row => list.appendChild(row));
 }
 
+function exportDeveloperAlertRecords() {
+  const root = document.querySelector('#view .developer-page');
+  const list = root?.querySelector('.developer-alert-records');
+  if (!root || !list) return;
+  const visibleKeys = new Set(
+    Array.from(list.querySelectorAll('[data-developer-alert-record]'))
+      .filter(row => !row.hidden)
+      .map(row => row.dataset.alertKey)
+      .filter(Boolean)
+  );
+  const records = developerAlertRecords.filter(record => visibleKeys.has(record.alert_key));
+  if (!records.length) {
+    showNotice('لا توجد تنبيهات ظاهرة لتصديرها. غيّر الفلاتر أولاً.');
+    return;
+  }
+  const keys = new Set(records.map(record => record.alert_key));
+  const payload = {
+    product: 'Kelma AI',
+    report: 'Developer Alert Records',
+    exportedAt: new Date().toISOString(),
+    exportedCount: records.length,
+    note: 'يتضمن هذا التقرير التنبيهات الظاهرة بعد تطبيق البحث والفلاتر، ولا يتضمن بيانات المستخدمين أو أسرار الخدمات.',
+    records: records.map(record => ({
+      alertKey: record.alert_key,
+      title: record.title,
+      service: record.service,
+      priority: record.priority,
+      status: record.status,
+      detail: record.detail,
+      recommendation: record.recommendation,
+      metric: record.metric,
+      isActive: record.is_active,
+      firstSeen: record.first_seen,
+      lastSeen: record.last_seen,
+      resolvedAt: record.resolved_at,
+      statusHistory: developerAlertHistory
+        .filter(entry => entry.alert_key === record.alert_key)
+        .map(entry => ({
+          previousStatus: entry.previous_status,
+          newStatus: entry.new_status,
+          changedAt: entry.changed_at
+        }))
+    }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'kelma-ai-alerts-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showNotice('تم تصدير ' + records.length + ' تنبيه بصيغة JSON.');
+}
+
 function getDeveloperAlertService(item) {
   const title = String(item?.title || '');
   return /ذكاء اصطناعي|المزوّد/i.test(title) ? 'مزوّد الذكاء الاصطناعي'
@@ -8541,7 +8597,7 @@ function renderDeveloperPage() {
         const historyMarkup = relatedHistory.length
           ? '<ol class="developer-alert-history-list">' + relatedHistory.map(entry => '<li><span>' + escapeHtml(alertStatusLabels[entry.previous_status] || 'بداية المتابعة') + ' ← ' + escapeHtml(alertStatusLabels[entry.new_status] || entry.new_status) + '</span><time>' + escapeHtml(new Date(entry.changed_at).toLocaleString('ar-JO')) + '</time></li>').join('') + '</ol>'
           : '<p class="developer-alert-history-empty">لا توجد تغييرات مسجلة بعد.</p>';
-        return '<article class="developer-alert-record is-' + escapeHtml(record.priority) + '" data-developer-alert-record data-status="' + escapeHtml(status) + '" data-priority="' + escapeHtml(record.priority || 'info') + '" data-last-seen="' + escapeHtml(record.last_seen || record.first_seen || '') + '" data-search="' + escapeHtml((String(record.title || '') + ' ' + String(record.service || '') + ' ' + String(record.detail || '')).toLocaleLowerCase('ar')) + '"><div class="developer-alert-record-main"><div><strong>' + escapeHtml(record.title) + '</strong><p>' + escapeHtml(record.service) + ' · أول رصد: ' + escapeHtml(new Date(record.first_seen).toLocaleString('ar-JO')) + ' · آخر رصد: ' + escapeHtml(new Date(record.last_seen).toLocaleString('ar-JO')) + (record.resolved_at ? ' · تمت المعالجة: ' + escapeHtml(new Date(record.resolved_at).toLocaleString('ar-JO')) : '') + '</p></div><div class="developer-alert-record-tags"><span class="developer-alert-status is-' + status + '">' + alertStatusLabels[status] + '</span><span class="developer-alert-activity ' + (record.is_active ? 'is-active' : '') + '">' + (record.is_active ? 'نشط في آخر فحص' : 'لم يظهر في آخر فحص') + '</span></div></div><p class="developer-alert-record-detail">' + escapeHtml(record.detail || '') + '</p><label class="developer-alert-status-control"><span>حالة المعالجة</span><select aria-label="تحديث حالة التنبيه" onchange="updateDeveloperAlertStatus(\'' + escapeHtml(record.alert_key) + '\',this.value)" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '><option value="new" ' + (status === 'new' ? 'selected' : '') + '>جديد</option><option value="reviewing" ' + (status === 'reviewing' ? 'selected' : '') + '>قيد المتابعة</option><option value="resolved" ' + (status === 'resolved' ? 'selected' : '') + '>تمت المعالجة</option></select></label><details class="developer-alert-history"><summary>سجل تغيّر الحالة (' + relatedHistory.length + ')</summary>' + historyMarkup + '</details>' + (record.service === 'اختبار نظام التنبيهات' && record.title === 'اختبار نظام التنبيهات' ? '<button type="button" class="developer-alert-test-delete" onclick="deleteDeveloperTestAlert(\'' + escapeHtml(record.alert_key) + '\')" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '>حذف التنبيه التجريبي</button>' : '') + '</article>';
+        return '<article class="developer-alert-record is-' + escapeHtml(record.priority) + '" data-developer-alert-record data-alert-key="' + escapeHtml(record.alert_key) + '" data-status="' + escapeHtml(status) + '" data-priority="' + escapeHtml(record.priority || 'info') + '" data-last-seen="' + escapeHtml(record.last_seen || record.first_seen || '') + '" data-search="' + escapeHtml((String(record.title || '') + ' ' + String(record.service || '') + ' ' + String(record.detail || '')).toLocaleLowerCase('ar')) + '"><div class="developer-alert-record-main"><div><strong>' + escapeHtml(record.title) + '</strong><p>' + escapeHtml(record.service) + ' · أول رصد: ' + escapeHtml(new Date(record.first_seen).toLocaleString('ar-JO')) + ' · آخر رصد: ' + escapeHtml(new Date(record.last_seen).toLocaleString('ar-JO')) + (record.resolved_at ? ' · تمت المعالجة: ' + escapeHtml(new Date(record.resolved_at).toLocaleString('ar-JO')) : '') + '</p></div><div class="developer-alert-record-tags"><span class="developer-alert-status is-' + status + '">' + alertStatusLabels[status] + '</span><span class="developer-alert-activity ' + (record.is_active ? 'is-active' : '') + '">' + (record.is_active ? 'نشط في آخر فحص' : 'لم يظهر في آخر فحص') + '</span></div></div><p class="developer-alert-record-detail">' + escapeHtml(record.detail || '') + '</p><label class="developer-alert-status-control"><span>حالة المعالجة</span><select aria-label="تحديث حالة التنبيه" onchange="updateDeveloperAlertStatus(\'' + escapeHtml(record.alert_key) + '\',this.value)" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '><option value="new" ' + (status === 'new' ? 'selected' : '') + '>جديد</option><option value="reviewing" ' + (status === 'reviewing' ? 'selected' : '') + '>قيد المتابعة</option><option value="resolved" ' + (status === 'resolved' ? 'selected' : '') + '>تمت المعالجة</option></select></label><details class="developer-alert-history"><summary>سجل تغيّر الحالة (' + relatedHistory.length + ')</summary>' + historyMarkup + '</details>' + (record.service === 'اختبار نظام التنبيهات' && record.title === 'اختبار نظام التنبيهات' ? '<button type="button" class="developer-alert-test-delete" onclick="deleteDeveloperTestAlert(\'' + escapeHtml(record.alert_key) + '\')" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '>حذف التنبيه التجريبي</button>' : '') + '</article>';
       }).join('')
     : '<div class="developer-alerts-empty"><strong>لا توجد تنبيهات محفوظة بعد</strong><p>ستُحفظ التنبيهات تلقائياً بعد اكتمال أول مزامنة للتشخيص.</p></div>';
   return `
@@ -8639,7 +8695,7 @@ function renderDeveloperPage() {
               <select data-alert-priority-filter aria-label="تصفية حسب أولوية التنبيه" onchange="filterDeveloperAlertRecords()"><option value="all">كل الأولويات</option><option value="high">عالية</option><option value="medium">متوسطة</option><option value="info">معلوماتية</option></select>
               <select data-alert-sort aria-label="ترتيب التنبيهات" onchange="sortDeveloperAlertRecords()"><option value="newest">الأحدث أولاً</option><option value="oldest">الأقدم أولاً</option><option value="priority">الأولوية الأعلى</option><option value="unresolved">غير المعالجة أولاً</option></select>
               <span data-alert-filter-count>${developerAlertRecords.length} سجل</span>
-              <button type="button" class="developer-alert-filter-reset" onclick="resetDeveloperAlertFilters()">مسح الفلاتر</button>
+              <button type="button" class="developer-alert-filter-reset" onclick="exportDeveloperAlertRecords()">تصدير النتائج JSON</button><button type="button" class="developer-alert-filter-reset" onclick="resetDeveloperAlertFilters()">مسح الفلاتر</button>
             </div>
             <div class="developer-alert-records">${developerAlertManagementMarkup}</div>
             <div class="developer-alert-filter-empty" data-alert-filter-empty hidden>
