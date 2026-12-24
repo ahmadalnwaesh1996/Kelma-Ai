@@ -7580,6 +7580,47 @@ async function updateDeveloperFeedbackStatus(id, status) {
   }
 }
 
+async function deleteDeveloperFeedback(id) {
+  if (!isDeveloperAdmin || !developerPanelToken || developerFeedbackUpdating) return;
+  const confirmed = await showKelmaDeleteConfirm({
+    title: 'حذف الرسالة نهائياً؟',
+    description: 'لن تظهر هذه الرسالة في صندوق الاقتراحات والبلاغات بعد حذفها، ولا يمكن استعادتها.',
+    confirmText: 'حذف الرسالة'
+  });
+  if (!confirmed) return;
+
+  developerFeedbackUpdating = id;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({
+      'X-Developer-Panel-Token': developerPanelToken
+    });
+    const response = await fetch(API_URL + '/api/developer/feedback/' + encodeURIComponent(id), {
+      method: 'DELETE', headers, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerFeedback = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر حذف الرسالة.');
+    developerFeedback = {
+      ok: true,
+      items: (developerFeedback?.items || []).filter(item => item.id !== id)
+    };
+    await loadDeveloperFeedback();
+    showNotice('تم حذف الرسالة نهائياً.');
+  } catch (error) {
+    showNotice(error.message || 'تعذر حذف الرسالة.');
+  } finally {
+    developerFeedbackUpdating = null;
+    render();
+  }
+}
+
 function renderDeveloperFeedbackBox() {
   const items = developerFeedback?.items || [];
   const resolvedCount = items.filter(item => item.status === 'resolved').length;
@@ -7647,6 +7688,7 @@ function renderDeveloperFeedbackBox() {
                   <option value="resolved" ${item.status === 'resolved' ? 'selected' : ''}>تم الحل</option>
                 </select>
               </label>
+              <button type="button" class="developer-feedback-delete" onclick="deleteDeveloperFeedback('${escapeHtml(item.id)}')" ${developerFeedbackUpdating ? 'disabled' : ''} aria-label="حذف الرسالة">حذف الرسالة</button>
             </div>
           </article>`).join('') + '</div>' : '<div class="developer-feedback-empty">لا توجد رسائل تطابق عوامل التصفية الحالية.</div>') : (developerFeedback?.error ? '<p class="developer-feedback-error" role="alert">' + escapeHtml(developerFeedback.error) + '</p>' : '')}
       </div>
