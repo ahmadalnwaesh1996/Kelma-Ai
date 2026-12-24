@@ -2172,19 +2172,21 @@ function renameKelmaProject(projectId) {
 
   const overlay = document.createElement('div');
   overlay.id = 'kelmaProjectRenameModal';
-  overlay.className = 'kelma-modal-overlay project-rename-overlay';
+  overlay.className = 'kelma-project-modal project-rename-overlay';
   overlay.innerHTML = `
-    <section class="kelma-modal project-rename-modal" role="dialog" aria-modal="true" aria-labelledby="projectRenameTitle">
-      <div class="kelma-modal-mark" aria-hidden="true"><span>✎</span></div>
+    <section class="kelma-project-dialog project-rename-modal" role="dialog" aria-modal="true" aria-labelledby="projectRenameTitle">
+      <div class="kelma-project-modal-icon" aria-hidden="true">✎</div>
       <h2 id="projectRenameTitle">إعادة تسمية المشروع</h2>
-      <p class="kelma-modal-description">اختر اسماً واضحاً يعكس محتوى مشروعك.</p>
-      <label class="project-rename-label" for="projectRenameInput">اسم المشروع</label>
-      <input id="projectRenameInput" class="project-rename-input" type="text" maxlength="80" autocomplete="off" />
-      <div class="project-rename-counter"><span id="projectRenameCount">0</span> / 80</div>
-      <div class="kelma-modal-actions">
-        <button type="button" class="project-rename-cancel">إلغاء</button>
-        <button type="button" class="project-rename-save">حفظ التغييرات</button>
-      </div>
+      <p>اختر اسماً واضحاً يعكس محتوى مشروعك.</p>
+      <form class="project-rename-form">
+        <label for="projectRenameInput">اسم المشروع</label>
+        <input id="projectRenameInput" class="project-rename-input" type="text" maxlength="80" autocomplete="off" />
+        <div class="project-rename-counter"><span id="projectRenameCount">0</span> / 80</div>
+        <div class="kelma-project-modal-actions">
+          <button type="button" class="kelma-project-cancel project-rename-cancel">إلغاء</button>
+          <button type="button" class="kelma-project-submit project-rename-save">حفظ التغييرات</button>
+        </div>
+      </form>
     </section>`;
   document.body.appendChild(overlay);
 
