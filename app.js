@@ -382,6 +382,11 @@ let developerGroqTestLoading = false;
 let developerGroqTestResult = null;
 let developerGroqFallbackTestLoading = false;
 let developerGroqFallbackTestResult = null;
+let developerFeedback = null;
+let developerFeedbackLoading = false;
+let developerFeedbackCategory = 'all';
+let developerFeedbackStatus = 'all';
+let developerFeedbackUpdating = null;
 
 let page = 'chat';
 let pageHistory = [];
@@ -7380,6 +7385,123 @@ function renderSettingsPage() {
    26. صفحة المطور
 ========================================== */
 
+async function loadDeveloperFeedback() {
+  if (!isDeveloperAdmin || !developerPanelToken || developerFeedbackLoading) return;
+  developerFeedbackLoading = true;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
+    const query = new URLSearchParams({ category: developerFeedbackCategory, status: developerFeedbackStatus });
+    const response = await fetch(API_URL + '/api/developer/feedback?' + query.toString(), {
+      method: 'GET', headers, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerFeedback = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر تحميل صندوق الرسائل.');
+    developerFeedback = { ok: true, items: Array.isArray(result.items) ? result.items : [] };
+  } catch (error) {
+    developerFeedback = { ok: false, error: error.message || 'تعذر الاتصال بالخادم.' };
+  } finally {
+    developerFeedbackLoading = false;
+    render();
+  }
+}
+
+async function updateDeveloperFeedbackStatus(id, status) {
+  if (!isDeveloperAdmin || !developerPanelToken || developerFeedbackUpdating) return;
+  developerFeedbackUpdating = id;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({
+      'Content-Type': 'application/json',
+      'X-Developer-Panel-Token': developerPanelToken
+    });
+    const response = await fetch(API_URL + '/api/developer/feedback/' + encodeURIComponent(id), {
+      method: 'PATCH', headers, cache: 'no-store',
+      body: JSON.stringify({ status })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerFeedback = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر تحديث حالة الرسالة.');
+    await loadDeveloperFeedback();
+    showNotice('تم تحديث حالة الرسالة.');
+  } catch (error) {
+    showNotice(error.message || 'تعذر تحديث حالة الرسالة.');
+  } finally {
+    developerFeedbackUpdating = null;
+    render();
+  }
+}
+
+function renderDeveloperFeedbackBox() {
+  const items = developerFeedback?.items || [];
+  const statusLabel = value => value === 'reviewing' ? 'قيد المراجعة' : value === 'resolved' ? 'تم الحل' : 'جديدة';
+  return `
+    <section class="settings-group developer-feedback-group" id="developer-feedback">
+      <div class="settings-group-heading">
+        <strong>صندوق الاقتراحات والبلاغات</strong>
+        <small>${developerFeedback?.ok ? items.length + ' رسالة' : 'رسائل المستخدمين الواردة'}</small>
+      </div>
+      <div class="settings-card developer-feedback-panel">
+        <p class="settings-note">رسائل المساعدة والدعم المرسلة من المستخدمين. هذه البيانات لا تظهر إلا لمسؤول التطبيق بعد فتح لوحة المطوّر.</p>
+        <div class="developer-feedback-filters">
+          <label>نوع الرسالة
+            <select class="settings-input" value="${escapeHtml(developerFeedbackCategory)}" onchange="developerFeedbackCategory=this.value;developerFeedback=null;loadDeveloperFeedback()">
+              <option value="all" ${developerFeedbackCategory === 'all' ? 'selected' : ''}>الكل</option>
+              <option value="suggestion" ${developerFeedbackCategory === 'suggestion' ? 'selected' : ''}>اقتراحات</option>
+              <option value="issue" ${developerFeedbackCategory === 'issue' ? 'selected' : ''}>مشكلات</option>
+            </select>
+          </label>
+          <label>حالة الرسالة
+            <select class="settings-input" onchange="developerFeedbackStatus=this.value;developerFeedback=null;loadDeveloperFeedback()">
+              <option value="all" ${developerFeedbackStatus === 'all' ? 'selected' : ''}>كل الحالات</option>
+              <option value="new" ${developerFeedbackStatus === 'new' ? 'selected' : ''}>جديدة</option>
+              <option value="reviewing" ${developerFeedbackStatus === 'reviewing' ? 'selected' : ''}>قيد المراجعة</option>
+              <option value="resolved" ${developerFeedbackStatus === 'resolved' ? 'selected' : ''}>تم الحل</option>
+            </select>
+          </label>
+          <button type="button" class="secondary-button" onclick="developerFeedback=null;loadDeveloperFeedback()" ${developerFeedbackLoading ? 'disabled' : ''}>تحديث القائمة</button>
+        </div>
+        ${developerFeedbackLoading ? '<p class="settings-note">جارٍ تحميل الرسائل…</p>' : ''}
+        ${developerFeedback?.ok ? (items.length ? '<div class="developer-feedback-list">' + items.map(item => `
+          <article class="developer-feedback-item">
+            <div class="developer-feedback-item-head">
+              <strong>${item.category === 'suggestion' ? 'اقتراح' : 'الإبلاغ عن مشكلة'}</strong>
+              <small>${escapeHtml(new Date(item.created_at).toLocaleString('ar-JO'))}</small>
+            </div>
+            <p>${escapeHtml(item.message)}</p>
+            <div class="developer-feedback-meta">
+              <span>${item.contact_email ? 'البريد: ' + escapeHtml(item.contact_email) : 'لم يرفق بريداً للتواصل'}</span>
+              <span>${item.page ? 'الصفحة: ' + escapeHtml(item.page) : ''}</span>
+            </div>
+            <div class="developer-feedback-item-actions">
+              <span class="developer-feedback-status is-${escapeHtml(item.status)}">${statusLabel(item.status)}</span>
+              <label>تحديث الحالة
+                <select class="settings-input" onchange="updateDeveloperFeedbackStatus('${escapeHtml(item.id)}',this.value)" ${developerFeedbackUpdating === item.id ? 'disabled' : ''}>
+                  <option value="new" ${item.status === 'new' ? 'selected' : ''}>جديدة</option>
+                  <option value="reviewing" ${item.status === 'reviewing' ? 'selected' : ''}>قيد المراجعة</option>
+                  <option value="resolved" ${item.status === 'resolved' ? 'selected' : ''}>تم الحل</option>
+                </select>
+              </label>
+            </div>
+          </article>`).join('') + '</div>' : '<div class="developer-feedback-empty">لا توجد رسائل تطابق عوامل التصفية الحالية.</div>') : (developerFeedback?.error ? '<p class="settings-note" role="alert">' + escapeHtml(developerFeedback.error) + '</p>' : '')}
+      </div>
+    </section>
+  `;
+}
+
 function renderDeveloperUnlockPage() {
   return `
     <main class="standard-page developer-page">
@@ -7430,6 +7552,7 @@ async function unlockDeveloperPanel() {
     persistNavigationState();
     render();
     loadDeveloperDiagnostics();
+    loadDeveloperFeedback();
   } catch (error) {
     developerUnlockError = error.message || 'تعذر التحقق من الرقم السري.';
   } finally {
@@ -8190,6 +8313,7 @@ function renderApp() {
     initializeGoogleIdentityButton();
   }
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
+  if (page === 'developer' && isDeveloperAdmin && developerPanelToken && !developerFeedback && !developerFeedbackLoading) loadDeveloperFeedback();
 
   if (page === 'chat') {
     autoGrowComposer(
