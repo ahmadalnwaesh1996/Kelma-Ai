@@ -426,7 +426,7 @@ app.get("/api/developer/feedback", developerFeedbackLimiter, async (req, res) =>
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   try {
     const response = await fetch(SUPABASE_URL + "/rest/v1/kelma_feedback_submissions?" + params.toString(), {
-      headers: { apikey: secret, Authorization: "Bearer " + secret },
+      headers: { apikey: secret },
       signal: AbortSignal.timeout(10000)
     });
     if (!response.ok) {
@@ -457,7 +457,6 @@ app.patch("/api/developer/feedback/:id", developerFeedbackLimiter, async (req, r
       method: "PATCH",
       headers: {
         apikey: secret,
-        Authorization: "Bearer " + secret,
         "Content-Type": "application/json",
         Prefer: "return=representation"
       },
