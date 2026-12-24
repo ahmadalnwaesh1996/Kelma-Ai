@@ -2103,7 +2103,6 @@ function openGoogleSignInSheet() {
   if (button) {
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
-    button.innerHTML = '<span class="google-brand-mark" aria-hidden="true">G</span><span>جارٍ الانتقال إلى Google…</span>';
   }
   try {
     closeGoogleSignInSheet();
@@ -2120,7 +2119,6 @@ function openGoogleSignInSheet() {
     if (button) {
       button.disabled = false;
       button.removeAttribute('aria-busy');
-      button.innerHTML = '<span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span>';
     }
   }
 }
@@ -6630,7 +6628,7 @@ function renderLoginPage() {
           <p class="auth-attachment-hint">يمكنك إنشاء حساب مجاني للبدء، أو العودة للمتابعة كزائر دون مرفقات.</p>
         ` : ''}
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد تسجيل الدخول.</div>' : ''}
-        <div id="googleSignInButton" class="google-login-host google-oauth-button" role="group" aria-label="تسجيل الدخول باستخدام Google"></div>
+        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="signInWithGoogleOAuth(this)"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signInWithEmail()">
           <label for="loginEmail">البريد الإلكتروني</label>
@@ -6663,7 +6661,7 @@ function renderRegisterPage() {
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد إنشاء الحساب.</div>' : ''}
-        <div id="googleSignInButton" class="google-login-host google-oauth-button" role="group" aria-label="تسجيل الدخول باستخدام Google"></div>
+        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="signInWithGoogleOAuth(this)"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signUpWithEmail()">
           <label for="registerEmail">البريد الإلكتروني</label>
@@ -8447,7 +8445,6 @@ function renderApp() {
     ${content}
     ${renderSidebar()}
   `;
-  if (page === 'login' || page === 'register') initializeGoogleIdentityButton();
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
   if (page === 'developer' && isDeveloperAdmin && developerPanelToken && !developerFeedback && !developerFeedbackLoading) loadDeveloperFeedback();
 
