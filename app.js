@@ -8679,7 +8679,7 @@ function renderDeveloperPage() {
     '<article class="is-returned"><span>نسبة عودة الإشارات</span><strong>' + earlyReturnRate.toLocaleString('ar-JO') + '٪</strong><small>' + earlyReappeared.toLocaleString('ar-JO') + ' إشارة عادت بعد اختفائها</small></article>' +
     '</div>';
   const earlyWarningHistoryMarkup = '<div class="developer-early-history"><div class="developer-early-history-heading"><strong>السجل التاريخي للإشارات</strong><small>' + (developerEarlyWarningHistoryLoaded ? earlyTotal.toLocaleString('ar-JO') + ' سجل' : 'بانتظار تحميل السجل') + '</small></div>' +
-    '<div class="developer-early-test-panel"><div class="developer-early-test-copy"><strong>اختبار دورة الإشارة</strong><span>اختبار معزول لا يغيّر السجل الحقيقي</span></div><button type="button" class="primary-button developer-early-test-button" data-early-warning-test aria-live="polite" ' + (developerEarlyWarningTestLoading ? 'disabled' : '') + '>' + (developerEarlyWarningTestLoading ? 'جارٍ الاختبار…' : '▶ بدء الاختبار') + '</button></div>' +
+    '<div class="developer-early-test-panel"><div class="developer-early-test-copy"><strong>اختبار دورة الإشارة</strong><span>اختبار معزول لا يغيّر السجل الحقيقي</span></div><button type="button" class="primary-button developer-early-test-button" onclick="runDeveloperEarlyWarningLifecycleTest()" aria-live="polite" ' + (developerEarlyWarningTestLoading ? 'disabled aria-busy="true"' : '') + '>' + (developerEarlyWarningTestLoading ? 'جارٍ الاختبار…' : '▶ بدء الاختبار') + '</button></div>' +
     (developerEarlyWarningTestResult ? '<div class="developer-early-test-result ' + (developerEarlyWarningTestResult.success ? 'is-success' : 'is-error') + '"><strong>' + (developerEarlyWarningTestResult.success ? '✓ اكتمل الاختبار بنجاح' : 'تعذر إكمال الاختبار') + '</strong>' + (developerEarlyWarningTestResult.success ? '<span>مرات الظهور: ' + developerEarlyWarningTestResult.occurrenceCount + ' · مرات العودة: ' + developerEarlyWarningTestResult.reappearanceCount + '</span>' + developerEarlyWarningTestResult.stages.map(stage => '<small>✓ ' + escapeHtml(stage.label) + '</small>').join('') + '<small>تم تنظيف بيانات الاختبار بعد التحقق.</small>' : '<small>' + escapeHtml(developerEarlyWarningTestResult.error || 'حدث خطأ أثناء الاختبار.') + '</small>') + '</div>' : '') +
     (developerEarlyWarningHistoryLoaded ? earlyStatsMarkup : '') +
     (!developerEarlyWarningHistoryLoaded
@@ -9684,14 +9684,6 @@ async function runDeveloperEarlyWarningLifecycleTest() {
   }
 }
 
-document.addEventListener('click', event => {
-  const target = event.target instanceof Element ? event.target : event.target?.parentElement;
-  const button = target?.closest('[data-early-warning-test]');
-  if (!button) return;
-  event.preventDefault();
-  event.stopPropagation();
-  runDeveloperEarlyWarningLifecycleTest();
-}, true);
 
    28. ربط الأحداث
 ========================================== */
