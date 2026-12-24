@@ -31012,3 +31012,14 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
  #view .developer-history-date input{width:calc(100% - 28px);font-size:11px}
  #view .developer-history-export{grid-column:1/-1;width:100%}
 }
+
+
+/* 2.8.165 — actionable alert context */
+#view .developer-alert-meta{display:flex;flex-wrap:wrap;gap:5px 13px;margin:6px 0;color:var(--text-muted,#929aa8);font-size:10px;line-height:1.7}
+#view .developer-alert-recommendation{display:block;margin-top:5px;color:var(--text-muted,#aab2bf);font-size:11px;line-height:1.8}
+#view .developer-alert-review{display:inline-flex;align-items:center;gap:7px;margin-top:9px;padding:6px 10px;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:9px;background:rgba(196,245,43,.055);color:var(--text,#e5e7eb);font:inherit;font-size:10px;cursor:pointer;transition:border-color .18s ease,background .18s ease}
+#view .developer-alert-review:hover{border-color:rgba(196,245,43,.4);background:rgba(196,245,43,.11)}
+#view .developer-alert-review span{color:var(--accent,#c4f52b)}
+#view .developer-alert-item.is-high .developer-alert-review{border-color:rgba(239,133,128,.22)}
+@media(max-width:560px){#view .developer-alert-item{gap:9px;padding:12px 10px}#view .developer-alert-meta{flex-direction:column;gap:1px}}
+
