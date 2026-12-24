@@ -7895,11 +7895,6 @@ function renderDeveloperFeedbackBox() {
 function renderDeveloperUnlockPage() {
   return `
     <main class="standard-page developer-page is-immersive">
-      <div class="developer-unlock-top">
-        <button class="menu-toggle menu-toggle-back" type="button" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة" title="رجوع">
-          <svg class="menu-toggle-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </button>
-      </div>
       <div class="page-heading" style="text-align:center">
         <h1>حماية لوحة المطوّر</h1>
         <p>أدخل الرقم السري الخاص بك للمتابعة</p>
