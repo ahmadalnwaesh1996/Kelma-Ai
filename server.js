@@ -60,6 +60,82 @@ let lastSearchDiagnostics = null;
 let lastSearchDiagnosticsRequestId = null;
 let lastSuccessfulSearchAt = null;
 
+function safeSearchRunCount(value) {
+  const number = Number(value);
+  return Number.isFinite(number) && number >= 0 ? Math.min(1000000000, Math.floor(number)) : 0;
+}
+function buildDeveloperSearchRunRow(snapshot) {
+  if (!snapshot || !["completed", "failed"].includes(snapshot.status)) return null;
+  const pipeline = snapshot.aiTopicPipeline && typeof snapshot.aiTopicPipeline === "object" ? snapshot.aiTopicPipeline : null;
+  const lanes = Array.isArray(snapshot.searchLanes) ? snapshot.searchLanes.slice(0, 30).map(item => ({
+    lane: String(item?.lane || "general").slice(0, 64),
+    returned: safeSearchRunCount(item?.returned),
+    ranked: safeSearchRunCount(item?.ranked),
+    validated: safeSearchRunCount(item?.validated),
+    selected: safeSearchRunCount(item?.selected),
+    failed: item?.failed === true
+  })) : [];
+  const metrics = {
+    searchLanes: lanes,
+    dateGateInput: safeSearchRunCount(snapshot.dateGateInput),
+    dateGatePassed: safeSearchRunCount(snapshot.dateGatePassed),
+    dateGateRejected: safeSearchRunCount(snapshot.dateGateRejected),
+    matchedAndRanked: safeSearchRunCount(snapshot.matchedAndRanked),
+    uniqueReturned: safeSearchRunCount(snapshot.uniqueReturned),
+    fallbackScraped: safeSearchRunCount(snapshot.fallbackScraped),
+    aggregatorOriginalPublisherVerified: safeSearchRunCount(snapshot.aggregatorOriginalPublisherVerified)
+  };
+  if (pipeline) {
+    const publisherTypes = pipeline.finalPublisherTypes && typeof pipeline.finalPublisherTypes === "object" ? pipeline.finalPublisherTypes : {};
+    metrics.aiTopicPipeline = {
+      finalSourceCount: safeSearchRunCount(pipeline.finalSourceCount),
+      finalSourcesWithFullText: safeSearchRunCount(pipeline.finalSourcesWithFullText),
+      finalSourcesSnippetOnly: safeSearchRunCount(pipeline.finalSourcesSnippetOnly),
+      finalFullTextPublisherDomains: safeSearchRunCount(pipeline.finalFullTextPublisherDomains),
+      citedSourceCount: safeSearchRunCount(pipeline.citedSourceCount),
+      uncitedSourceCount: safeSearchRunCount(pipeline.uncitedSourceCount),
+      finalPublisherTypes: {
+        official: safeSearchRunCount(publisherTypes.official),
+        independent: safeSearchRunCount(publisherTypes.independent),
+        research: safeSearchRunCount(publisherTypes.research),
+        other: safeSearchRunCount(publisherTypes.other)
+      }
+    };
+  }
+  const finalCount = pipeline && Number.isFinite(Number(pipeline.finalSourceCount))
+    ? safeSearchRunCount(pipeline.finalSourceCount) : safeSearchRunCount(snapshot.uniqueReturned);
+  return {
+    status: snapshot.status,
+    started_at: snapshot.startedAt || null,
+    completed_at: snapshot.completedAt || snapshot.failedAt || snapshot.recordedAt || new Date().toISOString(),
+    duration_ms: snapshot.durationMs == null ? null : safeSearchRunCount(snapshot.durationMs),
+    received_count: safeSearchRunCount(snapshot.received),
+    candidate_count: safeSearchRunCount(snapshot.matchedAndRanked ?? snapshot.candidateCount),
+    validated_count: safeSearchRunCount(snapshot.uniqueReturned ?? snapshot.validatedCount),
+    final_result_count: finalCount,
+    search_query_count: safeSearchRunCount(snapshot.searchQueryCount),
+    failed_query_count: safeSearchRunCount(snapshot.searchQueryFailures),
+    failure_type: snapshot.failureType ? String(snapshot.failureType).slice(0, 80) : null,
+    metrics
+  };
+}
+async function persistDeveloperSearchRun(snapshot) {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const row = buildDeveloperSearchRunRow(snapshot);
+  if (!secret || !row) return;
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/developer_search_runs", {
+      method: "POST",
+      headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify(row),
+      signal: AbortSignal.timeout(6000)
+    });
+    if (!response.ok) console.error("Developer search history write failed:", { status: response.status, completedAt: row.completed_at });
+  } catch (error) {
+    console.error("Developer search history write unavailable:", { message: String(error?.message || "database error").slice(0, 100) });
+  }
+}
+
 function persistDeveloperLog(kind, level, category, message, metadata = {}, at = new Date().toISOString()) {
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!secret) return;
@@ -804,6 +880,32 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       console.error("Developer history read unavailable:", { requestId: req.requestId, message: String(historyError?.message || "database error").slice(0, 100) });
     }
   }
+
+  let searchHistory = [];
+  let searchHistoryAvailable = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  if (searchHistoryAvailable) {
+    try {
+      const searchHistoryParams = new URLSearchParams({
+        select: "id,status,started_at,completed_at,duration_ms,received_count,candidate_count,validated_count,final_result_count,search_query_count,failed_query_count,failure_type,metrics",
+        order: "completed_at.desc",
+        limit: "20"
+      });
+      const searchHistoryResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_search_runs?" + searchHistoryParams.toString(), {
+        headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (searchHistoryResponse.ok) {
+        const rows = await searchHistoryResponse.json();
+        searchHistory = Array.isArray(rows) ? rows : [];
+      } else {
+        searchHistoryAvailable = false;
+        console.error("Developer search history read failed:", { requestId: req.requestId, status: searchHistoryResponse.status });
+      }
+    } catch (searchHistoryError) {
+      searchHistoryAvailable = false;
+      console.error("Developer search history read unavailable:", { requestId: req.requestId, message: String(searchHistoryError?.message || "database error").slice(0, 100) });
+    }
+  }
   return res.json({
     checkedAt,
     server: {
@@ -847,6 +949,8 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     history: persistentHistory,
     historyAvailable,
     historyCount: persistentHistory.length,
+    searchHistory,
+    searchHistoryAvailable,
     search: {
       ...(lastSearchDiagnostics || {}),
       lastSuccessfulAt: lastSuccessfulSearchAt
@@ -4336,6 +4440,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
         lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
         lastSearchDiagnostics.failureType = "no_valid_results";
         lastSearchDiagnostics.recordedAt = lastSearchDiagnostics.failedAt;
+        void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
       }
       return res.status(404).json({
         error: "لم يعثر البحث على صفحات مفيدة ومرتبطة بسؤالك. جرّب كتابة سؤال أكثر تحديداً."
@@ -4835,6 +4940,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       const startedMs = Date.parse(lastSearchDiagnostics.startedAt || "");
       lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
       lastSearchDiagnostics.recordedAt = searchCompletedAt;
+      void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
     }
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
     return res.json({ answer, sources, ...(companySourceInventory.length ? { discoveredSources: companySourceInventory } : {}), grounded, provider: "Tavily" });
@@ -4848,6 +4954,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
       lastSearchDiagnostics.failureType = error.name === "AbortError" || error.name === "TimeoutError" ? "timeout" : "search_error";
       lastSearchDiagnostics.recordedAt = searchFailedAt;
+      void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
     }
     setSearchProgress(searchId, { stage: "failed", error: error.name === "AbortError" ? "timeout" : "search_error" });
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";
