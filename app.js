@@ -8450,6 +8450,34 @@ function renderDeveloperPage() {
     });
   });
   const bestHistoricalLane = Object.entries(historicalLaneTotals).sort((a, b) => b[1] - a[1])[0] || null;
+  const evolutionRuns = completedDeveloperSearchRuns.filter(run => Number.isFinite(Number(run.duration_ms)) && Number(run.duration_ms) > 0 && Number.isFinite(Number(run.final_result_count)));
+  const evolutionHalf = Math.floor(evolutionRuns.length / 2);
+  const newerEvolutionRuns = evolutionRuns.slice(0, evolutionHalf);
+  const olderEvolutionRuns = evolutionRuns.slice(evolutionHalf);
+  const evolutionAverage = (runs, field) => runs.length ? runs.reduce((sum, run) => sum + Number(run[field] || 0), 0) / runs.length : null;
+  const newerDurationAvg = evolutionAverage(newerEvolutionRuns, 'duration_ms');
+  const olderDurationAvg = evolutionAverage(olderEvolutionRuns, 'duration_ms');
+  const newerResultsAvg = evolutionAverage(newerEvolutionRuns, 'final_result_count');
+  const olderResultsAvg = evolutionAverage(olderEvolutionRuns, 'final_result_count');
+  const durationChangePct = olderDurationAvg > 0 ? Math.round((newerDurationAvg - olderDurationAvg) / olderDurationAvg * 100) : null;
+  const resultsChangePct = olderResultsAvg > 0 ? Math.round((newerResultsAvg - olderResultsAvg) / olderResultsAvg * 100) : null;
+  const evolutionLaneLeader = runs => {
+    const totals = {};
+    runs.forEach(run => (Array.isArray(run.metrics?.searchLanes) ? run.metrics.searchLanes : []).forEach(lane => {
+      const key = String(lane.lane || 'general');
+      totals[key] = (totals[key] || 0) + Number(lane.selected || 0);
+    }));
+    return Object.entries(totals).sort((a, b) => b[1] - a[1])[0]?.[0] || null;
+  };
+  const olderEvolutionLane = evolutionLaneLeader(olderEvolutionRuns);
+  const newerEvolutionLane = evolutionLaneLeader(newerEvolutionRuns);
+  const evolutionAlerts = [];
+  if (durationChangePct !== null && durationChangePct >= 15) evolutionAlerts.push('ارتفع متوسط زمن التنفيذ بنحو ' + durationChangePct + '% مقارنة بالفترة الأقدم.');
+  if (resultsChangePct !== null && resultsChangePct <= -20) evolutionAlerts.push('انخفض متوسط النتائج النهائية بنحو ' + Math.abs(resultsChangePct) + '%.');
+  const evolutionTrendLabel = value => value === null ? 'غير كافٍ' : value <= -10 ? 'تحسّن' : value >= 10 ? 'تراجع' : 'مستقر';
+  const searchEvolutionMarkup = evolutionRuns.length < 4
+    ? '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>تحليل تطوّر جودة البحث</strong><span>قيد جمع البيانات</span></div><p>نحتاج إلى 4 عمليات بحث مكتملة على الأقل لبدء مقارنة عادلة بين الفترتين. المتاح حالياً: ' + evolutionRuns.length + '.</p></section>'
+    : '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>تحليل تطوّر جودة البحث</strong><span>مقارنة أحدث ' + evolutionRuns.length + ' عمليات</span></div><div class="developer-search-evolution-grid"><article><small>زمن التنفيذ</small><b>' + (newerDurationAvg / 1000).toFixed(1) + ' ث</b><span class="' + (durationChangePct >= 10 ? 'is-worse' : durationChangePct <= -10 ? 'is-better' : '') + '">' + evolutionTrendLabel(durationChangePct) + (durationChangePct === null ? '' : ' · ' + (durationChangePct > 0 ? '+' : '') + durationChangePct + '%') + '</span></article><article><small>النتائج النهائية</small><b>' + newerResultsAvg.toFixed(1) + '</b><span class="' + (resultsChangePct <= -15 ? 'is-worse' : resultsChangePct >= 15 ? 'is-better' : '') + '">' + evolutionTrendLabel(resultsChangePct) + (resultsChangePct === null ? '' : ' · ' + (resultsChangePct > 0 ? '+' : '') + resultsChangePct + '%') + '</span></article></div><p class="developer-search-evolution-lane">المسار الأكثر مساهمة: <b>' + escapeHtml(searchLaneLabels[newerEvolutionLane] || newerEvolutionLane || 'غير محدد') + '</b>' + (olderEvolutionLane && newerEvolutionLane && olderEvolutionLane !== newerEvolutionLane ? ' · تغيّر عن الفترة الأقدم من ' + escapeHtml(searchLaneLabels[olderEvolutionLane] || olderEvolutionLane) : '') + '</p>' + (evolutionAlerts.length ? '<div class="developer-search-evolution-alert"><b>مؤشرات تستحق المراجعة</b><ul>' + evolutionAlerts.map(item => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul></div>' : '<p class="developer-search-evolution-ok">لم يظهر تراجع واضح وفق حدود المقارنة الحالية.</p>') + '<small class="developer-search-evolution-note">المقارنة بين نصف أحدث ونصف أقدم من العمليات المكتملة المتاحة؛ المؤشرات وصفية ولا تثبت سبب التغيّر.</small></section>';
   const searchHistoryMarkup = data.searchHistoryAvailable !== true
     ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>السجل الدائم غير متاح حالياً</strong><p>تحقق من اتصال قاعدة البيانات وصلاحيات سجل عمليات البحث.</p></div></div>'
     : !recentDeveloperSearchRuns.length
@@ -8460,6 +8488,7 @@ function renderDeveloperPage() {
         '<div><span>متوسط النتائج النهائية</span><strong>' + (averageFinalSearchResults === null ? '—' : averageFinalSearchResults) + '</strong></div>' +
         '<div><span>المسار الأكثر مساهمة</span><strong>' + (bestHistoricalLane ? escapeHtml(searchLaneLabels[bestHistoricalLane[0]] || bestHistoricalLane[0]) : '—') + '</strong></div>' +
         '</div>' +
+        searchEvolutionMarkup +
         '<div class="developer-search-run-list">' + recentDeveloperSearchRuns.map(run => {
           const runDate = run.completed_at ? new Date(run.completed_at) : null;
           const dateLabel = runDate && Number.isFinite(runDate.getTime()) ? runDate.toLocaleString('ar-JO') : 'وقت غير محدد';
