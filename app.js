@@ -7998,7 +7998,7 @@ function exportDeveloperTimeline() {
   if (!section) return;
   const rows = Array.isArray(developerDiagnostics?.data?.history) ? developerDiagnostics.data.history : [];
   if (!rows.length) {
-    showNotice('لا توجد سجلات محفوظة لتصديرها.', 'info');
+    showNotice('لا توجد سجلات محفوظة لتصديرها.');
     return;
   }
   const payload = {
@@ -8026,7 +8026,7 @@ function exportDeveloperTimeline() {
   link.click();
   link.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-  showNotice('تم تجهيز تقرير السجل الزمني بصيغة JSON.', 'success');
+  showNotice('تم تجهيز تقرير السجل الزمني بصيغة JSON.');
 }
 
 document.addEventListener('input', event => {
