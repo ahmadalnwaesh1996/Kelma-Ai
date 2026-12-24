@@ -858,6 +858,12 @@ app.post("/api/developer/early-warnings/test", developerFeedbackLimiter, async (
     const result = Array.isArray(rows) ? rows[0] : null;
     const passed = Boolean(result && result.stage === "reappeared" && Number(result.occurrence_count) === 2 && Number(result.reappearance_count) === 1 && result.disappeared_at === null);
     if (!passed) throw new Error("TEST_ASSERTION_FAILED");
+    const cleanupResponse = await fetch(rowUrl, {
+      method: "DELETE", headers: { apikey: secret, Prefer: "return=minimal" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!cleanupResponse.ok) throw new Error("TEST_CLEANUP_FAILED");
+    created = false;
     return res.json({
       success: true, isolated: true,
       stages: [
@@ -866,7 +872,8 @@ app.post("/api/developer/early-warnings/test", developerFeedbackLimiter, async (
         { key: "reappeared", label: "تسجيل عودة الإشارة", success: true }
       ],
       occurrenceCount: Number(result.occurrence_count),
-      reappearanceCount: Number(result.reappearance_count)
+      reappearanceCount: Number(result.reappearance_count),
+      cleaned: true
     });
   } catch (error) {
     console.error("Developer early warning lifecycle test failed:", { requestId: req.requestId, message: String(error?.message || "test failed").slice(0, 100) });
