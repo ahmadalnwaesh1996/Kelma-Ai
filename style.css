@@ -31167,3 +31167,8 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-alert-analysis.is-clear strong{color:var(--accent,#c4f52b);font-size:11px}
 #view .developer-alert-analysis.is-clear p{margin:4px 0 0}
 @media(max-width:560px){#view .developer-alert-analysis{padding:10px}#view .developer-alert-analysis-top{flex-direction:column;gap:2px}}
+
+
+/* Diagnostic evidence shown by the smart alert analysis. */
+.developer-alert-analysis-metric{margin:8px 0;padding:8px 10px;border:1px solid rgba(196,245,43,.14);border-radius:10px;background:rgba(196,245,43,.035);color:var(--text-secondary,#aab0bd);font-size:.84rem;line-height:1.7}
+.developer-alert-analysis-metric b{color:var(--text-primary,#f3f5f7);font-weight:700}
