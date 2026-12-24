@@ -721,6 +721,76 @@ async function readDeveloperAlertData() {
   return { items: Array.isArray(items) ? items : [], history: Array.isArray(history) ? history : [] };
 }
 
+async function readDeveloperEarlyWarningHistory() {
+  const response = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?select=warning_key,title,detail,recommendation,first_seen,last_seen,disappeared_at,is_active&order=last_seen.desc&limit=100", {
+    headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY },
+    signal: AbortSignal.timeout(8000)
+  });
+  if (!response.ok) throw new Error("EARLY_WARNING_HISTORY_READ_FAILED");
+  const rows = await response.json();
+  return Array.isArray(rows) ? rows : [];
+}
+
+app.get("/api/developer/early-warnings", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  try {
+    return res.json({ items: await readDeveloperEarlyWarningHistory() });
+  } catch (error) {
+    console.error("Developer early warning history read failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
+    return res.status(502).json({ error: "تعذر تحميل السجل التاريخي للإشارات الاستباقية." });
+  }
+});
+
+app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  if (!Array.isArray(req.body?.warnings) || req.body.warnings.length > 10) {
+    return res.status(400).json({ error: "قائمة الإشارات الاستباقية غير صالحة." });
+  }
+  const warnings = [];
+  for (const item of req.body.warnings) {
+    const title = String(item?.title || "").trim().slice(0, 180);
+    if (!title) return res.status(400).json({ error: "عنوان الإشارة غير صالح." });
+    const detail = String(item?.detail || "").trim().slice(0, 500);
+    const recommendation = String(item?.recommendation || "").trim().slice(0, 500);
+    const warningKey = createHash("sha256").update(title).digest("hex");
+    warnings.push({
+      warning_key: warningKey,
+      title,
+      detail,
+      recommendation,
+      is_active: true,
+      last_seen: new Date().toISOString(),
+      disappeared_at: null,
+      updated_at: new Date().toISOString()
+    });
+  }
+
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const deactivateResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?is_active=eq.true", {
+      method: "PATCH",
+      headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ is_active: false, disappeared_at: new Date().toISOString(), updated_at: new Date().toISOString() }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!deactivateResponse.ok) throw new Error("EARLY_WARNING_DEACTIVATE_FAILED");
+
+    if (warnings.length) {
+      const upsertResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?on_conflict=warning_key", {
+        method: "POST",
+        headers: { apikey: secret, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(warnings),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!upsertResponse.ok) throw new Error("EARLY_WARNING_UPSERT_FAILED");
+    }
+    return res.json({ items: await readDeveloperEarlyWarningHistory() });
+  } catch (error) {
+    console.error("Developer early warning history sync failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
+    return res.status(502).json({ error: "تعذر حفظ سجل الإشارات الاستباقية حالياً." });
+  }
+});
+
 app.get("/api/developer/alerts", developerFeedbackLimiter, async (req, res) => {
   if (!requireDeveloperAlertAccess(req, res)) return;
   try {
