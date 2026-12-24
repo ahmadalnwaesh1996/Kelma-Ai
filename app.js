@@ -8679,8 +8679,8 @@ function renderDeveloperPage() {
     '<article class="is-returned"><span>نسبة عودة الإشارات</span><strong>' + earlyReturnRate.toLocaleString('ar-JO') + '٪</strong><small>' + earlyReappeared.toLocaleString('ar-JO') + ' إشارة عادت بعد اختفائها</small></article>' +
     '</div>';
   const earlyWarningHistoryMarkup = '<div class="developer-early-history"><div class="developer-early-history-heading"><strong>السجل التاريخي للإشارات</strong><small>' + (developerEarlyWarningHistoryLoaded ? earlyTotal.toLocaleString('ar-JO') + ' سجل' : 'بانتظار تحميل السجل') + '</small></div>' +
-    '<div class="developer-early-test-panel"><div class="developer-early-test-copy"><strong>اختبار دورة الإشارة</strong><span>اختبار معزول لا يغيّر السجل الحقيقي</span></div><button type="button" class="primary-button developer-early-test-button" onclick="runDeveloperEarlyWarningLifecycleTest()" aria-live="polite" ' + (developerEarlyWarningTestLoading ? 'disabled aria-busy="true"' : '') + '>' + (developerEarlyWarningTestLoading ? 'جارٍ الاختبار…' : '▶ بدء الاختبار') + '</button></div>' +
-    (developerEarlyWarningTestResult ? '<div class="developer-early-test-result ' + (developerEarlyWarningTestResult.success ? 'is-success' : 'is-error') + '"><strong>' + (developerEarlyWarningTestResult.success ? '✓ اكتمل الاختبار بنجاح' : 'تعذر إكمال الاختبار') + '</strong>' + (developerEarlyWarningTestResult.success ? '<span>مرات الظهور: ' + developerEarlyWarningTestResult.occurrenceCount + ' · مرات العودة: ' + developerEarlyWarningTestResult.reappearanceCount + '</span>' + developerEarlyWarningTestResult.stages.map(stage => '<small>✓ ' + escapeHtml(stage.label) + '</small>').join('') + '<small>تم تنظيف بيانات الاختبار بعد التحقق.</small>' : '<small>' + escapeHtml(developerEarlyWarningTestResult.error || 'حدث خطأ أثناء الاختبار.') + '</small>') + '</div>' : '') +
+    '<div class="developer-early-test-panel"><div class="developer-early-test-copy"><strong>اختبار دورة الإشارة</strong><span>اختبار معزول لا يغيّر السجل الحقيقي</span></div><button type="button" class="primary-button developer-early-test-button" onclick="runDeveloperEarlyWarningLifecycleTest()" aria-live="polite">▶ بدء الاختبار</button></div>' +
+    '<div class="developer-early-test-result" data-early-warning-test-result hidden></div>' +
     (developerEarlyWarningHistoryLoaded ? earlyStatsMarkup : '') +
     (!developerEarlyWarningHistoryLoaded
       ? '<p class="developer-early-history-empty">سيظهر هنا تاريخ الإشارات بعد مزامنة الفحص.</p>'
@@ -9648,14 +9648,18 @@ async function runDeveloperEarlyWarningLifecycleTest() {
 
   developerEarlyWarningTestLoading = true;
   developerEarlyWarningTestResult = null;
-  const activeButton = document.querySelector('[data-early-warning-test]');
-  if (activeButton) {
-    activeButton.disabled = true;
-    activeButton.classList.add('is-loading');
-    activeButton.textContent = 'جارٍ الاختبار…';
-    activeButton.setAttribute('aria-busy', 'true');
+  const button = document.querySelector('.developer-early-test-button');
+  const resultBox = document.querySelector('[data-early-warning-test-result]');
+  if (button) {
+    button.disabled = true;
+    button.classList.add('is-loading');
+    button.textContent = 'جارٍ الاختبار…';
+    button.setAttribute('aria-busy', 'true');
   }
-  renderDeveloperPreservingScroll();
+  if (resultBox) {
+    resultBox.hidden = true;
+    resultBox.textContent = '';
+  }
 
   try {
     const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
@@ -9670,20 +9674,35 @@ async function runDeveloperEarlyWarningLifecycleTest() {
       developerDiagnostics = null;
       throw new Error(developerUnlockError);
     }
-    if (!response.ok) throw new Error(result.error || 'تعذر تنفيذ الاختبار.');
-    if (result.success !== true || result.cleaned !== true) {
+    if (!response.ok) throw new Error(result.error || ('تعذر تنفيذ الاختبار (HTTP ' + response.status + ').'));
+    if (result.success !== true || result.cleaned !== true || !Array.isArray(result.stages)) {
       throw new Error('لم يؤكد الخادم اكتمال الاختبار وتنظيف بياناته.');
     }
     developerEarlyWarningTestResult = result;
   } catch (error) {
-    developerEarlyWarningTestResult = { success: false, error: error.message || 'تعذر تنفيذ الاختبار.' };
+    developerEarlyWarningTestResult = { success: false, error: error?.message || 'تعذر تنفيذ الاختبار.' };
   } finally {
     developerEarlyWarningTestLoading = false;
-    if (page === 'developer') renderDeveloperPreservingScroll();
-    else render();
+    if (button) {
+      button.disabled = false;
+      button.classList.remove('is-loading');
+      button.removeAttribute('aria-busy');
+      button.textContent = '▶ بدء الاختبار';
+    }
+    if (resultBox && page === 'developer' && developerEarlyWarningTestResult) {
+      const result = developerEarlyWarningTestResult;
+      resultBox.className = 'developer-early-test-result ' + (result.success ? 'is-success' : 'is-error');
+      if (result.success) {
+        const stages = result.stages.map(stage => '<small>✓ ' + escapeHtml(stage.label) + '</small>').join('');
+        resultBox.innerHTML = '<strong>✓ اكتمل الاختبار بنجاح</strong><span>مرات الظهور: ' + Number(result.occurrenceCount || 0) + ' · مرات العودة: ' + Number(result.reappearanceCount || 0) + '</span>' + stages + '<small>تم تنظيف بيانات الاختبار بعد التحقق.</small>';
+      } else {
+        resultBox.innerHTML = '<strong>تعذر إكمال الاختبار</strong><small>' + escapeHtml(result.error || 'حدث خطأ أثناء الاختبار.') + '</small>';
+      }
+      resultBox.hidden = false;
+    }
+    if (page !== 'developer') render();
   }
 }
-
 
    28. ربط الأحداث
 ========================================== */
