@@ -30984,3 +30984,31 @@ html[data-theme="light"] #view .developer-page .developer-section-current{backgr
  #view .developer-page .developer-page-heading p{font-size:10px}
  #view .developer-page .developer-section-current{top:54px}
 }
+
+
+/* 2.8.164 — persistent timeline filters and export */
+#view .developer-history-toolbar{align-items:center;justify-content:flex-start}
+#view .developer-history-toolbar .developer-diagnostic-search{flex:1 1 100%;max-width:100%}
+#view .developer-history-toolbar select,
+#view .developer-history-date input{
+ min-height:38px;padding:7px 10px;border:1px solid var(--border-color,rgba(255,255,255,.12));
+ border-radius:10px;background:var(--surface-secondary,#182235);color:var(--text,#e5e7eb);
+ font:inherit;font-size:12px;outline:none;color-scheme:dark
+}
+#view .developer-history-toolbar select:focus,
+#view .developer-history-date input:focus{border-color:var(--accent,#c4f52b);box-shadow:0 0 0 3px rgba(196,245,43,.10)}
+#view .developer-history-date{display:flex;align-items:center;gap:6px;color:var(--text-muted,#9ca3af);font-size:11px}
+#view .developer-history-date input{min-width:0;width:145px}
+#view .developer-history-export{min-height:38px;padding:7px 13px;border:1px solid rgba(196,245,43,.3);border-radius:10px;background:rgba(196,245,43,.08);color:var(--text,#e5e7eb);font:inherit;font-size:11px;cursor:pointer}
+#view .developer-history-export:active{transform:translateY(1px)}
+#view [data-dev-history-row][hidden]{display:none!important}
+html[data-theme="light"] #view .developer-history-toolbar select,
+html[data-theme="light"] #view .developer-history-date input{background:#fff;color:#202938;color-scheme:light}
+@media(max-width:560px){
+ #view .developer-history-toolbar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+ #view .developer-history-toolbar .developer-diagnostic-search{grid-column:1/-1}
+ #view .developer-history-toolbar select{grid-column:1/-1;width:100%}
+ #view .developer-history-date{min-width:0;justify-content:space-between}
+ #view .developer-history-date input{width:calc(100% - 28px);font-size:11px}
+ #view .developer-history-export{grid-column:1/-1;width:100%}
+}
