@@ -8096,10 +8096,7 @@ function renderDeveloperPage() {
           <a class="developer-overview-metric" href="#developer-history"><small>الفحوصات المسجلة</small><strong>${overviewReady ? totalChecksCount : '—'}</strong></a>
           <a class="developer-overview-metric" href="#developer-stability"><small>أخطاء آخر 15 دقيقة</small><strong>${overviewReady ? Number(stability.serverErrorsLast15Minutes || 0) + Number(stability.providerFailuresLast15Minutes || 0) : '—'}</strong></a>
         </div>
-        <nav class="developer-quick-nav" aria-label="التنقل داخل لوحة المطور">
-          <a href="#developer-system">حالة النظام</a><a href="#developer-alerts">مركز التنبيهات</a><a href="#developer-patterns">تحليل الأنماط</a><a href="#developer-search">البحث المباشر</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
-        </nav>
-      </section>
+              </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-alerts-group" id="developer-alerts">
         <div class="settings-group-heading"><strong>مركز التنبيهات الذكي</strong><small>${developerDiagnostics?.ok ? "آخر تحديث: " + escapeHtml(checked) : "بانتظار بيانات التشخيص"}</small></div>
