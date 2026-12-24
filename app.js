@@ -390,6 +390,8 @@ let settingsSectionHistory = [];
 let sidebarAppearanceReturn = null;
 const LAST_PAGE_KEY = 'kelma_last_page';
 const LAST_CONVERSATION_KEY = 'kelma_last_conversation';
+const LAST_SETTINGS_SECTION_KEY = 'kelma_last_settings_section';
+const LAST_PROJECT_KEY = 'kelma_last_project';
 
 let messages = [];
 let conversationHistory = [];
@@ -593,6 +595,8 @@ function safeRemoveSessionItem(key) {
 function persistNavigationState() {
   if (['chat','history','archived','account','settings','developer'].includes(page)) {
     safeSetItem(LAST_PAGE_KEY, page);
+    safeSetItem(LAST_SETTINGS_SECTION_KEY, page === 'settings' ? (settingsSection || 'main') : (safeGetItem(LAST_SETTINGS_SECTION_KEY) || 'main'));
+    safeSetItem(LAST_PROJECT_KEY, activeProjectId || '');
     safeSetItem(LAST_CONVERSATION_KEY, page === 'chat' ? (currentConversationId || '') : (safeGetItem(LAST_CONVERSATION_KEY) || ''));
   }
 }
@@ -603,7 +607,14 @@ async function restoreNavigationState() {
   if (!['chat','history','archived','account','settings','developer'].includes(remembered)) return false;
   if ((remembered === 'history' || remembered === 'archived') && !currentSession) { page = 'chat'; return false; }
   page = remembered;
+  if (remembered === 'settings') {
+    const rememberedSection = safeGetItem(LAST_SETTINGS_SECTION_KEY) || 'main';
+    settingsSection = /^[a-z0-9_-]{1,48}$/i.test(rememberedSection) ? rememberedSection : 'main';
+  }
   if (remembered === 'chat') {
+    const rememberedProject = safeGetItem(LAST_PROJECT_KEY);
+    activeProjectId = rememberedProject && kelmaProjects.some(project => project.id === rememberedProject)
+      ? rememberedProject : null;
     const id = safeGetItem(LAST_CONVERSATION_KEY);
     if (currentSession && id && savedConversations.some(item => item.id === id)) {
       // openSavedConversation performs its own final render after loading.
@@ -1700,6 +1711,10 @@ async function initAuth() {
 
     // استعد آخر شاشة محلياً واعرضها فور معرفة حالة الجلسة.
     const rememberedPage = safeGetItem(LAST_PAGE_KEY);
+    const rememberedSettingsSection = safeGetItem(LAST_SETTINGS_SECTION_KEY) || 'main';
+    if (rememberedPage === 'settings' && /^[a-z0-9_-]{1,48}$/i.test(rememberedSettingsSection)) {
+      settingsSection = rememberedSettingsSection;
+    }
     if (
       ['chat','history','archived','account','settings','developer'].includes(rememberedPage) &&
       (currentSession || !['history','archived','developer'].includes(rememberedPage))
@@ -1731,6 +1746,9 @@ async function initAuth() {
 
     await loadSavedConversations(false);
     if (currentSession?.user?.id !== startupUserId) return;
+    const rememberedProjectId = safeGetItem(LAST_PROJECT_KEY);
+    activeProjectId = rememberedProjectId && kelmaProjects.some(project => project.id === rememberedProjectId)
+      ? rememberedProjectId : null;
 
     // الصفحة الحالية رُسمت بالفعل قبل تحميل المحادثات.
     // لا نكرر الرسم إذا لم توجد محادثة سابقة تحتاج إلى فتح.
