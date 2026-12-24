@@ -2036,6 +2036,47 @@ async function handleGoogleIdentityCredential(response) {
   }
 }
 
+function closeGoogleSignInSheet() {
+  const sheet = document.getElementById('googleSignInSheet');
+  if (!sheet) return;
+  sheet.classList.remove('is-open');
+  document.body.classList.remove('google-sheet-open');
+  window.setTimeout(() => sheet.remove(), 240);
+}
+
+function openGoogleSignInSheet() {
+  if (document.getElementById('googleSignInSheet')) return;
+  const sheet = document.createElement('div');
+  sheet.id = 'googleSignInSheet';
+  sheet.className = 'google-signin-sheet';
+  sheet.innerHTML = `
+    <button class="google-sheet-backdrop" type="button" aria-label="إغلاق" onclick="closeGoogleSignInSheet()"></button>
+    <section class="google-sheet-panel" role="dialog" aria-modal="true" aria-labelledby="googleSheetTitle" dir="rtl">
+      <div class="google-sheet-handle" aria-hidden="true"></div>
+      <button class="google-sheet-close" type="button" aria-label="إغلاق" onclick="closeGoogleSignInSheet()">×</button>
+      <div class="google-sheet-heading">
+        <h2 id="googleSheetTitle">تسجيل الدخول باستخدام Google</h2>
+        <p>اختر المتابعة للانتقال إلى Google وإتمام تسجيل الدخول بأمان.</p>
+      </div>
+      <button class="google-sheet-continue" type="button" onclick="signInWithGoogleOAuth(this)">
+        <span class="google-brand-mark" aria-hidden="true">G</span>
+        <span>المتابعة باستخدام Google</span>
+      </button>
+      <div class="google-sheet-security"><span aria-hidden="true">✓</span><div><strong>تسجيل دخول آمن</strong><small>لن نطلب منك مشاركة كلمة مرور Google مع كلمة AI.</small></div></div>
+      <button class="google-sheet-cancel" type="button" onclick="closeGoogleSignInSheet()">إلغاء</button>
+    </section>`;
+  document.body.appendChild(sheet);
+  document.body.classList.add('google-sheet-open');
+  requestAnimationFrame(() => sheet.classList.add('is-open'));
+  const closeOnEscape = event => {
+    if (event.key === 'Escape') {
+      closeGoogleSignInSheet();
+      document.removeEventListener('keydown', closeOnEscape);
+    }
+  };
+  document.addEventListener('keydown', closeOnEscape);
+}
+
 async function signInWithGoogleOAuth(button) {
   if (!sb || googleIdentityPending) return;
   googleIdentityPending = true;
@@ -2045,6 +2086,7 @@ async function signInWithGoogleOAuth(button) {
     button.innerHTML = '<span class="google-brand-mark" aria-hidden="true">G</span><span>جارٍ الانتقال إلى Google…</span>';
   }
   try {
+    closeGoogleSignInSheet();
     const redirectTo = window.location.origin + window.location.pathname;
     const { error } = await sb.auth.signInWithOAuth({
       provider: 'google',
@@ -6568,7 +6610,7 @@ function renderLoginPage() {
           <p class="auth-attachment-hint">يمكنك إنشاء حساب مجاني للبدء، أو العودة للمتابعة كزائر دون مرفقات.</p>
         ` : ''}
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد تسجيل الدخول.</div>' : ''}
-        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="signInWithGoogleOAuth(this)"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
+        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="openGoogleSignInSheet()"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signInWithEmail()">
           <label for="loginEmail">البريد الإلكتروني</label>
@@ -6601,7 +6643,7 @@ function renderRegisterPage() {
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد إنشاء الحساب.</div>' : ''}
-        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="signInWithGoogleOAuth(this)"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
+        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="openGoogleSignInSheet()"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signUpWithEmail()">
           <label for="registerEmail">البريد الإلكتروني</label>
