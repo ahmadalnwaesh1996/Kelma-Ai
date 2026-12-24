@@ -30884,6 +30884,8 @@ html[data-theme="light"] #view .developer-command-grid button{background:rgba(25
 #view .developer-health-card{margin-top:12px;padding:14px;border:1px solid var(--border-color,rgba(145,165,157,.18));border-radius:16px;background:rgba(0,0,0,.10)}
 #view .developer-health-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:12px}
 #view .developer-health-heading>div{display:grid;gap:4px}
+#view .developer-health-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap}
+#view .developer-health-refresh{min-height:34px;padding:7px 12px;font-size:10px;white-space:nowrap}
 #view .developer-health-heading strong{font-size:12px}
 #view .developer-health-heading small,#view .developer-health-item small{color:var(--text-muted,#929aa8);font-size:9px;line-height:1.6}
 #view .developer-health-total{font-size:9px;color:var(--text-muted,#929aa8);text-align:left}
@@ -30897,7 +30899,7 @@ html[data-theme="light"] #view .developer-command-grid button{background:rgba(25
 #view .developer-health-item p{margin:7px 0;font-size:9px;line-height:1.7;color:var(--text-muted,#929aa8);overflow-wrap:anywhere}
 #view .developer-health-note{margin:10px 0 0;font-size:9px;line-height:1.7;color:var(--text-muted,#929aa8)}
 html[data-theme="light"] #view .developer-health-card,html[data-theme="light"] #view .developer-health-item{background:rgba(255,255,255,.72)}
-@media(max-width:560px){#view .developer-health-heading{display:grid}#view .developer-health-total{text-align:right}#view .developer-health-list{grid-template-columns:1fr}}
+@media(max-width:560px){#view .developer-health-heading{display:grid}#view .developer-health-actions{justify-content:space-between;width:100%}#view .developer-health-total{text-align:right}#view .developer-health-refresh{width:100%}#view .developer-health-list{grid-template-columns:1fr}}
 #view .developer-service-map-note{margin:12px 0 0;color:var(--text-muted,#929aa8);font-size:9px;line-height:1.7}
 html[data-theme="light"] #view .developer-command-hero{background:radial-gradient(ellipse at 82% 45%,rgba(196,245,43,.17),transparent 42%),linear-gradient(120deg,#f3f7ee,#fff)}
 html[data-theme="light"] #view .developer-command-hero p{color:#59645c}
