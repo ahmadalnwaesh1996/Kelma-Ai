@@ -29238,3 +29238,107 @@ html[data-app-theme="light"] .project-rename-input{background:#fff}
   background:#c4f52b !important;
   filter:brightness(1.04);
 }
+
+
+/* Project rows mirror conversation rows: title and overflow action share one aligned line. */
+#kelmaSidebar .sidebar-projects .sidebar-project-row{
+  display:flex !important;
+  align-items:center !important;
+  flex-direction:row !important;
+  gap:4px !important;
+  width:100% !important;
+  min-height:39px !important;
+  margin:2px 0 !important;
+  padding:0 3px !important;
+  border:0 !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  direction:rtl !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-row>.sidebar-project-item{
+  flex:1 1 auto !important;
+  width:auto !important;
+  min-width:0 !important;
+  margin:0 !important;
+  min-height:36px !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions{
+  position:relative !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  flex:0 0 30px !important;
+  width:30px !important;
+  min-width:30px !important;
+  height:30px !important;
+  margin:0 !important;
+  padding:0 !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:29px !important;
+  min-width:29px !important;
+  height:29px !important;
+  min-height:29px !important;
+  margin:0 !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  color:#aeb8c9 !important;
+  font-size:21px !important;
+  line-height:1 !important;
+  cursor:pointer !important;
+  list-style:none !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary::-webkit-details-marker{display:none !important}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:hover,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions[open]>summary{
+  background:rgba(148,163,184,.10) !important;
+  color:var(--text) !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions-popover{
+  position:absolute !important;
+  z-index:90 !important;
+  top:calc(100% + 5px) !important;
+  inset-inline-end:0 !important;
+  inset-inline-start:auto !important;
+  min-width:168px !important;
+  padding:5px !important;
+  border:1px solid var(--line) !important;
+  border-radius:13px !important;
+  background:var(--panel) !important;
+  box-shadow:0 12px 32px rgba(0,0,0,.22) !important;
+  display:flex !important;
+  flex-direction:column !important;
+  gap:2px !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions-popover button{
+  display:block !important;
+  width:100% !important;
+  min-height:39px !important;
+  padding:8px 11px !important;
+  border:0 !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  color:var(--text) !important;
+  text-align:start !important;
+  font:inherit !important;
+  font-size:13px !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions-popover button:hover{background:var(--panel2) !important}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions-popover button.item-delete{color:#d65c5c !important}
+@media(hover:hover) and (pointer:fine){
+  #kelmaSidebar .sidebar-projects .sidebar-project-actions:not([open])>summary{opacity:0}
+  #kelmaSidebar .sidebar-project-row:hover .sidebar-project-actions:not([open])>summary,
+  #kelmaSidebar .sidebar-project-actions:focus-within>summary{opacity:1}
+}
+@media(hover:none){
+  #kelmaSidebar .sidebar-project-actions>summary{opacity:1 !important}
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-actions>summary{color:#667085 !important}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-actions-popover{
+  background:#fff !important;border-color:#e2e8f0 !important;box-shadow:0 12px 32px rgba(30,50,75,.16) !important;
+}
