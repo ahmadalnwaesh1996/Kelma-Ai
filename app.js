@@ -386,6 +386,7 @@ let developerGroqFallbackTestResult = null;
 let page = 'chat';
 let pageHistory = [];
 let settingsSection = 'main';
+let settingsSectionHistory = [];
 let sidebarAppearanceReturn = null;
 const LAST_PAGE_KEY = 'kelma_last_page';
 const LAST_CONVERSATION_KEY = 'kelma_last_conversation';
@@ -1482,9 +1483,17 @@ function shareCurrentConversation() {
 }
 
 function openSettingsSection(section) {
+  const nextSection = section || 'main';
   sidebarAppearanceReturn = null;
-  settingsSection = section || 'main';
-  if (page !== 'settings') pageHistory.push(page);
+  if (page === 'settings') {
+    if (settingsSection && settingsSection !== nextSection) {
+      settingsSectionHistory.push(settingsSection);
+    }
+  } else {
+    pageHistory.push(page);
+    settingsSectionHistory = [];
+  }
+  settingsSection = nextSection;
   page = 'settings';
   sidebarOpen = false;
   persistNavigationState();
@@ -1520,6 +1529,9 @@ function goBack() {
       sidebarAppearanceReturn = null;
       page = origin.page && origin.page !== 'home' ? origin.page : 'chat';
       settingsSection = origin.page === 'settings' ? (origin.settingsSection || 'main') : 'main';
+      settingsSectionHistory = [];
+    } else if (settingsSectionHistory.length) {
+      settingsSection = settingsSectionHistory.pop();
     } else {
       settingsSection = 'main';
     }
