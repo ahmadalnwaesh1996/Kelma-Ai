@@ -30668,3 +30668,27 @@ html[data-app-theme="light"] .auth-page .auth-card .google-oauth-button:hover{
  #view .developer-feedback-item-actions{align-items:stretch;flex-direction:column}
  #view .developer-feedback-item-actions label{width:100%;max-width:none}
 }
+
+
+/* Developer feedback inbox — dashboard-aligned visual system */
+#view .developer-feedback-panel{gap:16px}
+#view .developer-feedback-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#view .developer-feedback-stat{display:flex;align-items:center;gap:11px;min-width:0;padding:13px;border:1px solid var(--border-color,rgba(145,165,157,.16));border-radius:13px;background:var(--surface-soft,rgba(145,165,157,.045))}
+#view .developer-feedback-stat-icon{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:rgba(196,245,43,.09);color:var(--lime,#c4f52b);font-size:19px;font-weight:800}
+#view .developer-feedback-stat>div{display:grid;gap:4px;min-width:0}
+#view .developer-feedback-stat small{color:var(--muted,#929aa8);font-size:10px}
+#view .developer-feedback-stat strong{color:var(--text-color,inherit);font-size:20px;line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+#view .developer-feedback-stat.is-resolved .developer-feedback-stat-icon{background:rgba(128,201,154,.1);color:#80c99a}
+#view .developer-feedback-filter-heading{margin-top:1px;color:var(--text-color,inherit);font-size:12px;font-weight:800}
+#view .developer-feedback-filters{padding:12px;border:1px solid var(--border-color,rgba(145,165,157,.14));border-radius:13px;background:rgba(0,0,0,.09)}
+#view .developer-feedback-item{box-shadow:inset 0 1px 0 rgba(255,255,255,.018)}
+#view .developer-feedback-item-head time{font-variant-numeric:tabular-nums}
+#view .developer-feedback-meta>div{padding:9px 10px;border:1px solid var(--border-color,rgba(145,165,157,.11));border-radius:10px;background:rgba(0,0,0,.08)}
+#view .developer-feedback-item-actions{border-top-style:dashed}
+@media(max-width:560px){
+ #view .developer-feedback-stats{gap:8px}
+ #view .developer-feedback-stat{gap:8px;padding:11px 9px}
+ #view .developer-feedback-stat-icon{flex-basis:32px;width:32px;height:32px;border-radius:10px}
+ #view .developer-feedback-stat strong{font-size:18px}
+ #view .developer-feedback-filters{padding:10px}
+}
