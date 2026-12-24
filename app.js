@@ -7948,6 +7948,7 @@ function renderDeveloperPage() {
           <a href="#developer-system">حالة النظام</a><a href="#developer-alerts">مركز التنبيهات</a><a href="#developer-patterns">تحليل الأنماط</a><a href="#developer-search">البحث المباشر</a><a href="#developer-performance">الأداء</a><a href="#developer-errors">الأخطاء</a><a href="#developer-history">سجل الفحوصات</a><a href="#developer-stability">الاستقرار</a><a href="#developer-limits">حدود الاستخدام</a>
         </nav>
       </section>
+      ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-alerts-group" id="developer-alerts">
         <div class="settings-group-heading"><strong>مركز التنبيهات الذكي</strong><small>${developerDiagnostics?.ok ? "آخر تحديث: " + escapeHtml(checked) : "بانتظار بيانات التشخيص"}</small></div>
         <div class="developer-alerts-panel">
