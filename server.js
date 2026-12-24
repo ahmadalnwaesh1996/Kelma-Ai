@@ -822,6 +822,70 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
   }
 });
 
+app.post("/api/developer/early-warnings/test", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const tableUrl = SUPABASE_URL + "/rest/v1/developer_early_warning_test_runs";
+  const runId = randomUUID();
+  const rowUrl = tableUrl + "?run_id=eq." + encodeURIComponent(runId);
+  const headers = { apikey: secret, "Content-Type": "application/json" };
+  let created = false;
+  try {
+    const createResponse = await fetch(tableUrl, {
+      method: "POST", headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify({ run_id: runId, stage: "created", occurrence_count: 1, reappearance_count: 0 }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!createResponse.ok) throw new Error("TEST_CREATE_FAILED");
+    created = true;
+    const disappearResponse = await fetch(rowUrl, {
+      method: "PATCH", headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify({ stage: "disappeared", disappeared_at: new Date().toISOString() }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!disappearResponse.ok) throw new Error("TEST_DISAPPEAR_FAILED");
+    const returnResponse = await fetch(rowUrl, {
+      method: "PATCH", headers: { ...headers, Prefer: "return=minimal" },
+      body: JSON.stringify({ stage: "reappeared", occurrence_count: 2, reappearance_count: 1, disappeared_at: null }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!returnResponse.ok) throw new Error("TEST_RETURN_FAILED");
+    const verifyResponse = await fetch(rowUrl + "&select=stage,occurrence_count,reappearance_count,disappeared_at", {
+      headers: { apikey: secret }, signal: AbortSignal.timeout(8000)
+    });
+    if (!verifyResponse.ok) throw new Error("TEST_VERIFY_FAILED");
+    const rows = await verifyResponse.json();
+    const result = Array.isArray(rows) ? rows[0] : null;
+    const passed = Boolean(result && result.stage === "reappeared" && Number(result.occurrence_count) === 2 && Number(result.reappearance_count) === 1 && result.disappeared_at === null);
+    if (!passed) throw new Error("TEST_ASSERTION_FAILED");
+    return res.json({
+      success: true, isolated: true,
+      stages: [
+        { key: "created", label: "ظهور الإشارة لأول مرة", success: true },
+        { key: "disappeared", label: "تسجيل اختفاء الإشارة", success: true },
+        { key: "reappeared", label: "تسجيل عودة الإشارة", success: true }
+      ],
+      occurrenceCount: Number(result.occurrence_count),
+      reappearanceCount: Number(result.reappearance_count)
+    });
+  } catch (error) {
+    console.error("Developer early warning lifecycle test failed:", { requestId: req.requestId, message: String(error?.message || "test failed").slice(0, 100) });
+    return res.status(502).json({ error: "تعذر إكمال اختبار دورة الإشارة التجريبي." });
+  } finally {
+    if (created) {
+      try {
+        const cleanupResponse = await fetch(rowUrl, {
+          method: "DELETE", headers: { apikey: secret, Prefer: "return=minimal" },
+          signal: AbortSignal.timeout(8000)
+        });
+        if (!cleanupResponse.ok) console.error("Developer early warning test cleanup failed:", { requestId: req.requestId, status: cleanupResponse.status });
+      } catch (cleanupError) {
+        console.error("Developer early warning test cleanup error:", { requestId: req.requestId, message: String(cleanupError?.message || "cleanup failed").slice(0, 80) });
+      }
+    }
+  }
+});
+
 app.get("/api/developer/alerts", developerFeedbackLimiter, async (req, res) => {
   if (!requireDeveloperAlertAccess(req, res)) return;
   try {
