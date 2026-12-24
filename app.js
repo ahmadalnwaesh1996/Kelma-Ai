@@ -7177,7 +7177,7 @@ function renderSettingsPage() {
   if (section === 'privacy') {
     const privacyLink = (icon, title, description, target) =>
       '<button type="button" class="settings-card privacy-hub-link" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="privacy-hub-icon">' + kelmaActionIcon(icon) + '</span><span><strong>' + title + '</strong><small>' + description + '</small></span><b aria-hidden="true">‹</b></button>';
-    return '<main class="standard-page settings-page settings-subpage privacy-center-page"><div class="page-heading"><h1>الخصوصية والاستخدام</h1><p>معلومات واضحة عن بياناتك، وطريقة استخدام كلمة AI، والخيارات المتاحة للتحكم بتجربتك.</p></div>' +
+    return '<main class="standard-page settings-page settings-subpage privacy-center-page privacy-center-hub"><div class="page-heading"><h1>الخصوصية والاستخدام</h1><p>معلومات واضحة عن بياناتك، وطريقة استخدام كلمة AI، والخيارات المتاحة للتحكم بتجربتك.</p></div>' +
       '<section class="settings-group"><div class="settings-group-heading"><strong>الخصوصية والشفافية</strong><small>اطّلع على طريقة التعامل مع معلوماتك.</small></div>' +
       privacyLink('privacy','سياسة الخصوصية','ما الذي يُحفظ وكيف تتم معالجة طلباتك.','policy') +
       privacyLink('about','شروط الاستخدام','إرشادات الاستخدام المسؤول للخدمة.','terms') +
