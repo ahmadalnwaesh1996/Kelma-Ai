@@ -722,19 +722,30 @@ async function readDeveloperAlertData() {
 }
 
 async function readDeveloperEarlyWarningHistory() {
-  const response = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?select=warning_key,title,detail,recommendation,first_seen,last_seen,disappeared_at,is_active&order=last_seen.desc&limit=100", {
-    headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY },
-    signal: AbortSignal.timeout(8000)
-  });
-  if (!response.ok) throw new Error("EARLY_WARNING_HISTORY_READ_FAILED");
-  const rows = await response.json();
-  return Array.isArray(rows) ? rows : [];
+  const baseUrl = SUPABASE_URL + "/rest/v1/developer_early_warning_history";
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const rowsUrl = baseUrl + "?select=warning_key,title,detail,recommendation,first_seen,last_seen,disappeared_at,is_active,occurrence_count,reappearance_count&order=last_seen.desc&limit=100";
+  const count = async filter => {
+    const response = await fetch(baseUrl + "?select=warning_key" + (filter ? "&" + filter : "") + "&limit=1", {
+      headers: { apikey: secret, Prefer: "count=exact" }, signal: AbortSignal.timeout(8000)
+    });
+    if (!response.ok) throw new Error("EARLY_WARNING_HISTORY_COUNT_FAILED");
+    const match = (response.headers.get("content-range") || "").match(/\/(\d+)$/);
+    return match ? Number(match[1]) : 0;
+  };
+  const [rowsResponse, totalCount, activeCount, disappearedCount, reappearedCount] = await Promise.all([
+    fetch(rowsUrl, { headers: { apikey: secret }, signal: AbortSignal.timeout(8000) }),
+    count(""), count("is_active=eq.true"), count("is_active=eq.false"), count("reappearance_count=gt.0")
+  ]);
+  if (!rowsResponse.ok) throw new Error("EARLY_WARNING_HISTORY_READ_FAILED");
+  const rows = await rowsResponse.json();
+  return { items: Array.isArray(rows) ? rows : [], stats: { totalCount, activeCount, disappearedCount, reappearedCount } };
 }
 
 app.get("/api/developer/early-warnings", developerFeedbackLimiter, async (req, res) => {
   if (!requireDeveloperAlertAccess(req, res)) return;
   try {
-    return res.json({ items: await readDeveloperEarlyWarningHistory() });
+    return res.json(await readDeveloperEarlyWarningHistory());
   } catch (error) {
     console.error("Developer early warning history read failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
     return res.status(502).json({ error: "تعذر تحميل السجل التاريخي للإشارات الاستباقية." });
@@ -769,7 +780,7 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
   try {
     if (warnings.length) {
       const existingParams = new URLSearchParams({
-        select: "warning_key,first_seen",
+        select: "warning_key,first_seen,is_active,occurrence_count,reappearance_count",
         warning_key: "in.(" + warnings.map(item => item.warning_key).join(",") + ")"
       });
       const existingResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?" + existingParams.toString(), {
@@ -778,8 +789,14 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
       });
       if (!existingResponse.ok) throw new Error("EARLY_WARNING_EXISTING_READ_FAILED");
       const existingRows = await existingResponse.json();
-      const firstSeenByKey = new Map((Array.isArray(existingRows) ? existingRows : []).map(item => [item.warning_key, item.first_seen]));
-      warnings.forEach(item => { item.first_seen = firstSeenByKey.get(item.warning_key) || new Date().toISOString(); });
+      const existingByKey = new Map((Array.isArray(existingRows) ? existingRows : []).map(item => [item.warning_key, item]));
+      warnings.forEach(item => {
+        const existing = existingByKey.get(item.warning_key);
+        const returnedAfterDisappearance = Boolean(existing && existing.is_active === false);
+        item.first_seen = existing?.first_seen || new Date().toISOString();
+        item.occurrence_count = Math.max(1, safeSearchRunCount(existing?.occurrence_count) + (returnedAfterDisappearance ? 1 : 0));
+        item.reappearance_count = safeSearchRunCount(existing?.reappearance_count) + (returnedAfterDisappearance ? 1 : 0);
+      });
     }
     const deactivateResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?is_active=eq.true", {
       method: "PATCH",
@@ -798,7 +815,7 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
       });
       if (!upsertResponse.ok) throw new Error("EARLY_WARNING_UPSERT_FAILED");
     }
-    return res.json({ items: await readDeveloperEarlyWarningHistory() });
+    return res.json(await readDeveloperEarlyWarningHistory());
   } catch (error) {
     console.error("Developer early warning history sync failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
     return res.status(502).json({ error: "تعذر حفظ سجل الإشارات الاستباقية حالياً." });
