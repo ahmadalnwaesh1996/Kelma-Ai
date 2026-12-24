@@ -29944,3 +29944,32 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 @media(prefers-reduced-motion:reduce){
   #view .settings-page .settings-feedback-control{transition:none}
 }
+
+
+/* Developer feedback inbox */
+#view .developer-feedback-panel{display:grid;gap:14px}
+#view .developer-feedback-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;align-items:end}
+#view .developer-feedback-filters label,
+#view .developer-feedback-item-actions label{display:grid;gap:6px;color:var(--muted,#929aa8);font-size:11px;font-weight:700}
+#view .developer-feedback-filters .secondary-button{grid-column:1/-1;min-height:40px}
+#view .developer-feedback-list{display:grid;gap:11px}
+#view .developer-feedback-item{display:grid;gap:11px;padding:15px;border:1px solid var(--border-color,rgba(145,165,157,.2));border-radius:14px;background:var(--surface-soft,rgba(145,165,157,.035))}
+#view .developer-feedback-item-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#view .developer-feedback-item-head strong{font-size:13px}
+#view .developer-feedback-item-head small{color:var(--muted,#929aa8);font-size:10px}
+#view .developer-feedback-item>p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.9}
+#view .developer-feedback-meta{display:grid;gap:4px;color:var(--muted,#929aa8);font-size:10px;overflow-wrap:anywhere}
+#view .developer-feedback-item-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--border-color,rgba(145,165,157,.15))}
+#view .developer-feedback-item-actions label{min-width:145px}
+#view .developer-feedback-status{padding:5px 9px;border-radius:20px;background:rgba(145,165,157,.1);font-size:10px;font-weight:750}
+#view .developer-feedback-status.is-new{color:#e6b65e;background:rgba(230,182,94,.1)}
+#view .developer-feedback-status.is-reviewing{color:#7db9ed;background:rgba(125,185,237,.1)}
+#view .developer-feedback-status.is-resolved{color:#80c99a;background:rgba(128,201,154,.1)}
+#view .developer-feedback-empty{padding:22px 12px;text-align:center;color:var(--muted,#929aa8);font-size:12px}
+@media(max-width:560px){
+ #view .developer-feedback-filters{grid-template-columns:1fr}
+ #view .developer-feedback-filters .secondary-button{grid-column:auto;width:100%}
+ #view .developer-feedback-item{padding:12px}
+ #view .developer-feedback-item-actions{align-items:flex-start;flex-direction:column}
+ #view .developer-feedback-item-actions label{width:100%;min-width:0}
+}
