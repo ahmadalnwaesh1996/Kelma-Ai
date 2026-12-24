@@ -2164,6 +2164,81 @@ function createKelmaProject() {
   requestAnimationFrame(() => input.focus());
 }
 
+async function renameKelmaProject(projectId) {
+  const project = kelmaProjects.find(item => item.id === projectId);
+  if (!project || !currentSession || !sb) return;
+  const nextName = window.prompt('اكتب الاسم الجديد للمشروع:', project.name || '');
+  if (nextName === null) return;
+  const name = String(nextName).trim().slice(0, 80);
+  if (!name) { showNotice('اكتب اسماً صحيحاً للمشروع.'); return; }
+  if (name === project.name) return;
+  try {
+    const { data, error } = await sb.from('projects')
+      .update({ name, updated_at: new Date().toISOString() })
+      .eq('id', projectId)
+      .eq('user_id', getCurrentUserId())
+      .select('id,name,description,instructions,color,created_at,updated_at')
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('لم يتم العثور على المشروع أو لا تملك صلاحية تعديله.');
+    kelmaProjects = kelmaProjects.map(item => item.id === projectId ? data : item);
+    render();
+    showNotice('تم تغيير اسم المشروع.');
+  } catch (error) {
+    console.error('Rename project:', error);
+    showNotice('تعذر إعادة تسمية المشروع: ' + (error.message || 'خطأ غير معروف'));
+  }
+}
+
+async function deleteKelmaProject(projectId) {
+  const project = kelmaProjects.find(item => item.id === projectId);
+  if (!project || !currentSession || !sb) return;
+  const confirmed = window.confirm('هل تريد حذف مشروع "' + (project.name || '') + '"؟ ستبقى محادثاته محفوظة في «كل المحادثات» ولن تُحذف.');
+  if (!confirmed) return;
+  const userId = getCurrentUserId();
+  try {
+    const { data: rows, error: readError } = await sb.from('conversations')
+      .select('id,metadata')
+      .eq('user_id', userId);
+    if (readError) throw readError;
+    const linked = (rows || []).filter(item => {
+      const meta = typeof item.metadata === 'string'
+        ? (() => { try { return JSON.parse(item.metadata) || {}; } catch { return {}; } })()
+        : (item.metadata || {});
+      return meta.project_id === projectId;
+    });
+    for (const item of linked) {
+      const meta = typeof item.metadata === 'string'
+        ? (() => { try { return JSON.parse(item.metadata) || {}; } catch { return {}; } })()
+        : { ...(item.metadata || {}) };
+      delete meta.project_id;
+      const { error } = await sb.from('conversations')
+        .update({ metadata: meta })
+        .eq('id', item.id)
+        .eq('user_id', userId);
+      if (error) throw error;
+    }
+    const { error: deleteError } = await sb.from('projects')
+      .delete()
+      .eq('id', projectId)
+      .eq('user_id', userId);
+    if (deleteError) throw deleteError;
+    kelmaProjects = kelmaProjects.filter(item => item.id !== projectId);
+    if (activeProjectId === projectId) activeProjectId = null;
+    savedConversations = savedConversations.map(item => {
+      if (item.metadata?.project_id !== projectId) return item;
+      const metadata = { ...(item.metadata || {}) };
+      delete metadata.project_id;
+      return { ...item, metadata };
+    });
+    render();
+    showNotice('تم حذف المشروع، وبقيت محادثاته محفوظة في «كل المحادثات».');
+  } catch (error) {
+    console.error('Delete project:', error);
+    showNotice('تعذر حذف المشروع: ' + (error.message || 'حدث خطأ غير معروف'));
+  }
+}
+
 function selectKelmaProject(projectId) {
   activeProjectId = projectId || null;
   page = 'chat';
@@ -6135,7 +6210,7 @@ function renderSidebar() {
       <section class="sidebar-projects" aria-label="المشاريع">
         <div class="sidebar-projects-heading"><strong>المشاريع</strong><button type="button" onclick="createKelmaProject()" aria-label="إنشاء مشروع" title="إنشاء مشروع">＋</button></div>
         <button type="button" class="sidebar-project-item ${!activeProjectId ? 'active' : ''}" onclick="selectKelmaProject(null)"><span class="sidebar-project-dot all"></span><span>كل المحادثات</span></button>
-        ${kelmaProjects.map(project => `<button type="button" class="sidebar-project-item ${activeProjectId === project.id ? 'active' : ''}" onclick="selectKelmaProject('${escapeHtml(project.id)}')"><span class="sidebar-project-dot tone-${escapeHtml(project.color || 'lime')}"></span><span>${escapeHtml(project.name)}</span></button>`).join('')}
+        ${kelmaProjects.map(project => `<div class="sidebar-project-row"><button type="button" class="sidebar-project-item ${activeProjectId === project.id ? 'active' : ''}" onclick="selectKelmaProject('${escapeHtml(project.id)}')"><span class="sidebar-project-dot tone-${escapeHtml(project.color || 'lime')}"></span><span>${escapeHtml(project.name)}</span></button><details class="sidebar-project-actions"><summary aria-label="خيارات المشروع" title="خيارات المشروع">⋯</summary><div class="sidebar-project-actions-popover"><button type="button" onclick="event.stopPropagation(); renameKelmaProject('${escapeHtml(project.id)}')">إعادة تسمية المشروع</button><button type="button" class="item-delete" onclick="event.stopPropagation(); deleteKelmaProject('${escapeHtml(project.id)}')">حذف المشروع</button></div></details></div>`).join('')}
         ${!kelmaProjects.length && !projectsLoading ? '<small class="sidebar-projects-empty">أنشئ مشروعاً لتنظيم محادثاتك.</small>' : ''}
       </section>
       <div class="sidebar-divider" role="separator"></div>
