@@ -4923,6 +4923,14 @@ button{touch-action:manipulation}
 .account-profile-top .account-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
 .account-profile-top .account-email{overflow-wrap:anywhere;font-size:15px}
 .account-profile-top .account-info small{color:var(--muted);font-size:12px}
+.account-meta-section{margin-top:18px}
+.account-meta-heading{margin:0 0 8px;color:var(--text2);font-size:12px;font-weight:750}
+.account-meta-section .account-meta{margin-top:0;padding-top:0;border-top:0}
+.account-email-status.is-verified{color:#43bd82}
+.account-email-status.is-pending{color:#d5a64a}
+.account-stat-card{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:13px 15px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+.account-stat-card span{color:var(--muted);font-size:12px}
+.account-stat-card strong{color:var(--lime);font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
 .account-status-dot{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:#46bd83;box-shadow:0 0 0 4px rgba(70,189,131,.12)}
 .account-meta{
   display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;
