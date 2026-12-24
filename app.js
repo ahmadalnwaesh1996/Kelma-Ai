@@ -8988,7 +8988,7 @@ function renderDeveloperPage() {
         </div>
         <div class="developer-health-card" data-health-state="${serviceHealthState}">
           <div class="developer-health-heading"><div><strong>مركز صحة النظام</strong><small>${escapeHtml(serviceHealthTitle)} · آخر قراءة: ${escapeHtml(checked)}</small></div>
-            <span class="developer-health-total">${serviceHealthCounts.good} سليمة · ${serviceHealthCounts.warning} للمراجعة · ${serviceHealthCounts.unknown} غير مختبرة</span></div>
+            <div class="developer-health-actions"><span class="developer-health-total">${serviceHealthCounts.good} سليمة · ${serviceHealthCounts.warning} للمراجعة · ${serviceHealthCounts.unknown} غير مختبرة</span><button type="button" class="primary-button developer-health-refresh" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ فحص صحة النظام…' : 'تحديث الفحص'}</button></div></div>
           <div class="developer-health-list">
             ${serviceHealthItems.map(item => '<article class="developer-health-item is-' + item.state + '"><div class="developer-health-item-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.status) + '</span></div><p>' + escapeHtml(item.reason) + '</p><small>آخر تحقق: ' + escapeHtml(item.at) + '</small></article>').join('')}
           </div>
