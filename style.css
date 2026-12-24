@@ -30790,3 +30790,28 @@ html[data-app-theme="light"] .auth-page .auth-card .google-oauth-button:hover{
   background:rgba(196,245,43,.055);
   color:var(--lime,#c4f52b);
 }
+
+
+/* Developer feedback deletion control */
+#view .developer-feedback-delete{
+  min-height:40px;
+  padding:8px 13px;
+  border:1px solid rgba(220,125,112,.24);
+  border-radius:10px;
+  background:rgba(220,125,112,.055);
+  color:#d99a8e;
+  font:inherit;
+  font-size:11px;
+  font-weight:750;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,color .18s ease;
+}
+#view .developer-feedback-delete:hover:not(:disabled){
+  border-color:rgba(220,125,112,.48);
+  background:rgba(220,125,112,.11);
+  color:#efb0a4;
+}
+#view .developer-feedback-delete:disabled{opacity:.55;cursor:wait}
+@media(max-width:560px){
+  #view .developer-feedback-delete{width:100%}
+}
