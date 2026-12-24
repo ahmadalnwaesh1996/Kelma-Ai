@@ -8628,11 +8628,32 @@ function renderDeveloperPage() {
     .sort((left, right) => right[1] - left[1])[0] || null;
   const alertAnalysisPriorityLabel = priority => priority === 'high' ? 'عالية · عالجها أولاً'
     : priority === 'medium' ? 'متوسطة · ضعها في خطة المتابعة' : 'معلوماتية · راقبها';
-  const alertAnalysisPriorityReason = priority => priority === 'high'
-    ? 'صُنّف السجل بأولوية عالية؛ ابدأ بمراجعته قبل بقية الحالات النشطة.'
-    : priority === 'medium'
-      ? 'المؤشر يستحق المتابعة، لكن البيانات الحالية لا تصنفه كحالة عالية.'
-      : 'هذه ملاحظة للمراقبة ولا تتقدم على التنبيهات الأعلى أولوية.';
+  const alertAnalysisPriorityReason = item => {
+    const priority = ['high', 'medium', 'info'].includes(item.priority) ? item.priority : 'info';
+    const title = String(item.title || '');
+    const metric = String(item.metric || '');
+    const percent = Number((metric.match(/(\\d+(?:\\.\\d+)?)\\s*%/) || [])[1]);
+    if (title.includes('الذاكرة') && Number.isFinite(percent)) {
+      return percent >= 85 ? 'تجاوز استهلاك الذاكرة عتبة التنبيه المرتفع (85%)؛ الأولوية مبنية على نسبة الاستخدام المسجلة.'
+        : percent >= 65 ? 'وصل استهلاك الذاكرة إلى نطاق المتابعة (65%–84%)؛ راقب اتجاهه قبل أي تدخل.'
+        : 'نسبة الذاكرة المسجلة لا تتجاوز عتبة المتابعة المعتادة؛ أبقِها تحت المراقبة.';
+    }
+    if (title.includes('مدة') || title.includes('التنفيذ')) {
+      const ms = Number((metric.match(/(\\d+(?:\\.\\d+)?)\\s*ms/i) || [])[1]);
+      if (Number.isFinite(ms)) return ms > 2000 ? 'متوسط التنفيذ تجاوز 2000 مللي ثانية، لذلك رُفع إلى أولوية عالية.'
+        : ms > 800 ? 'متوسط التنفيذ بين 801 و2000 مللي ثانية؛ يحتاج متابعة دون اعتباره حرجاً.'
+        : 'متوسط التنفيذ ضمن نطاق الاستجابة السريعة؛ راجع الاتجاه إذا تكرر التنبيه.';
+    }
+    if (title.includes('ارتفاع حديث')) return 'يعتمد التقييم على ارتفاع حديث لا يقل عن 25% مقارنة بمجموعة الفحوصات السابقة.';
+    if (title.includes('نجاح الفحوصات') || title.includes('فحوصات لم تنجح')) return 'تعكس الأولوية نسبة نجاح الفحوصات المسجلة؛ راجع نتائج الفشل لمعرفة نطاق التأثير.';
+    if (title.includes('أخطاء الخادم') || title.includes('أخطاء خادم')) return 'الأولوية مستمدة من حالة الاستقرار وعدد أخطاء الخادم ضمن نافذة آخر 15 دقيقة.';
+    if (title.includes('مزوّد الذكاء')) return 'التقييم مبني على عدد إخفاقات المزوّد خلال آخر 15 دقيقة، وليس على افتراض سبب الإخفاق.';
+    return priority === 'high'
+      ? 'صُنّف السجل بأولوية عالية وفق مؤشر التشخيص المحفوظ؛ ابدأ بمراجعته قبل بقية الحالات.'
+      : priority === 'medium'
+        ? 'المؤشر يستحق المتابعة وفق بيانات التشخيص المحفوظة، دون تصنيفه كحالة عالية.'
+        : 'هذه ملاحظة للمراقبة ولا تتقدم على التنبيهات الأعلى أولوية.';
+  };
   const developerAlertAnalysisMarkup = '<div class="developer-alert-analysis">'
     + '<div class="developer-alert-analysis-heading"><div><strong>التحليل الذكي للتنبيهات</strong><span>تفسير الأولويات وأسباب الرصد والتوصيات العملية</span></div>'
     + (developerAlertRecordsLoaded ? '<b>' + activeAlertAnalysisRecords.length + ' نشط</b>' : '<b>قيد التحميل</b>') + '</div>'
@@ -8642,7 +8663,7 @@ function renderDeveloperPage() {
         ? (mostAffectedAlertService ? '<p class="developer-alert-analysis-summary">الخدمة الأكثر ظهوراً في التنبيهات النشطة: <strong>' + escapeHtml(mostAffectedAlertService[0]) + '</strong> · ' + mostAffectedAlertService[1] + ' سجل. هذا تجمّع للمؤشرات وليس إثباتاً لسبب جذري.</p>' : '')
           + '<div class="developer-alert-analysis-list">' + activeAlertAnalysisRecords.slice(0, 3).map((item, index) => {
               const priority = ['high', 'medium', 'info'].includes(item.priority) ? item.priority : 'info';
-              return '<article class="developer-alert-analysis-item is-' + priority + '"><div class="developer-alert-analysis-top"><strong>' + (index + 1) + '. ' + escapeHtml(item.title || 'تنبيه دون عنوان') + '</strong><span>' + alertAnalysisPriorityLabel(priority) + '</span></div><p><b>سبب الرصد المسجل:</b> ' + escapeHtml(item.detail || 'لا يتوفر وصف تفصيلي في السجل.') + '</p><small>' + escapeHtml(alertAnalysisPriorityReason(priority)) + '</small><p class="developer-alert-analysis-action"><b>الإجراء المقترح:</b> ' + escapeHtml(item.recommendation || 'راجع سجل الخدمة واجمع تفاصيل إضافية قبل اتخاذ إجراء.') + '</p></article>';
+              return '<article class="developer-alert-analysis-item is-' + priority + '"><div class="developer-alert-analysis-top"><strong>' + (index + 1) + '. ' + escapeHtml(item.title || 'تنبيه دون عنوان') + '</strong><span>' + alertAnalysisPriorityLabel(priority) + '</span></div><p><b>سبب الرصد المسجل:</b> ' + escapeHtml(item.detail || 'لا يتوفر وصف تفصيلي في السجل.') + '</p><small>' + escapeHtml(alertAnalysisPriorityReason(item)) + '</small>' + (item.metric ? '<p class="developer-alert-analysis-metric"><b>المؤشر المقاس:</b> ' + escapeHtml(item.metric) + '</p>' : '') + '<p class="developer-alert-analysis-action"><b>الإجراء المقترح:</b> ' + escapeHtml(item.recommendation || 'راجع سجل الخدمة واجمع تفاصيل إضافية قبل اتخاذ إجراء.') + '</p></article>';
             }).join('') + '</div>'
           + (activeAlertAnalysisRecords.length > 3 ? '<p class="developer-alert-analysis-more">يعرض التحليل أعلى 3 حالات أولوية؛ توجد ' + (activeAlertAnalysisRecords.length - 3) + ' حالات نشطة أخرى في السجل.</p>' : '')
           + '<p class="developer-alert-analysis-note">التحليل مبني على الأولوية والوصف والتوصية المحفوظة، ولا يشخّص السبب الجذري تلقائياً ولا ينفّذ تغييرات على الخادم.</p>'
