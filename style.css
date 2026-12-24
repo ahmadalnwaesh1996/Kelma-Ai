@@ -30423,3 +30423,9 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 .google-sheet-cancel{display:block;width:100%;margin-top:12px;padding:10px;border:0;background:transparent;color:var(--muted);font:inherit;font-size:13px}
 body.google-sheet-open{overflow:hidden}
 @media(min-width:700px){.google-signin-sheet{align-items:center;padding:20px}.google-sheet-panel{border-bottom:1px solid var(--line);border-radius:24px;transform:translateY(24px)}.google-signin-sheet.is-open .google-sheet-panel{transform:translateY(0)}}
+
+/* Google account chooser: automatic launch from the bottom sheet */
+.google-sheet-loading{min-height:50px;display:grid;place-items:center;color:var(--muted);font-size:13px}
+.google-sheet-loading[hidden],.google-sheet-continue[hidden]{display:none!important}
+.google-sheet-secure-note{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:13px;color:var(--muted);font-size:11px}
+.google-sheet-secure-note>span{color:var(--accent,#c4f52b);font-size:16px}
