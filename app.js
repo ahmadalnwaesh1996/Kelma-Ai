@@ -8706,7 +8706,7 @@ window.addEventListener('pagehide', () => {
   }, { passive: true });
 
   document.addEventListener('touchcancel', reset, { passive: true });
-})(););
+})();
  
 /* معالجة الأخطاء العامة حتى لا يتعطل التطبيق بصمت */
 let lastGlobalNoticeAt = 0;
