@@ -8335,7 +8335,7 @@ function renderDeveloperPage() {
           ? String(item.message || '') + ' · ' + String(metadata.responseTimeMs ?? 0) + ' مللي ثانية'
           : kind === 'error'
             ? String(item.message || '') + ' · ' + String(metadata.endpoint || 'مسار غير محدد')
-            : String(item.message || '');
+            : String(item.message || '') + (item.category === 'بدء التشغيل' ? ' · سبب التشغيل: ' + String(metadata.renderStartupCause || 'سبب التشغيل غير محدد') : '');
         return { kind, at: item.occurred_at, level: item.level, title: item.category || 'حدث النظام', detail };
       })
     : [
@@ -9037,7 +9037,7 @@ function renderDeveloperPage() {
         </div>
       </section>
 
-      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>سجل دائم للأحداث والفحوصات والأخطاء</small><p class="settings-note">${data.historyAvailable ? 'تُحفظ السجلات في قاعدة البيانات وتبقى بعد إعادة تشغيل الخادم. المعروض أحدث 40 سجلاً من أصل ' + escapeHtml(String(data.historyCount || 0)) + ' سجل مسترجع (بحد أقصى 500 سجل).' : 'التخزين الدائم غير متاح حالياً؛ يعرض النظام البيانات المؤقتة إن وجدت. تحقق من إعداد مفتاح قاعدة البيانات على الخادم.'}</p></div>\n        <div class="developer-diagnostic-tools developer-history-toolbar">
+      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>سجل دائم للأحداث والفحوصات والأخطاء</small><p class="settings-note">${data.historyAvailable ? 'تُحفظ السجلات في قاعدة البيانات وتبقى بعد إعادة تشغيل الخادم. المعروض أحدث 40 سجلاً من أصل ' + escapeHtml(String(data.historyCount || 0)) + ' سجل مسترجع (بحد أقصى 500 سجل).' : 'التخزين الدائم غير متاح حالياً؛ يعرض النظام البيانات المؤقتة إن وجدت. تحقق من إعداد مفتاح قاعدة البيانات على الخادم.'}</p><p class="settings-note">${data.renderIntegration?.status === 'connected' ? 'ربط Render API نشط · تمت مطابقة ' + escapeHtml(String(data.renderIntegration.matchedCount || 0)) + ' حدث بدء تشغيل مع أحداث المنصة.' : data.renderIntegration?.status === 'not_configured' ? 'تصنيف أسباب التشغيل ينتظر إضافة RENDER_API_KEY إلى متغيرات الخادم السرية في Render.' : 'تعذر التحقق من أحداث Render حالياً؛ ستبقى أسباب التشغيل غير محددة بدلاً من التخمين.'}</p></div>\n        <div class="developer-diagnostic-tools developer-history-toolbar">
           <label class="developer-diagnostic-search"><span class="sr-only">البحث في السجل الزمني</span><input type="search" data-dev-history-search placeholder="ابحث في الأحداث والفحوصات والأخطاء…" autocomplete="off"></label>
           <select data-dev-history-kind aria-label="نوع السجل"><option value="all">كل الأنواع</option><option value="event">الأحداث</option><option value="check">الفحوصات</option><option value="error">الأخطاء</option></select>
           <label class="developer-history-date"><span>من</span><input type="date" data-dev-history-from aria-label="من تاريخ"></label>
