@@ -29167,3 +29167,72 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-project-actions-popover{back
 html[data-app-theme="light"] .project-rename-overlay{background:rgba(25,35,45,.38)}
 html[data-app-theme="light"] .project-rename-modal{background:linear-gradient(155deg,#fff,#f4f8f7);box-shadow:0 22px 65px rgba(30,50,75,.2)}
 html[data-app-theme="light"] .project-rename-input{background:#fff}
+
+
+/* KELMA AI — centered and visually unified rename dialogs */
+.kelma-project-dialog,
+.project-rename-modal{
+  text-align:center !important;
+}
+.kelma-project-dialog .kelma-project-modal-icon,
+.project-rename-modal .kelma-project-modal-icon{
+  margin:0 auto 16px !important;
+}
+.kelma-project-dialog h2,
+.project-rename-modal h2{
+  text-align:center !important;
+}
+.kelma-project-dialog p,
+.project-rename-modal p{
+  text-align:center !important;
+}
+.kelma-project-dialog form label,
+.project-rename-modal form label{
+  display:block !important;
+  width:100% !important;
+  margin:0 0 8px !important;
+  text-align:center !important;
+}
+.project-rename-modal{
+  background:linear-gradient(155deg,#172235 0%,#101827 58%,#0d1420 100%) !important;
+  border:1px solid rgba(196,245,43,.2) !important;
+  border-radius:22px !important;
+  color:#f4f6fc !important;
+  box-shadow:0 24px 80px rgba(0,0,0,.48),inset 0 1px 0 rgba(255,255,255,.045) !important;
+  padding:28px 25px 22px !important;
+  direction:rtl !important;
+}
+.project-rename-modal .project-rename-input{
+  background:rgba(5,12,23,.58) !important;
+  border:1px solid rgba(160,181,211,.2) !important;
+  color:#f4f6fc !important;
+  text-align:right !important;
+}
+.project-rename-modal .project-rename-counter{
+  text-align:left !important;
+}
+.project-rename-modal .kelma-project-modal-actions{
+  margin-top:22px !important;
+}
+.project-rename-modal .project-rename-cancel{
+  flex:0 0 auto !important;
+}
+.project-rename-modal .project-rename-save{
+  flex:1 !important;
+}
+[data-app-theme="light"] .project-rename-modal{
+  background:linear-gradient(155deg,#fff 0%,#f5f8fc 100%) !important;
+  color:#26364c !important;
+  border-color:rgba(76,130,93,.2) !important;
+  box-shadow:0 24px 70px rgba(20,40,65,.2) !important;
+}
+[data-app-theme="light"] .project-rename-modal h2{color:#24364c !important}
+[data-app-theme="light"] .project-rename-modal p{color:#6c7c91 !important}
+[data-app-theme="light"] .project-rename-modal form label{color:#354a62 !important}
+[data-app-theme="light"] .project-rename-modal .project-rename-input{
+  background:#fff !important;color:#26364c !important;border-color:rgba(70,100,135,.22) !important;
+}
+@media(max-width:520px){
+  .project-rename-modal{width:100% !important;padding:25px 19px 19px !important;border-radius:19px !important}
+  .project-rename-modal h2{font-size:18px !important}
+}
