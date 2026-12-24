@@ -632,6 +632,77 @@ app.post("/api/developer/alerts/sync", developerFeedbackLimiter, async (req, res
   }
 });
 
+app.post("/api/developer/alerts/test", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  const alertKey = createHash("sha256").update("kelma-ai-developer-test-alert-v1").digest("hex");
+  const now = new Date().toISOString();
+  const testAlert = {
+    alert_key: alertKey,
+    priority: "medium",
+    title: "اختبار نظام التنبيهات",
+    detail: "هذا تنبيه تجريبي للتأكد من ظهور التنبيهات وحفظ حالات المتابعة وسجل التغييرات.",
+    recommendation: "غيّر الحالة إلى قيد المتابعة ثم تمت المعالجة، وبعدها احذف التنبيه التجريبي.",
+    service: "اختبار نظام التنبيهات",
+    metric: "TEST",
+    status: "new",
+    is_active: true,
+    last_seen: now,
+    resolved_at: null,
+    updated_by: null
+  };
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?on_conflict=alert_key", {
+      method: "POST",
+      headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+      body: JSON.stringify(testAlert),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      console.error("Developer test alert create failed:", { requestId: req.requestId, status: response.status });
+      return res.status(502).json({ error: "تعذر إنشاء التنبيه التجريبي." });
+    }
+    return res.json({ success: true, alertKey });
+  } catch (error) {
+    console.error("Developer test alert create error:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
+    return res.status(502).json({ error: "تعذر الاتصال بقاعدة البيانات حالياً." });
+  }
+});
+
+app.delete("/api/developer/alerts/test/:key", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  const alertKey = String(req.params.key || "");
+  const expectedKey = createHash("sha256").update("kelma-ai-developer-test-alert-v1").digest("hex");
+  if (alertKey !== expectedKey) return res.status(400).json({ error: "هذا المسار مخصص لحذف التنبيه التجريبي فقط." });
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const lookup = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?select=alert_key,title,service&alert_key=eq." + alertKey + "&limit=1", {
+      headers: { apikey: secret }, signal: AbortSignal.timeout(8000)
+    });
+    if (!lookup.ok) throw new Error("TEST_ALERT_LOOKUP_FAILED");
+    const rows = await lookup.json();
+    if (!Array.isArray(rows) || !rows.length) return res.status(404).json({ error: "لم يتم العثور على التنبيه التجريبي." });
+    if (rows[0].title !== "اختبار نظام التنبيهات" || rows[0].service !== "اختبار نظام التنبيهات") {
+      return res.status(403).json({ error: "رفض حذف سجل لا يطابق التنبيه التجريبي." });
+    }
+    const historyDelete = await fetch(SUPABASE_URL + "/rest/v1/developer_alert_status_history?alert_key=eq." + alertKey, {
+      method: "DELETE",
+      headers: { apikey: secret, Prefer: "return=minimal" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!historyDelete.ok) throw new Error("TEST_ALERT_HISTORY_DELETE_FAILED");
+    const deleteResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?alert_key=eq." + alertKey, {
+      method: "DELETE",
+      headers: { apikey: secret, Prefer: "return=minimal" },
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!deleteResponse.ok) throw new Error("TEST_ALERT_DELETE_FAILED");
+    return res.json({ success: true, deleted: true });
+  } catch (error) {
+    console.error("Developer test alert delete failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
+    return res.status(502).json({ error: "تعذر حذف التنبيه التجريبي حالياً." });
+  }
+});
+
 app.patch("/api/developer/alerts/:key", developerFeedbackLimiter, async (req, res) => {
   if (!requireDeveloperAlertAccess(req, res)) return;
   const alertKey = String(req.params.key || "");
