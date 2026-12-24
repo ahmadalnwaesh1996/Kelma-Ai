@@ -7585,21 +7585,21 @@ function renderDeveloperFeedbackBox() {
   const statusLabel = value => value === 'reviewing' ? 'قيد المراجعة' : value === 'resolved' ? 'تم الحل' : 'جديدة';
   return `
     <section class="settings-group developer-feedback-group" id="developer-feedback">
-      <div class="settings-group-heading">
-        <strong>صندوق الاقتراحات والبلاغات</strong>
-        <small>${developerFeedback?.ok ? items.length + ' رسالة' : 'رسائل المستخدمين الواردة'}</small>
+      <div class="settings-group-heading developer-feedback-heading">
+        <div><strong>صندوق الاقتراحات والبلاغات</strong><small>إدارة رسائل المساعدة والدعم الواردة من المستخدمين.</small></div>
+        <span class="developer-feedback-count">${developerFeedback?.ok ? items.length : '—'} رسالة</span>
       </div>
       <div class="settings-card developer-feedback-panel">
-        <p class="settings-note">رسائل المساعدة والدعم المرسلة من المستخدمين. هذه البيانات لا تظهر إلا لمسؤول التطبيق بعد فتح لوحة المطوّر.</p>
+        <p class="developer-feedback-intro">تظهر هذه الرسائل لمسؤول التطبيق فقط من خلال لوحة المطوّر.</p>
         <div class="developer-feedback-filters">
-          <label>نوع الرسالة
+          <label><span>نوع الرسالة</span>
             <select class="settings-input" value="${escapeHtml(developerFeedbackCategory)}" onchange="developerFeedbackCategory=this.value;developerFeedback=null;loadDeveloperFeedback()">
-              <option value="all" ${developerFeedbackCategory === 'all' ? 'selected' : ''}>الكل</option>
-              <option value="suggestion" ${developerFeedbackCategory === 'suggestion' ? 'selected' : ''}>اقتراحات</option>
-              <option value="issue" ${developerFeedbackCategory === 'issue' ? 'selected' : ''}>مشكلات</option>
+              <option value="all" ${developerFeedbackCategory === 'all' ? 'selected' : ''}>كل الأنواع</option>
+              <option value="suggestion" ${developerFeedbackCategory === 'suggestion' ? 'selected' : ''}>الاقتراحات</option>
+              <option value="issue" ${developerFeedbackCategory === 'issue' ? 'selected' : ''}>البلاغات</option>
             </select>
           </label>
-          <label>حالة الرسالة
+          <label><span>حالة الرسالة</span>
             <select class="settings-input" onchange="developerFeedbackStatus=this.value;developerFeedback=null;loadDeveloperFeedback()">
               <option value="all" ${developerFeedbackStatus === 'all' ? 'selected' : ''}>كل الحالات</option>
               <option value="new" ${developerFeedbackStatus === 'new' ? 'selected' : ''}>جديدة</option>
@@ -7607,31 +7607,36 @@ function renderDeveloperFeedbackBox() {
               <option value="resolved" ${developerFeedbackStatus === 'resolved' ? 'selected' : ''}>تم الحل</option>
             </select>
           </label>
-          <button type="button" class="secondary-button" onclick="developerFeedback=null;loadDeveloperFeedback()" ${developerFeedbackLoading ? 'disabled' : ''}>تحديث القائمة</button>
+          <button type="button" class="secondary-button developer-feedback-refresh" onclick="developerFeedback=null;loadDeveloperFeedback()" ${developerFeedbackLoading ? 'disabled' : ''}>
+            <span aria-hidden="true">↻</span> تحديث القائمة
+          </button>
         </div>
-        ${developerFeedbackLoading ? '<p class="settings-note">جارٍ تحميل الرسائل…</p>' : ''}
+        ${developerFeedbackLoading ? '<p class="developer-feedback-loading">جارٍ تحميل الرسائل…</p>' : ''}
         ${developerFeedback?.ok ? (items.length ? '<div class="developer-feedback-list">' + items.map(item => `
           <article class="developer-feedback-item">
             <div class="developer-feedback-item-head">
-              <strong>${item.category === 'suggestion' ? 'اقتراح' : 'الإبلاغ عن مشكلة'}</strong>
-              <small>${escapeHtml(new Date(item.created_at).toLocaleString('ar-JO'))}</small>
+              <span class="developer-feedback-type ${item.category === 'suggestion' ? 'is-suggestion' : 'is-issue'}">${item.category === 'suggestion' ? 'اقتراح' : 'الإبلاغ عن مشكلة'}</span>
+              <time datetime="${escapeHtml(item.created_at || '')}">${escapeHtml(new Date(item.created_at).toLocaleString('ar-JO'))}</time>
             </div>
-            <p>${escapeHtml(item.message)}</p>
+            <div class="developer-feedback-message">
+              <span>محتوى الرسالة</span>
+              <p>${escapeHtml(item.message)}</p>
+            </div>
             <div class="developer-feedback-meta">
-              <span>${item.contact_email ? 'البريد: ' + escapeHtml(item.contact_email) : 'لم يرفق بريداً للتواصل'}</span>
-              <span>${item.page ? 'الصفحة: ' + escapeHtml(item.page) : ''}</span>
+              <div><span>التواصل</span><strong>${item.contact_email ? escapeHtml(item.contact_email) : 'لم يرفق بريداً للتواصل'}</strong></div>
+              <div><span>الصفحة</span><strong>${item.page ? escapeHtml(item.page) : 'غير محددة'}</strong></div>
             </div>
             <div class="developer-feedback-item-actions">
               <span class="developer-feedback-status is-${escapeHtml(item.status)}">${statusLabel(item.status)}</span>
-              <label>تحديث الحالة
-                <select class="settings-input" onchange="updateDeveloperFeedbackStatus('${escapeHtml(item.id)}',this.value)" ${developerFeedbackUpdating === item.id ? 'disabled' : ''}>
+              <label><span>تحديث الحالة</span>
+                <select class="settings-input" aria-label="تحديث حالة الرسالة" onchange="updateDeveloperFeedbackStatus('${escapeHtml(item.id)}',this.value)" ${developerFeedbackUpdating === item.id ? 'disabled' : ''}>
                   <option value="new" ${item.status === 'new' ? 'selected' : ''}>جديدة</option>
                   <option value="reviewing" ${item.status === 'reviewing' ? 'selected' : ''}>قيد المراجعة</option>
                   <option value="resolved" ${item.status === 'resolved' ? 'selected' : ''}>تم الحل</option>
                 </select>
               </label>
             </div>
-          </article>`).join('') + '</div>' : '<div class="developer-feedback-empty">لا توجد رسائل تطابق عوامل التصفية الحالية.</div>') : (developerFeedback?.error ? '<p class="settings-note" role="alert">' + escapeHtml(developerFeedback.error) + '</p>' : '')}
+          </article>`).join('') + '</div>' : '<div class="developer-feedback-empty">لا توجد رسائل تطابق عوامل التصفية الحالية.</div>') : (developerFeedback?.error ? '<p class="developer-feedback-error" role="alert">' + escapeHtml(developerFeedback.error) + '</p>' : '')}
       </div>
     </section>
   `;
