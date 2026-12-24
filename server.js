@@ -1,5 +1,5 @@
 
-const { randomUUID, createHmac, timingSafeEqual } = require("node:crypto");
+const { randomUUID, createHash, createHmac, timingSafeEqual } = require("node:crypto");
 const v8 = require("node:v8");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { getWeatherAnswer } = require("./weather-service");
@@ -531,6 +531,135 @@ app.delete("/api/developer/feedback/:id", developerFeedbackLimiter, async (req, 
     return res.json({ success: true, deletedId: id });
   } catch (error) {
     console.error("Developer feedback delete error:", { requestId: req.requestId, message: error.message });
+    return res.status(502).json({ error: "تعذر الاتصال بقاعدة البيانات حالياً." });
+  }
+});
+
+// إدارة التنبيهات التشغيلية — للمسؤول فقط وبعد فتح لوحة المطوّر.
+function requireDeveloperAlertAccess(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    res.status(req.authenticatedUser?.id ? 403 : 401).json({ error: "غير مصرح بإدارة تنبيهات المطوّر." });
+    return false;
+  }
+  if (!verifyDeveloperPanelToken(req)) {
+    res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
+    return false;
+  }
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    res.status(503).json({ error: "مفتاح الوصول الآمن لقاعدة البيانات غير مضبوط على الخادم." });
+    return false;
+  }
+  return true;
+}
+
+async function readDeveloperAlertData() {
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const [alertsResponse, historyResponse] = await Promise.all([
+    fetch(SUPABASE_URL + "/rest/v1/developer_alerts?select=alert_key,priority,title,detail,recommendation,service,metric,status,is_active,first_seen,last_seen,updated_at,resolved_at,updated_by&order=last_seen.desc&limit=100", {
+      headers: { apikey: secret }, signal: AbortSignal.timeout(8000)
+    }),
+    fetch(SUPABASE_URL + "/rest/v1/developer_alert_status_history?select=id,alert_key,previous_status,new_status,changed_at,changed_by&order=changed_at.desc&limit=200", {
+      headers: { apikey: secret }, signal: AbortSignal.timeout(8000)
+    })
+  ]);
+  if (!alertsResponse.ok || !historyResponse.ok) throw new Error("ALERT_READ_FAILED");
+  const [items, history] = await Promise.all([alertsResponse.json(), historyResponse.json()]);
+  return { items: Array.isArray(items) ? items : [], history: Array.isArray(history) ? history : [] };
+}
+
+app.get("/api/developer/alerts", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  try {
+    return res.json(await readDeveloperAlertData());
+  } catch (error) {
+    console.error("Developer alerts read failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
+    return res.status(502).json({ error: "تعذر تحميل سجل التنبيهات." });
+  }
+});
+
+app.post("/api/developer/alerts/sync", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  if (!Array.isArray(req.body?.alerts) || req.body.alerts.length > 30) {
+    return res.status(400).json({ error: "قائمة التنبيهات غير صالحة." });
+  }
+  const allowedPriorities = ["high", "medium", "info"];
+  const alerts = [];
+  for (const item of req.body.alerts) {
+    const title = String(item?.title || "").trim().slice(0, 180);
+    const service = String(item?.service || "خدمة غير محددة").trim().slice(0, 100);
+    const priority = String(item?.priority || "");
+    if (!title || !allowedPriorities.includes(priority)) {
+      return res.status(400).json({ error: "تتضمن قائمة التنبيهات بيانات غير صالحة." });
+    }
+    const alertKey = createHash("sha256").update(service + "\\0" + title).digest("hex");
+    alerts.push({
+      alert_key: alertKey,
+      priority,
+      title,
+      detail: String(item?.detail || "").slice(0, 500),
+      recommendation: String(item?.recommendation || "").slice(0, 500),
+      service,
+      metric: String(item?.metric || "").slice(0, 100),
+      is_active: true,
+      last_seen: new Date().toISOString()
+    });
+  }
+
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const deactivateResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?is_active=eq.true", {
+      method: "PATCH",
+      headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ is_active: false }),
+      signal: AbortSignal.timeout(8000)
+    });
+    if (!deactivateResponse.ok) throw new Error("ALERT_DEACTIVATE_FAILED");
+
+    if (alerts.length) {
+      const upsertResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?on_conflict=alert_key", {
+        method: "POST",
+        headers: { apikey: secret, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(alerts),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!upsertResponse.ok) throw new Error("ALERT_SYNC_FAILED");
+    }
+    return res.json(await readDeveloperAlertData());
+  } catch (error) {
+    console.error("Developer alerts sync failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
+    return res.status(502).json({ error: "تعذر حفظ حالة التنبيهات حالياً." });
+  }
+});
+
+app.patch("/api/developer/alerts/:key", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperAlertAccess(req, res)) return;
+  const alertKey = String(req.params.key || "");
+  const status = String(req.body?.status || "");
+  if (!/^[a-f0-9]{64}$/i.test(alertKey)) return res.status(400).json({ error: "معرّف التنبيه غير صالح." });
+  if (!["new", "reviewing", "resolved"].includes(status)) return res.status(400).json({ error: "حالة التنبيه غير صالحة." });
+
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/rpc/update_developer_alert_status", {
+      method: "POST",
+      headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        p_alert_key: alertKey,
+        p_status: status,
+        p_changed_by: String(req.authenticatedUser?.id || "").slice(0, 128)
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      const body = await response.text().catch(() => "");
+      if (body.includes("ALERT_NOT_FOUND")) return res.status(404).json({ error: "لم يتم العثور على التنبيه." });
+      console.error("Developer alert status update failed:", { requestId: req.requestId, status: response.status });
+      return res.status(502).json({ error: "تعذر تحديث حالة التنبيه." });
+    }
+    const item = await response.json();
+    return res.json({ success: true, item });
+  } catch (error) {
+    console.error("Developer alert status update error:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
     return res.status(502).json({ error: "تعذر الاتصال بقاعدة البيانات حالياً." });
   }
 });
