@@ -31239,3 +31239,16 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-early-stats-grid .is-disappeared>strong{color:#e6b45c}
 #view .developer-early-stats-grid .is-returned>strong{color:var(--accent,#c4f52b)}
 @media(max-width:620px){#view .developer-early-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#view .developer-early-stats-grid article{padding:9px}#view .developer-early-stats-grid article>strong{font-size:21px}}
+
+/* اختبار دورة الإشارة الاستباقية المعزول */
+#view .developer-early-test-panel{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:11px;border:1px solid var(--border-color,rgba(255,255,255,.1));border-radius:12px;background:var(--panel,rgba(255,255,255,.025))}
+#view .developer-early-test-copy{display:grid;gap:3px;min-width:0}
+#view .developer-early-test-copy strong{font-size:10px}
+#view .developer-early-test-copy span{font-size:9px;color:var(--text-muted,#929aa8);line-height:1.6}
+#view .developer-early-test-button{flex:0 0 auto;min-height:36px;padding:7px 12px;border-radius:9px;font-size:10px}
+#view .developer-early-test-result{display:grid;gap:5px;margin:8px 0 12px;padding:10px;border:1px solid var(--border-color,rgba(255,255,255,.1));border-radius:10px;font-size:10px}
+#view .developer-early-test-result.is-success{border-color:rgba(75,190,115,.35)}
+#view .developer-early-test-result.is-error{border-color:rgba(230,90,90,.4)}
+#view .developer-early-test-result>span,#view .developer-early-test-result small{color:var(--text-muted,#929aa8);font-size:9px;line-height:1.7}
+#view .developer-early-test-result.is-success>strong{color:#8ed66b}
+@media(max-width:520px){#view .developer-early-test-panel{align-items:stretch;flex-direction:column}#view .developer-early-test-button{width:100%}}
