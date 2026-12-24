@@ -2238,10 +2238,51 @@ function renameKelmaProject(projectId) {
   requestAnimationFrame(() => { input.focus(); input.select(); });
 }
 
+
+function showKelmaDeleteConfirm({ title, description, confirmText = 'حذف' }) {
+  return new Promise(resolve => {
+    document.getElementById('kelmaDeleteConfirmModal')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'kelmaDeleteConfirmModal';
+    overlay.className = 'kelma-project-modal kelma-delete-overlay';
+    overlay.innerHTML = `
+      <section class="kelma-project-dialog kelma-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="kelmaDeleteConfirmTitle" aria-describedby="kelmaDeleteConfirmDescription">
+        <div class="kelma-project-modal-icon kelma-delete-icon" aria-hidden="true">⌫</div>
+        <h2 id="kelmaDeleteConfirmTitle">${title}</h2>
+        <p id="kelmaDeleteConfirmDescription">${description}</p>
+        <div class="kelma-project-modal-actions kelma-delete-actions">
+          <button type="button" class="kelma-project-cancel kelma-delete-cancel">إلغاء</button>
+          <button type="button" class="kelma-delete-submit">${confirmText}</button>
+        </div>
+      </section>`;
+    document.body.appendChild(overlay);
+    let settled = false;
+    const finish = value => {
+      if (settled) return;
+      settled = true;
+      overlay.remove();
+      resolve(value);
+    };
+    overlay.querySelector('.kelma-delete-cancel').addEventListener('click', () => finish(false));
+    overlay.querySelector('.kelma-delete-submit').addEventListener('click', () => finish(true));
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay) finish(false);
+    });
+    overlay.addEventListener('keydown', event => {
+      if (event.key === 'Escape') finish(false);
+    });
+    requestAnimationFrame(() => overlay.querySelector('.kelma-delete-cancel')?.focus());
+  });
+}
+
 async function deleteKelmaProject(projectId) {
   const project = kelmaProjects.find(item => item.id === projectId);
   if (!project || !currentSession || !sb) return;
-  const confirmed = window.confirm('هل تريد حذف مشروع "' + (project.name || '') + '"؟ ستبقى محادثاته محفوظة في «كل المحادثات» ولن تُحذف.');
+  const confirmed = await showKelmaDeleteConfirm({
+    title: 'حذف المشروع؟',
+    description: 'هل تريد حذف مشروع «' + (project.name || '') + '»؟ ستبقى جميع محادثاته محفوظة في «كل المحادثات» ولن تُحذف.',
+    confirmText: 'حذف المشروع'
+  });
   if (!confirmed) return;
   const userId = getCurrentUserId();
   try {
@@ -2878,9 +2919,12 @@ async function deleteSavedConversation(id) {
     return;
   }
 
-  if (!confirm('هل تريد حذف هذه المحادثة نهائياً؟ لا يمكن التراجع عن الحذف.')) {
-    return;
-  }
+  const confirmed = await showKelmaDeleteConfirm({
+    title: 'حذف المحادثة نهائياً؟',
+    description: 'سيتم حذف المحادثة وجميع رسائلها ومرفقاتها نهائياً. لا يمكن التراجع عن هذا الإجراء.',
+    confirmText: 'حذف المحادثة'
+  });
+  if (!confirmed) return;
 
   // ألغِ أي تحميل جارٍ للمحادثة بعد تأكيد الحذف فقط.
   if (currentConversationId === id) openConversationRequest++;
