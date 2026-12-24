@@ -2095,22 +2095,9 @@ function closeGoogleSignInSheet() {
 }
 
 function openGoogleSignInSheet() {
-  if (googleIdentityPending) return;
-
-  // Keep the page clean: launch Google's account UI without a Kelma AI bottom sheet.
-  if (window.google?.accounts?.id && googleIdentityNonce) {
-    startGoogleAccountChooser(null, true);
-    return;
-  }
-
-  prepareGoogleAccountChooser().then(() => {
-    startGoogleAccountChooser(null, true);
-  }).catch(error => {
-    console.error('Google account chooser preparation failed:', error);
-    showNotice('تعذر تجهيز تسجيل الدخول باستخدام Google. حاول مرة أخرى.');
-  });
-}
-async function signInWithGoogleOAuth(button) {
+  // Legacy inline handler: the official Google button is rendered directly in the auth page.
+  initializeGoogleIdentityButton();
+}async function signInWithGoogleOAuth(button) {
   if (!sb || googleIdentityPending) return;
   googleIdentityPending = true;
   if (button) {
@@ -6643,7 +6630,7 @@ function renderLoginPage() {
           <p class="auth-attachment-hint">يمكنك إنشاء حساب مجاني للبدء، أو العودة للمتابعة كزائر دون مرفقات.</p>
         ` : ''}
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد تسجيل الدخول.</div>' : ''}
-        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="openGoogleSignInSheet()"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
+        <div id="googleSignInButton" class="google-login-host google-oauth-button" role="group" aria-label="تسجيل الدخول باستخدام Google"></div>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signInWithEmail()">
           <label for="loginEmail">البريد الإلكتروني</label>
@@ -6676,7 +6663,7 @@ function renderRegisterPage() {
         <h1>أنشئ حسابك</h1>
         <p>ابدأ استخدام كلمة AI واحفظ محادثاتك.</p>
         ${safeGetItem(GUEST_PENDING_IMPORT_KEY) ? '<div class="auth-guest-restore-note">ستتم محاولة حفظ محادثتك السابقة في حسابك بعد إنشاء الحساب.</div>' : ''}
-        <button id="googleSignInButton" class="google-login-host google-oauth-button" type="button" onclick="openGoogleSignInSheet()"><span class="google-brand-mark" aria-hidden="true">G</span><span>المتابعة باستخدام Google</span></button>
+        <div id="googleSignInButton" class="google-login-host google-oauth-button" role="group" aria-label="تسجيل الدخول باستخدام Google"></div>
         <div class="auth-divider"><span>أو باستخدام البريد الإلكتروني</span></div>
         <form class="auth-form" onsubmit="event.preventDefault();signUpWithEmail()">
           <label for="registerEmail">البريد الإلكتروني</label>
@@ -8460,6 +8447,7 @@ function renderApp() {
     ${content}
     ${renderSidebar()}
   `;
+  if (page === 'login' || page === 'register') initializeGoogleIdentityButton();
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
   if (page === 'developer' && isDeveloperAdmin && developerPanelToken && !developerFeedback && !developerFeedbackLoading) loadDeveloperFeedback();
 
