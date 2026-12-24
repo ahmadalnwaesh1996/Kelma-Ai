@@ -8400,6 +8400,38 @@ function renderDeveloperPage() {
   const searchLaneEmptyCount = searchLanes.filter(item => item && item.failed !== true && Number(item.returned || 0) === 0).length;
   const searchLaneSuccessCount = searchLanes.length - searchLaneFailureCount;
   const searchLaneUnusedCount = searchLanes.filter(item => item && !item.failed && Number(item.returned || 0) > 0 && Number(item.selected || 0) === 0).length;
+
+  // تحليل وصفي لمسارات آخر عملية بحث فقط؛ لا يغيّر ترتيب النتائج أو سلوك البحث.
+  const analyzableSearchLanes = searchMetricsAvailable ? searchLanes.filter(item => item && typeof item === 'object') : [];
+  const selectedSearchLanes = analyzableSearchLanes.filter(item => Number(item.selected || 0) > 0).sort((left, right) => Number(right.selected || 0) - Number(left.selected || 0));
+  const validatedOnlySearchLanes = analyzableSearchLanes.filter(item => !item.failed && Number(item.validated || 0) > 0 && Number(item.selected || 0) === 0).sort((left, right) => Number(right.validated || 0) - Number(left.validated || 0));
+  const searchRouteInsights = [];
+  if (searchMetricsAvailable && search.status === 'completed' && analyzableSearchLanes.length) {
+    if (selectedSearchLanes.length) {
+      const bestLane = selectedSearchLanes[0];
+      const bestLaneName = searchLaneLabels[String(bestLane.lane || 'general')] || String(bestLane.lane || 'بحث عام');
+      searchRouteInsights.push({ level: 'good', title: 'المسار الأكثر مساهمة: ' + bestLaneName, evidence: 'ساهم بـ ' + formatSearchCount(bestLane.selected) + ' من النتائج النهائية المختارة في آخر عملية مسجلة.', action: 'احتفظ به ضمن المسارات الفعالة، وراقب ثبات مساهمته عبر عمليات بحث متعددة قبل أي قرار tuning.' });
+    } else {
+      searchRouteInsights.push({ level: 'info', title: 'لم تُسجّل مساهمة نهائية لأي مسار', evidence: 'اكتملت المسارات المسجلة، لكن لا يوجد مسار بقيمة مختارة أكبر من صفر.', action: 'راجع قواعد الاختيار والتحقق وموضوع البحث؛ لا تغيّر إعدادات المسارات اعتماداً على عملية واحدة.' });
+    }
+    if (validatedOnlySearchLanes.length) {
+      const names = validatedOnlySearchLanes.slice(0, 3).map(item => searchLaneLabels[String(item.lane || 'general')] || String(item.lane || 'مسار غير محدد')).join('، ');
+      searchRouteInsights.push({ level: 'medium', title: 'نتائج اجتازت التحقق ولم تدخل الاختيار النهائي', evidence: validatedOnlySearchLanes.length + ' مسارات لديها نتائج متحققة دون نتائج مختارة. أبرزها: ' + names + '.', action: 'قارن درجات الصلة والتكرار وحدود عدد المصادر النهائية؛ عدم الاختيار لا يعني أن المسار معطّل.' });
+    }
+    const failedLanes = analyzableSearchLanes.filter(item => item.failed === true);
+    if (failedLanes.length) {
+      searchRouteInsights.push({ level: 'medium', title: 'مسارات تعثرت أثناء التنفيذ', evidence: failedLanes.length + ' من المسارات المسجلة لم تكتمل بنجاح.', action: 'راجع سجلات الخادم وتفاصيل أخطاء مزودي البحث قبل تعديل إعدادات أي مسار.' });
+    } else if (!validatedOnlySearchLanes.length) {
+      searchRouteInsights.push({ level: 'good', title: 'لا توجد مسارات متعثرة أو نتائج متحققة مستبعدة', evidence: 'وفق سجل هذه العملية، لم تُسجّل حالات تعثر أو نتائج متحققة بلا اختيار.', action: 'استمر في جمع عينات من موضوعات مختلفة للتأكد من ثبات هذا النمط.' });
+    }
+  }
+  const searchRouteAnalysisMarkup = !searchMetricsAvailable
+    ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>بانتظار بيانات عملية بحث</strong><p>نفّذ بحثاً مباشراً ثم حدّث الفحص لإظهار تحليل المسارات.</p></div></div>'
+    : search.status !== 'completed'
+      ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>التحليل غير متاح لهذه الحالة</strong><p>يظهر تحليل الكفاءة بعد اكتمال عملية بحث تحتوي على مقاييس المسارات.</p></div></div>'
+      : !analyzableSearchLanes.length
+        ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>لا تتوفر تفاصيل المسارات</strong><p>سجل البحث الحالي لا يحتوي على بيانات كافية للمقارنة.</p></div></div>'
+        : searchRouteInsights.map(item => '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.evidence) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('');
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
   const fullTextCoverage = typeof searchPipeline.finalSourceCount === 'number' &&
@@ -8855,6 +8887,9 @@ function renderDeveloperPage() {
             const dropStage = item.failed ? 'تعذّر تنفيذ المسار' : Number(item.returned || 0) === 0 ? 'لم يستلم نتائج' : typeof item.ranked !== 'number' || typeof item.validated !== 'number' || typeof item.selected !== 'number' ? 'تفاصيل المراحل غير متاحة' : Number(item.selected) > 0 ? 'ساهم في النتائج النهائية' : Number(item.ranked) === 0 ? 'توقّف قبل الترتيب' : Number(item.validated) === 0 ? 'لم يجتز التحقق' : 'اجتاز التحقق ولم يدخل الاختيار النهائي';
             return '<div><span>' + escapeHtml(searchLaneLabels[laneName] || laneName) + ' · ' + laneStatus + '<small class="settings-help-text">' + stageCounts + '</small><small class="settings-help-text">' + dropStage + '</small></span><strong>' + Number(item.returned || 0) + '</strong></div>';
           }).join('') + '</div>' : ''}
+          <div class="settings-preference-row"><div><strong>محلل كفاءة مسارات البحث</strong><p>قراءة تفسيرية لنتائج آخر عملية مكتملة؛ لا تغيّر إعدادات البحث أو ترتيب النتائج.</p></div></div>
+          <div class="developer-copilot-insights">${searchRouteAnalysisMarkup}</div>
+          <p class="settings-note">ملاحظة: لا تتوفر في السجل الحالي مدة تنفيذ مستقلة لكل مسار؛ لذلك لا يصنّف المحلل المسارات على أنها بطيئة أو تهدر وقتاً دون قياس زمني موثوق.</p>
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي في بحث أخبار الذكاء الاصطناعي ذي النطاق الزمني فقط؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
             <div><span>رسمية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.official) : '—'}</strong></div>
