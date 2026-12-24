@@ -29373,18 +29373,26 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
     color:#f4f6fc !important;
   }
 }
-/* Same three-dot button size, color, radius and hover surface as conversations. */
+/* Project overflow button: exact same 36px control geometry as conversation menus. */
 #kelmaSidebar .sidebar-projects .sidebar-project-actions>summary{
-  width:29px !important;
-  min-width:29px !important;
-  height:29px !important;
-  min-height:29px !important;
+  box-sizing:border-box !important;
+  display:grid !important;
+  place-items:center !important;
+  flex:0 0 36px !important;
+  width:36px !important;
+  min-width:36px !important;
+  height:36px !important;
+  min-height:36px !important;
+  margin:0 !important;
+  padding:0 !important;
   border:0 !important;
   border-radius:7px !important;
   background:transparent !important;
   color:#aeb8c9 !important;
   font-size:21px !important;
   line-height:1 !important;
+  opacity:1 !important;
+  transition:color .15s ease,background-color .15s ease !important;
 }
 #kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:hover,
 #kelmaSidebar .sidebar-projects .sidebar-project-actions[open]>summary{
