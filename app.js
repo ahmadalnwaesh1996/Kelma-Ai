@@ -208,6 +208,69 @@ async function updateDeveloperAlertStatus(alertKey, status) {
   }
 }
 
+async function createDeveloperTestAlert() {
+  if (!isDeveloperAdmin || !developerPanelToken || developerAlertUpdatingKey) return;
+  developerAlertUpdatingKey = 'creating-test';
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken, 'Content-Type': 'application/json' });
+    const response = await fetch(API_URL + '/api/developer/alerts/test', {
+      method: 'POST', headers, cache: 'no-store', body: JSON.stringify({})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر إنشاء التنبيه التجريبي.');
+    await fetchDeveloperAlertRecords();
+    showNotice('تم إنشاء التنبيه التجريبي. يمكنك الآن اختبار حالات المتابعة.');
+  } catch (error) {
+    showNotice(error.message || 'تعذر إنشاء التنبيه التجريبي.');
+  } finally {
+    developerAlertUpdatingKey = null;
+    if (page === 'developer') render();
+  }
+}
+
+async function deleteDeveloperTestAlert(alertKey) {
+  const record = developerAlertRecords.find(item => item.alert_key === alertKey);
+  if (!record || record.service !== 'اختبار نظام التنبيهات' || record.title !== 'اختبار نظام التنبيهات') return;
+  const confirmed = await showKelmaDeleteConfirm({
+    title: 'حذف التنبيه التجريبي؟',
+    description: 'سيُحذف سجل الاختبار وتغييرات حالته فقط. لن تتأثر التنبيهات التشغيلية.',
+    confirmText: 'حذف الاختبار'
+  });
+  if (!confirmed) return;
+  developerAlertUpdatingKey = alertKey;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken || '' });
+    const response = await fetch(API_URL + '/api/developer/alerts/test/' + encodeURIComponent(alertKey), {
+      method: 'DELETE', headers, cache: 'no-store'
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر حذف التنبيه التجريبي.');
+    await fetchDeveloperAlertRecords();
+    showNotice('تم حذف التنبيه التجريبي وسجل تغيير حالته.');
+  } catch (error) {
+    showNotice(error.message || 'تعذر حذف التنبيه التجريبي.');
+  } finally {
+    developerAlertUpdatingKey = null;
+    if (page === 'developer') render();
+  }
+}
+
 async function runDeveloperGroqTest() {
   if (developerGroqTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
   developerGroqTestLoading = true;
@@ -8413,7 +8476,7 @@ function renderDeveloperPage() {
         const historyMarkup = relatedHistory.length
           ? '<ol class="developer-alert-history-list">' + relatedHistory.map(entry => '<li><span>' + escapeHtml(alertStatusLabels[entry.previous_status] || 'بداية المتابعة') + ' ← ' + escapeHtml(alertStatusLabels[entry.new_status] || entry.new_status) + '</span><time>' + escapeHtml(new Date(entry.changed_at).toLocaleString('ar-JO')) + '</time></li>').join('') + '</ol>'
           : '<p class="developer-alert-history-empty">لا توجد تغييرات مسجلة بعد.</p>';
-        return '<article class="developer-alert-record is-' + escapeHtml(record.priority) + '"><div class="developer-alert-record-main"><div><strong>' + escapeHtml(record.title) + '</strong><p>' + escapeHtml(record.service) + ' · أول رصد: ' + escapeHtml(new Date(record.first_seen).toLocaleString('ar-JO')) + ' · آخر رصد: ' + escapeHtml(new Date(record.last_seen).toLocaleString('ar-JO')) + (record.resolved_at ? ' · تمت المعالجة: ' + escapeHtml(new Date(record.resolved_at).toLocaleString('ar-JO')) : '') + '</p></div><div class="developer-alert-record-tags"><span class="developer-alert-status is-' + status + '">' + alertStatusLabels[status] + '</span><span class="developer-alert-activity ' + (record.is_active ? 'is-active' : '') + '">' + (record.is_active ? 'نشط في آخر فحص' : 'لم يظهر في آخر فحص') + '</span></div></div><p class="developer-alert-record-detail">' + escapeHtml(record.detail || '') + '</p><label class="developer-alert-status-control"><span>حالة المعالجة</span><select aria-label="تحديث حالة التنبيه" onchange="updateDeveloperAlertStatus(\'' + escapeHtml(record.alert_key) + '\',this.value)" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '><option value="new" ' + (status === 'new' ? 'selected' : '') + '>جديد</option><option value="reviewing" ' + (status === 'reviewing' ? 'selected' : '') + '>قيد المتابعة</option><option value="resolved" ' + (status === 'resolved' ? 'selected' : '') + '>تمت المعالجة</option></select></label><details class="developer-alert-history"><summary>سجل تغيّر الحالة (' + relatedHistory.length + ')</summary>' + historyMarkup + '</details></article>';
+        return '<article class="developer-alert-record is-' + escapeHtml(record.priority) + '"><div class="developer-alert-record-main"><div><strong>' + escapeHtml(record.title) + '</strong><p>' + escapeHtml(record.service) + ' · أول رصد: ' + escapeHtml(new Date(record.first_seen).toLocaleString('ar-JO')) + ' · آخر رصد: ' + escapeHtml(new Date(record.last_seen).toLocaleString('ar-JO')) + (record.resolved_at ? ' · تمت المعالجة: ' + escapeHtml(new Date(record.resolved_at).toLocaleString('ar-JO')) : '') + '</p></div><div class="developer-alert-record-tags"><span class="developer-alert-status is-' + status + '">' + alertStatusLabels[status] + '</span><span class="developer-alert-activity ' + (record.is_active ? 'is-active' : '') + '">' + (record.is_active ? 'نشط في آخر فحص' : 'لم يظهر في آخر فحص') + '</span></div></div><p class="developer-alert-record-detail">' + escapeHtml(record.detail || '') + '</p><label class="developer-alert-status-control"><span>حالة المعالجة</span><select aria-label="تحديث حالة التنبيه" onchange="updateDeveloperAlertStatus(\'' + escapeHtml(record.alert_key) + '\',this.value)" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '><option value="new" ' + (status === 'new' ? 'selected' : '') + '>جديد</option><option value="reviewing" ' + (status === 'reviewing' ? 'selected' : '') + '>قيد المتابعة</option><option value="resolved" ' + (status === 'resolved' ? 'selected' : '') + '>تمت المعالجة</option></select></label><details class="developer-alert-history"><summary>سجل تغيّر الحالة (' + relatedHistory.length + ')</summary>' + historyMarkup + '</details>' + (record.service === 'اختبار نظام التنبيهات' && record.title === 'اختبار نظام التنبيهات' ? '<button type="button" class="developer-alert-test-delete" onclick="deleteDeveloperTestAlert(\'' + escapeHtml(record.alert_key) + '\')" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '>حذف التنبيه التجريبي</button>' : '') + '</article>';
       }).join('')
     : '<div class="developer-alerts-empty"><strong>لا توجد تنبيهات محفوظة بعد</strong><p>ستُحفظ التنبيهات تلقائياً بعد اكتمال أول مزامنة للتشخيص.</p></div>';
   return `
@@ -8503,7 +8566,7 @@ function renderDeveloperPage() {
             ${!developerDiagnostics?.ok ? '<div class="developer-alerts-empty"><strong>لا توجد بيانات كافية حتى الآن</strong><p>حدّث فحص النظام لعرض التنبيهات المبنية على المؤشرات الفعلية.</p></div>' : developerAlerts.length ? developerAlertsMarkup : '<div class="developer-alerts-empty is-clear"><span aria-hidden="true">✓</span><strong>لا توجد تنبيهات حالياً</strong><p>لم ترصد المؤشرات المتاحة حالات تتجاوز عتبات التنبيه المحددة.</p></div>'}
           </div>
           <div class="developer-alert-management">
-            <div class="developer-alert-management-heading"><strong>متابعة التنبيهات المحفوظة</strong><span>${developerAlertRecordsLoaded ? developerAlertRecords.length + ' سجل محفوظ' : 'جارٍ تحميل السجل…'}</span></div>
+            <div class="developer-alert-management-heading"><div><strong>متابعة التنبيهات المحفوظة</strong><span>${developerAlertRecordsLoaded ? developerAlertRecords.length + ' سجل محفوظ' : 'جارٍ تحميل السجل…'}</span></div><button type="button" class="developer-alert-test-create" onclick="createDeveloperTestAlert()" ${developerAlertUpdatingKey ? 'disabled' : ''}>＋ إنشاء تنبيه تجريبي</button></div>
             ${developerAlertSyncError ? '<p class="developer-alert-sync-error">' + escapeHtml(developerAlertSyncError) + '</p>' : ''}
             <div class="developer-alert-records">${developerAlertManagementMarkup}</div>
           </div>
