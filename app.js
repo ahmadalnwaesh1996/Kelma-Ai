@@ -287,7 +287,7 @@ async function syncDeveloperAlertRecords(alerts) {
     developerAlertSyncError = error.message || 'تعذر مزامنة التنبيهات.';
   } finally {
     developerAlertSyncInFlight = false;
-    if (page === 'developer') render();
+    if (page === 'developer') renderDeveloperPreservingScroll();
   }
 }
 
