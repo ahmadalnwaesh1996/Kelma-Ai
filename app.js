@@ -520,7 +520,7 @@ async function runDeveloperAiTest() {
   if (developerAiTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
   developerAiTestLoading = true;
   developerAiTestResult = null;
-  render();
+  renderDeveloperPreservingScroll();
   try {
     const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
     const response = await fetch(API_URL + '/api/developer/test-ai', {
@@ -543,7 +543,7 @@ async function runDeveloperAiTest() {
     developerAiTestResult = { success: false, error: error.message || 'تعذر إجراء الاختبار.' };
   } finally {
     developerAiTestLoading = false;
-    render();
+    if (page === 'developer') renderDeveloperPreservingScroll();
   }
 }
 
