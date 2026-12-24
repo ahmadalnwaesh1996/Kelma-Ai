@@ -8687,6 +8687,19 @@ function renderDeveloperPage() {
     if (!copilotInsights.length && (recentErrorsForCopilot.length || data.checks?.length)) copilotInsights.push({ level: 'good', title: 'لا توجد مشكلة بارزة في البيانات الحالية', evidence: 'لم تتجاوز المؤشرات المتاحة قواعد التنبيه المحلية.', action: 'استمر في تحديث الفحص دورياً؛ السجلات محدودة بآخر تشغيل ولا تمثل مراقبة دائمة.' });
     if (!recentErrorsForCopilot.length && !data.checks?.length) copilotInsights.push({ level: 'info', title: 'البيانات التاريخية محدودة', evidence: 'لا توجد أخطاء أو فحوصات كافية لإنتاج تحليل أعمق.', action: 'نفّذ فحوصات الخدمات عند الحاجة ثم أعد تحديث بيانات التشخيص.' });
   }
+  // Bring distinct early-warning signals into Copilot without duplicating an existing diagnosis.
+  if (developerDiagnostics?.ok && earlyWarningSignals.length) {
+    earlyWarningSignals.forEach(signal => {
+      const alreadyCovered = /بحث/.test(signal.title) && copilotInsights.some(item => /بحث/.test(item.title));
+      if (alreadyCovered) return;
+      copilotInsights.push({
+        level: 'medium',
+        title: 'إشارة استباقية · ' + signal.title,
+        evidence: signal.detail + ' هذه الإشارة واردة من مركز اكتشاف المشكلات الاستباقي.',
+        action: signal.action
+      });
+    });
+  }
   const copilotSeverityRank = { high: 0, medium: 1, info: 2, good: 3 };
   copilotInsights.sort((left, right) => copilotSeverityRank[left.level] - copilotSeverityRank[right.level]);
   const copilotInsightsMarkup = copilotInsights.map(item => '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.evidence) + '</p><small><b>الخطوة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('');
@@ -8861,7 +8874,7 @@ function renderDeveloperPage() {
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>قراءة فقط · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي</span><button type="button" class="secondary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث التحليل</button></div>
+        <div class="developer-copilot-footer"><span>قراءة فقط · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي</span><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div>
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
