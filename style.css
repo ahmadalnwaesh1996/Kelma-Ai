@@ -30942,3 +30942,18 @@ html[data-theme="light"] #view .developer-early-panel{background:#fff}
 #view .developer-copilot-footer button{flex:0 0 auto}
 html[data-theme="light"] #view .developer-copilot{background:linear-gradient(145deg,#fbfff5,#fff);border-color:rgba(15,23,42,.1)}
 @media(max-width:520px){#view .developer-copilot{padding:13px}#view .developer-copilot-footer{align-items:flex-start;flex-direction:column}#view .developer-copilot-footer button{width:100%}}
+
+/* Developer Time Machine */
+#view .developer-page .developer-timeline{position:relative;padding:8px 12px 8px 8px;border:1px solid var(--border-color,rgba(255,255,255,.08));border-radius:16px;background:var(--surface-secondary,rgba(255,255,255,.025));}
+#view .developer-page .developer-timeline-item{position:relative;display:flex;gap:13px;padding:12px 4px 15px 0;}
+#view .developer-page .developer-timeline-item:not(:last-child):after{content:"";position:absolute;right:13px;top:36px;bottom:-2px;width:1px;background:var(--border-color,rgba(255,255,255,.12));}
+#view .developer-page .developer-timeline-marker{z-index:1;flex:0 0 28px;width:28px;height:28px;display:grid;place-items:center;border:1px solid rgba(196,245,43,.25);border-radius:50%;background:rgba(196,245,43,.09);color:var(--accent,#c4f52b);font-size:13px;font-weight:800;}
+#view .developer-page .developer-timeline-item.is-warning .developer-timeline-marker{color:#eabf63;border-color:rgba(234,191,99,.3);background:rgba(234,191,99,.09)}
+#view .developer-page .developer-timeline-item.is-error .developer-timeline-marker{color:#ff8585;border-color:rgba(255,100,100,.3);background:rgba(255,100,100,.09)}
+#view .developer-page .developer-timeline-content{flex:1;min-width:0}
+#view .developer-page .developer-timeline-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#view .developer-page .developer-timeline-top strong{font-size:13px;color:var(--text,#e8edf5)}
+#view .developer-page .developer-timeline-type{flex:none;padding:3px 8px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--text-muted,#aab2c0);font-size:10px}
+#view .developer-page .developer-timeline-content p{margin:5px 0;color:var(--text-muted,#aab2c0);font-size:12px;line-height:1.7;overflow-wrap:anywhere}
+#view .developer-page .developer-timeline-content time{color:var(--text-muted,#8791a1);font-size:10px}
+@media(max-width:560px){#view .developer-page .developer-timeline{padding:6px 8px}#view .developer-page .developer-timeline-item{gap:10px;padding:10px 2px 13px 0}#view .developer-page .developer-timeline-top strong{font-size:12px}}
