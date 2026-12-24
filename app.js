@@ -8590,6 +8590,31 @@ function renderDeveloperPage() {
   syncDeveloperAlertRecords(developerAlerts);
   const activeNewAlertCount = developerAlertRecords.filter(item => item.is_active && item.status === 'new').length;
   const alertStatusLabels = { new: 'جديد', reviewing: 'قيد المتابعة', resolved: 'تمت المعالجة' };
+  const alertStats = {
+    total: developerAlertRecords.length,
+    new: developerAlertRecords.filter(item => item.status === 'new').length,
+    reviewing: developerAlertRecords.filter(item => item.status === 'reviewing').length,
+    resolved: developerAlertRecords.filter(item => item.status === 'resolved').length
+  };
+  const alertResolutionRate = alertStats.total ? Math.round(alertStats.resolved / alertStats.total * 100) : 0;
+  const alertTrendDays = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date();
+    date.setHours(0, 0, 0, 0);
+    date.setDate(date.getDate() - (6 - index));
+    const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0');
+    const count = developerAlertRecords.filter(item => {
+      const at = Date.parse(item.first_seen || '');
+      if (!Number.isFinite(at)) return false;
+      const seen = new Date(at);
+      const seenKey = seen.getFullYear() + '-' + String(seen.getMonth() + 1).padStart(2, '0') + '-' + String(seen.getDate()).padStart(2, '0');
+      return seenKey === key;
+    }).length;
+    return { key, label: date.toLocaleDateString('ar-JO', { weekday: 'short' }), count };
+  });
+  const alertTrendMax = Math.max(1, ...alertTrendDays.map(day => day.count));
+  const developerAlertStatsMarkup = !developerAlertRecordsLoaded
+    ? '<div class="developer-alert-stats-loading">بانتظار تحميل السجلات لحساب الإحصائيات…</div>'
+    : '<div class="developer-alert-insights"><div class="developer-alert-insights-heading"><div><strong>تحليلات التنبيهات</strong><span>ملخص مباشر للسجلات المحفوظة</span></div><span class="developer-alert-insights-period">آخر 7 أيام</span></div><div class="developer-alert-stat-grid"><article><span>إجمالي التنبيهات</span><strong>' + alertStats.total + '</strong></article><article class="is-new"><span>جديدة</span><strong>' + alertStats.new + '</strong></article><article class="is-reviewing"><span>قيد المعالجة</span><strong>' + alertStats.reviewing + '</strong></article><article class="is-resolved"><span>تمت معالجتها</span><strong>' + alertStats.resolved + '</strong></article></div><div class="developer-alert-resolution"><div><span>نسبة المعالجة</span><strong>' + alertResolutionRate + '%</strong></div><div class="developer-alert-resolution-track"><span style="width:' + alertResolutionRate + '%"></span></div></div><div class="developer-alert-trend"><div class="developer-alert-trend-heading"><strong>التنبيهات المرصودة يومياً</strong><span>حسب تاريخ أول رصد</span></div><div class="developer-alert-trend-bars">' + alertTrendDays.map(day => '<div class="developer-alert-trend-day"><strong>' + day.count + '</strong><span class="developer-alert-trend-bar" style="height:' + Math.max(day.count ? 10 : 3, Math.round(day.count / alertTrendMax * 72)) + 'px"></span><small>' + escapeHtml(day.label) + '</small></div>').join('') + '</div></div><p class="developer-alert-stats-note">تعتمد الأرقام على السجلات المحفوظة المحمّلة حالياً. يوضح المخطط تاريخ أول رصد لكل تنبيه، وليس عدد مرات تكراره.</p></div>';
   const developerAlertManagementMarkup = developerAlertRecords.length
     ? developerAlertRecords.slice(0, 30).map(record => {
         const status = alertStatusLabels[record.status] ? record.status : 'new';
@@ -8686,6 +8711,7 @@ function renderDeveloperPage() {
           <div class="developer-alerts-list">
             ${!developerDiagnostics?.ok ? '<div class="developer-alerts-empty"><strong>لا توجد بيانات كافية حتى الآن</strong><p>حدّث فحص النظام لعرض التنبيهات المبنية على المؤشرات الفعلية.</p></div>' : developerAlerts.length ? developerAlertsMarkup : '<div class="developer-alerts-empty is-clear"><span aria-hidden="true">✓</span><strong>لا توجد تنبيهات حالياً</strong><p>لم ترصد المؤشرات المتاحة حالات تتجاوز عتبات التنبيه المحددة.</p></div>'}
           </div>
+          ${developerAlertStatsMarkup}
           <div class="developer-alert-management">
             <div class="developer-alert-management-heading"><div><strong>متابعة التنبيهات المحفوظة</strong><span>${developerAlertRecordsLoaded ? developerAlertRecords.length + ' سجل محفوظ' : 'جارٍ تحميل السجل…'}</span></div><button type="button" class="developer-alert-test-create" onclick="createDeveloperTestAlert()" ${developerAlertUpdatingKey ? 'disabled' : ''}>＋ إنشاء تنبيه تجريبي</button></div>
             ${developerAlertSyncError ? '<p class="developer-alert-sync-error">' + escapeHtml(developerAlertSyncError) + '</p>' : ''}
