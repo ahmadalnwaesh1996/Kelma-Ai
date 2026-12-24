@@ -8866,6 +8866,9 @@ function renderDeveloperPage() {
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
         <div class="settings-group-heading"><strong>مركز اكتشاف المشكلات الاستباقي</strong><small>${developerDiagnostics?.ok ? earlyWarningSignals.length + ' إشارات للمتابعة' : 'بانتظار الفحص'}</small></div>
+        <div class="developer-search-refresh-row">
+          <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث الفحص…' : 'تحديث الفحص'}</button>
+        </div>
         <div class="developer-early-panel">${earlyWarningMarkup}</div>
         <p class="developer-early-note">هذه مؤشرات اتجاهية مبنية على آخر الفحوصات المتاحة، وليست تنبؤاً مؤكداً أو مراقبة مستمرة. قد تتغير بعد تحديث التشخيص.</p>
       </section>
