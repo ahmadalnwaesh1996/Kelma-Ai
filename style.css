@@ -29687,3 +29687,47 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   .kelma-pull-refresh.is-ready .kelma-pull-refresh-spinner,
   .kelma-pull-refresh.is-refreshing .kelma-pull-refresh-spinner{animation:none}
 }
+
+
+/* Data export action in the settings control center */
+#view .settings-page.settings-overview .settings-data-export-card{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin-bottom:12px;
+  padding:16px 17px;
+  border:1px solid var(--border-color,rgba(145,165,157,.16));
+  border-radius:15px;
+  background:var(--surface-soft,rgba(145,165,157,.045));
+}
+#view .settings-page.settings-overview .settings-data-export-copy{
+  min-width:0;
+}
+#view .settings-page.settings-overview .settings-data-export-copy strong{
+  display:block;
+  font-size:13px;
+  font-weight:650;
+}
+#view .settings-page.settings-overview .settings-data-export-copy p{
+  margin:6px 0 0;
+  color:var(--muted,#929aa8);
+  font-size:11px;
+  line-height:1.7;
+}
+#view .settings-page.settings-overview .settings-data-export-card > button{
+  flex:0 0 auto;
+  min-height:40px;
+  padding:9px 14px;
+  font-size:11px;
+}
+@media(max-width:560px){
+  #view .settings-page.settings-overview .settings-data-export-card{
+    align-items:stretch;
+    flex-direction:column;
+    gap:11px;
+  }
+  #view .settings-page.settings-overview .settings-data-export-card > button{
+    width:100%;
+  }
+}
