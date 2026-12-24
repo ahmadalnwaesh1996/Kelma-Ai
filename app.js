@@ -111,6 +111,103 @@ async function loadDeveloperDiagnostics() {
   }
 }
 
+function getDeveloperAlertService(item) {
+  const title = String(item?.title || '');
+  return /ذكاء اصطناعي|المزوّد/i.test(title) ? 'مزوّد الذكاء الاصطناعي'
+    : /ذاكرة/i.test(title) ? 'ذاكرة الخادم'
+    : /بحث/i.test(title) ? 'البحث المباشر'
+    : /فحص|تنفيذ|نجاح/i.test(title) ? 'فحوصات النظام'
+    : 'خادم التطبيق';
+}
+
+async function fetchDeveloperAlertRecords() {
+  const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken || '' });
+  const response = await fetch(API_URL + '/api/developer/alerts', { method: 'GET', headers, cache: 'no-store' });
+  const result = await response.json().catch(() => ({}));
+  if (response.status === 423) {
+    developerPanelToken = null;
+    developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+    page = 'developer-lock';
+    developerDiagnostics = null;
+    return false;
+  }
+  if (!response.ok) throw new Error(result.error || 'تعذر تحميل سجل التنبيهات.');
+  developerAlertRecords = Array.isArray(result.items) ? result.items : [];
+  developerAlertHistory = Array.isArray(result.history) ? result.history : [];
+  developerAlertRecordsLoaded = true;
+  developerAlertSyncError = '';
+  return true;
+}
+
+async function syncDeveloperAlertRecords(alerts) {
+  if (!isDeveloperAdmin || !developerPanelToken || !developerDiagnostics?.ok || developerAlertSyncInFlight) return;
+  const payload = (Array.isArray(alerts) ? alerts : []).map(item => ({
+    priority: item.priority,
+    title: item.title,
+    detail: item.detail,
+    recommendation: item.recommendation,
+    metric: item.metric || '',
+    service: getDeveloperAlertService(item)
+  }));
+  const signature = JSON.stringify(payload);
+  if (developerAlertRecordsLoaded && signature === developerAlertSyncKey) return;
+  developerAlertSyncInFlight = true;
+  developerAlertSyncKey = signature;
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken, 'Content-Type': 'application/json' });
+    const response = await fetch(API_URL + '/api/developer/alerts/sync', {
+      method: 'POST', headers, cache: 'no-store', body: JSON.stringify({ alerts: payload })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر حفظ حالة التنبيهات.');
+    developerAlertRecords = Array.isArray(result.items) ? result.items : [];
+    developerAlertHistory = Array.isArray(result.history) ? result.history : [];
+    developerAlertRecordsLoaded = true;
+    developerAlertSyncError = '';
+  } catch (error) {
+    developerAlertSyncKey = '';
+    developerAlertSyncError = error.message || 'تعذر مزامنة التنبيهات.';
+  } finally {
+    developerAlertSyncInFlight = false;
+    if (page === 'developer') render();
+  }
+}
+
+async function updateDeveloperAlertStatus(alertKey, status) {
+  if (!/^[a-f0-9]{64}$/i.test(String(alertKey || '')) || !['new', 'reviewing', 'resolved'].includes(status) || developerAlertUpdatingKey) return;
+  developerAlertUpdatingKey = alertKey;
+  render();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken || '', 'Content-Type': 'application/json' });
+    const response = await fetch(API_URL + '/api/developer/alerts/' + encodeURIComponent(alertKey), {
+      method: 'PATCH', headers, cache: 'no-store', body: JSON.stringify({ status })
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر تحديث حالة التنبيه.');
+    await fetchDeveloperAlertRecords();
+    showNotice('تم تحديث حالة التنبيه وحفظ التغيير في السجل.');
+  } catch (error) {
+    showNotice(error.message || 'تعذر تحديث حالة التنبيه.');
+  } finally {
+    developerAlertUpdatingKey = null;
+    if (page === 'developer') render();
+  }
+}
+
 async function runDeveloperGroqTest() {
   if (developerGroqTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
   developerGroqTestLoading = true;
@@ -387,6 +484,13 @@ let developerFeedbackLoading = false;
 let developerFeedbackCategory = 'all';
 let developerFeedbackStatus = 'all';
 let developerFeedbackUpdating = null;
+let developerAlertRecords = [];
+let developerAlertHistory = [];
+let developerAlertRecordsLoaded = false;
+let developerAlertSyncKey = '';
+let developerAlertSyncInFlight = false;
+let developerAlertUpdatingKey = null;
+let developerAlertSyncError = '';
 
 let page = 'chat';
 let pageHistory = [];
