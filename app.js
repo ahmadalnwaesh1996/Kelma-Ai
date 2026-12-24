@@ -8403,6 +8403,19 @@ function renderDeveloperPage() {
     const priorityLabel = item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'تحتاج متابعة' : 'معلومة';
     return '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + priorityLabel + '</span></div><p>' + escapeHtml(item.detail) + '</p><div class="developer-alert-meta"><span>الخدمة: ' + escapeHtml(service) + '</span><span>وقت الرصد: ' + escapeHtml(checked || 'وقت الفحص غير متاح') + '</span></div><small class="developer-alert-recommendation"><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small><button type="button" class="developer-alert-review" onclick="setDeveloperSection(\'' + targetSection + '\')">مراجعة التفاصيل والسجلات <span aria-hidden="true">←</span></button></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>';
   }).join('');
+  syncDeveloperAlertRecords(developerAlerts);
+  const activeNewAlertCount = developerAlertRecords.filter(item => item.is_active && item.status === 'new').length;
+  const alertStatusLabels = { new: 'جديد', reviewing: 'قيد المتابعة', resolved: 'تمت المعالجة' };
+  const developerAlertManagementMarkup = developerAlertRecords.length
+    ? developerAlertRecords.slice(0, 30).map(record => {
+        const status = alertStatusLabels[record.status] ? record.status : 'new';
+        const relatedHistory = developerAlertHistory.filter(entry => entry.alert_key === record.alert_key).slice(0, 8);
+        const historyMarkup = relatedHistory.length
+          ? '<ol class="developer-alert-history-list">' + relatedHistory.map(entry => '<li><span>' + escapeHtml(alertStatusLabels[entry.previous_status] || 'بداية المتابعة') + ' ← ' + escapeHtml(alertStatusLabels[entry.new_status] || entry.new_status) + '</span><time>' + escapeHtml(new Date(entry.changed_at).toLocaleString('ar-JO')) + '</time></li>').join('') + '</ol>'
+          : '<p class="developer-alert-history-empty">لا توجد تغييرات مسجلة بعد.</p>';
+        return '<article class="developer-alert-record is-' + escapeHtml(record.priority) + '"><div class="developer-alert-record-main"><div><strong>' + escapeHtml(record.title) + '</strong><p>' + escapeHtml(record.service) + ' · آخر رصد: ' + escapeHtml(new Date(record.last_seen).toLocaleString('ar-JO')) + '</p></div><div class="developer-alert-record-tags"><span class="developer-alert-status is-' + status + '">' + alertStatusLabels[status] + '</span><span class="developer-alert-activity ' + (record.is_active ? 'is-active' : '') + '">' + (record.is_active ? 'نشط في آخر فحص' : 'لم يظهر في آخر فحص') + '</span></div></div><p class="developer-alert-record-detail">' + escapeHtml(record.detail || '') + '</p><label class="developer-alert-status-control"><span>حالة المعالجة</span><select aria-label="تحديث حالة التنبيه" onchange="updateDeveloperAlertStatus(\'' + escapeHtml(record.alert_key) + '\',this.value)" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '><option value="new" ' + (status === 'new' ? 'selected' : '') + '>جديد</option><option value="reviewing" ' + (status === 'reviewing' ? 'selected' : '') + '>قيد المتابعة</option><option value="resolved" ' + (status === 'resolved' ? 'selected' : '') + '>تمت المعالجة</option></select></label><details class="developer-alert-history"><summary>سجل تغيّر الحالة (' + relatedHistory.length + ')</summary>' + historyMarkup + '</details></article>';
+      }).join('')
+    : '<div class="developer-alerts-empty"><strong>لا توجد تنبيهات محفوظة بعد</strong><p>ستُحفظ التنبيهات تلقائياً بعد اكتمال أول مزامنة للتشخيص.</p></div>';
   return `
     <main class="standard-page developer-page">
       <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير JSON</button></div>
@@ -8422,6 +8435,7 @@ function renderDeveloperPage() {
           <a class="developer-overview-metric" href="#developer-errors"><small>الأخطاء المعروضة</small><strong>${overviewReady ? recentErrorCount : '—'}</strong></a>
           <a class="developer-overview-metric" href="#developer-history"><small>الفحوصات المسجلة</small><strong>${overviewReady ? totalChecksCount : '—'}</strong></a>
           <a class="developer-overview-metric" href="#developer-stability"><small>أخطاء آخر 15 دقيقة</small><strong>${overviewReady ? Number(stability.serverErrorsLast15Minutes || 0) + Number(stability.providerFailuresLast15Minutes || 0) : '—'}</strong></a>
+          <a class="developer-overview-metric" href="#developer-alerts"><small>تنبيهات جديدة</small><strong>${developerAlertRecordsLoaded ? activeNewAlertCount : '—'}</strong></a>
         </div>
               </section>
       <nav class="developer-command-nav" aria-label="أقسام لوحة المطور">
@@ -8483,11 +8497,17 @@ function renderDeveloperPage() {
             <div class="is-high"><strong>${developerDiagnostics?.ok ? developerAlertCounts.high : "—"}</strong><span>عالية</span></div>
             <div class="is-medium"><strong>${developerDiagnostics?.ok ? developerAlertCounts.medium : "—"}</strong><span>تحتاج متابعة</span></div>
             <div class="is-info"><strong>${developerDiagnostics?.ok ? developerAlertCounts.info : "—"}</strong><span>معلوماتية</span></div>
+            <div class="is-new"><strong>${developerAlertRecordsLoaded ? activeNewAlertCount : "—"}</strong><span>جديدة غير معالجة</span></div>
           </div>
           <div class="developer-alerts-list">
             ${!developerDiagnostics?.ok ? '<div class="developer-alerts-empty"><strong>لا توجد بيانات كافية حتى الآن</strong><p>حدّث فحص النظام لعرض التنبيهات المبنية على المؤشرات الفعلية.</p></div>' : developerAlerts.length ? developerAlertsMarkup : '<div class="developer-alerts-empty is-clear"><span aria-hidden="true">✓</span><strong>لا توجد تنبيهات حالياً</strong><p>لم ترصد المؤشرات المتاحة حالات تتجاوز عتبات التنبيه المحددة.</p></div>'}
           </div>
-          <p class="developer-alerts-footnote">التنبيهات للقراءة والتوجيه فقط؛ لا تنفّذ تغييرات تلقائية على الخادم ولا تعرض بيانات المستخدمين أو أسرار الخدمات.</p>
+          <div class="developer-alert-management">
+            <div class="developer-alert-management-heading"><strong>متابعة التنبيهات المحفوظة</strong><span>${developerAlertRecordsLoaded ? developerAlertRecords.length + ' سجل محفوظ' : 'جارٍ تحميل السجل…'}</span></div>
+            ${developerAlertSyncError ? '<p class="developer-alert-sync-error">' + escapeHtml(developerAlertSyncError) + '</p>' : ''}
+            <div class="developer-alert-records">${developerAlertManagementMarkup}</div>
+          </div>
+          <p class="developer-alerts-footnote">تُحفظ الحالات وتغييراتها في قاعدة البيانات. التنبيهات للقراءة والتوجيه فقط؛ لا تنفّذ تغييرات تلقائية على الخادم ولا تعرض بيانات المستخدمين أو أسرار الخدمات.</p>
         </div>
       </section>
       <section class="settings-group developer-patterns-group" id="developer-patterns">
