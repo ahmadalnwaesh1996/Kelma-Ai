@@ -180,10 +180,21 @@ async function syncDeveloperAlertRecords(alerts) {
   }
 }
 
+function renderDeveloperPreservingScroll() {
+  const root = document.querySelector('#view .developer-page');
+  const rootScrollTop = root?.scrollTop || 0;
+  const windowScrollY = window.scrollY || window.pageYOffset || 0;
+  render();
+  requestAnimationFrame(() => {
+    const nextRoot = document.querySelector('#view .developer-page');
+    if (nextRoot) nextRoot.scrollTop = rootScrollTop;
+    window.scrollTo(0, windowScrollY);
+  });
+}
+
 async function updateDeveloperAlertStatus(alertKey, status) {
   if (!/^[a-f0-9]{64}$/i.test(String(alertKey || '')) || !['new', 'reviewing', 'resolved'].includes(status) || developerAlertUpdatingKey) return;
   developerAlertUpdatingKey = alertKey;
-  render();
   try {
     const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken || '', 'Content-Type': 'application/json' });
     const response = await fetch(API_URL + '/api/developer/alerts/' + encodeURIComponent(alertKey), {
@@ -204,7 +215,7 @@ async function updateDeveloperAlertStatus(alertKey, status) {
     showNotice(error.message || 'تعذر تحديث حالة التنبيه.');
   } finally {
     developerAlertUpdatingKey = null;
-    if (page === 'developer') render();
+    if (page === 'developer') renderDeveloperPreservingScroll();
   }
 }
 
