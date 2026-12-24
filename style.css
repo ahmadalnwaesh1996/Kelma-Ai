@@ -29236,3 +29236,15 @@ html[data-app-theme="light"] .project-rename-input{background:#fff}
   .project-rename-modal{width:100% !important;padding:25px 19px 19px !important;border-radius:19px !important}
   .project-rename-modal h2{font-size:18px !important}
 }
+
+
+/* Match project rename submit button to conversation rename submit button */
+.project-rename-modal .project-rename-save{
+  background:#c4f52b !important;
+  color:#17210a !important;
+  border:1px solid rgba(196,245,43,.4) !important;
+}
+.project-rename-modal .project-rename-save:hover{
+  background:#c4f52b !important;
+  filter:brightness(1.04);
+}
