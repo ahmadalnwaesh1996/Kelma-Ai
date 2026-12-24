@@ -1196,6 +1196,7 @@ function endTemporaryChat() {
 
 function toggleSidebar() {
   const opening = !sidebarOpen;
+  if (!opening) closeAllProjectMenus();
   sidebarOpen = opening;
   sidebarSearchOpen = false;
   render();
@@ -1208,6 +1209,7 @@ function toggleSidebar() {
 }
 
 function closeSidebar() {
+  closeAllProjectMenus();
   if (!sidebarOpen) return;
   sidebarOpen = false;
   sidebarSearchOpen = false;
@@ -6278,13 +6280,16 @@ function renderSidebar() {
    18. الشريط العلوي
 ========================================== */
 
-// Close project menus when the user clicks anywhere outside the open menu.
-document.addEventListener('click', event => {
-  if (event.target.closest('.sidebar-project-actions')) return;
+// Close project menus on outside interaction, including clicks intercepted by other UI.
+function closeAllProjectMenus() {
   document.querySelectorAll('#kelmaSidebar .sidebar-project-actions[open]').forEach(menu => {
     menu.removeAttribute('open');
   });
-});
+}
+document.addEventListener('pointerdown', event => {
+  if (event.target.closest('#kelmaSidebar .sidebar-project-actions')) return;
+  closeAllProjectMenus();
+}, true);
 
 function renderTopbar() {
   const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images', 'developer', 'developer-lock'].includes(page);
