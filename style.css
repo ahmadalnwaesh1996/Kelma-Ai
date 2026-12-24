@@ -31079,3 +31079,8 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-alert-records-toolbar>span{white-space:nowrap;color:var(--text-muted,#9ca3af);font-size:.65rem;font-variant-numeric:tabular-nums}
 #view .developer-alert-record[hidden]{display:none!important}
 @media(max-width:600px){#view .developer-alert-records-toolbar{grid-template-columns:1fr 1fr}#view .developer-alert-records-toolbar input{grid-column:1/-1}#view .developer-alert-records-toolbar>span{grid-column:1/-1;text-align:start}}
+
+/* Developer unlock page: align its back control with the app's standard topbar. */
+#view .developer-unlock-top{display:flex;align-items:center;justify-content:flex-start;min-height:48px;margin:0 0 8px}
+#view .developer-unlock-top .menu-toggle-back{display:grid;place-items:center;flex:0 0 42px;width:42px;height:42px;margin:0}
+#view .developer-unlock-top .menu-toggle-back-icon{width:20px;height:20px}
