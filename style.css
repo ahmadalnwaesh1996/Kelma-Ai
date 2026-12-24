@@ -31066,7 +31066,7 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 /* Developer alert test controls */
 
 #view .developer-alert-management-heading>div{display:grid;gap:3px}
-#view .developer-alert-test-create,#view .developer-alert-test-delete{border:1px solid rgba(196,245,43,.25);border-radius:9px;background:rgba(196,245,43,.07);color:var(--accent,#c4f52b);padding:8px 11px;font:600 10px inherit;cursor:pointer}
+#view .developer-alert-test-create,#view .developer-alert-test-delete{border:1px solid rgba(196,245,43,.25);border-radius:9px;background:rgba(196,245,43,.07);color:var(--accent,#c4f52b);padding:8px 11px;font-size:10px;font-weight:600;font-family:inherit;cursor:pointer}
 #view .developer-alert-test-create:disabled,#view .developer-alert-test-delete:disabled{opacity:.5;cursor:wait}
 #view .developer-alert-test-delete{margin-top:10px;border-color:rgba(239,133,128,.25);background:rgba(239,133,128,.07);color:#ef9a91}
 #view .developer-alert-management-heading{align-items:center;flex-wrap:wrap}
