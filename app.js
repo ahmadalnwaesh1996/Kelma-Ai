@@ -257,7 +257,6 @@ async function deleteDeveloperTestAlert(alertKey) {
   });
   if (!confirmed) return;
   developerAlertUpdatingKey = alertKey;
-  render();
   try {
     const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken || '' });
     const response = await fetch(API_URL + '/api/developer/alerts/test/' + encodeURIComponent(alertKey), {
@@ -278,7 +277,7 @@ async function deleteDeveloperTestAlert(alertKey) {
     showNotice(error.message || 'تعذر حذف التنبيه التجريبي.');
   } finally {
     developerAlertUpdatingKey = null;
-    if (page === 'developer') render();
+    if (page === 'developer') renderDeveloperPreservingScroll();
   }
 }
 
