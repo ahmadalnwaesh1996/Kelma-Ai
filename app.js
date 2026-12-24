@@ -6256,7 +6256,7 @@ function renderSidebar() {
       <section class="sidebar-projects" aria-label="المشاريع">
         <div class="sidebar-projects-heading"><strong>المشاريع</strong><button type="button" onclick="createKelmaProject()" aria-label="إنشاء مشروع" title="إنشاء مشروع">＋</button></div>
         <button type="button" class="sidebar-project-item ${!activeProjectId ? 'active' : ''}" onclick="selectKelmaProject(null)"><span class="sidebar-project-dot all"></span><span>كل المحادثات</span></button>
-        ${kelmaProjects.map(project => `<div class="sidebar-project-row"><button type="button" class="sidebar-project-item ${activeProjectId === project.id ? 'active' : ''}" onclick="selectKelmaProject('${escapeHtml(project.id)}')"><span class="sidebar-project-dot tone-${escapeHtml(project.color || 'lime')}"></span><span>${escapeHtml(project.name)}</span></button><details class="sidebar-project-actions"><summary aria-label="خيارات المشروع" title="خيارات المشروع">⋯</summary><div class="sidebar-project-actions-popover"><button type="button" onclick="event.stopPropagation(); renameKelmaProject('${escapeHtml(project.id)}')">إعادة تسمية المشروع</button><button type="button" class="item-delete" onclick="event.stopPropagation(); deleteKelmaProject('${escapeHtml(project.id)}')">حذف المشروع</button></div></details></div>`).join('')}
+        ${kelmaProjects.map(project => `<div class="sidebar-project-row"><button type="button" class="sidebar-project-item ${activeProjectId === project.id ? 'active' : ''}" onclick="selectKelmaProject('${escapeHtml(project.id)}')"><span class="sidebar-project-dot tone-${escapeHtml(project.color || 'lime')}"></span><span>${escapeHtml(project.name)}</span></button><details class="sidebar-project-actions sidebar-item-menu"><summary aria-label="خيارات المشروع" title="خيارات المشروع">⋯</summary><div class="sidebar-project-actions-popover sidebar-item-menu-popover"><button type="button" onclick="event.stopPropagation(); renameKelmaProject('${escapeHtml(project.id)}')">إعادة تسمية المشروع</button><button type="button" class="item-delete" onclick="event.stopPropagation(); deleteKelmaProject('${escapeHtml(project.id)}')">حذف المشروع</button></div></details></div>`).join('')}
         ${!kelmaProjects.length && !projectsLoading ? '<small class="sidebar-projects-empty">أنشئ مشروعاً لتنظيم محادثاتك.</small>' : ''}
       </section>
       <div class="sidebar-divider" role="separator"></div>
@@ -6277,6 +6277,14 @@ function renderSidebar() {
 /* ==========================================
    18. الشريط العلوي
 ========================================== */
+
+// Close project menus when the user clicks anywhere outside the open menu.
+document.addEventListener('click', event => {
+  if (event.target.closest('.sidebar-project-actions')) return;
+  document.querySelectorAll('#kelmaSidebar .sidebar-project-actions[open]').forEach(menu => {
+    menu.removeAttribute('open');
+  });
+});
 
 function renderTopbar() {
   const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images', 'developer', 'developer-lock'].includes(page);
