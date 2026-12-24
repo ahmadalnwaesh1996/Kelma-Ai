@@ -767,6 +767,20 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
 
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   try {
+    if (warnings.length) {
+      const existingParams = new URLSearchParams({
+        select: "warning_key,first_seen",
+        warning_key: "in.(" + warnings.map(item => item.warning_key).join(",") + ")"
+      });
+      const existingResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?" + existingParams.toString(), {
+        headers: { apikey: secret },
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!existingResponse.ok) throw new Error("EARLY_WARNING_EXISTING_READ_FAILED");
+      const existingRows = await existingResponse.json();
+      const firstSeenByKey = new Map((Array.isArray(existingRows) ? existingRows : []).map(item => [item.warning_key, item.first_seen]));
+      warnings.forEach(item => { item.first_seen = firstSeenByKey.get(item.warning_key) || new Date().toISOString(); });
+    }
     const deactivateResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?is_active=eq.true", {
       method: "PATCH",
       headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
