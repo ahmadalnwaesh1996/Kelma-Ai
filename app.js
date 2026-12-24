@@ -8151,6 +8151,10 @@ function renderDeveloperPage() {
   if (developerDiagnostics?.ok) {
     const recentErrorsForCopilot = Array.isArray(data.errors?.recent) ? data.errors.recent : [];
     const failedChecksForCopilot = (Array.isArray(data.checks) ? data.checks : []).filter(item => item && item.success === false);
+    const criticalEventsForCopilot = (Array.isArray(data.events) ? data.events : []).filter(item => item && (item.level === 'error' || item.level === 'warning'));
+    const slowChecksForCopilot = (Array.isArray(data.checks) ? data.checks : []).filter(item => Number(item?.responseTimeMs) >= 5000);
+    const authUnavailableForCopilot = data.supabase?.authStatus === 'unavailable';
+    const aiUnavailableForCopilot = ai.status === 'not_configured';
     const repeatedErrorForCopilot = diagnosticErrorGroups.find(item => item.count >= 2);
     const latestSearchFailed = search.status === 'failed';
     const copilotMemory = data.stability?.memory || {};
@@ -8163,6 +8167,10 @@ function renderDeveloperPage() {
     if (providerErrorCount > 0) copilotInsights.push({ level: providerErrorCount >= 3 ? 'high' : 'medium', title: 'إخفاقات في مزوّد الذكاء الاصطناعي', evidence: providerErrorCount + ' إخفاق مسجل خلال آخر 15 دقيقة.', action: 'راجع سجل المزود، ثم نفّذ اختبار استجابة مستقل عند الحاجة قبل تغيير إعدادات المزود.' });
     if (repeatedErrorForCopilot) copilotInsights.push({ level: 'medium', title: 'نمط خطأ متكرر', evidence: repeatedErrorForCopilot.category + ' · ' + repeatedErrorForCopilot.count + ' مرات على المسار ' + repeatedErrorForCopilot.endpoint + '.', action: 'تحقق مما إذا كانت الحالات المتكررة مرتبطة بالمسار نفسه أو بدأت بعد تحديث محدد.' });
     if (failedChecksForCopilot.length) copilotInsights.push({ level: 'medium', title: 'فحوصات سابقة لم تنجح', evidence: failedChecksForCopilot.length + ' من الفحوصات المعروضة تحمل نتيجة فشل.', action: 'افتح سجل الفحوصات وقارن وقت الفشل بوقت الأحداث والأخطاء القريبة.' });
+    if (criticalEventsForCopilot.length) copilotInsights.push({ level: criticalEventsForCopilot.some(item => item.level === 'error') ? 'high' : 'medium', title: 'أحداث تستحق المراجعة', evidence: criticalEventsForCopilot.length + ' حدثاً تحذيرياً أو خطأ ضمن السجل المتاح.', action: 'راجع قسم الأحداث، وابدأ بالأحدث ثم اربط توقيته بالأخطاء والفحوصات ذات الصلة.' });
+    if (slowChecksForCopilot.length) copilotInsights.push({ level: 'medium', title: 'استجابات فحص بطيئة', evidence: slowChecksForCopilot.length + ' فحصاً استغرق 5 ثوانٍ أو أكثر ضمن السجلات المعروضة.', action: 'قارن أزمنة الاستجابة بين الفحوصات المتتالية قبل تحديد الخدمة الأبطأ أو تغيير إعداداتها.' });
+    if (authUnavailableForCopilot) copilotInsights.push({ level: 'high', title: 'خدمة المصادقة غير متاحة في آخر فحص', evidence: 'لم يتمكن فحص التشخيص من تأكيد اتصال Supabase Auth.', action: 'أعد فحص النظام، ثم تحقق من حالة مشروع Supabase والاتصال قبل تعديل إعدادات المصادقة.' });
+    if (aiUnavailableForCopilot) copilotInsights.push({ level: 'high', title: 'مزود الذكاء الاصطناعي غير مهيأ', evidence: 'لم يرصد الخادم مفاتيح مزود ذكاء اصطناعي متاحة.', action: 'راجع إعدادات متغيرات البيئة على خادم الاختبار دون مشاركة المفاتيح أو عرضها في الواجهة.' });
     if (latestSearchFailed) copilotInsights.push({ level: 'medium', title: 'آخر عملية بحث مباشر فشلت', evidence: searchFailureLabel || 'سجل البحث يحدد آخر عملية على أنها فاشلة.', action: 'راجع مرحلة البحث ونوع الإخفاق ومسارات البحث قبل تعديل إعدادات البحث.' });
     if (memoryPercentForCopilot !== null && memoryPercentForCopilot >= 65) copilotInsights.push({ level: memoryPercentForCopilot >= 85 ? 'high' : 'medium', title: 'استهلاك الذاكرة يستحق المتابعة', evidence: 'استخدام heap عند ' + memoryPercentForCopilot + '% من الحد التقريبي.', action: 'قارن القياس بالفحوصات القادمة؛ لا تعتبر قراءة واحدة دليلاً كافياً على تسرب ذاكرة.' });
     if (!copilotInsights.length && (recentErrorsForCopilot.length || data.checks?.length)) copilotInsights.push({ level: 'good', title: 'لا توجد مشكلة بارزة في البيانات الحالية', evidence: 'لم تتجاوز المؤشرات المتاحة قواعد التنبيه المحلية.', action: 'استمر في تحديث الفحص دورياً؛ السجلات محدودة بآخر تشغيل ولا تمثل مراقبة دائمة.' });
