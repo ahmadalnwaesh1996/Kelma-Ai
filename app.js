@@ -8385,6 +8385,7 @@ function renderDeveloperPage() {
     search_error: 'حدث خطأ أثناء تنفيذ البحث أو تجهيز الإجابة.'
   };
   const searchFailureLabel = searchFailureLabels[search.failureType] || '';
+  const formatSearchCount = value => typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   const searchLanes = Array.isArray(search.searchLanes) ? search.searchLanes : [];
   const searchLaneLabels = {
     general: 'بحث عام',
@@ -8450,7 +8451,6 @@ function renderDeveloperPage() {
   const citationCoverage = citationInventoryTotal > 0
     ? Math.min(100, Math.round(searchPipeline.citedSourceCount / citationInventoryTotal * 100))
     : null;
-  const formatSearchCount = value => typeof value === 'number' && Number.isFinite(value) ? String(value) : '—';
   const persistedChecks = persistentHistory
     .filter(item => item.kind === 'check' && item.metadata && Number.isFinite(Number(item.metadata.responseTimeMs)))
     .map(item => ({ type: item.category, success: item.metadata.success === true, responseTimeMs: Number(item.metadata.responseTimeMs), at: item.occurred_at }));
