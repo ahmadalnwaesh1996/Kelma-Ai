@@ -30014,3 +30014,69 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
  #view .help-contact-section{padding-top:14px}
 }
 @media(prefers-reduced-motion:reduce){#view .help-topic-chevron{transition:none}}
+
+
+/* KELMA AI — Smart memory page refinement */
+#view .kelma-memory-page .memory-privacy-card{
+  border:1px solid rgba(196,245,43,.16);
+  background:linear-gradient(135deg,rgba(196,245,43,.055),transparent 72%),var(--panel);
+  border-radius:16px;
+}
+#view .kelma-memory-page .memory-privacy-card>strong{
+  display:flex;align-items:center;gap:9px;color:var(--text);
+}
+#view .kelma-memory-page .memory-privacy-card>strong svg{
+  width:18px;height:18px;color:var(--lime);
+}
+#view .kelma-memory-page .memory-consent-card{
+  border-radius:15px;gap:14px;
+}
+#view .kelma-memory-page .memory-editor-card{
+  border-radius:16px;
+}
+#view .kelma-memory-page .memory-editor-card>label{
+  display:block;margin-bottom:10px;
+}
+#view .kelma-memory-page .kelma-memory-input{
+  display:block;width:100%;min-height:132px;resize:vertical;
+  padding:14px;line-height:1.9;font:inherit;font-size:13px;
+}
+#view .kelma-memory-page .kelma-memory-input::placeholder{
+  color:var(--muted);opacity:.82;
+}
+#view .kelma-memory-page .settings-note{
+  margin:9px 0 14px;font-size:11px;line-height:1.8;
+}
+#view .kelma-memory-page .memory-action-buttons{
+  display:grid;grid-template-columns:1fr 1fr;gap:9px;
+}
+#view .kelma-memory-page .memory-action-buttons button{
+  min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;
+  margin:0;border-radius:12px;font-size:12px;
+}
+#view .kelma-memory-page .memory-action-buttons button svg{
+  width:15px;height:15px;
+}
+#view .kelma-memory-page .memory-voice-section{
+  display:flex;align-items:center;justify-content:space-between;gap:14px;
+  margin-top:18px;padding:16px;border:1px solid var(--line);
+  border-radius:16px;background:var(--panel);
+}
+#view .kelma-memory-page .memory-voice-heading{
+  display:flex;align-items:flex-start;gap:11px;min-width:0;
+}
+#view .kelma-memory-page .memory-voice-icon{
+  display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;
+  border-radius:11px;background:var(--lime-soft);color:var(--lime);
+}
+#view .kelma-memory-page .memory-voice-icon svg{width:18px;height:18px}
+#view .kelma-memory-page .memory-voice-heading strong{
+  display:block;color:var(--text);font-size:13px;font-weight:750;
+}
+#view .kelma-memory-page .memory-voice-heading p{
+  margin:5px 0 0;color:var(--muted);font-size:11px;line-height:1.8;
+}
+@media(max-width:520px){
+  #view .kelma-memory-page .memory-action-buttons{grid-template-columns:1fr}
+  #view .kelma-memory-page .memory-action-buttons button{width:100%}
+}
