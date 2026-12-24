@@ -30304,12 +30304,13 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   gap:12px !important;
   box-sizing:border-box !important;
   width:100% !important;
-  max-width:360px !important;
+  max-width:none !important;
+  align-self:stretch !important;
   min-height:50px !important;
   margin:0 auto !important;
   padding:12px 16px !important;
-  border:1px solid rgba(255,255,255,.14) !important;
-  border-radius:12px !important;
+  border:1px solid rgba(255,255,255,.22) !important;
+  border-radius:14px !important;
   background:#202124 !important;
   color:#fff !important;
   font:inherit !important;
