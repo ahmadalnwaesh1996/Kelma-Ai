@@ -516,6 +516,38 @@ async function runDeveloperGroqFallbackTest() {
   }
 }
 
+
+async function runDeveloperProviderRecoveryTest() {
+  if (developerProviderRecoveryTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
+  developerProviderRecoveryTestLoading = true;
+  developerProviderRecoveryTestResult = null;
+  renderDeveloperPreservingScroll();
+  try {
+    const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken });
+    const response = await fetch(API_URL + '/api/developer/test-provider-recovery', { method: 'POST', headers, cache: 'no-store' });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      developerProviderRecoveryTestResult = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'فشل اختبار استعادة Gemini.');
+    developerProviderRecoveryTestResult = {
+      success: true, fallbackModel: result.fallbackModel, recoveryModel: result.recoveryModel,
+      responseTimeMs: result.responseTimeMs, testedAt: result.testedAt, note: result.note
+    };
+    await loadDeveloperDiagnostics();
+  } catch (error) {
+    developerProviderRecoveryTestResult = { success: false, error: error.message || 'تعذر اختبار استعادة Gemini.' };
+  } finally {
+    developerProviderRecoveryTestLoading = false;
+    if (page === 'developer') renderDeveloperPreservingScroll();
+  }
+}
+
 async function runDeveloperAiTest() {
   if (developerAiTestLoading || !isDeveloperAdmin || !developerPanelToken) return;
   developerAiTestLoading = true;
@@ -719,6 +751,8 @@ let developerGroqTestLoading = false;
 let developerGroqTestResult = null;
 let developerGroqFallbackTestLoading = false;
 let developerGroqFallbackTestResult = null;
+let developerProviderRecoveryTestLoading = false;
+let developerProviderRecoveryTestResult = null;
 let developerFeedback = null;
 let developerFeedbackLoading = false;
 let developerFeedbackCategory = 'all';
@@ -9077,6 +9111,11 @@ function renderDeveloperPage() {
             <div class="developer-ai-test-copy"><strong>اختبار اتصال Groq الاحتياطي</strong><small>اختبار مباشر مستقل للمزوّد، لا يوقف Gemini ولا يغيّر مسار المحادثات. يستهلك طلباً تجريبياً واحداً من Groq.</small></div>
             <button type="button" class="primary-button" onclick="runDeveloperGroqTest()" ${developerGroqTestLoading ? 'disabled' : ''}>${developerGroqTestLoading ? 'جارٍ اختبار Groq…' : 'اختبار Groq الآن'}</button>
             ${developerGroqTestResult ? (developerGroqTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اتصال Groq · النموذج: ' + escapeHtml(developerGroqTestResult.model || 'غير محدد') + ' · زمن الاستجابة: ' + escapeHtml(String(developerGroqTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqTestResult.error || 'فشل اختبار Groq') + '</p>') : ''}
+          </div>
+          <div class="developer-ai-test">
+            <div class="developer-ai-test-copy"><strong>اختبار العودة من Groq إلى Gemini</strong><small>يحاكي تعذّر Gemini ثم يختبر نجاح Groq، وبعدها يحاكي استعادة Gemini في الطلب التالي. لا يغيّر إعدادات المزوّدين أو محادثات المستخدمين، ويستهلك طلباً تجريبياً واحداً من Groq.</small></div>
+            <button type="button" class="primary-button" onclick="runDeveloperProviderRecoveryTest()" ${developerProviderRecoveryTestLoading ? 'disabled' : ''}>${developerProviderRecoveryTestLoading ? 'جارٍ اختبار الاستعادة…' : 'اختبار العودة إلى Gemini'}</button>
+            ${developerProviderRecoveryTestResult ? (developerProviderRecoveryTestResult.success ? '<p class="developer-ai-test-result is-success">نجح الاختبار · Groq: ' + escapeHtml(developerProviderRecoveryTestResult.fallbackModel || 'غير محدد') + ' ثم عودة Gemini: ' + escapeHtml(developerProviderRecoveryTestResult.recoveryModel || 'غير محدد') + ' · ' + escapeHtml(String(developerProviderRecoveryTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerProviderRecoveryTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerProviderRecoveryTestResult.error || 'فشل اختبار الاستعادة') + '</p>') : ''}
           </div>
           <div class="developer-ai-test">
             <div class="developer-ai-test-copy"><strong>اختبار سلسلة Gemini إلى Groq</strong><small>يشغّل محرك الاحتياط نفسه المستخدم في المحادثات، مع محاكاة فشل نموذجي Gemini داخل الاختبار فقط ثم التحقق من الانتقال إلى Groq. لا يستدعي Gemini أو OpenRouter ولا يغيّر مسار المستخدمين. يستهلك طلباً واحداً من Groq.</small></div>
