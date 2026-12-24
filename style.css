@@ -31203,3 +31203,10 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-search-evolution-alert ul{margin:5px 0 0;padding-right:18px;line-height:1.8;color:var(--text-muted,#c2a9a3)}
 #view .developer-search-evolution-ok,#view .developer-search-evolution-note{margin:8px 0 0;font-size:9px}
 @media(max-width:560px){#view .developer-search-evolution{padding:10px}#view .developer-search-evolution-grid{gap:6px}}
+
+
+/* Contextual correlation for early-warning indicators */
+#view .developer-early-correlation{padding:13px 14px;border-top:1px solid var(--border-color,rgba(255,255,255,.08));background:rgba(105,145,205,.055)}
+#view .developer-early-correlation strong{display:block;font-size:11px;line-height:1.7;color:var(--text-primary,#e8edf5)}
+#view .developer-early-correlation p{margin:5px 0;color:var(--text-muted,#aab2bf);font-size:10px;line-height:1.9}
+#view .developer-early-correlation small{display:block;color:var(--text-muted,#929baa);font-size:9px;line-height:1.8}
