@@ -228,6 +228,75 @@ async function verifyOptionalSupabaseSession(req, res, next) {
 // تحقق من الجلسة أولاً حتى يمكن إعفاء محادثات الحسابات المسجلة من الحد العام.
 app.use("/api", verifyOptionalSupabaseSession, apiLimiter);
 
+// Public support intake: submissions are rate-limited and stored under database RLS.
+const feedbackLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "وصلت إلى حد إرسال الرسائل مؤقتاً. حاول بعد 15 دقيقة." }
+});
+
+app.post("/api/feedback", feedbackLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const category = String(req.body?.category || "").trim();
+  const message = String(req.body?.message || "").trim();
+  const contactEmail = String(req.body?.contactEmail || "").trim().slice(0, 254);
+  const page = String(req.body?.page || "").trim().slice(0, 200) || null;
+
+  if (!["suggestion", "issue"].includes(category)) {
+    return res.status(400).json({ error: "اختر نوع الرسالة أولاً." });
+  }
+  if (message.length < 10 || message.length > 3000) {
+    return res.status(400).json({ error: "اكتب تفاصيل تتراوح بين 10 و3000 حرف." });
+  }
+  if (contactEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail)) {
+    return res.status(400).json({ error: "تحقق من صحة البريد الإلكتروني." });
+  }
+
+  try {
+    const headers = {
+      apikey: SUPABASE_ANON_KEY,
+      "Content-Type": "application/json",
+      Prefer: "return=minimal"
+    };
+    const authorization = String(req.headers.authorization || "");
+    if (authorization) headers.Authorization = authorization;
+
+    const response = await fetch(SUPABASE_URL + "/rest/v1/kelma_feedback_submissions", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        user_id: req.authenticatedUser?.id || null,
+        category,
+        message,
+        contact_email: contactEmail || null,
+        page
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+
+    if (!response.ok) {
+      const detail = await response.text().catch(() => "");
+      console.error("Feedback storage failed:", {
+        requestId: req.requestId,
+        status: response.status,
+        detail: detail.slice(0, 300)
+      });
+      return res.status(502).json({ error: "تعذر حفظ رسالتك حالياً. حاول مرة أخرى لاحقاً." });
+    }
+
+    return res.status(201).json({ success: true });
+  } catch (error) {
+    console.error("Feedback submission failed:", {
+      requestId: req.requestId,
+      message: error.message
+    });
+    return res.status(502).json({ error: "تعذر إرسال رسالتك حالياً. تحقق من الاتصال وحاول مجدداً." });
+  }
+});
+
+
 // صلاحية المطوّر: تُمنح فقط للبريد المحدد في إعدادات الخادم، ولا يعتمد القرار على الواجهة.
 app.get("/api/developer/status", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
