@@ -8288,7 +8288,17 @@ function renderDeveloperPage() {
   const copilotSeverityRank = { high: 0, medium: 1, info: 2, good: 3 };
   copilotInsights.sort((left, right) => copilotSeverityRank[left.level] - copilotSeverityRank[right.level]);
   const copilotInsightsMarkup = copilotInsights.map(item => '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.evidence) + '</p><small><b>الخطوة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('');
-  const developerAlertsMarkup = developerAlerts.map(item => '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'متابعة' : 'معلومة') + '</span></div><p>' + escapeHtml(item.detail) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>').join('');
+  const developerAlertsMarkup = developerAlerts.map(item => {
+    const title = String(item.title || '');
+    const service = /ذكاء اصطناعي|المزوّد/i.test(title) ? 'مزوّد الذكاء الاصطناعي'
+      : /ذاكرة/i.test(title) ? 'ذاكرة الخادم'
+      : /بحث/i.test(title) ? 'البحث المباشر'
+      : /فحص|تنفيذ|نجاح/i.test(title) ? 'فحوصات النظام'
+      : 'خادم التطبيق';
+    const targetSection = /ذكاء اصطناعي|المزوّد|ذاكرة|خادم|فحص|تنفيذ/i.test(title) ? 'system' : 'diagnostics';
+    const priorityLabel = item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'تحتاج متابعة' : 'معلومة';
+    return '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + priorityLabel + '</span></div><p>' + escapeHtml(item.detail) + '</p><div class="developer-alert-meta"><span>الخدمة: ' + escapeHtml(service) + '</span><span>وقت الرصد: ' + escapeHtml(checked || 'وقت الفحص غير متاح') + '</span></div><small class="developer-alert-recommendation"><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small><button type="button" class="developer-alert-review" onclick="setDeveloperSection(\'' + targetSection + '\')">مراجعة التفاصيل والسجلات <span aria-hidden="true">←</span></button></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>';
+  }).join('');
   return `
     <main class="standard-page developer-page">
       <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير JSON</button></div>
