@@ -7942,6 +7942,35 @@ function downloadDeveloperDiagnostics() {
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+let developerActiveSection = 'overview';
+
+function setDeveloperSection(section) {
+  const sections = {
+    overview: ['developer-alerts', 'developer-patterns'],
+    feedback: ['developer-feedback'],
+    system: ['developer-system', 'developer-stability', 'developer-server'],
+    ai: ['developer-search'],
+    diagnostics: ['developer-errors', 'developer-performance', 'developer-history', 'developer-events'],
+    limits: ['developer-limits']
+  };
+  const selected = Object.prototype.hasOwnProperty.call(sections, section) ? section : 'overview';
+  developerActiveSection = selected;
+  const root = document.querySelector('#view .developer-page');
+  if (!root) return;
+  Object.values(sections).flat().forEach(id => {
+    const node = document.getElementById(id);
+    if (node) node.hidden = !sections[selected].includes(id);
+  });
+  root.querySelectorAll('[data-developer-section]').forEach(button => {
+    const active = button.dataset.developerSection === selected;
+    button.classList.toggle('is-active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+  });
+  root.dataset.activeSection = selected;
+  const titles = { overview: 'نظرة عامة', feedback: 'الاقتراحات والبلاغات', system: 'النظام والخادم', ai: 'الذكاء الاصطناعي والبحث', diagnostics: 'التشخيص والسجلات', limits: 'حدود الاستخدام' };
+  root.querySelectorAll('[data-developer-section-title]').forEach(node => node.textContent = titles[selected]);
+}
+
 function renderDeveloperPage() {
   const data = developerDiagnostics?.data || {};
   const server = data.server || {};
@@ -8139,6 +8168,18 @@ function renderDeveloperPage() {
           <a class="developer-overview-metric" href="#developer-stability"><small>أخطاء آخر 15 دقيقة</small><strong>${overviewReady ? Number(stability.serverErrorsLast15Minutes || 0) + Number(stability.providerFailuresLast15Minutes || 0) : '—'}</strong></a>
         </div>
               </section>
+      <nav class="developer-command-nav" aria-label="أقسام لوحة المطور">
+        <div class="developer-command-nav-heading"><div><strong>مركز القيادة</strong><small>اختر القسم الذي تريد إدارته</small></div><span class="developer-command-live"><i></i> لوحة التحكم</span></div>
+        <div class="developer-command-grid">
+          <button type="button" data-developer-section="overview" class="is-active" aria-pressed="true" onclick="setDeveloperSection('overview')"><span class="developer-command-icon">⌂</span><span><strong>نظرة عامة</strong><small>التنبيهات والأنماط</small></span></button>
+          <button type="button" data-developer-section="feedback" aria-pressed="false" onclick="setDeveloperSection('feedback')"><span class="developer-command-icon">✉</span><span><strong>الاقتراحات والبلاغات</strong><small>رسائل المستخدمين</small></span></button>
+          <button type="button" data-developer-section="system" aria-pressed="false" onclick="setDeveloperSection('system')"><span class="developer-command-icon">◈</span><span><strong>النظام والخادم</strong><small>الحالة والاستقرار</small></span></button>
+          <button type="button" data-developer-section="ai" aria-pressed="false" onclick="setDeveloperSection('ai')"><span class="developer-command-icon">✧</span><span><strong>الذكاء الاصطناعي والبحث</strong><small>المزوّد والبحث المباشر</small></span></button>
+          <button type="button" data-developer-section="diagnostics" aria-pressed="false" onclick="setDeveloperSection('diagnostics')"><span class="developer-command-icon">⌁</span><span><strong>التشخيص والسجلات</strong><small>الأخطاء والأداء والأحداث</small></span></button>
+          <button type="button" data-developer-section="limits" aria-pressed="false" onclick="setDeveloperSection('limits')"><span class="developer-command-icon">▤</span><span><strong>حدود الاستخدام</strong><small>الملفات ورسائل الزوار</small></span></button>
+        </div>
+      </nav>
+      <div class="developer-section-current" aria-live="polite"><span></span><strong data-developer-section-title>نظرة عامة</strong><small>المحتوى المعروض حسب القسم المحدد</small></div>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-alerts-group" id="developer-alerts">
         <div class="settings-group-heading"><strong>مركز التنبيهات الذكي</strong><small>${developerDiagnostics?.ok ? "آخر تحديث: " + escapeHtml(checked) : "بانتظار بيانات التشخيص"}</small></div>
@@ -8501,6 +8542,7 @@ function renderApp() {
     ${content}
     ${renderSidebar()}
   `;
+  if (page === 'developer') setDeveloperSection(developerActiveSection);
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
   if (page === 'developer' && isDeveloperAdmin && developerPanelToken && !developerFeedback && !developerFeedbackLoading) loadDeveloperFeedback();
 
