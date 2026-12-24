@@ -202,7 +202,8 @@ async function enrichDeveloperStartupHistory(history) {
         else if (trigger.envUpdated === true) cause = "نشر بعد تحديث إعدادات أو متغيرات الخدمة";
         else if (trigger.manual === true) cause = "نشر يدوي من لوحة Render";
         else if (trigger.deployedByRender === true) cause = "نشر بدأته منصة Render";
-        else if (trigger.newCommit || details.buildId) cause = "نشر مرتبط بتحديث إصدار أو مستودع";
+        else if (trigger.newCommit) cause = "نشر إصدار جديد من المستودع";
+        else if (match.type === "deploy_started") cause = "إعادة نشر الإصدار الحالي عبر Render API دون تغيير commit";
       } else if (match.type === "server_restarted") {
         cause = details.triggeredByUser
           ? "إعادة تشغيل يدوية من مستخدم Render"
