@@ -7275,7 +7275,7 @@ function renderSettingsPage() {
         '<div class="settings-control-grid">' +
           hubTile('appearance','المظهر والألوان','ألوان الواجهة وكثافة المحادثة','appearance','mint') +
           hubTile('language','لغة التطبيق','لغة القوائم واتجاه العرض','language','blue') +
-          hubTile('memory','الذاكرة الذكية','ملاحظاتك وتفضيلاتك','memory','violet') +
+          hubTile('memory','الذاكرة الذكية','إدارة ما تتذكره كلمة AI عن تفضيلاتك لتحسين المحادثات القادمة','memory','violet') +
           hubTile('privacy','مركز الخصوصية','سياسة الخصوصية ونهجنا في حماية بياناتك','privacy','green') +
           hubTile('help','مركز المساعدة','إجابات وإرشادات لاستخدام كلمة AI','help','amber') +
           hubTile('about','حول كلمة AI','معلومات التطبيق والإصدار','about','cyan') +
