@@ -29342,3 +29342,66 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
 html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-actions-popover{
   background:#fff !important;border-color:#e2e8f0 !important;box-shadow:0 12px 32px rgba(30,50,75,.16) !important;
 }
+
+
+/* KELMA AI — selected project row and overflow control match conversation rows. */
+#kelmaSidebar .sidebar-projects .sidebar-project-row{
+  border:1px solid transparent !important;
+  border-radius:9px !important;
+  background:transparent !important;
+  transition:background .16s ease,color .16s ease !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-row:has(>.sidebar-project-item.active){
+  background:rgba(148,163,184,.13) !important;
+  border-color:transparent !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-row:has(>.sidebar-project-item.active)>.sidebar-project-item{
+  background:transparent !important;
+  border-color:transparent !important;
+  color:#f4f6fc !important;
+  font-weight:600 !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-row>.sidebar-project-item:not(.active){
+  background:transparent !important;
+}
+@media(hover:hover) and (pointer:fine){
+  #kelmaSidebar .sidebar-projects .sidebar-project-row:not(:has(>.sidebar-project-item.active)):hover{
+    background:rgba(148,163,184,.10) !important;
+  }
+  #kelmaSidebar .sidebar-projects .sidebar-project-row:not(:has(>.sidebar-project-item.active)):hover>.sidebar-project-item{
+    background:transparent !important;
+    color:#f4f6fc !important;
+  }
+}
+/* Same three-dot button size, color, radius and hover surface as conversations. */
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary{
+  width:29px !important;
+  min-width:29px !important;
+  height:29px !important;
+  min-height:29px !important;
+  border:0 !important;
+  border-radius:7px !important;
+  background:transparent !important;
+  color:#aeb8c9 !important;
+  font-size:21px !important;
+  line-height:1 !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:hover,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions[open]>summary{
+  background:rgba(148,163,184,.10) !important;
+  color:#f4f6fc !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-row:has(>.sidebar-project-item.active){
+  background:rgba(71,85,105,.11) !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-row:has(>.sidebar-project-item.active)>.sidebar-project-item{
+  color:#172033 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-actions>summary{
+  color:#667085 !important;
+}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:hover,
+html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-actions[open]>summary{
+  background:rgba(71,85,105,.10) !important;
+  color:#344054 !important;
+}
