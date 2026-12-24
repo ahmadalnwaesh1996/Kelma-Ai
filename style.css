@@ -31228,3 +31228,14 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-early-correlation strong{display:block;font-size:11px;line-height:1.7;color:var(--text-primary,#e8edf5)}
 #view .developer-early-correlation p{margin:5px 0;color:var(--text-muted,#aab2bf);font-size:10px;line-height:1.9}
 #view .developer-early-correlation small{display:block;color:var(--text-muted,#929baa);font-size:9px;line-height:1.8}
+
+/* Early-warning longitudinal statistics */
+#view .developer-early-stats-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
+#view .developer-early-stats-grid article{display:grid;gap:6px;min-width:0;padding:11px;border:1px solid var(--border-color,rgba(255,255,255,.09));border-radius:11px;background:rgba(148,163,184,.035)}
+#view .developer-early-stats-grid article>span{font-size:10px;color:var(--text-muted,#9ca3af);line-height:1.5}
+#view .developer-early-stats-grid article>strong{font-size:23px;line-height:1.15;font-variant-numeric:tabular-nums}
+#view .developer-early-stats-grid article>small{font-size:9px;color:var(--text-muted,#929baa);line-height:1.6}
+#view .developer-early-stats-grid .is-active>strong{color:#9bdc8c}
+#view .developer-early-stats-grid .is-disappeared>strong{color:#e6b45c}
+#view .developer-early-stats-grid .is-returned>strong{color:var(--accent,#c4f52b)}
+@media(max-width:620px){#view .developer-early-stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}#view .developer-early-stats-grid article{padding:9px}#view .developer-early-stats-grid article>strong{font-size:21px}}
