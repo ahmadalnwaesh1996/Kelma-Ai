@@ -8693,7 +8693,7 @@ window.addEventListener('pagehide', () => {
       const host = getIndicator();
       host.classList.add('is-refreshing');
       const label = host.querySelector('.kelma-pull-refresh-label');
-      if (label) label.textContent = 'جارٍ تحديث Kelma AI…';
+      if (label) label.textContent = 'جارٍ تحديث كــلــمــة AI…';
       tracking = false;
       window.setTimeout(() => window.location.reload(), 220);
       return;
