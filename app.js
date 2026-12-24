@@ -8433,6 +8433,44 @@ function renderDeveloperPage() {
       : !analyzableSearchLanes.length
         ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>لا تتوفر تفاصيل المسارات</strong><p>سجل البحث الحالي لا يحتوي على بيانات كافية للمقارنة.</p></div></div>'
         : searchRouteInsights.map(item => '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.evidence) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('');
+
+  const developerSearchHistory = Array.isArray(data.searchHistory) ? data.searchHistory : [];
+  const recentDeveloperSearchRuns = developerSearchHistory.slice(0, 10);
+  const completedDeveloperSearchRuns = recentDeveloperSearchRuns.filter(item => item.status === "completed");
+  const averageSearchDurationMs = completedDeveloperSearchRuns.length
+    ? Math.round(completedDeveloperSearchRuns.reduce((sum, item) => sum + Number(item.duration_ms || 0), 0) / completedDeveloperSearchRuns.length) : null;
+  const averageFinalSearchResults = completedDeveloperSearchRuns.length
+    ? Math.round(completedDeveloperSearchRuns.reduce((sum, item) => sum + Number(item.final_result_count || 0), 0) / completedDeveloperSearchRuns.length * 10) / 10 : null;
+  const historicalLaneTotals = {};
+  completedDeveloperSearchRuns.forEach(run => {
+    const lanes = Array.isArray(run.metrics?.searchLanes) ? run.metrics.searchLanes : [];
+    lanes.forEach(lane => {
+      const key = String(lane.lane || "general");
+      historicalLaneTotals[key] = (historicalLaneTotals[key] || 0) + Number(lane.selected || 0);
+    });
+  });
+  const bestHistoricalLane = Object.entries(historicalLaneTotals).sort((a, b) => b[1] - a[1])[0] || null;
+  const searchHistoryMarkup = data.searchHistoryAvailable !== true
+    ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>السجل الدائم غير متاح حالياً</strong><p>تحقق من اتصال قاعدة البيانات وصلاحيات سجل عمليات البحث.</p></div></div>'
+    : !recentDeveloperSearchRuns.length
+      ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>لم تُحفظ عمليات بحث بعد</strong><p>ستُسجّل العمليات الجديدة تلقائياً. لا يمكن استرجاع العمليات السابقة التي كانت محفوظة في ذاكرة الخادم فقط.</p></div></div>'
+      : '<div class="developer-error-categories">' +
+        '<div><span>عمليات محفوظة</span><strong>' + formatSearchCount(developerSearchHistory.length) + '</strong></div>' +
+        '<div><span>متوسط المدة (آخر ' + completedDeveloperSearchRuns.length + ' مكتملة)</span><strong>' + (averageSearchDurationMs === null ? '—' : (averageSearchDurationMs / 1000).toFixed(1) + ' ث') + '</strong></div>' +
+        '<div><span>متوسط النتائج النهائية</span><strong>' + (averageFinalSearchResults === null ? '—' : averageFinalSearchResults) + '</strong></div>' +
+        '<div><span>المسار الأكثر مساهمة</span><strong>' + (bestHistoricalLane ? escapeHtml(searchLaneLabels[bestHistoricalLane[0]] || bestHistoricalLane[0]) : '—') + '</strong></div>' +
+        '</div>' +
+        '<div class="developer-search-run-list">' + recentDeveloperSearchRuns.map(run => {
+          const runDate = run.completed_at ? new Date(run.completed_at) : null;
+          const dateLabel = runDate && Number.isFinite(runDate.getTime()) ? runDate.toLocaleString('ar-JO') : 'وقت غير محدد';
+          const statusLabel = run.status === 'completed' ? 'مكتمل' : 'فشل';
+          const statusClass = run.status === 'completed' ? 'is-success' : 'is-warning';
+          const runLanes = Array.isArray(run.metrics?.searchLanes) ? run.metrics.searchLanes : [];
+          const runTopLane = runLanes.slice().sort((a, b) => Number(b.selected || 0) - Number(a.selected || 0))[0];
+          const runTopLaneLabel = runTopLane && Number(runTopLane.selected || 0) > 0
+            ? (searchLaneLabels[String(runTopLane.lane || 'general')] || String(runTopLane.lane || 'مسار غير محدد')) : 'لا توجد مساهمة نهائية';
+          return '<article class="developer-search-run-row"><div class="developer-search-run-main"><strong>' + escapeHtml(dateLabel) + '</strong><small>' + escapeHtml(runTopLaneLabel) + '</small></div><span class="developer-search-run-status ' + statusClass + '">' + statusLabel + '</span><span>' + (run.duration_ms == null ? '—' : (Number(run.duration_ms) / 1000).toFixed(1) + ' ث') + '</span><span>' + formatSearchCount(run.final_result_count) + ' نتائج</span></article>';
+        }).join('') + '</div>';
   const searchPipeline = search.aiTopicPipeline || {};
   const searchPublisherTypes = searchPipeline.finalPublisherTypes || {};
   const fullTextCoverage = typeof searchPipeline.finalSourceCount === 'number' &&
@@ -8890,6 +8928,8 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>محلل كفاءة مسارات البحث</strong><p>قراءة تفسيرية لنتائج آخر عملية مكتملة؛ لا تغيّر إعدادات البحث أو ترتيب النتائج.</p></div></div>
           <div class="developer-copilot-insights">${searchRouteAnalysisMarkup}</div>
           <p class="settings-note">ملاحظة: لا تتوفر في السجل الحالي مدة تنفيذ مستقلة لكل مسار؛ لذلك لا يصنّف المحلل المسارات على أنها بطيئة أو تهدر وقتاً دون قياس زمني موثوق.</p>
+          <div class="settings-preference-row"><div><strong>السجل الدائم لعمليات البحث</strong><p>مقارنة آخر 10 عمليات محفوظة، مع متوسط زمن التنفيذ والنتائج النهائية ومساهمة المسارات. لا تُحفظ أسئلة البحث أو الروابط أو محتوى الصفحات.</p></div></div>
+          <div class="developer-copilot-insights">${searchHistoryMarkup}</div>
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي في بحث أخبار الذكاء الاصطناعي ذي النطاق الزمني فقط؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
             <div><span>رسمية</span><strong>${searchMetricsAvailable && searchPipeline.finalPublisherTypes ? formatSearchCount(searchPublisherTypes.official) : '—'}</strong></div>
