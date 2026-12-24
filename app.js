@@ -8928,13 +8928,13 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group" id="developer-search">
-        <div class="settings-group-heading"><strong>مراقبة البحث المباشر</strong><small>آخر عملية بحث مسجلة داخل ذاكرة الخادم فقط</small></div>
+        <div class="settings-group-heading"><strong>لقطة المراقبة اللحظية للبحث</strong><small>تعرض آخر عملية من ذاكرة الخادم؛ وقد تُصفّر عند إعادة تشغيله.</small></div>
         <div class="settings-card">
           <div class="developer-search-refresh-row">
             <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث الفحص…' : 'تحديث الفحص'}</button>
           </div>
-          <div class="settings-preference-row"><div><strong>آخر بحث ناجح</strong><p>${search.lastSuccessfulAt ? escapeHtml(new Date(search.lastSuccessfulAt).toLocaleString('ar-JO')) : 'لا يوجد بحث ناجح مسجل منذ تشغيل الخادم'}</p></div>${statusPill(Boolean(search.lastSuccessfulAt), 'مسجل', 'غير متاح')}</div>
-          <div class="settings-preference-row"><div><strong>آخر بحث فاشل</strong><p>${search.failedAt ? escapeHtml(new Date(search.failedAt).toLocaleString('ar-JO')) : 'لا يوجد إخفاق مسجل منذ تشغيل الخادم'}${search.failedAt && search.failureType ? ' · ' + escapeHtml(searchFailureLabel || 'سبب الإخفاق غير محدد') : ''}</p></div>${statusPill(Boolean(search.failedAt), 'إخفاق مسجل', 'لا يوجد إخفاق')}</div>
+          <div class="settings-preference-row"><div><strong>آخر بحث ناجح في الذاكرة</strong><p>${search.lastSuccessfulAt ? escapeHtml(new Date(search.lastSuccessfulAt).toLocaleString('ar-JO')) : 'لا توجد لقطة بحث ناجح متاحة حالياً في ذاكرة الخادم'}</p></div>${statusPill(Boolean(search.lastSuccessfulAt), 'مسجل', 'غير متاح')}</div>
+          <div class="settings-preference-row"><div><strong>آخر بحث فاشل في الذاكرة</strong><p>${search.failedAt ? escapeHtml(new Date(search.failedAt).toLocaleString('ar-JO')) : 'لا توجد لقطة إخفاق متاحة حالياً في ذاكرة الخادم'}${search.failedAt && search.failureType ? ' · ' + escapeHtml(searchFailureLabel || 'سبب الإخفاق غير محدد') : ''}</p></div>${statusPill(Boolean(search.failedAt), 'إخفاق مسجل', 'لا يوجد إخفاق')}</div>
           <div class="settings-preference-row"><div><strong>حالة بيانات البحث</strong><p>${escapeHtml(searchStatusLabel)}${searchAvailable ? ' · آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) : ' · لا يعني ذلك أن خدمة البحث متعطلة؛ تظهر المقاييس بعد اكتمال مرحلة جمع النتائج.'}</p></div>${statusPill(search.status === 'completed', 'مكتملة', search.status === 'failed' ? 'فشلت' : (search.status === 'running' || search.status === 'processing' ? 'قيد التنفيذ' : 'غير مختبرة'))}</div>
           <div class="settings-preference-row"><div><strong>مرحلة البحث</strong><p>${escapeHtml(searchStageLabel)}</p></div>${statusPill(search.status === 'completed', 'اكتملت', search.status === 'failed' ? 'متوقفة' : (search.status === 'running' || search.status === 'processing' ? 'تعمل' : 'غير متاحة'))}</div>
           ${search.status === 'failed' ? '<p class="settings-note developer-search-failure">' + escapeHtml(searchFailureLabel || 'لم يُسجّل سبب تفصيلي لهذا الإخفاق.') + '</p>' : ''}
@@ -8957,7 +8957,7 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>محلل كفاءة مسارات البحث</strong><p>قراءة تفسيرية لنتائج آخر عملية مكتملة؛ لا تغيّر إعدادات البحث أو ترتيب النتائج.</p></div></div>
           <div class="developer-copilot-insights">${searchRouteAnalysisMarkup}</div>
           <p class="settings-note">ملاحظة: لا تتوفر في السجل الحالي مدة تنفيذ مستقلة لكل مسار؛ لذلك لا يصنّف المحلل المسارات على أنها بطيئة أو تهدر وقتاً دون قياس زمني موثوق.</p>
-          <div class="settings-preference-row"><div><strong>السجل الدائم لعمليات البحث</strong><p>مقارنة آخر 10 عمليات محفوظة، مع متوسط زمن التنفيذ والنتائج النهائية ومساهمة المسارات. لا تُحفظ أسئلة البحث أو الروابط أو محتوى الصفحات.</p></div></div>
+          <div class="settings-preference-row"><div><strong>السجل الدائم لعمليات البحث</strong><p>مصدر مستقل عن ذاكرة الخادم: تُسترجع العمليات المحفوظة من قاعدة البيانات وتبقى بعد إعادة التشغيل. تعرض المقارنة آخر 10 عمليات، دون حفظ أسئلة البحث أو الروابط أو محتوى الصفحات.</p></div></div>
           <div class="developer-copilot-insights">${searchHistoryMarkup}</div>
           <div class="settings-preference-row"><div><strong>مصادر الذكاء الاصطناعي النهائية</strong><p>توزيع نطاقات الناشرين بعد التحقق النهائي في بحث أخبار الذكاء الاصطناعي ذي النطاق الزمني فقط؛ لا يتضمن عناوين الصفحات أو استعلامات المستخدم.</p></div></div>
           <div class="developer-error-categories">
@@ -8974,7 +8974,7 @@ function renderDeveloperPage() {
             <p>رابط غير صالح: ${searchMetricsAvailable ? formatSearchCount(searchPipeline.invalidUrlRejected) : '—'} · دليل تخصصي غير كافٍ: ${searchMetricsAvailable ? formatSearchCount(searchPipeline.missingSpecificEvidenceRejected) : '—'}</p>
             <p class="settings-help-text">استبعاد مرحلة استخراج النص: استبعاد صريح ${searchMetricsAvailable ? formatSearchCount(searchPipeline.extractionRejections?.explicitExclusion) : '—'} · صفحات فيديو ${searchMetricsAvailable ? formatSearchCount(searchPipeline.extractionRejections?.videoPage) : '—'} · مجمّعات غير موثّقة ${searchMetricsAvailable ? formatSearchCount(searchPipeline.extractionRejections?.unverifiedAggregator) : '—'} · دليل تخصصي غير كافٍ ${searchMetricsAvailable ? formatSearchCount(searchPipeline.extractionRejections?.missingSpecificEvidence) : '—'}.</p><p class="settings-help-text">قد تتداخل بعض العدّادات لأنها تقيس مراحل مختلفة؛ لا تجمعها للحصول على إجمالي الاستبعادات.</p>
           </div></div>
-          <p class="settings-note">هذه الإحصاءات تخص آخر بحث فقط وتُحفظ مؤقتاً في ذاكرة الخادم؛ تُصفّر عند إعادة تشغيله. لا تعرض محتوى البحث أو روابط المصادر. وتوضح حالة التنفيذ أو الفشل حتى لا تُعرض إحصاءات عملية سابقة على أنها نتيجة البحث الجاري.</p>
+          <p class="settings-note">المقاييس والناشرون والاستبعادات أعلاه تخص لقطة آخر عملية بحث في ذاكرة الخادم فقط، وليست جزءاً من السجل الدائم. قد تختفي هذه اللقطة عند إعادة التشغيل؛ أما سجل العمليات المحفوظ في قاعدة البيانات فيبقى متاحاً بصورة مستقلة. لا تعرض هذه اللوحة أسئلة البحث أو روابط المصادر أو محتوى الصفحات.</p>
         </div>
       </section>
       <section class="settings-group" id="developer-server">
