@@ -29855,3 +29855,15 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   #view .settings-page.settings-overview .settings-data-export-card,
   #view .settings-page.settings-overview .settings-data-export-card > button{transition:none}
 }
+
+
+/* Dual-format account data export */
+#view .settings-page.settings-overview .settings-data-export-card{grid-template-columns:48px minmax(0,1fr)}
+#view .settings-page.settings-overview .settings-data-export-actions{grid-column:1 / -1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
+#view .settings-page.settings-overview .settings-data-export-actions button{display:inline-flex;align-items:center;justify-content:center;gap:9px;width:100%;min-height:43px;padding:10px 14px;border:1px solid rgba(196,245,43,.3);border-radius:12px;color:var(--text-color,inherit);background:rgba(196,245,43,.085);font-size:11px;font-weight:750;transition:background .2s ease,border-color .2s ease,transform .2s ease}
+#view .settings-page.settings-overview .settings-data-export-actions .settings-export-html-button{border-color:var(--border-color,rgba(145,165,157,.25));background:var(--surface-soft,rgba(145,165,157,.06))}
+#view .settings-page.settings-overview .settings-data-export-actions button:hover{border-color:rgba(196,245,43,.55);background:rgba(196,245,43,.14);transform:translateY(-1px)}
+#view .settings-page.settings-overview .settings-data-export-actions button:disabled{opacity:.6;cursor:wait}
+#view .settings-page.settings-overview .settings-data-export-actions button:focus-visible{outline:2px solid var(--accent,#c4f52b);outline-offset:3px}
+@media(max-width:560px){#view .settings-page.settings-overview .settings-data-export-actions{grid-template-columns:1fr;gap:8px}}
+@media(prefers-reduced-motion:reduce){#view .settings-page.settings-overview .settings-data-export-actions button{transition:none}}
