@@ -30223,3 +30223,45 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
     height:36px !important;
   }
 }
+
+
+/* KELMA AI — single responsive rule for the official Google Identity button.
+   Keep the host sized, but never stretch or crop Google's internal iframe. */
+.auth-page .auth-card #googleSignInButton.google-login-host{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  box-sizing:border-box !important;
+  width:100% !important;
+  min-width:0 !important;
+  max-width:360px !important;
+  height:48px !important;
+  min-height:48px !important;
+  max-height:48px !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  overflow:visible !important;
+  border:0 !important;
+  border-radius:10px !important;
+  outline:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+  transform:none !important;
+}
+.auth-page .auth-card #googleSignInButton.google-login-host iframe{
+  display:block !important;
+  flex:0 1 auto !important;
+  width:auto !important;
+  min-width:0 !important;
+  max-width:100% !important;
+  height:auto !important;
+  min-height:0 !important;
+  max-height:none !important;
+  margin:0 auto !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:0 !important;
+  outline:0 !important;
+  background:transparent !important;
+  box-shadow:none !important;
+}
