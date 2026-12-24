@@ -7971,14 +7971,19 @@ function setDeveloperSection(section) {
   root.querySelectorAll('[data-developer-section-title]').forEach(node => node.textContent = titles[selected]);
 }
 
-function filterDeveloperTimeline(input) {
-  const section = input?.closest('#developer-time-machine');
-  if (!section) return;
-  const query = String(input.value || '').trim().toLocaleLowerCase();
+function filterDeveloperTimeline(section) {
+  if (!section?.matches?.('#developer-time-machine')) return;
+  const query = String(section.querySelector('[data-dev-history-search]')?.value || '').trim().toLocaleLowerCase();
+  const kind = section.querySelector('[data-dev-history-kind]')?.value || 'all';
+  const from = section.querySelector('[data-dev-history-from]')?.value || '';
+  const to = section.querySelector('[data-dev-history-to]')?.value || '';
   const rows = Array.from(section.querySelectorAll('[data-dev-history-row]'));
   let visible = 0;
   rows.forEach(row => {
-    const matches = !query || String(row.dataset.devHistorySearch || '').toLocaleLowerCase().includes(query);
+    const day = String(row.dataset.devHistoryDay || '');
+    const matches = (!query || String(row.dataset.devHistorySearch || '').toLocaleLowerCase().includes(query))
+      && (kind === 'all' || row.dataset.devHistoryKind === kind)
+      && (!from || day >= from) && (!to || day <= to);
     row.hidden = !matches;
     if (matches) visible++;
   });
@@ -7988,8 +7993,47 @@ function filterDeveloperTimeline(input) {
   if (empty) empty.hidden = visible > 0;
 }
 
+function exportDeveloperTimeline() {
+  const section = document.querySelector('#developer-time-machine');
+  if (!section) return;
+  const rows = Array.isArray(developerDiagnostics?.data?.history) ? developerDiagnostics.data.history : [];
+  if (!rows.length) {
+    showNotice('لا توجد سجلات محفوظة لتصديرها.', 'info');
+    return;
+  }
+  const payload = {
+    product: 'Kelma AI',
+    report: 'Developer System Timeline',
+    exportedAt: new Date().toISOString(),
+    exportedCount: rows.length,
+    note: 'يشمل هذا التقرير السجلات التشغيلية المعروضة من آخر 500 سجل كحد أقصى، ولا يتضمن محادثات المستخدمين أو كلمات المرور أو مفاتيح الخدمات.',
+    records: rows.map(item => ({
+      id: item.id,
+      type: item.kind,
+      level: item.level,
+      category: item.category,
+      message: item.message,
+      metadata: item.metadata || {},
+      occurredAt: item.occurred_at
+    }))
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'kelma-ai-developer-history-' + new Date().toISOString().slice(0, 10) + '.json';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showNotice('تم تجهيز تقرير السجل الزمني بصيغة JSON.', 'success');
+}
+
 document.addEventListener('input', event => {
-  if (event.target?.matches?.('[data-dev-history-search]')) filterDeveloperTimeline(event.target);
+  if (event.target?.closest?.('#developer-time-machine')) filterDeveloperTimeline(event.target.closest('#developer-time-machine'));
+});
+document.addEventListener('change', event => {
+  if (event.target?.closest?.('#developer-time-machine')) filterDeveloperTimeline(event.target.closest('#developer-time-machine'));
 });
 
 function renderDeveloperPage() {
@@ -8018,7 +8062,7 @@ function renderDeveloperPage() {
     const label = item.kind === 'check' ? 'فحص' : item.kind === 'error' ? 'خطأ' : level === 'warning' ? 'تحذير' : level === 'error' ? 'خطأ' : 'حدث';
     const icon = item.kind === 'check' ? '✓' : item.kind === 'error' ? '!' : '◈';
     const searchable = [item.title, item.detail, label, item.at].join(' ');
-    return '<article class="developer-timeline-item is-' + level + '" data-dev-history-row data-dev-history-search="' + escapeHtml(searchable) + '"><span class="developer-timeline-marker" aria-hidden="true">' + icon + '</span><div class="developer-timeline-content"><div class="developer-timeline-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-timeline-type">' + label + '</span></div><p>' + escapeHtml(item.detail) + '</p><time datetime="' + escapeHtml(item.at) + '">' + escapeHtml(new Date(item.at).toLocaleString('ar-JO')) + '</time></div></article>';
+    return '<article class="developer-timeline-item is-' + level + '" data-dev-history-row data-dev-history-kind="' + escapeHtml(item.kind) + '" data-dev-history-day="' + escapeHtml(String(item.at).slice(0, 10)) + '" data-dev-history-search="' + escapeHtml(searchable) + '"><span class="developer-timeline-marker" aria-hidden="true">' + icon + '</span><div class="developer-timeline-content"><div class="developer-timeline-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-timeline-type">' + label + '</span></div><p>' + escapeHtml(item.detail) + '</p><time datetime="' + escapeHtml(item.at) + '">' + escapeHtml(new Date(item.at).toLocaleString('ar-JO')) + '</time></div></article>';
   }).join('') : '<p class="settings-note">لا توجد أحداث زمنية مسجلة حالياً. ستظهر هنا الفحوصات والأحداث والأخطاء بعد تسجيلها.</p>';
   const server = data.server || {};
   const frontendVersion = APP_VERSION;
@@ -8472,7 +8516,13 @@ function renderDeveloperPage() {
         </div>
       </section>
 
-      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>سجل دائم للأحداث والفحوصات والأخطاء</small><p class="settings-note">${data.historyAvailable ? 'تُحفظ السجلات في قاعدة البيانات وتبقى بعد إعادة تشغيل الخادم. المعروض أحدث 40 سجلاً من أصل ' + escapeHtml(String(data.historyCount || 0)) + ' سجل مسترجع (بحد أقصى 500 سجل).' : 'التخزين الدائم غير متاح حالياً؛ يعرض النظام البيانات المؤقتة إن وجدت. تحقق من إعداد مفتاح قاعدة البيانات على الخادم.'}</p></div>\n        <div class="developer-diagnostic-tools"><label class="developer-diagnostic-search"><span class="sr-only">البحث في السجل الزمني</span><input type="search" data-dev-history-search placeholder="ابحث في الأحداث والفحوصات والأخطاء…" autocomplete="off"></label></div>\n        <p class="developer-diagnostic-count" data-dev-history-count>${timelineItems.length} سجل معروض</p>\n        <div class="developer-timeline">${timelineMarkup}</div>\n        <p class="settings-note developer-diagnostic-empty" data-dev-history-empty hidden>لا توجد نتائج تطابق البحث.</p>\n      </section>\n      <section class="settings-group" id="developer-history">
+      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>سجل دائم للأحداث والفحوصات والأخطاء</small><p class="settings-note">${data.historyAvailable ? 'تُحفظ السجلات في قاعدة البيانات وتبقى بعد إعادة تشغيل الخادم. المعروض أحدث 40 سجلاً من أصل ' + escapeHtml(String(data.historyCount || 0)) + ' سجل مسترجع (بحد أقصى 500 سجل).' : 'التخزين الدائم غير متاح حالياً؛ يعرض النظام البيانات المؤقتة إن وجدت. تحقق من إعداد مفتاح قاعدة البيانات على الخادم.'}</p></div>\n        <div class="developer-diagnostic-tools developer-history-toolbar">
+          <label class="developer-diagnostic-search"><span class="sr-only">البحث في السجل الزمني</span><input type="search" data-dev-history-search placeholder="ابحث في الأحداث والفحوصات والأخطاء…" autocomplete="off"></label>
+          <select data-dev-history-kind aria-label="نوع السجل"><option value="all">كل الأنواع</option><option value="event">الأحداث</option><option value="check">الفحوصات</option><option value="error">الأخطاء</option></select>
+          <label class="developer-history-date"><span>من</span><input type="date" data-dev-history-from aria-label="من تاريخ"></label>
+          <label class="developer-history-date"><span>إلى</span><input type="date" data-dev-history-to aria-label="إلى تاريخ"></label>
+          <button type="button" class="developer-history-export" onclick="exportDeveloperTimeline()">تصدير السجل JSON</button>
+        </div>\n        <p class="developer-diagnostic-count" data-dev-history-count>${timelineItems.length} سجل معروض</p>\n        <div class="developer-timeline">${timelineMarkup}</div>\n        <p class="settings-note developer-diagnostic-empty" data-dev-history-empty hidden>لا توجد نتائج تطابق البحث.</p>\n      </section>\n      <section class="settings-group" id="developer-history">
         <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>الفحوصات المحفوظة تاريخياً</small><p class="settings-note">«جاهزية الخدمات الأساسية» تتحقق من اتصال Supabase Auth ووجود إعداد لمزوّد AI فقط. لا تعني أن المزوّد أجاب بنجاح؛ لذلك يُعرض اختبار الذكاء الاصطناعي الفعلي كسجل مستقل.</p></div>
         <div class="settings-card developer-check-history">
           ${displayChecks.length ? displayChecks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات محفوظة بعد. شغّل فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
