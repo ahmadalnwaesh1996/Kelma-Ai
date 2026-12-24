@@ -128,6 +128,20 @@ function filterDeveloperAlertRecords() {
   });
   const count = root.querySelector('[data-alert-filter-count]');
   if (count) count.textContent = visible + ' من ' + rows.length + ' سجل';
+  const empty = root.querySelector('[data-alert-filter-empty]');
+  if (empty) empty.hidden = visible !== 0 || rows.length === 0;
+}
+
+function resetDeveloperAlertFilters() {
+  const root = document.querySelector('#view .developer-page');
+  if (!root) return;
+  const search = root.querySelector('[data-alert-search]');
+  const status = root.querySelector('[data-alert-status-filter]');
+  const priority = root.querySelector('[data-alert-priority-filter]');
+  if (search) search.value = '';
+  if (status) status.value = 'all';
+  if (priority) priority.value = 'all';
+  filterDeveloperAlertRecords();
 }
 
 function getDeveloperAlertService(item) {
@@ -8602,8 +8616,14 @@ function renderDeveloperPage() {
               <select data-alert-status-filter aria-label="تصفية حسب حالة التنبيه" onchange="filterDeveloperAlertRecords()"><option value="all">كل الحالات</option><option value="new">جديدة</option><option value="reviewing">قيد المتابعة</option><option value="resolved">تمت المعالجة</option></select>
               <select data-alert-priority-filter aria-label="تصفية حسب أولوية التنبيه" onchange="filterDeveloperAlertRecords()"><option value="all">كل الأولويات</option><option value="high">عالية</option><option value="medium">متوسطة</option><option value="info">معلوماتية</option></select>
               <span data-alert-filter-count>${developerAlertRecords.length} سجل</span>
+              <button type="button" class="developer-alert-filter-reset" onclick="resetDeveloperAlertFilters()">مسح الفلاتر</button>
             </div>
             <div class="developer-alert-records">${developerAlertManagementMarkup}</div>
+            <div class="developer-alert-filter-empty" data-alert-filter-empty hidden>
+              <strong>لا توجد تنبيهات مطابقة</strong>
+              <span>جرّب تغيير كلمات البحث أو حالة التنبيه أو أولويته.</span>
+              <button type="button" onclick="resetDeveloperAlertFilters()">عرض جميع التنبيهات</button>
+            </div>
           </div>
           <p class="developer-alerts-footnote">تُحفظ الحالات وتغييراتها في قاعدة البيانات. التنبيهات للقراءة والتوجيه فقط؛ لا تنفّذ تغييرات تلقائية على الخادم ولا تعرض بيانات المستخدمين أو أسرار الخدمات.</p>
         </div>
