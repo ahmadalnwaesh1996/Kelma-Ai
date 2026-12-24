@@ -30503,3 +30503,53 @@ html[data-app-theme="light"] .auth-page .auth-card .google-oauth-button:hover{
     max-width:none !important;
   }
 }
+
+
+/* Project overflow action — match conversation overflow control exactly. */
+#kelmaSidebar .sidebar-projects .sidebar-project-row{
+  min-height:44px !important;
+  gap:5px !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-row>.sidebar-project-item{
+  min-height:40px !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions{
+  flex:0 0 34px !important;
+  width:34px !important;
+  min-width:34px !important;
+  height:34px !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary{
+  box-sizing:border-box !important;
+  display:grid !important;
+  place-items:center !important;
+  width:32px !important;
+  min-width:32px !important;
+  height:32px !important;
+  min-height:32px !important;
+  padding:0 !important;
+  border:0 !important;
+  border-radius:50% !important;
+  background:transparent !important;
+  color:var(--muted) !important;
+  font-size:21px !important;
+  line-height:1 !important;
+  list-style:none !important;
+  box-shadow:none !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary::-webkit-details-marker{
+  display:none !important;
+}
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary:hover,
+#kelmaSidebar .sidebar-projects .sidebar-project-actions[open]>summary{
+  background:var(--panel2) !important;
+  color:var(--text) !important;
+}
+@media(hover:hover){
+  #kelmaSidebar .sidebar-project-actions:not([open])>summary{opacity:0 !important;}
+  #kelmaSidebar .sidebar-project-row:hover .sidebar-project-actions:not([open])>summary,
+  #kelmaSidebar .sidebar-project-actions:focus-within>summary{opacity:1 !important;}
+}
+@media(hover:none){
+  #kelmaSidebar .sidebar-project-actions>summary{opacity:1 !important;}
+}
