@@ -30558,3 +30558,13 @@ html[data-app-theme="light"] .auth-page .auth-card .google-oauth-button:hover{
 @media(hover:none){
   #kelmaSidebar .sidebar-project-actions>summary{opacity:1 !important;}
 }
+
+
+/* 2.8.145 — show the same soft active outline on an opened project menu. */
+#kelmaSidebar .sidebar-projects .sidebar-project-actions[open]>summary{
+  border:1px solid var(--kelma-icon-stroke) !important;
+  border-radius:7px !important;
+  background:var(--kelma-icon-accent-soft) !important;
+  color:var(--kelma-icon-accent) !important;
+  box-shadow:0 0 0 3px rgba(121,223,189,.075) !important;
+}
