@@ -7946,7 +7946,7 @@ let developerActiveSection = 'overview';
 
 function setDeveloperSection(section) {
   const sections = {
-    overview: ['developer-command-overview', 'developer-alerts', 'developer-patterns'],
+    overview: ['developer-command-overview', 'developer-copilot', 'developer-alerts', 'developer-patterns'],
     feedback: ['developer-feedback'],
     system: ['developer-system', 'developer-stability', 'developer-server'],
     ai: ['developer-search'],
@@ -8146,6 +8146,26 @@ function renderDeveloperPage() {
     '<div class="developer-pattern-column"><strong class="developer-pattern-heading">أنماط أحداث النظام</strong>' +
     (diagnosticEventGroups.length ? diagnosticEventGroups.map(group => '<article class="developer-pattern-row"><div><b>' + escapeHtml(group.category) + '</b><small>' + (group.level === 'error' ? 'خطأ' : group.level === 'warning' ? 'تحذير' : 'معلومة') + '</small></div><span>' + group.count + ' مرات</span></article>').join('') : '<p class="settings-note">لا توجد أحداث كافية لتجميعها.</p>') + '</div></div>' :
     '<div class="developer-pattern-empty"><strong>لا توجد سجلات كافية لاكتشاف الأنماط</strong><p>ستظهر النتائج بعد تسجيل أخطاء أو أحداث جديدة.</p></div>';
+  // مساعد المطوّر: تحليل محلي قائم على بيانات التشخيص الحالية فقط.
+  const copilotInsights = [];
+  if (developerDiagnostics?.ok) {
+    const recentErrorsForCopilot = Array.isArray(data.errors?.recent) ? data.errors.recent : [];
+    const failedChecksForCopilot = (Array.isArray(data.checks) ? data.checks : []).filter(item => item && item.success === false);
+    const repeatedErrorForCopilot = diagnosticErrorGroups.find(item => item.count >= 2);
+    const latestSearchFailed = search.status === 'failed';
+    const memoryPercentForCopilot = heapLimitMb > 0 ? Math.round(heapUsedMb / heapLimitMb * 100) : null;
+    if (serverErrorCount > 0) copilotInsights.push({ level: serverErrorCount >= 3 ? 'high' : 'medium', title: 'أخطاء خادم ضمن آخر 15 دقيقة', evidence: serverErrorCount + ' خطأ مسجل في نافذة الاستقرار.', action: 'افتح سجل الأخطاء، وابدأ بأحدث خطأ ثم قارن المسار ورمز HTTP ومعرّف الطلب.' });
+    if (providerErrorCount > 0) copilotInsights.push({ level: providerErrorCount >= 3 ? 'high' : 'medium', title: 'إخفاقات في مزوّد الذكاء الاصطناعي', evidence: providerErrorCount + ' إخفاق مسجل خلال آخر 15 دقيقة.', action: 'راجع سجل المزود، ثم نفّذ اختبار استجابة مستقل عند الحاجة قبل تغيير إعدادات المزود.' });
+    if (repeatedErrorForCopilot) copilotInsights.push({ level: 'medium', title: 'نمط خطأ متكرر', evidence: repeatedErrorForCopilot.category + ' · ' + repeatedErrorForCopilot.count + ' مرات على المسار ' + repeatedErrorForCopilot.endpoint + '.', action: 'تحقق مما إذا كانت الحالات المتكررة مرتبطة بالمسار نفسه أو بدأت بعد تحديث محدد.' });
+    if (failedChecksForCopilot.length) copilotInsights.push({ level: 'medium', title: 'فحوصات سابقة لم تنجح', evidence: failedChecksForCopilot.length + ' من الفحوصات المعروضة تحمل نتيجة فشل.', action: 'افتح سجل الفحوصات وقارن وقت الفشل بوقت الأحداث والأخطاء القريبة.' });
+    if (latestSearchFailed) copilotInsights.push({ level: 'medium', title: 'آخر عملية بحث مباشر فشلت', evidence: searchFailureLabel || 'سجل البحث يحدد آخر عملية على أنها فاشلة.', action: 'راجع مرحلة البحث ونوع الإخفاق ومسارات البحث قبل تعديل إعدادات البحث.' });
+    if (memoryPercentForCopilot !== null && memoryPercentForCopilot >= 65) copilotInsights.push({ level: memoryPercentForCopilot >= 85 ? 'high' : 'medium', title: 'استهلاك الذاكرة يستحق المتابعة', evidence: 'استخدام heap عند ' + memoryPercentForCopilot + '% من الحد التقريبي.', action: 'قارن القياس بالفحوصات القادمة؛ لا تعتبر قراءة واحدة دليلاً كافياً على تسرب ذاكرة.' });
+    if (!copilotInsights.length && (recentErrorsForCopilot.length || data.checks?.length)) copilotInsights.push({ level: 'good', title: 'لا توجد مشكلة بارزة في البيانات الحالية', evidence: 'لم تتجاوز المؤشرات المتاحة قواعد التنبيه المحلية.', action: 'استمر في تحديث الفحص دورياً؛ السجلات محدودة بآخر تشغيل ولا تمثل مراقبة دائمة.' });
+    if (!recentErrorsForCopilot.length && !data.checks?.length) copilotInsights.push({ level: 'info', title: 'البيانات التاريخية محدودة', evidence: 'لا توجد أخطاء أو فحوصات كافية لإنتاج تحليل أعمق.', action: 'نفّذ فحوصات الخدمات عند الحاجة ثم أعد تحديث بيانات التشخيص.' });
+  }
+  const copilotSeverityRank = { high: 0, medium: 1, info: 2, good: 3 };
+  copilotInsights.sort((left, right) => copilotSeverityRank[left.level] - copilotSeverityRank[right.level]);
+  const copilotInsightsMarkup = copilotInsights.map(item => '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.evidence) + '</p><small><b>الخطوة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('');
   const developerAlertsMarkup = developerAlerts.map(item => '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + (item.priority === 'high' ? 'أولوية عالية' : item.priority === 'medium' ? 'متابعة' : 'معلومة') + '</span></div><p>' + escapeHtml(item.detail) + '</p><small><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>').join('');
   return `
     <main class="standard-page developer-page">
@@ -8205,6 +8225,13 @@ function renderDeveloperPage() {
           </div>
           <p class="developer-service-map-note">هذه الخريطة تلخص بيانات التشخيص المتاحة، ولا تعني أن كل خدمة تخضع لمراقبة مستمرة في الوقت الحقيقي.</p>
         </div>
+      </section>
+      <section class="developer-copilot" id="developer-copilot">
+        <div class="developer-copilot-heading"><div><span class="developer-copilot-kicker">DEVELOPER COPILOT</span><h3>مساعد المطوّر الذكي</h3><p>تحليل محلي للسجلات والمؤشرات المتاحة، مع خطوات عملية للمراجعة.</p></div><span class="developer-copilot-mark" aria-hidden="true">✦</span></div>
+        <div class="developer-copilot-body">
+          ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
+        </div>
+        <div class="developer-copilot-footer"><span>قراءة فقط · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي</span><button type="button" class="secondary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث التحليل</button></div>
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-alerts-group" id="developer-alerts">
