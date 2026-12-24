@@ -29098,3 +29098,18 @@ html[data-app-theme="light"] > .sidebar-item-menu-popover > button.item-delete:f
 @media(max-width:600px){
   #view .guest-usage-counter-only{border-radius:22px !important}
 }
+
+
+/* Project-level actions menu */
+#kelmaSidebar .sidebar-project-row{display:flex;align-items:center;gap:2px;min-width:0;position:relative}
+#kelmaSidebar .sidebar-project-row>.sidebar-project-item{flex:1;min-width:0;width:auto}
+#kelmaSidebar .sidebar-project-actions{position:relative;flex:0 0 30px}
+#kelmaSidebar .sidebar-project-actions>summary{list-style:none;display:flex;align-items:center;justify-content:center;width:28px;height:30px;border-radius:8px;color:var(--sidebar-muted,var(--muted));font-size:19px;line-height:1;cursor:pointer}
+#kelmaSidebar .sidebar-project-actions>summary::-webkit-details-marker{display:none}
+#kelmaSidebar .sidebar-project-actions>summary:hover,
+#kelmaSidebar .sidebar-project-actions[open]>summary{background:var(--panel2);color:var(--text)}
+#kelmaSidebar .sidebar-project-actions-popover{position:absolute;z-index:80;top:calc(100% + 5px);left:0;min-width:168px;padding:5px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 12px 32px rgba(0,0,0,.28);display:flex;flex-direction:column;gap:2px}
+#kelmaSidebar .sidebar-project-actions-popover button{width:100%;padding:9px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:right;font:inherit;font-size:12px;cursor:pointer}
+#kelmaSidebar .sidebar-project-actions-popover button:hover{background:var(--panel2)}
+#kelmaSidebar .sidebar-project-actions-popover button.item-delete{color:#ef7777}
+html[data-app-theme="light"] #kelmaSidebar .sidebar-project-actions-popover{background:#fff;border-color:#e2e8f0;box-shadow:0 12px 32px rgba(30,50,75,.16)}
