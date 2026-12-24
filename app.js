@@ -8587,6 +8587,123 @@ window.addEventListener('pagehide', () => {
   if (page === 'developer') revokeDeveloperPanelAccess();
 });
 
+/* Pull to refresh: allow a downward gesture from anywhere in the main viewport
+   while the page is at its top, without hijacking normal content scrolling. */
+(function installKelmaPullToRefresh() {
+  if (!('ontouchstart' in window) && !navigator.maxTouchPoints) return;
+
+  const threshold = 92;
+  let startX = 0;
+  let startY = 0;
+  let pulling = false;
+  let tracking = false;
+  let indicator = null;
+
+  function getIndicator() {
+    if (indicator?.isConnected) return indicator;
+    indicator = document.createElement('div');
+    indicator.className = 'kelma-pull-refresh';
+    indicator.setAttribute('role', 'status');
+    indicator.setAttribute('aria-live', 'polite');
+    indicator.innerHTML = '<span class="kelma-pull-refresh-spinner" aria-hidden="true"></span><span class="kelma-pull-refresh-label">اسحب للأسفل للتحديث</span>';
+    document.body.appendChild(indicator);
+    return indicator;
+  }
+
+  function pageIsAtTop() {
+    const root = document.scrollingElement || document.documentElement;
+    return (window.scrollY || root.scrollTop || 0) <= 2;
+  }
+
+  function hasScrolledNestedArea(target) {
+    for (let node = target; node && node !== document.body; node = node.parentElement) {
+      if (!(node instanceof HTMLElement)) continue;
+      const style = getComputedStyle(node);
+      const scrollable = /(auto|scroll|overlay)/.test(style.overflowY);
+      if (scrollable && node.scrollHeight > node.clientHeight + 2 && node.scrollTop > 2) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function reset() {
+    tracking = false;
+    pulling = false;
+    if (indicator) {
+      indicator.classList.remove('is-visible', 'is-ready', 'is-refreshing');
+      indicator.style.setProperty('--pull-distance', '0px');
+    }
+  }
+
+  document.addEventListener('touchstart', event => {
+    if (event.touches.length !== 1 || !pageIsAtTop()) {
+      reset();
+      return;
+    }
+    const target = event.target;
+    if (!(target instanceof Element) ||
+        target.closest('input, textarea, select, button, a, [contenteditable="true"], #kelmaSidebar, .sidebar-item-menu-popover, .chat-more-menu, .attachment-menu')) {
+      reset();
+      return;
+    }
+    if (hasScrolledNestedArea(target)) {
+      reset();
+      return;
+    }
+    startX = event.touches[0].clientX;
+    startY = event.touches[0].clientY;
+    tracking = true;
+    pulling = false;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', event => {
+    if (!tracking || event.touches.length !== 1 || !pageIsAtTop()) return;
+    const touch = event.touches[0];
+    const deltaX = touch.clientX - startX;
+    const deltaY = touch.clientY - startY;
+    if (Math.abs(deltaX) > Math.abs(deltaY) * 0.8) {
+      reset();
+      return;
+    }
+    if (deltaY <= 0) {
+      if (pulling) reset();
+      return;
+    }
+    if (deltaY < 8) return;
+
+    // Once the gesture is clearly vertical and downward, keep it separate
+    // from browser scrolling and show a small native-looking refresh cue.
+    if (event.cancelable) event.preventDefault();
+    pulling = true;
+    const distance = Math.min(deltaY * 0.55, threshold + 24);
+    const host = getIndicator();
+    host.style.setProperty('--pull-distance', distance + 'px');
+    host.classList.add('is-visible');
+    const ready = deltaY >= threshold;
+    host.classList.toggle('is-ready', ready);
+    const label = host.querySelector('.kelma-pull-refresh-label');
+    if (label) label.textContent = ready ? 'حرّر للتحديث' : 'اسحب للأسفل للتحديث';
+  }, { passive: false });
+
+  document.addEventListener('touchend', () => {
+    if (!tracking) return;
+    const shouldRefresh = pulling && indicator?.classList.contains('is-ready');
+    if (shouldRefresh) {
+      const host = getIndicator();
+      host.classList.add('is-refreshing');
+      const label = host.querySelector('.kelma-pull-refresh-label');
+      if (label) label.textContent = 'جارٍ تحديث Kelma AI…';
+      tracking = false;
+      window.setTimeout(() => window.location.reload(), 220);
+      return;
+    }
+    reset();
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', reset, { passive: true });
+})();
+ 
 /* معالجة الأخطاء العامة حتى لا يتعطل التطبيق بصمت */
 let lastGlobalNoticeAt = 0;
 
