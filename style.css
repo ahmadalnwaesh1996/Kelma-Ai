@@ -29634,30 +29634,3 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   #view .privacy-approach-points>div{padding-bottom:9px;border-bottom:1px solid rgba(127,160,140,.12)}
   #view .privacy-approach-points>div:last-child{padding-bottom:0;border-bottom:0}
 }
-
-
-/* Privacy Center entry in Settings — clear hierarchy and balanced tile layout */
-#view .settings-control-center .settings-tile-privacy{
-  border-color:rgba(196,245,43,.24);
-  background:linear-gradient(120deg,rgba(196,245,43,.075),var(--panel) 58%,var(--bg2));
-}
-#view .settings-control-center .settings-tile-privacy .settings-tile-icon{
-  border-color:rgba(196,245,43,.28);
-  background:rgba(196,245,43,.11);
-  color:var(--lime);
-}
-#view .settings-control-center .settings-tile-privacy .settings-tile-copy strong{
-  color:var(--text);
-  font-size:13.5px;
-}
-#view .settings-control-center .settings-tile-privacy .settings-tile-copy small{
-  color:var(--muted);
-}
-#view .settings-control-center .settings-tile-privacy:hover{
-  border-color:rgba(196,245,43,.42);
-  box-shadow:0 9px 25px rgba(0,0,0,.16),0 0 18px rgba(196,245,43,.07);
-}
-@media(max-width:600px){
-  #view .settings-control-center .settings-tile-privacy{min-height:88px;padding:11px 10px}
-  #view .settings-control-center .settings-tile-privacy .settings-tile-copy strong{font-size:11.5px}
-}
