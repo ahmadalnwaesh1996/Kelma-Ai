@@ -8582,11 +8582,26 @@ function renderDeveloperPage() {
     if (performanceSuccessRate !== null && performanceSuccessRate >= 80 && performanceSuccessRate < 100) earlyWarningSignals.push({ title: 'ظهور إخفاقات محدودة في الفحوصات', detail: 'نسبة النجاح الحالية ' + performanceSuccessRate + '%؛ لم تصل بعد إلى مستوى التنبيه الحرج.', action: 'راجع الفحوصات غير الناجحة وتابع النسبة بعد التحديث القادم.' });
     if (search.status === 'failed' && search.recordedAt) earlyWarningSignals.push({ title: 'آخر عملية بحث لم تكتمل', detail: searchFailureLabel || 'سجل البحث يحدد آخر عملية على أنها فاشلة.', action: 'تحقق من تفاصيل المرحلة ومسارات البحث قبل تغيير الإعدادات.' });
   }
-  const earlyWarningMarkup = !developerDiagnostics?.ok
+  const latestStartupForCorrelation = persistentHistory
+    .filter(item => item?.category === 'بدء التشغيل' && item?.occurred_at)
+    .map(item => ({ item, at: Date.parse(item.occurred_at) }))
+    .filter(entry => Number.isFinite(entry.at))
+    .sort((left, right) => right.at - left.at)[0] || null;
+  const diagnosticsSnapshotAt = Date.parse(data.checkedAt || '');
+  const startupCorrelation = latestStartupForCorrelation && Number.isFinite(diagnosticsSnapshotAt)
+    && diagnosticsSnapshotAt >= latestStartupForCorrelation.at
+    && diagnosticsSnapshotAt - latestStartupForCorrelation.at <= 60 * 60 * 1000
+    ? {
+        cause: String(latestStartupForCorrelation.item.metadata?.renderStartupCause || 'سبب التشغيل غير محدد'),
+        minutes: Math.max(0, Math.round((diagnosticsSnapshotAt - latestStartupForCorrelation.at) / 60000))
+      }
+    : null;
+  const earlyWarningMarkup = (!developerDiagnostics?.ok
     ? '<div class="developer-early-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث الفحص لتقييم المؤشرات المبكرة.</p></div>'
     : earlyWarningSignals.length
       ? earlyWarningSignals.map(item => '<article class="developer-early-item"><span aria-hidden="true">↗</span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.detail) + '</p><small><b>المتابعة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('')
-      : '<div class="developer-early-empty is-clear"><strong>لا توجد إشارات مبكرة حالياً</strong><p>لم تظهر المؤشرات المتاحة اتجاهاً يستدعي تنبيهاً استباقياً.</p></div>';
+      : '<div class="developer-early-empty is-clear"><strong>لا توجد إشارات مبكرة حالياً</strong><p>لم تظهر المؤشرات المتاحة اتجاهاً يستدعي تنبيهاً استباقياً.</p></div>')
+    + (startupCorrelation ? '<div class="developer-early-correlation"><strong>حدث تشغيل قريب زمنياً</strong><p>آخر فحص تشخيصي جاء بعد ' + startupCorrelation.minutes + ' دقيقة من حدث تشغيل، وكان سببه المسجل: ' + escapeHtml(startupCorrelation.cause) + '.</p><small>هذا تزامن زمني للمراجعة فقط، ولا يثبت أن حدث التشغيل تسبب في المؤشر.</small></div>' : '');
   const developerAlerts = [];
   const addDeveloperAlert = (priority, title, detail, recommendation, metric = '') => developerAlerts.push({ priority, title, detail, recommendation, metric });
   if (developerDiagnostics?.ok) {
