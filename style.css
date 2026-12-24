@@ -31071,3 +31071,11 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-alert-test-delete{margin-top:10px;border-color:rgba(239,133,128,.25);background:rgba(239,133,128,.07);color:#ef9a91}
 #view .developer-alert-management-heading{align-items:center;flex-wrap:wrap}
 @media(max-width:620px){#view .developer-alert-test-create{width:100%}}
+
+/* 2.8.169 — searchable and filterable saved alert register. */
+#view .developer-alert-records-toolbar{display:grid;grid-template-columns:minmax(150px,1.5fr) repeat(2,minmax(110px,.8fr)) auto;align-items:center;gap:8px;padding:11px 12px;border-bottom:1px solid var(--border-color,rgba(255,255,255,.07));background:rgba(148,163,184,.025)}
+#view .developer-alert-records-toolbar input,#view .developer-alert-records-toolbar select{width:100%;min-width:0;min-height:38px;padding:8px 10px;border:1px solid var(--border-color,rgba(255,255,255,.12));border-radius:10px;background:var(--panel,#121a28);color:var(--text,#e5e7eb);font:inherit;font-size:.68rem;outline:none}
+#view .developer-alert-records-toolbar input:focus,#view .developer-alert-records-toolbar select:focus{border-color:var(--accent,#c4f52b);box-shadow:0 0 0 2px rgba(196,245,43,.09)}
+#view .developer-alert-records-toolbar>span{white-space:nowrap;color:var(--text-muted,#9ca3af);font-size:.65rem;font-variant-numeric:tabular-nums}
+#view .developer-alert-record[hidden]{display:none!important}
+@media(max-width:600px){#view .developer-alert-records-toolbar{grid-template-columns:1fr 1fr}#view .developer-alert-records-toolbar input{grid-column:1/-1}#view .developer-alert-records-toolbar>span{grid-column:1/-1;text-align:start}}
