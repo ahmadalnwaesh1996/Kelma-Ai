@@ -2280,7 +2280,7 @@ async function deleteKelmaProject(projectId) {
   if (!project || !currentSession || !sb) return;
   const confirmed = await showKelmaDeleteConfirm({
     title: 'حذف المشروع؟',
-    description: 'هل تريد حذف مشروع «' + (project.name || '') + '»؟ ستبقى جميع محادثاته محفوظة في «كل المحادثات» ولن تُحذف.',
+    description: 'هل تريد حذف مشروع «' + escapeHtml(project.name || '') + '»؟ ستبقى جميع محادثاته محفوظة في «كل المحادثات» ولن تُحذف.',
     confirmText: 'حذف المشروع'
   });
   if (!confirmed) return;
