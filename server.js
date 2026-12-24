@@ -380,6 +380,103 @@ app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
   });
 });
 
+// صندوق الاقتراحات والبلاغات — لا يُتاح إلا لمسؤول التطبيق بعد فتح لوحة المطوّر.
+function requireDeveloperFeedbackAccess(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    res.status(req.authenticatedUser?.id ? 403 : 401).json({ error: "غير مصرح بالوصول إلى صندوق الرسائل." });
+    return false;
+  }
+  if (!verifyDeveloperPanelToken(req)) {
+    res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
+    return false;
+  }
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    res.status(503).json({ error: "مفتاح الوصول الآمن لقاعدة البيانات غير مضبوط على الخادم." });
+    return false;
+  }
+  return true;
+}
+
+const developerFeedbackLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "طلبات صندوق الرسائل كثيرة. حاول بعد قليل." }
+});
+
+app.get("/api/developer/feedback", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperFeedbackAccess(req, res)) return;
+  const allowedCategories = ["suggestion", "issue"];
+  const allowedStatuses = ["new", "reviewing", "resolved"];
+  const category = String(req.query.category || "all");
+  const status = String(req.query.status || "all");
+  if ((category !== "all" && !allowedCategories.includes(category)) ||
+      (status !== "all" && !allowedStatuses.includes(status))) {
+    return res.status(400).json({ error: "قيمة التصفية غير صالحة." });
+  }
+  const params = new URLSearchParams({
+    select: "id,category,message,contact_email,page,status,created_at",
+    order: "created_at.desc",
+    limit: "100"
+  });
+  if (category !== "all") params.set("category", "eq." + category);
+  if (status !== "all") params.set("status", "eq." + status);
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/kelma_feedback_submissions?" + params.toString(), {
+      headers: { apikey: secret, Authorization: "Bearer " + secret },
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      console.error("Developer feedback read failed:", { requestId: req.requestId, status: response.status });
+      return res.status(502).json({ error: "تعذر تحميل الرسائل من قاعدة البيانات." });
+    }
+    const rows = await response.json();
+    return res.json({ items: Array.isArray(rows) ? rows : [] });
+  } catch (error) {
+    console.error("Developer feedback read error:", { requestId: req.requestId, message: error.message });
+    return res.status(502).json({ error: "تعذر الاتصال بقاعدة البيانات حالياً." });
+  }
+});
+
+app.patch("/api/developer/feedback/:id", developerFeedbackLimiter, async (req, res) => {
+  if (!requireDeveloperFeedbackAccess(req, res)) return;
+  const id = String(req.params.id || "");
+  const status = String(req.body?.status || "");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id)) {
+    return res.status(400).json({ error: "معرّف الرسالة غير صالح." });
+  }
+  if (!["new", "reviewing", "resolved"].includes(status)) {
+    return res.status(400).json({ error: "حالة الرسالة غير صالحة." });
+  }
+  const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  try {
+    const response = await fetch(SUPABASE_URL + "/rest/v1/kelma_feedback_submissions?id=eq." + encodeURIComponent(id), {
+      method: "PATCH",
+      headers: {
+        apikey: secret,
+        Authorization: "Bearer " + secret,
+        "Content-Type": "application/json",
+        Prefer: "return=representation"
+      },
+      body: JSON.stringify({ status }),
+      signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) {
+      console.error("Developer feedback update failed:", { requestId: req.requestId, status: response.status });
+      return res.status(502).json({ error: "تعذر تحديث حالة الرسالة." });
+    }
+    const rows = await response.json();
+    if (!Array.isArray(rows) || !rows.length) return res.status(404).json({ error: "لم يتم العثور على الرسالة." });
+    return res.json({ success: true, item: rows[0] });
+  } catch (error) {
+    console.error("Developer feedback update error:", { requestId: req.requestId, message: error.message });
+    return res.status(502).json({ error: "تعذر الاتصال بقاعدة البيانات حالياً." });
+  }
+});
+
 // تفاصيل تشخيصية للمسؤول فقط؛ لا تتضمن مفاتيح أو بيانات مستخدمين.
 app.get("/api/developer/diagnostics", async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
