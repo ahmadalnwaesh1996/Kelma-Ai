@@ -7988,6 +7988,10 @@ function filterDeveloperTimeline(input) {
   if (empty) empty.hidden = visible > 0;
 }
 
+document.addEventListener('input', event => {
+  if (event.target?.matches?.('[data-dev-history-search]')) filterDeveloperTimeline(event.target);
+});
+
 function renderDeveloperPage() {
   const data = developerDiagnostics?.data || {};
   const persistentHistory = Array.isArray(data.history) ? data.history : [];
@@ -8442,7 +8446,7 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group" id="developer-performance">
-        <div class="settings-group-heading"><strong>ملخص الأداء</strong><small>تحليل مدة تنفيذ آخر 10 فحوصات مسجلة منذ تشغيل الخادم</small></div>
+        <div class="settings-group-heading"><strong>ملخص الأداء</strong><small>تحليل مدة تنفيذ الفحوصات المحفوظة تاريخياً</small></div>
         <div class="developer-performance-status is-${performanceState}">
           <strong>${performanceStateLabel}</strong>
           <span>${performanceAverage === null ? 'نفّذ فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لعرض تقييم مدة التنفيذ.' : performanceState === 'good' ? 'متوسط مدة تنفيذ الفحوصات ضمن النطاق السريع.' : performanceState === 'moderate' ? 'مدة التنفيذ مقبولة، ويُنصح بمراقبة الفحوصات التالية.' : 'مدة التنفيذ مرتفعة؛ راجع سجل الفحوصات وأوقات الذروة.'}</span>
@@ -8468,7 +8472,7 @@ function renderDeveloperPage() {
         </div>
       </section>
 
-      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>سجل دائم للأحداث والفحوصات والأخطاء</small><p class="settings-note">${data.historyAvailable ? 'تُحفظ السجلات في قاعدة البيانات وتبقى بعد إعادة تشغيل الخادم. المعروض أحدث 40 سجلاً من أصل ' + escapeHtml(String(data.historyCount || 0)) + ' سجل محفوظ.' : 'التخزين الدائم غير متاح حالياً؛ يعرض النظام البيانات المؤقتة إن وجدت. تحقق من إعداد مفتاح قاعدة البيانات على الخادم.'}</p></div>\n        <div class="developer-diagnostic-tools"><label class="developer-diagnostic-search"><span class="sr-only">البحث في السجل الزمني</span><input type="search" data-dev-history-search oninput="filterDeveloperTimeline(this)" placeholder="ابحث في الأحداث والفحوصات والأخطاء…" autocomplete="off"></label></div>\n        <p class="developer-diagnostic-count" data-dev-history-count>${timelineItems.length} سجل معروض</p>\n        <div class="developer-timeline">${timelineMarkup}</div>\n        <p class="settings-note developer-diagnostic-empty" data-dev-history-empty hidden>لا توجد نتائج تطابق البحث.</p>\n      </section>\n      <section class="settings-group" id="developer-history">
+      <section class="settings-group" id="developer-time-machine">\n        <div class="settings-group-heading"><strong>السجل الزمني الذكي</strong><small>سجل دائم للأحداث والفحوصات والأخطاء</small><p class="settings-note">${data.historyAvailable ? 'تُحفظ السجلات في قاعدة البيانات وتبقى بعد إعادة تشغيل الخادم. المعروض أحدث 40 سجلاً من أصل ' + escapeHtml(String(data.historyCount || 0)) + ' سجل مسترجع (بحد أقصى 500 سجل).' : 'التخزين الدائم غير متاح حالياً؛ يعرض النظام البيانات المؤقتة إن وجدت. تحقق من إعداد مفتاح قاعدة البيانات على الخادم.'}</p></div>\n        <div class="developer-diagnostic-tools"><label class="developer-diagnostic-search"><span class="sr-only">البحث في السجل الزمني</span><input type="search" data-dev-history-search placeholder="ابحث في الأحداث والفحوصات والأخطاء…" autocomplete="off"></label></div>\n        <p class="developer-diagnostic-count" data-dev-history-count>${timelineItems.length} سجل معروض</p>\n        <div class="developer-timeline">${timelineMarkup}</div>\n        <p class="settings-note developer-diagnostic-empty" data-dev-history-empty hidden>لا توجد نتائج تطابق البحث.</p>\n      </section>\n      <section class="settings-group" id="developer-history">
         <div class="settings-group-heading"><strong>سجل الفحوصات</strong><small>الفحوصات المحفوظة تاريخياً</small><p class="settings-note">«جاهزية الخدمات الأساسية» تتحقق من اتصال Supabase Auth ووجود إعداد لمزوّد AI فقط. لا تعني أن المزوّد أجاب بنجاح؛ لذلك يُعرض اختبار الذكاء الاصطناعي الفعلي كسجل مستقل.</p></div>
         <div class="settings-card developer-check-history">
           ${displayChecks.length ? displayChecks.map(item => '<div class="developer-check-row"><div class="developer-check-copy"><strong>' + escapeHtml(item.type || 'فحص النظام') + '</strong><small>' + escapeHtml(item.at ? new Date(item.at).toLocaleString('ar-JO') : 'وقت غير متاح') + '</small></div><div class="developer-check-meta"><span class="developer-check-status ' + (item.success ? 'is-success' : 'is-error') + '">' + (item.success ? 'ناجح' : 'فشل') + '</span><small>' + escapeHtml(String(item.responseTimeMs ?? 0)) + ' مللي ثانية</small></div></div>').join('') : '<p class="settings-note">لا توجد فحوصات محفوظة بعد. شغّل فحص جاهزية الخدمات أو اختبار الذكاء الاصطناعي لبدء السجل.</p>'}
