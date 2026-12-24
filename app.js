@@ -3105,119 +3105,50 @@ async function renameConversation(id) {
   });
 }
 
-async function exportKelmaAccountData() {
-  if (!currentSession || !sb) {
-    showNotice('سجّل الدخول أولاً لتصدير بيانات حسابك.');
-    return;
-  }
-
+async function exportKelmaAccountData(format = 'json') {
+  if (!currentSession || !sb) { showNotice('سجّل الدخول أولاً لتصدير بيانات حسابك.'); return; }
+  const kind = format === 'html' ? 'html' : 'json';
   const userId = getCurrentUserId();
-  const button = document.getElementById('kelmaExportDataButton');
-  if (button?.disabled) return;
-  if (button) {
-    button.disabled = true;
-    button.textContent = 'جارٍ تجهيز بياناتك…';
-  }
+  const buttons = ['kelmaExportJsonButton','kelmaExportHtmlButton'].map(id=>document.getElementById(id)).filter(Boolean);
+  if (buttons.some(button=>button.disabled)) return;
+  buttons.forEach(button=>{button.disabled=true;button.dataset.originalText=button.textContent;button.textContent='جارٍ التجهيز…';});
   showNotice('جارٍ جمع بيانات الحساب والمحادثات لتجهيز ملف التصدير.');
-
-  const fetchAllRows = async (table, select, configure = query => query) => {
-    const pageSize = 500;
-    const rows = [];
-    let offset = 0;
-    while (true) {
-      let query = sb.from(table).select(select);
-      query = configure(query);
-      const { data, error } = await query.range(offset, offset + pageSize - 1);
-      if (error) throw error;
-      const batch = data || [];
-      rows.push(...batch);
-      if (batch.length < pageSize) break;
-      offset += batch.length;
-    }
+  const fetchAllRows=async(table,select,configure=query=>query)=>{
+    const rows=[];let offset=0;const pageSize=500;
+    while(true){const {data,error}=await configure(sb.from(table).select(select)).range(offset,offset+pageSize-1);if(error)throw error;const batch=data||[];rows.push(...batch);if(batch.length<pageSize)break;offset+=batch.length;}
     return rows;
   };
-
-  try {
-    const [conversations, projects] = await Promise.all([
-      fetchAllRows(
-        'conversations',
-        'id,title,created_at,updated_at,is_pinned,is_archived,metadata',
-        query => query.eq('user_id', userId).order('created_at', { ascending: true }).order('id', { ascending: true })
-      ),
-      fetchAllRows(
-        'projects',
-        'id,name,description,instructions,color,created_at,updated_at',
-        query => query.eq('user_id', userId).order('created_at', { ascending: true }).order('id', { ascending: true })
-      )
+  try{
+    const [conversations,projects]=await Promise.all([
+      fetchAllRows('conversations','id,title,created_at,updated_at,is_pinned,is_archived,metadata',q=>q.eq('user_id',userId).order('created_at',{ascending:true}).order('id',{ascending:true})),
+      fetchAllRows('projects','id,name,description,instructions,color,created_at,updated_at',q=>q.eq('user_id',userId).order('created_at',{ascending:true}).order('id',{ascending:true}))
     ]);
-
-    const conversationIds = conversations.map(item => item.id);
-    const messages = [];
-    const pageSize = 500;
-    for (let index = 0; index < conversationIds.length; index += 100) {
-      const ids = conversationIds.slice(index, index + 100);
-      let offset = 0;
-      while (true) {
-        const { data, error } = await sb.from('messages')
-          .select('id,conversation_id,role,content,attachments,metadata,created_at')
-          .in('conversation_id', ids)
-          .order('created_at', { ascending: true })
-          .order('id', { ascending: true })
-          .range(offset, offset + pageSize - 1);
-        if (error) throw error;
-        const batch = data || [];
-        messages.push(...batch);
-        if (batch.length < pageSize) break;
-        offset += batch.length;
-      }
-      if (getCurrentUserId() !== userId) throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');
-    }
-
-    if (getCurrentUserId() !== userId) throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');
-
-    const payload = {
-      format: 'kelma-ai-account-export',
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      account: { email: currentSession?.user?.email || null },
-      projects,
-      conversations,
-      messages,
-      localPreferences: {
-        theme: safeGetItem('kelma_app_theme') || 'dark',
-        chatAppearance: safeGetItem('kelma_chat_appearance') || 'comfortable',
-        language: safeGetItem('kelma_language') || 'ar',
-        memoryConsent: safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true',
-        smartMemory: safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true'
-          ? (safeGetItem(KELMA_MEMORY_KEY) || '')
-          : null
-      },
-      notes: [
-        'يتضمن هذا التصدير بيانات المحادثات والرسائل والمشاريع وبيانات المرفقات الوصفية.',
-        'لا يتضمن كلمات المرور أو رموز الجلسات أو مفاتيح الخدمات أو محتوى الملفات الثنائية المرفقة.'
-      ]
-    };
-
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'kelma-ai-data-' + new Date().toISOString().slice(0, 10) + '.json';
-    link.style.display = 'none';
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 30000);
-    showNotice('تم تجهيز ملف بياناتك وبدء تنزيله.');
-  } catch (error) {
-    console.error('Export account data:', error);
-    showNotice(error?.message || 'تعذر تصدير بياناتك. حاول مرة أخرى.');
-  } finally {
-    if (button) {
-      button.disabled = false;
-      button.textContent = 'تصدير بياناتي';
-    }
-  }
+    const messages=[],ids=conversations.map(item=>item.id),pageSize=500;
+    for(let index=0;index<ids.length;index+=100){const group=ids.slice(index,index+100);let offset=0;while(true){
+      const {data,error}=await sb.from('messages').select('id,conversation_id,role,content,attachments,metadata,created_at').in('conversation_id',group).order('created_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+pageSize-1);
+      if(error)throw error;const batch=data||[];messages.push(...batch);if(batch.length<pageSize)break;offset+=batch.length;
+    }if(getCurrentUserId()!==userId)throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');}
+    if(getCurrentUserId()!==userId)throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');
+    const payload={format:'kelma-ai-account-export',version:1,exportedAt:new Date().toISOString(),account:{email:currentSession?.user?.email||null},projects,conversations,messages,
+      localPreferences:{theme:safeGetItem('kelma_app_theme')||'dark',chatAppearance:safeGetItem('kelma_chat_appearance')||'comfortable',language:safeGetItem('kelma_language')||'ar',memoryConsent:safeGetItem(KELMA_MEMORY_CONSENT_KEY)==='true',smartMemory:safeGetItem(KELMA_MEMORY_CONSENT_KEY)==='true'?(safeGetItem(KELMA_MEMORY_KEY)||''):null},
+      notes:['يتضمن هذا التصدير بيانات المحادثات والرسائل والمشاريع وبيانات المرفقات الوصفية.','لا يتضمن كلمات المرور أو رموز الجلسات أو مفاتيح الخدمات أو محتوى الملفات الثنائية المرفقة.']};
+    let blob,ext;
+    if(kind==='html'){
+      const esc=v=>escapeHtml(v==null?'':(typeof v==='string'?v:JSON.stringify(v,null,2)));
+      const byConversation=new Map();messages.forEach(m=>{if(!byConversation.has(m.conversation_id))byConversation.set(m.conversation_id,[]);byConversation.get(m.conversation_id).push(m);});
+      const projectHtml=projects.length?projects.map(p=>'<article class="project"><h3>'+esc(p.name||'مشروع بدون اسم')+'</h3>'+(p.description?'<p>'+esc(p.description)+'</p>':'')+'</article>').join(''):'<p class="empty">لا توجد مشاريع محفوظة.</p>';
+      const chatsHtml=conversations.length?conversations.map(c=>{
+        const list=byConversation.get(c.id)||[];
+        const body=list.length?list.map(m=>'<article class="message"><header><b>'+esc(m.role==='user'?'أنت':m.role==='assistant'?'كلمة AI':m.role||'رسالة')+'</b><time>'+esc(m.created_at||'')+'</time></header><div class="content">'+esc(m.content||'')+'</div>'+(m.attachments?'<details><summary>بيانات المرفقات</summary><pre>'+esc(m.attachments)+'</pre></details>':'')+'</article>').join(''):'<p class="empty">لا توجد رسائل.</p>';
+        return '<details class="chat" open><summary>'+esc(c.title||'محادثة بدون عنوان')+' <small>'+list.length+' رسالة</small></summary>'+body+'</details>';
+      }).join(''):'<p class="empty">لا توجد محادثات محفوظة.</p>';
+      const html='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>بيانات حسابك - كلمة AI</title><style>*{box-sizing:border-box}body{margin:0;background:#f3f5f3;color:#202923;font:15px/1.85 Tahoma,Arial,sans-serif}.wrap{max-width:920px;margin:auto;padding:24px 14px 50px}.hero{background:#101812;color:white;padding:24px;border-radius:18px}.brand{color:#c4f52b;font-weight:bold}.hero h1{margin:8px 0}.muted,small,time{color:#829087;font-size:12px}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}.stat,.panel,.project,.chat,.message{background:white;border:1px solid #e1e7e2;border-radius:12px}.stat{text-align:center;padding:12px}.stat b{display:block;font-size:22px}.panel{padding:16px;margin-top:14px}.panel h2{font-size:18px;margin:0 0 12px}.project,.message{padding:12px;margin:9px 0}.project h3{margin:0}.chat{margin:9px 0;padding:12px}.chat summary{cursor:pointer;font-weight:bold}.message header{display:flex;justify-content:space-between;gap:8px;margin-bottom:7px}.content{white-space:pre-wrap;overflow-wrap:anywhere}.empty{color:#78847b}pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#f5f7f5;padding:9px}.note{background:#f4f7ef;padding:10px;border-radius:9px;font-size:12px}@media(max-width:560px){.wrap{padding:12px 9px 35px}.hero{padding:18px}.stats{gap:6px}.stat{padding:9px 3px}.panel{padding:12px}}</style></head><body><main class="wrap"><header class="hero"><div class="brand">كلمة AI</div><h1>نسخة من بيانات حسابك</h1><div class="muted">تاريخ التصدير: '+esc(new Date(payload.exportedAt).toLocaleString('ar'))+'<br>البريد: '+esc(payload.account.email||'غير متوفر')+'</div></header><section class="stats"><div class="stat"><b>'+projects.length+'</b>مشروع</div><div class="stat"><b>'+conversations.length+'</b>محادثة</div><div class="stat"><b>'+messages.length+'</b>رسالة</div></section><section class="panel"><h2>المشاريع</h2>'+projectHtml+'</section><section class="panel"><h2>المحادثات والرسائل</h2>'+chatsHtml+'</section><section class="panel"><h2>ملاحظات التصدير</h2>'+payload.notes.map(n=>'<p class="note">'+esc(n)+'</p>').join('')+'<p class="note">تفضيلات التطبيق: '+esc(payload.localPreferences)+'</p></section></main></body></html>';
+      blob=new Blob(['\uFEFF',html],{type:'text/html;charset=utf-8'});ext='html';
+    }else{blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});ext='json';}
+    const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='kelma-ai-data-'+new Date().toISOString().slice(0,10)+'.'+ext;link.style.display='none';document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    showNotice(kind==='html'?'تم تجهيز نسخة HTML القابلة للقراءة وبدء تنزيلها.':'تم تجهيز ملف JSON وبدء تنزيله.');
+  }catch(error){console.error('Export account data:',error);showNotice(error?.message||'تعذر تصدير بياناتك. حاول مرة أخرى.');}
+  finally{buttons.forEach(button=>{button.disabled=false;button.textContent=button.dataset.originalText||(button.id==='kelmaExportHtmlButton'?'تصدير HTML':'تصدير JSON');delete button.dataset.originalText;});}
 }
 
 async function deleteAllConversations() {
@@ -7286,7 +7217,7 @@ function renderSettingsPage() {
       '</section>' +
       (isDeveloperAdmin ? '<section class="settings-control-section settings-admin-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">ADMIN TOOLS</span><h2>إدارة التطبيق</h2></div><span class="settings-section-mark">' + kelmaActionIcon('developer') + '</span></div><button type="button" class="settings-admin-entry" onclick="go(&quot;developer&quot;)"><span class="settings-admin-icon">' + kelmaActionIcon('developer') + '</span><span><strong>لوحة المطوّر</strong><small>مراقبة الأداء والخدمات وتشخيص النسخة التجريبية</small></span><b>‹</b></button></section>' : '') +
       (currentSession
-        ? '<section class="settings-control-section settings-account-actions"><div class="settings-control-heading"><div><span class="settings-section-kicker">ACCOUNT ACTIONS</span><h2>إدارة الحساب والبيانات</h2></div></div><div class="settings-data-export-card"><div class="settings-data-export-copy"><strong>تصدير بياناتي</strong><p>نزّل نسخة من محادثاتك ورسائلك ومشاريعك وبياناتها الأساسية للاحتفاظ بها.</p></div><button type="button" class="secondary-button" id="kelmaExportDataButton" onclick="exportKelmaAccountData()">تصدير البيانات</button></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف نهائي للمحادثات المحفوظة ومرفقاتها، ولا يمكن التراجع عنه.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف المحادثات</button></div><div class="settings-signout-wrap"><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div></section>'
+        ? '<section class="settings-control-section settings-account-actions"><div class="settings-control-heading"><div><span class="settings-section-kicker">ACCOUNT ACTIONS</span><h2>إدارة الحساب والبيانات</h2></div></div><div class="settings-data-export-card"><span class="settings-data-export-icon">' + kelmaActionIcon('download') + '</span><div class="settings-data-export-copy"><div class="settings-data-export-title"><strong>تصدير بياناتي</strong><span class="settings-data-export-format">نسختك من بياناتك</span></div><p>احتفظ بنسخة من مشاريعك ومحادثاتك ورسائلك، واختر الصيغة المناسبة لك.</p><small>JSON للبيانات التقنية · HTML للقراءة بسهولة</small></div><div class="settings-data-export-actions"><button type="button" id="kelmaExportJsonButton" onclick="exportKelmaAccountData(\'json\')">تصدير JSON <span>↓</span></button><button type="button" class="settings-export-html-button" id="kelmaExportHtmlButton" onclick="exportKelmaAccountData(\'html\')">تصدير HTML <span>↓</span></button></div></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف نهائي للمحادثات المحفوظة ومرفقاتها، ولا يمكن التراجع عنه.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف المحادثات</button></div><div class="settings-signout-wrap"><button class="settings-signout-button" onclick="signOut()">تسجيل الخروج</button></div></section>'
         : '<section class="settings-login-feature"><span class="settings-login-feature-icon">' + kelmaActionIcon('account') + '</span><div><strong>احتفظ بمحادثاتك معك</strong><p>سجّل الدخول للوصول إلى محادثاتك المحفوظة من أجهزتك.</p></div><button type="button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></section>') +
       '<p class="settings-control-footer">كلمة AI <span>·</span> مساحة ذكية صُممت لتكون تجربتك أكثر سلاسة.</p>' +
       '</main>';
