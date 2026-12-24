@@ -31023,3 +31023,42 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-alert-item.is-high .developer-alert-review{border-color:rgba(239,133,128,.22)}
 @media(max-width:560px){#view .developer-alert-item{gap:9px;padding:12px 10px}#view .developer-alert-meta{flex-direction:column;gap:1px}}
 
+
+
+/* 2.8.166 — persistent alert status management */
+#view .developer-alerts-summary{grid-template-columns:repeat(5,minmax(0,1fr))}
+#view .developer-alerts-summary .is-new strong{color:var(--accent,#c4f52b)}
+#view .developer-alert-management{padding:14px;border-top:1px solid var(--border-color,rgba(255,255,255,.08));background:rgba(148,163,184,.018)}
+#view .developer-alert-management-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+#view .developer-alert-management-heading strong{font-size:12px}
+#view .developer-alert-management-heading span{font-size:10px;color:var(--text-muted,#9ca3af)}
+#view .developer-alert-records{display:grid;gap:9px}
+#view .developer-alert-record{padding:12px;border:1px solid var(--border-color,rgba(255,255,255,.09));border-radius:13px;background:rgba(148,163,184,.025)}
+#view .developer-alert-record-main{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#view .developer-alert-record-main strong{font-size:12px}
+#view .developer-alert-record-main p,#view .developer-alert-record-detail{margin:4px 0 0;color:var(--text-muted,#9ca3af);font-size:10px;line-height:1.8}
+#view .developer-alert-record-tags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:5px}
+#view .developer-alert-status,#view .developer-alert-activity{display:inline-flex;padding:4px 7px;border-radius:7px;font-size:9px;white-space:nowrap;background:rgba(148,163,184,.08);color:var(--text-muted,#aab2bf)}
+#view .developer-alert-status.is-new{background:rgba(196,245,43,.10);color:var(--accent,#c4f52b)}
+#view .developer-alert-status.is-reviewing{background:rgba(230,180,92,.12);color:#e6b45c}
+#view .developer-alert-status.is-resolved{background:rgba(105,223,189,.11);color:#69dfbd}
+#view .developer-alert-activity.is-active{border:1px solid rgba(239,133,128,.22);color:#ef9a91}
+#view .developer-alert-status-control{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:10px;color:var(--text-muted,#9ca3af);font-size:10px}
+#view .developer-alert-status-control select{min-width:145px;max-width:65%;padding:7px 9px;border:1px solid var(--border-color,rgba(255,255,255,.13));border-radius:9px;background:var(--panel2,#182235);color:var(--text,#f4f6fc);font-size:11px}
+#view .developer-alert-history{margin-top:9px;border-top:1px solid var(--border-color,rgba(255,255,255,.07));padding-top:8px}
+#view .developer-alert-history summary{font-size:10px;color:var(--text-muted,#aab2bf);cursor:pointer}
+#view .developer-alert-history-list{display:grid;gap:6px;margin:9px 0 0;padding:0 17px 0 0}
+#view .developer-alert-history-list li{display:flex;justify-content:space-between;gap:10px;font-size:10px;color:var(--text,#d5dced)}
+#view .developer-alert-history-list time{color:var(--text-muted,#8996ad);font-size:9px}
+#view .developer-alert-history-empty,#view .developer-alert-sync-error{font-size:10px;color:var(--text-muted,#9ca3af)}
+#view .developer-alert-sync-error{color:#e6b45c}
+@media(max-width:620px){
+ #view .developer-alerts-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #view .developer-alerts-summary>div:first-child{grid-column:1/-1}
+ #view .developer-alert-record-main{flex-direction:column}
+ #view .developer-alert-record-tags{justify-content:flex-start}
+ #view .developer-alert-status-control{align-items:flex-start;flex-direction:column}
+ #view .developer-alert-status-control select{max-width:none;width:100%}
+ #view .developer-alert-history-list li{flex-direction:column;gap:2px}
+}
+
