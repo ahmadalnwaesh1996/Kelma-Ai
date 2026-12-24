@@ -250,7 +250,7 @@ app.post("/api/feedback", feedbackLimiter, async (req, res) => {
   if (message.length < 10 || message.length > 3000) {
     return res.status(400).json({ error: "اكتب تفاصيل تتراوح بين 10 و3000 حرف." });
   }
-  if (contactEmail && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(contactEmail)) {
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail)) {
     return res.status(400).json({ error: "تحقق من صحة البريد الإلكتروني." });
   }
 
