@@ -7139,15 +7139,11 @@ function renderAccountPage(backToSettings = false) {
   const joinedDate = user?.created_at ? new Date(user.created_at) : null;
   const joined = joinedDate && !Number.isNaN(joinedDate.getTime())
     ? joinedDate.toLocaleDateString('ar') : '';
-  const action = (icon, title, description, handler) => `
-    <button type="button" class="account-action-row" onclick="${handler}">
-      <span class="account-action-icon" aria-hidden="true">${kelmaActionIcon(icon)}</span>
-      <span class="account-action-copy"><strong>${title}</strong><small>${description}</small></span>
-      <span class="account-action-arrow" aria-hidden="true">‹</span>
-    </button>`;
+  const emailVerified = Boolean(user?.email_confirmed_at || user?.confirmed_at);
+  const emailStatus = emailVerified ? 'موثّق' : 'بانتظار التحقق';
   return `
     <main class="standard-page account-page settings-subpage">
-      <div class="page-heading settings-subpage-heading"><h1>حسابي</h1><p>معلومات حسابك وإدارة تجربتك في كلمة AI.</p></div>
+      <div class="page-heading settings-subpage-heading"><h1>حسابي</h1><p>بياناتك الشخصية ومعلومات تسجيل الدخول ونشاطك في كلمة AI.</p></div>
       <section class="account-profile-panel">
         <div class="account-profile-top">
           <div class="account-avatar"${avatarUrl ? ' data-has-avatar="true"' : ''}>
@@ -7163,11 +7159,21 @@ function renderAccountPage(backToSettings = false) {
           <span class="account-status-dot" aria-label="${currentSession ? 'حساب مسجل' : 'حساب زائر'}"></span>
         </div>
         ${currentSession ? `
-          <div class="account-meta">
-            <div><span>طريقة تسجيل الدخول</span><strong>${escapeHtml(provider)}</strong></div>
-            <div><span>المحادثات المحفوظة</span><strong>${savedConversations.length}</strong></div>
-            ${joined ? `<div><span>تاريخ الانضمام</span><strong>${escapeHtml(joined)}</strong></div>` : ''}
-          </div>
+          <section class="account-meta-section" aria-label="تفاصيل الحساب">
+            <h2 class="account-meta-heading">تفاصيل الحساب</h2>
+            <div class="account-meta">
+              <div><span>طريقة تسجيل الدخول</span><strong>${escapeHtml(provider)}</strong></div>
+              <div><span>حالة البريد الإلكتروني</span><strong class="account-email-status ${emailVerified ? 'is-verified' : 'is-pending'}">${emailStatus}</strong></div>
+              ${joined ? `<div><span>تاريخ الانضمام</span><strong>${escapeHtml(joined)}</strong></div>` : ''}
+            </div>
+          </section>
+          <section class="account-meta-section account-activity-section" aria-label="نشاطك في كلمة AI">
+            <h2 class="account-meta-heading">نشاطك في كلمة AI</h2>
+            <div class="account-stat-card">
+              <span>المحادثات المحفوظة</span>
+              <strong>${savedConversations.length}</strong>
+            </div>
+          </section>
           <p class="account-profile-note">تُعرض بيانات الاسم والصورة من مزوّد تسجيل الدخول عند توفرها.</p>
         ` : `<button type="button" class="primary-button account-login-cta" onclick="go('login')">تسجيل الدخول</button>`}
       </section>
