@@ -87,7 +87,7 @@ async function refreshDeveloperAccess(options = {}) {
 async function loadDeveloperDiagnostics() {
   if (!isDeveloperAdmin || developerDiagnosticsLoading) return;
   developerDiagnosticsLoading = true;
-  render();
+  renderDeveloperPreservingScroll();
   try {
     const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken || '' });
     const response = await fetch(API_URL + '/api/developer/diagnostics', {
@@ -107,7 +107,7 @@ async function loadDeveloperDiagnostics() {
     developerDiagnostics = { ok: false, error: error.message || 'تعذر الاتصال بالخادم.' };
   } finally {
     developerDiagnosticsLoading = false;
-    render();
+    if (page === 'developer') renderDeveloperPreservingScroll();
   }
 }
 
@@ -8826,12 +8826,14 @@ function renderDeveloperPage() {
             <button type="button" class="primary-button" onclick="runDeveloperGroqFallbackTest()" ${developerGroqFallbackTestLoading ? 'disabled' : ''}>${developerGroqFallbackTestLoading ? 'جارٍ اختبار الانتقال…' : 'اختبار الانتقال إلى Groq'}</button>
             ${developerGroqFallbackTestResult ? (developerGroqFallbackTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اختبار الانتقال بعد محاكاة تعذّر Gemini · Groq: ' + escapeHtml(developerGroqFallbackTestResult.model || 'غير محدد') + ' · ' + escapeHtml(String(developerGroqFallbackTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqFallbackTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqFallbackTestResult.error || 'فشل اختبار الانتقال') + '</p>') : ''}
           </div>
-          <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>تحديث الفحص</button>
         </div>
       </section>
       <section class="settings-group" id="developer-search">
         <div class="settings-group-heading"><strong>مراقبة البحث المباشر</strong><small>آخر عملية بحث مسجلة داخل ذاكرة الخادم فقط</small></div>
         <div class="settings-card">
+          <div class="developer-search-refresh-row">
+            <button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث الفحص…' : 'تحديث الفحص'}</button>
+          </div>
           <div class="settings-preference-row"><div><strong>آخر بحث ناجح</strong><p>${search.lastSuccessfulAt ? escapeHtml(new Date(search.lastSuccessfulAt).toLocaleString('ar-JO')) : 'لا يوجد بحث ناجح مسجل منذ تشغيل الخادم'}</p></div>${statusPill(Boolean(search.lastSuccessfulAt), 'مسجل', 'غير متاح')}</div>
           <div class="settings-preference-row"><div><strong>آخر بحث فاشل</strong><p>${search.failedAt ? escapeHtml(new Date(search.failedAt).toLocaleString('ar-JO')) : 'لا يوجد إخفاق مسجل منذ تشغيل الخادم'}${search.failedAt && search.failureType ? ' · ' + escapeHtml(searchFailureLabel || 'سبب الإخفاق غير محدد') : ''}</p></div>${statusPill(Boolean(search.failedAt), 'إخفاق مسجل', 'لا يوجد إخفاق')}</div>
           <div class="settings-preference-row"><div><strong>حالة بيانات البحث</strong><p>${escapeHtml(searchStatusLabel)}${searchAvailable ? ' · آخر تحديث: ' + escapeHtml(new Date(search.recordedAt).toLocaleString('ar-JO')) : ' · لا يعني ذلك أن خدمة البحث متعطلة؛ تظهر المقاييس بعد اكتمال مرحلة جمع النتائج.'}</p></div>${statusPill(search.status === 'completed', 'مكتملة', search.status === 'failed' ? 'فشلت' : (search.status === 'running' || search.status === 'processing' ? 'قيد التنفيذ' : 'غير مختبرة'))}</div>
