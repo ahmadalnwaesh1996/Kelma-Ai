@@ -7399,11 +7399,7 @@ function renderSettingsPage() {
       '<article class="settings-card settings-about-feature"><span class="settings-about-feature-icon">' + kelmaActionIcon('help') + '</span><div><strong>البحث عن المعلومات الحديثة</strong><p>يساعدك البحث المباشر في الوصول إلى معلومات حديثة ومصادر ذات صلة عندما يحتاج سؤالك إلى ذلك.</p></div></article>' +
       '<article class="settings-card settings-about-feature"><span class="settings-about-feature-icon">' + kelmaActionIcon('sliders') + '</span><div><strong>تجربة قابلة للتخصيص</strong><p>اختر المظهر وكثافة المحادثة، وأدر تفضيلاتك والذاكرة الذكية من الإعدادات.</p></div></article>' +
     '</section>' +
-    '<section class="settings-group settings-about-links"><div class="settings-group-heading"><strong>معلومات وروابط مهمة</strong><small>اطّلع على التفاصيل والإرشادات.</small></div>' +
-      '<button type="button" class="settings-card settings-about-link" onclick="openSettingsSection(&quot;policy&quot;)"><span>سياسة الخصوصية</span><b>‹</b></button>' +
-      '<button type="button" class="settings-card settings-about-link" onclick="openSettingsSection(&quot;terms&quot;)"><span>شروط الاستخدام</span><b>‹</b></button>' +
-      '<button type="button" class="settings-card settings-about-link" onclick="openSettingsSection(&quot;help&quot;)"><span>مركز المساعدة</span><b>‹</b></button>' +
-    '</section><p class="settings-note settings-about-footer">كلمة AI — شكراً لكونك جزءاً من رحلتنا.</p></main>';
+    '<p class="settings-note settings-about-footer">كلمة AI — شكراً لكونك جزءاً من رحلتنا.</p></main>';
 
 }
 function filterKelmaHelp(value) {
