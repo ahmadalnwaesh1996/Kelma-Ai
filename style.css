@@ -30545,6 +30545,11 @@ html[data-app-theme="light"] .auth-page .auth-card .google-oauth-button:hover{
   background:var(--panel2) !important;
   color:var(--text) !important;
 }
+
+/* Match the conversation menu's softly rounded square shape, not a circle. */
+#kelmaSidebar .sidebar-projects .sidebar-project-actions>summary{
+  border-radius:7px !important;
+}
 @media(hover:hover){
   #kelmaSidebar .sidebar-project-actions:not([open])>summary{opacity:0 !important;}
   #kelmaSidebar .sidebar-project-row:hover .sidebar-project-actions:not([open])>summary,
