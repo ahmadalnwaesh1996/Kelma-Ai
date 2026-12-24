@@ -1414,6 +1414,80 @@ app.post("/api/developer/test-groq-fallback", developerGroqFallbackTestLimiter, 
   }
 });
 
+
+// اختبار استعادة Gemini بعد استخدام Groq؛ المحاكاة محصورة في محرك الاختبار.
+const developerProviderRecoveryTestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 1,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد اختبار استعادة Gemini. حاول لاحقاً." }
+});
+
+app.post("/api/developer/test-provider-recovery", developerProviderRecoveryTestLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) return res.status(req.authenticatedUser?.id ? 403 : 401).json({ error: "غير مصرح بالوصول إلى أدوات المطوّر." });
+  if (!verifyDeveloperPanelToken(req)) return res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
+  if (!getGroqKeys().length || !getGeminiKeys().length) {
+    return res.status(503).json({ success: false, error: "يلزم إعداد مفاتيح Gemini وGroq على خادم الاختبار لإجراء فحص الاستعادة." });
+  }
+
+  const startedAt = Date.now();
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 25000);
+  let geminiAttempts = 0;
+  try {
+    const recoveryTestEngine = createAskGemini({
+      getGeminiApiKey: () => true,
+      hasGroq: () => getGroqKeys().length > 0,
+      hasOpenRouter: () => false,
+      models: () => [GEMINI_MODEL, GEMINI_FALLBACK_MODEL],
+      systemInstruction: SYSTEM_INSTRUCTION,
+      requestGemini: async model => {
+        geminiAttempts++;
+        if (geminiAttempts === 1) {
+          const error = new Error("Simulated Gemini outage for isolated recovery test.");
+          error.status = 401;
+          throw error;
+        }
+        console.info("Developer provider recovery test: simulated Gemini recovery.", { requestId: req.requestId, model });
+        return "جاهز";
+      },
+      requestGroq,
+      requestOpenRouter,
+      isTemporaryGeminiError,
+      sleep,
+      logger: console
+    });
+    const testContents = [{ role: "user", parts: [{ text: "أجب بكلمة واحدة فقط: جاهز" }] }];
+    const fallbackAnswer = await recoveryTestEngine(testContents, controller.signal);
+    if (typeof fallbackAnswer !== "string" || !fallbackAnswer.trim() || geminiAttempts !== 1) throw new Error("GROQ_FALLBACK_STAGE_FAILED");
+    const recoveredAnswer = await recoveryTestEngine(testContents, controller.signal);
+    if (typeof recoveredAnswer !== "string" || !recoveredAnswer.trim() || geminiAttempts !== 2) throw new Error("GEMINI_RECOVERY_STAGE_FAILED");
+
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    const groqModel = process.env.GROQ_MODEL || "openai/gpt-oss-20b";
+    recordDeveloperCheck("اختبار استعادة Gemini بعد Groq", true, responseTimeMs, testedAt);
+    console.info("Developer provider recovery test succeeded:", { requestId: req.requestId, groqModel, responseTimeMs, geminiAttempts });
+    return res.json({
+      success: true, fallbackProvider: "Groq", fallbackModel: groqModel,
+      recoveryProvider: "Gemini", recoveryModel: GEMINI_MODEL, geminiAttempts,
+      responseTimeMs, testedAt,
+      note: "نجح الانتقال التجريبي إلى Groq ثم عاد محرك الاختبار إلى Gemini في الطلب التالي. لم يتم تغيير إعدادات الخدمة أو محادثات المستخدمين."
+    });
+  } catch (error) {
+    const responseTimeMs = Date.now() - startedAt;
+    const testedAt = new Date().toISOString();
+    recordDeveloperCheck("اختبار استعادة Gemini بعد Groq", false, responseTimeMs, testedAt);
+    recordDeveloperError(req, 502, "فشل اختبار استعادة Gemini بعد Groq");
+    console.warn("Developer provider recovery test failed:", { requestId: req.requestId, message: String(error?.message || "Provider recovery test failed").slice(0, 160) });
+    return res.status(502).json({ success: false, responseTimeMs, testedAt, error: "تعذر إكمال مرحلتي Groq وGemini في اختبار الاستعادة. تحقق من Groq وسجلات الخادم." });
+  } finally {
+    clearTimeout(timeout);
+  }
+});
+
 // ================================
 // إعداد رفع الملفات
 // ================================
