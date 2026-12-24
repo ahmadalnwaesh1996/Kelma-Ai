@@ -7123,7 +7123,7 @@ function renderSettingsPage() {
       ? 'إدارة ملفك الشخصي وبيانات تسجيل الدخول'
       : 'سجّل الدخول لحفظ محادثاتك ومتابعتها';
     const hubTile = (icon, title, desc, target, tone) =>
-      '<button type="button" class="settings-control-tile tone-' + tone + '" onclick="openSettingsSection(&quot;' + target + '&quot;)">' +
+      '<button type="button" class="settings-control-tile tone-' + tone + (target === 'privacy' ? ' settings-tile-privacy' : '') + '" onclick="openSettingsSection(&quot;' + target + '&quot;)">' +
       '<span class="settings-tile-icon" aria-hidden="true">' + kelmaActionIcon(icon) + '</span>' +
       '<span class="settings-tile-copy"><strong>' + title + '</strong><small>' + desc + '</small></span>' +
       '<span class="settings-tile-arrow" aria-hidden="true">‹</span></button>';
@@ -7144,7 +7144,7 @@ function renderSettingsPage() {
           hubTile('appearance','المظهر والألوان','ألوان الواجهة وكثافة المحادثة','appearance','mint') +
           hubTile('language','لغة التطبيق','لغة القوائم واتجاه العرض','language','blue') +
           hubTile('memory','الذاكرة الذكية','ملاحظاتك وتفضيلاتك','memory','violet') +
-          hubTile('privacy','الخصوصية والاستخدام','بياناتك وحقوقك وحدود استخدام التطبيق','privacy','green') +
+          hubTile('privacy','مركز الخصوصية','سياسة الخصوصية ونهجنا في حماية بياناتك','privacy','green') +
           hubTile('help','المساعدة والدعم','إرشادات وإجابات سريعة','help','amber') +
           hubTile('about','حول كلمة AI','معلومات التطبيق والإصدار','about','cyan') +
         '</div>' +
@@ -7177,7 +7177,7 @@ function renderSettingsPage() {
   if (section === 'privacy') {
     const privacyLink = (icon, title, description, target) =>
       '<button type="button" class="settings-card privacy-hub-link" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="privacy-hub-icon">' + kelmaActionIcon(icon) + '</span><span><strong>' + title + '</strong><small>' + description + '</small></span><b aria-hidden="true">‹</b></button>';
-    return '<main class="standard-page settings-page settings-subpage privacy-center-page privacy-center-hub"><div class="page-heading"><h1>الخصوصية والاستخدام</h1><p>نؤمن أن التعامل الواضح مع بياناتك جزء أساسي من تجربتك مع كلمة AI.</p></div>' +
+    return '<main class="standard-page settings-page settings-subpage privacy-center-page privacy-center-hub"><div class="page-heading"><h1>مركز الخصوصية</h1><p>نؤمن أن التعامل الواضح مع بياناتك جزء أساسي من تجربتك مع كلمة AI.</p></div>' +
       '<section class="settings-group privacy-legal-group"><div class="settings-group-heading"><strong>الخصوصية والشفافية</strong><small>اطّلع على حقوقك وكيفية استخدام الخدمة.</small></div>' +
       privacyLink('privacy','سياسة الخصوصية','ما الذي يُحفظ وكيف تتم معالجة طلباتك.','policy') +
       privacyLink('about','شروط الاستخدام','إرشادات الاستخدام المسؤول للخدمة.','terms') +
