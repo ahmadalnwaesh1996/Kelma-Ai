@@ -222,7 +222,7 @@ async function updateDeveloperAlertStatus(alertKey, status) {
 async function createDeveloperTestAlert() {
   if (!isDeveloperAdmin || !developerPanelToken || developerAlertUpdatingKey) return;
   developerAlertUpdatingKey = 'creating-test';
-  render();
+  renderDeveloperPreservingScroll();
   try {
     const headers = await getApiAuthHeaders({ 'X-Developer-Panel-Token': developerPanelToken, 'Content-Type': 'application/json' });
     const response = await fetch(API_URL + '/api/developer/alerts/test', {
@@ -243,7 +243,7 @@ async function createDeveloperTestAlert() {
     showNotice(error.message || 'تعذر إنشاء التنبيه التجريبي.');
   } finally {
     developerAlertUpdatingKey = null;
-    if (page === 'developer') render();
+    if (page === 'developer') renderDeveloperPreservingScroll();
   }
 }
 
