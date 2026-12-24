@@ -9086,6 +9086,14 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group" id="developer-search">
+        <div class="settings-group-heading"><strong>اختبار مزود الذكاء الاصطناعي</strong><small>تحقق من قدرة المزود المهيأ على تقديم استجابة فعلية</small></div>
+        <div class="settings-card developer-provider-test-card">
+          <div class="developer-ai-test">
+            <div class="developer-ai-test-copy"><strong>اختبار استجابة الذكاء الاصطناعي</strong><small>يرسل طلباً تجريبياً قصيراً إلى المزود لقياس الاستجابة، دون استخدام محادثات المستخدمين أو تغيير إعدادات الخدمة.</small></div>
+            <button type="button" class="primary-button" onclick="runDeveloperAiTest()" ${developerAiTestLoading ? 'disabled aria-busy="true"' : ''}>${developerAiTestLoading ? 'جارٍ اختبار الاتصال…' : 'اختبار استجابة المزود الآن'}</button>
+            ${developerAiTestResult ? (developerAiTestResult.success ? '<p class="developer-ai-test-result is-success">نجح الاختبار · زمن الاستجابة: ' + escapeHtml(String(developerAiTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerAiTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerAiTestResult.error || 'فشل الاختبار') + '</p>') : '<p class="settings-note">لم يُجرَ اختبار استجابة بعد.</p>'}
+          </div>
+        </div>
         <div class="settings-group-heading"><strong>لقطة المراقبة اللحظية للبحث</strong><small>تعرض آخر عملية من ذاكرة الخادم؛ وقد تُصفّر عند إعادة تشغيله.</small></div>
         <div class="settings-card">
           <div class="developer-search-refresh-row">
