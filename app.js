@@ -2164,30 +2164,74 @@ function createKelmaProject() {
   requestAnimationFrame(() => input.focus());
 }
 
-async function renameKelmaProject(projectId) {
+function renameKelmaProject(projectId) {
   const project = kelmaProjects.find(item => item.id === projectId);
   if (!project || !currentSession || !sb) return;
-  const nextName = window.prompt('اكتب الاسم الجديد للمشروع:', project.name || '');
-  if (nextName === null) return;
-  const name = String(nextName).trim().slice(0, 80);
-  if (!name) { showNotice('اكتب اسماً صحيحاً للمشروع.'); return; }
-  if (name === project.name) return;
-  try {
-    const { data, error } = await sb.from('projects')
-      .update({ name, updated_at: new Date().toISOString() })
-      .eq('id', projectId)
-      .eq('user_id', getCurrentUserId())
-      .select('id,name,description,instructions,color,created_at,updated_at')
-      .maybeSingle();
-    if (error) throw error;
-    if (!data) throw new Error('لم يتم العثور على المشروع أو لا تملك صلاحية تعديله.');
-    kelmaProjects = kelmaProjects.map(item => item.id === projectId ? data : item);
-    render();
-    showNotice('تم تغيير اسم المشروع.');
-  } catch (error) {
-    console.error('Rename project:', error);
-    showNotice('تعذر إعادة تسمية المشروع: ' + (error.message || 'خطأ غير معروف'));
-  }
+
+  document.getElementById('kelmaProjectRenameModal')?.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'kelmaProjectRenameModal';
+  overlay.className = 'kelma-modal-overlay project-rename-overlay';
+  overlay.innerHTML = `
+    <section class="kelma-modal project-rename-modal" role="dialog" aria-modal="true" aria-labelledby="projectRenameTitle">
+      <div class="kelma-modal-mark" aria-hidden="true"><span>✎</span></div>
+      <h2 id="projectRenameTitle">إعادة تسمية المشروع</h2>
+      <p class="kelma-modal-description">اختر اسماً واضحاً يعكس محتوى مشروعك.</p>
+      <label class="project-rename-label" for="projectRenameInput">اسم المشروع</label>
+      <input id="projectRenameInput" class="project-rename-input" type="text" maxlength="80" autocomplete="off" />
+      <div class="project-rename-counter"><span id="projectRenameCount">0</span> / 80</div>
+      <div class="kelma-modal-actions">
+        <button type="button" class="project-rename-cancel">إلغاء</button>
+        <button type="button" class="project-rename-save">حفظ التغييرات</button>
+      </div>
+    </section>`;
+  document.body.appendChild(overlay);
+
+  const input = overlay.querySelector('#projectRenameInput');
+  const counter = overlay.querySelector('#projectRenameCount');
+  const close = () => overlay.remove();
+  input.value = project.name || '';
+  counter.textContent = String(input.value.length);
+  input.addEventListener('input', () => { counter.textContent = String(input.value.length); });
+  overlay.querySelector('.project-rename-cancel').addEventListener('click', close);
+  overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+  overlay.addEventListener('keydown', event => {
+    if (event.key === 'Escape') close();
+    if (event.key === 'Enter') overlay.querySelector('.project-rename-save').click();
+  });
+  overlay.querySelector('.project-rename-save').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    const name = input.value.trim().slice(0, 80);
+    if (!name) {
+      input.classList.add('is-invalid');
+      input.focus();
+      return;
+    }
+    if (name === project.name) { close(); return; }
+    button.disabled = true;
+    button.textContent = 'جارٍ الحفظ…';
+    try {
+      const { data, error } = await sb.from('projects')
+        .update({ name, updated_at: new Date().toISOString() })
+        .eq('id', projectId)
+        .eq('user_id', getCurrentUserId())
+        .select('id,name,description,instructions,color,created_at,updated_at')
+        .maybeSingle();
+      if (error) throw error;
+      if (!data) throw new Error('لم يتم العثور على المشروع أو لا تملك صلاحية تعديله.');
+      kelmaProjects = kelmaProjects.map(item => item.id === projectId ? data : item);
+      close();
+      render();
+      showNotice('تم تغيير اسم المشروع.');
+    } catch (error) {
+      console.error('Rename project:', error);
+      button.disabled = false;
+      button.textContent = 'حفظ التغييرات';
+      showNotice('تعذر إعادة تسمية المشروع: ' + (error.message || 'خطأ غير معروف'));
+    }
+  });
+  requestAnimationFrame(() => { input.focus(); input.select(); });
 }
 
 async function deleteKelmaProject(projectId) {
