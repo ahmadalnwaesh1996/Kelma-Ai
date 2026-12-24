@@ -160,6 +160,82 @@ function persistDeveloperLog(kind, level, category, message, metadata = {}, at =
   });
 }
 
+
+async function enrichDeveloperStartupHistory(history) {
+  const apiKey = String(process.env.RENDER_API_KEY || "").trim();
+  const serviceId = String(process.env.RENDER_SERVICE_ID || "srv-dcic7gsipgvc738jj3fg").trim();
+  if (!apiKey) {
+    return { history, integration: { status: "not_configured", message: "مفتاح Render API غير مضاف بعد." } };
+  }
+  if (!/^srv-[a-z0-9]+$/i.test(serviceId)) {
+    return { history, integration: { status: "invalid_config", message: "معرّف خدمة Render غير صالح." } };
+  }
+  try {
+    const response = await fetch("https://api.render.com/v1/services/" + encodeURIComponent(serviceId) + "/events?limit=100", {
+      headers: { Accept: "application/json", Authorization: "Bearer " + apiKey },
+      signal: AbortSignal.timeout(6500)
+    });
+    if (!response.ok) {
+      return { history, integration: { status: "unavailable", message: response.status === 401 || response.status === 403 ? "مفتاح Render API غير صالح أو لا يملك صلاحية القراءة." : "تعذر جلب أحداث Render حالياً." } };
+    }
+    const payload = await response.json();
+    const events = Array.isArray(payload) ? payload.map(row => row?.event || row).filter(Boolean) : [];
+    const relevant = events.filter(event =>
+      ["deploy_started", "server_restarted", "service_resumed", "server_failed", "server_available"].includes(event.type)
+    );
+    const enriched = (Array.isArray(history) ? history : []).map(row => {
+      if (row?.category !== "بدء التشغيل") return row;
+      const startupAt = Date.parse(row.occurred_at || "");
+      if (!Number.isFinite(startupAt)) return row;
+      const nearby = relevant
+        .map(event => ({ event, delta: Math.abs(Date.parse(event.timestamp || "") - startupAt) }))
+        .filter(item => Number.isFinite(item.delta) && item.delta <= 10 * 60 * 1000)
+        .sort((a, b) => a.delta - b.delta);
+      const match = nearby[0]?.event;
+      if (!match) return { ...row, metadata: { ...(row.metadata || {}), renderStartupCause: "سبب التشغيل غير محدد" } };
+      const details = match.details && typeof match.details === "object" ? match.details : {};
+      let cause = "سبب التشغيل غير محدد";
+      if (match.type === "deploy_started") {
+        const trigger = details.trigger && typeof details.trigger === "object" ? details.trigger : {};
+        if (trigger.rollback === true) cause = "نشر نتيجة استعادة إصدار سابق";
+        else if (trigger.firstBuild === true) cause = "النشر الأول للخدمة";
+        else if (trigger.envUpdated === true) cause = "نشر بعد تحديث إعدادات أو متغيرات الخدمة";
+        else if (trigger.manual === true) cause = "نشر يدوي من لوحة Render";
+        else if (trigger.deployedByRender === true) cause = "نشر بدأته منصة Render";
+        else if (trigger.newCommit || details.buildId) cause = "نشر مرتبط بتحديث إصدار أو مستودع";
+      } else if (match.type === "server_restarted") {
+        cause = details.triggeredByUser
+          ? "إعادة تشغيل يدوية من مستخدم Render"
+          : "إعادة تشغيل من Render؛ الفاعل غير محدد";
+      } else if (match.type === "service_resumed") {
+        cause = "استئناف الخدمة بعد تعليقها";
+      } else if (match.type === "server_failed") {
+        cause = "بدء تشغيل قريب من حدث فشل خادم؛ يلزم مراجعة تفاصيل Render";
+      }
+      return {
+        ...row,
+        metadata: {
+          ...(row.metadata || {}),
+          renderStartupCause: cause,
+          renderEventType: String(match.type || "").slice(0, 48),
+          renderEventAt: match.timestamp || null,
+          renderEventId: String(match.id || "").slice(0, 64)
+        }
+      };
+    });
+    return {
+      history: enriched,
+      integration: {
+        status: "connected",
+        message: "تم جلب أحداث Render ومطابقتها زمنياً مع أحداث بدء التشغيل.",
+        matchedCount: enriched.filter(row => row?.category === "بدء التشغيل" && row?.metadata?.renderEventType).length
+      }
+    };
+  } catch (error) {
+    return { history, integration: { status: "unavailable", message: "تعذر الاتصال بواجهة Render API." } };
+  }
+}
+
 function recordDeveloperEvent(level, category, message, at = new Date().toISOString()) {
   const safeLevel = ["info", "warning", "error"].includes(level) ? level : "info";
   const safeCategory = String(category || "النظام").slice(0, 60);
@@ -881,6 +957,9 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     }
   }
 
+  const renderStartupData = await enrichDeveloperStartupHistory(persistentHistory);
+  persistentHistory = renderStartupData.history;
+
   let searchHistory = [];
   let searchHistoryAvailable = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
   if (searchHistoryAvailable) {
@@ -949,6 +1028,7 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     history: persistentHistory,
     historyAvailable,
     historyCount: persistentHistory.length,
+    renderIntegration: renderStartupData.integration,
     searchHistory,
     searchHistoryAvailable,
     search: {
