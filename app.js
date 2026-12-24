@@ -7177,16 +7177,19 @@ function renderSettingsPage() {
   if (section === 'privacy') {
     const privacyLink = (icon, title, description, target) =>
       '<button type="button" class="settings-card privacy-hub-link" onclick="openSettingsSection(&quot;' + target + '&quot;)"><span class="privacy-hub-icon">' + kelmaActionIcon(icon) + '</span><span><strong>' + title + '</strong><small>' + description + '</small></span><b aria-hidden="true">‹</b></button>';
-    return '<main class="standard-page settings-page settings-subpage privacy-center-page privacy-center-hub"><div class="page-heading"><h1>الخصوصية والاستخدام</h1><p>معلومات واضحة عن بياناتك، وطريقة استخدام كلمة AI، والخيارات المتاحة للتحكم بتجربتك.</p></div>' +
-      '<section class="settings-group"><div class="settings-group-heading"><strong>الخصوصية والشفافية</strong><small>اطّلع على طريقة التعامل مع معلوماتك.</small></div>' +
+    return '<main class="standard-page settings-page settings-subpage privacy-center-page privacy-center-hub"><div class="page-heading"><h1>الخصوصية والاستخدام</h1><p>نؤمن أن التعامل الواضح مع بياناتك جزء أساسي من تجربتك مع كلمة AI.</p></div>' +
+      '<section class="settings-group privacy-legal-group"><div class="settings-group-heading"><strong>الخصوصية والشفافية</strong><small>اطّلع على حقوقك وكيفية استخدام الخدمة.</small></div>' +
       privacyLink('privacy','سياسة الخصوصية','ما الذي يُحفظ وكيف تتم معالجة طلباتك.','policy') +
       privacyLink('about','شروط الاستخدام','إرشادات الاستخدام المسؤول للخدمة.','terms') +
       '</section>' +
-      '<section class="settings-group"><div class="settings-group-heading"><strong>استخدام التطبيق وبياناتك</strong><small>اعرف حدود الاستخدام وأدر بياناتك.</small></div>' +
-      privacyLink('history','حدود الاستخدام','الفرق بين تجربة الزائر والحساب المسجل.','usage') +
-      privacyLink('account','إدارة بياناتك','إدارة المحادثات والذاكرة والحساب.','data') +
-      '</section>' +
-      '<div class="settings-card privacy-storage-note"><strong>التخزين على جهازك</strong><p>يستخدم التطبيق مساحة التخزين المحلية لحفظ بعض التفضيلات وحالة الاستخدام اليومية للزائر، ويستخدم تخزين الجلسة للاحتفاظ بمسودة الكتابة في علامة التبويب الحالية. لا يظهر في الكود الحالي نظام تحليلات أو لوحة موافقة على ملفات تعريف الارتباط.</p></div></main>';
+      '<section class="settings-card privacy-approach-card" aria-label="نهجنا في الخصوصية">' +
+        '<div class="privacy-approach-heading"><span class="privacy-approach-icon">' + kelmaActionIcon('privacy') + '</span><div><strong>نهجنا في الخصوصية</strong><p>نريد أن تعرف ما يحدث لبياناتك، ولماذا تُستخدم، وما الخيارات المتاحة لك.</p></div></div>' +
+        '<div class="privacy-approach-points">' +
+          '<div><strong>الشفافية</strong><small>نوضح ممارسات التعامل مع المعلومات بلغة مباشرة.</small></div>' +
+          '<div><strong>التحكم</strong><small>نعرّفك بالخيارات المتاحة لإدارة محادثاتك وذاكرتك.</small></div>' +
+          '<div><strong>المسؤولية</strong><small>نراجع تجربة الخصوصية مع تطور ميزات التطبيق وخدماته.</small></div>' +
+        '</div>' +
+      '</section></main>';
   }
   if (section === 'usage') {
     return '<main class="standard-page settings-page settings-subpage privacy-center-page"><div class="page-heading"><h1>حدود الاستخدام</h1><p>تفاصيل مختصرة حول استخدام كلمة AI.</p></div>' +
