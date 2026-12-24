@@ -29651,7 +29651,10 @@ html[data-app-theme="light"] #kelmaSidebar .sidebar-projects .sidebar-project-ac
   background:rgba(20,27,25,.94);
   color:#e9f2eb;
   box-shadow:0 8px 28px rgba(0,0,0,.22);
-  font:500 12px/1.4 inherit;
+  font-family:inherit;
+  font-size:12px;
+  font-weight:500;
+  line-height:1.4;
   opacity:0;
   pointer-events:none;
   transform:translate(-50%,-150%);
