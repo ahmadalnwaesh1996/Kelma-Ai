@@ -31699,3 +31699,28 @@ html[data-theme="light"] #view .developer-page .developer-copilot-review{
 @media(max-width:560px){
   #view .developer-page .developer-copilot-review{min-height:38px;padding:8px 12px}
 }
+
+
+/* 2.8.209 — safe, read-only repair review disclosure. */
+#view .developer-copilot-repair-open{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-height:38px;margin-top:9px;padding:8px 12px;
+  border:1px solid rgba(196,245,43,.3);border-radius:10px;
+  background:rgba(196,245,43,.09);color:var(--accent,#c4f52b);
+  font:inherit;font-size:12px;font-weight:700;cursor:pointer;
+}
+#view .developer-copilot-repair-open:focus-visible{
+  outline:2px solid var(--accent,#c4f52b);outline-offset:3px;
+}
+#view .developer-copilot-repair-review{
+  display:grid;gap:9px;margin-top:9px;padding:11px;
+  border:1px solid var(--border,rgba(148,163,184,.22));
+  border-radius:10px;background:rgba(148,163,184,.045);
+}
+#view .developer-copilot-repair-review[hidden]{display:none!important}
+#view .developer-copilot-repair-approve{
+  width:100%;min-height:38px;padding:8px 12px;border:1px solid rgba(148,163,184,.24);
+  border-radius:9px;background:rgba(148,163,184,.08);color:var(--text-muted,#929aa8);
+  font:inherit;font-size:11px;font-weight:700;cursor:not-allowed;opacity:.78;
+}
+html[data-theme="light"] #view .developer-copilot-repair-review{background:rgba(15,23,42,.025)}
