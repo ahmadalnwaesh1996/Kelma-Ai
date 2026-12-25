@@ -1117,18 +1117,15 @@ app.get("/api/developer/diagnostics", async (req, res) => {
 
   const aiConfigured = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0;
   const stabilityNow = Date.now();
-  const errorsLast15Minutes = recentDeveloperErrors.filter(item =>
+  let errorsLast15Minutes = recentDeveloperErrors.filter(item =>
     stabilityNow - Date.parse(item.at) <= 15 * 60 * 1000
   );
-  const providerFailuresLast15Minutes = errorsLast15Minutes.filter(item =>
+  let providerFailuresLast15Minutes = errorsLast15Minutes.filter(item =>
     developerProviderFailureCategories.has(item.category)
   ).length;
-  const serverErrorsLast15Minutes = errorsLast15Minutes.length - providerFailuresLast15Minutes;
+  let serverErrorsLast15Minutes = errorsLast15Minutes.length - providerFailuresLast15Minutes;
   const memoryUsage = process.memoryUsage();
   const toMegabytes = value => Math.round(value / 1024 / 1024 * 10) / 10;
-  const stabilityStatus = serverErrorsLast15Minutes >= 3
-    ? "critical"
-    : serverErrorsLast15Minutes > 0 ? "warning" : "stable";
   const diagnosticResponseTimeMs = Date.now() - diagnosticStartedAt;
   const checkedAt = new Date().toISOString();
   recordDeveloperCheck("جاهزية الخدمات الأساسية", authServiceStatus === "connected" && aiConfigured, diagnosticResponseTimeMs, checkedAt);
@@ -1157,6 +1154,55 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       console.error("Developer history read unavailable:", { requestId: req.requestId, message: String(historyError?.message || "database error").slice(0, 100) });
     }
   }
+
+  // Reconcile recent failures with the persistent timeline so a process restart
+  // does not make the last-15-minute stability counters appear artificially empty.
+  if (historyAvailable) {
+    try {
+      const recentErrorParams = new URLSearchParams({
+        select: "category,message,metadata,occurred_at",
+        kind: "eq.error",
+        occurred_at: "gte." + new Date(Date.now() - 15 * 60 * 1000).toISOString(),
+        order: "occurred_at.desc",
+        limit: "200"
+      });
+      const recentErrorResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_system_logs?" + recentErrorParams.toString(), {
+        headers: { apikey: process.env.SUPABASE_SERVICE_ROLE_KEY },
+        signal: AbortSignal.timeout(6000)
+      });
+      if (recentErrorResponse.ok) {
+        const rows = await recentErrorResponse.json();
+        const persistedErrors = (Array.isArray(rows) ? rows : []).map(row => ({
+          at: row.occurred_at,
+          category: String(row.category || "خطأ في الخادم"),
+          endpoint: String(row.metadata?.endpoint || ""),
+          status: Number(row.metadata?.status || 500),
+          requestId: String(row.metadata?.requestId || "")
+        }));
+        const combined = [...persistedErrors, ...recentDeveloperErrors].filter(item => {
+          const stamp = Date.parse(item.at || "");
+          return Number.isFinite(stamp) && Date.now() - stamp <= 15 * 60 * 1000;
+        });
+        const unique = new Map();
+        for (const item of combined) {
+          const key = [item.at, item.category, item.endpoint || "", item.status || 500].join("|");
+          if (!unique.has(key)) unique.set(key, item);
+        }
+        errorsLast15Minutes = [...unique.values()].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
+        providerFailuresLast15Minutes = errorsLast15Minutes.filter(item =>
+          developerProviderFailureCategories.has(item.category)
+        ).length;
+        serverErrorsLast15Minutes = errorsLast15Minutes.length - providerFailuresLast15Minutes;
+      } else {
+        console.error("Developer recent error history read failed:", { requestId: req.requestId, status: recentErrorResponse.status });
+      }
+    } catch (recentErrorHistoryError) {
+      console.error("Developer recent error history unavailable:", { requestId: req.requestId, message: String(recentErrorHistoryError?.message || "database error").slice(0, 100) });
+    }
+  }
+  const stabilityStatus = serverErrorsLast15Minutes >= 3
+    ? "critical"
+    : serverErrorsLast15Minutes > 0 ? "warning" : "stable";
 
   const renderStartupData = await enrichDeveloperStartupHistory(persistentHistory);
   persistentHistory = renderStartupData.history;
