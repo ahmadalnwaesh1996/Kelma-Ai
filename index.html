@@ -3,241 +3,99 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#06130e">
-<meta name="description" content="كلمة AI — تجربة عربية جديدة مع الذكاء الاصطناعي. نعمل على تجهيز تجربة تستحق انتظارك.">
+<meta name="theme-color" content="#090c14">
+<meta name="description" content="كلمة AI — مساحة عربية تجمع الذكاء والمعرفة والإبداع.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kelma-ai.pages.dev/">
-<meta property="og:title" content="كلمة AI | قريباً">
-<meta property="og:description" content="نصنع لك مساحة أذكى للكلام، المعرفة والإبداع.">
+<meta property="og:title" content="كلمة AI">
+<meta property="og:description" content="مساحة عربية أذكى للكلام والمعرفة والإبداع.">
 <meta property="og:image" content="https://kelma-ai.pages.dev/logo.svg">
-<meta property="og:image:alt" content="شعار كلمة AI">
-<meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="كلمة AI | قريباً">
-<meta name="twitter:description" content="نصنع لك مساحة أذكى للكلام، المعرفة والإبداع.">
-<meta name="twitter:image" content="https://kelma-ai.pages.dev/logo.svg">
-<title>كلمة AI — قريباً</title>
+<title>كلمة AI</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#080b14;--text:#f5f7ff;--muted:#a4aec2;--cyan:#69e5f5;--blue:#779cff;--violet:#bd91ff;--line:rgba(160,181,226,.15)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 5%,rgba(70,107,183,.18),transparent 37%),radial-gradient(ellipse at 8% 75%,rgba(60,211,226,.09),transparent 32%),radial-gradient(ellipse at 92% 72%,rgba(158,103,255,.10),transparent 30%),var(--bg);color:var(--text);font-family:'Cairo',system-ui,sans-serif;overflow-x:hidden}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:58px 58px;mask-image:linear-gradient(to bottom,#000,transparent 85%)}
-.wrap{width:min(1100px,calc(100% - 40px));margin:auto;position:relative;z-index:1}.top{height:88px;display:flex;align-items:center;justify-content:space-between}.brand{display:flex;align-items:center;gap:12px;font-weight:900;font-size:22px;letter-spacing:-.5px}.brand b{background:linear-gradient(110deg,var(--cyan),#9ab8ff,var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}.mark{width:43px;height:43px;object-fit:contain;filter:drop-shadow(0 0 13px rgba(105,229,245,.24))}
-.top-note{font-size:12px;color:#b7c2d7;border:1px solid var(--line);background:rgba(255,255,255,.035);padding:8px 14px;border-radius:30px;display:flex;align-items:center;gap:9px}.dot{width:7px;height:7px;background:#73e7c3;border-radius:50%;box-shadow:0 0 12px #73e7c3;animation:pulse 2s infinite}
-main{text-align:center;padding:50px 0 65px}.orbit{width:190px;height:190px;margin:0 auto 27px;position:relative;display:grid;place-items:center}.orbit:before,.orbit:after{content:"";position:absolute;inset:5px;border:1px solid rgba(111,203,255,.18);border-radius:50%;animation:spin 24s linear infinite}.orbit:after{inset:20px;border-color:rgba(190,145,255,.2);border-style:dashed;animation-direction:reverse;animation-duration:34s}.orbit-glow{position:absolute;width:122px;height:122px;border-radius:38px;background:linear-gradient(145deg,rgba(67,214,235,.16),rgba(151,112,255,.18));filter:blur(25px)}.hero-mark{width:108px;height:108px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 0 24px rgba(93,212,241,.28));animation:float 5s ease-in-out infinite}
-.eyebrow{display:inline-flex;align-items:center;gap:9px;border:1px solid rgba(105,229,245,.22);background:rgba(105,229,245,.055);color:#bceef5;border-radius:30px;padding:8px 16px;font-size:13px;font-weight:700;margin-bottom:20px}
-h1{font-size:clamp(34px,6vw,66px);line-height:1.3;letter-spacing:-1.8px;margin:0 auto 16px;font-weight:900;max-width:850px}h1 span{background:linear-gradient(100deg,#f7fbff 8%,#8feafa 46%,#bca0ff 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{font-size:clamp(16px,2.2vw,20px);color:#b4bfd2;line-height:2;max-width:690px;margin:0 auto}.lead strong{color:#edf5ff;font-weight:700}
-.status{width:min(440px,100%);margin:34px auto 0;padding:17px 19px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(135deg,rgba(255,255,255,.055),rgba(255,255,255,.018));text-align:right;box-shadow:0 18px 70px rgba(0,0,0,.18)}.status-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;color:#d9e4f5}.status-head small{color:#91a0b9}.track{height:5px;border-radius:9px;background:rgba(255,255,255,.09);overflow:hidden;margin-top:13px}.track i{display:block;width:34%;height:100%;border-radius:9px;background:linear-gradient(90deg,var(--cyan),var(--blue),var(--violet));box-shadow:0 0 16px rgba(105,229,245,.55);animation:travel 3.4s ease-in-out infinite alternate}
-.section{padding:35px 0 90px}.section-title{text-align:center;font-size:23px;font-weight:800;margin:0 0 9px}.section-sub{text-align:center;color:var(--muted);font-size:14px;margin:0 0 27px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.card{min-height:185px;padding:24px 22px;border:1px solid var(--line);border-radius:23px;background:linear-gradient(145deg,rgba(255,255,255,.055),rgba(255,255,255,.018));text-align:right;transition:transform .25s,border-color .25s,background .25s}.card:hover{transform:translateY(-5px);border-color:rgba(112,214,245,.35);background:linear-gradient(145deg,rgba(105,229,245,.075),rgba(255,255,255,.02))}.ico{width:47px;height:47px;border-radius:15px;display:grid;place-items:center;margin-bottom:17px;background:linear-gradient(145deg,rgba(105,229,245,.16),rgba(119,156,255,.12));border:1px solid rgba(105,229,245,.16);color:#9cecf5}.ico svg{width:23px;height:23px}.card:nth-child(2) .ico{background:rgba(189,145,255,.12);color:#d0b3ff;border-color:rgba(189,145,255,.2)}.card:nth-child(3) .ico{background:rgba(119,156,255,.12);color:#a9bdff;border-color:rgba(119,156,255,.2)}.card h2{font-size:17px;margin:0 0 7px}.card p{font-size:13px;line-height:1.9;color:var(--muted);margin:0}
-.footer{border-top:1px solid var(--line);padding:22px 0 30px;display:flex;justify-content:space-between;align-items:center;gap:15px;color:#7f8ba2;font-size:12px}.footer strong{color:#b8c6dc}
-@keyframes spin{to{transform:rotate(360deg)}}@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}@keyframes pulse{50%{opacity:.45;box-shadow:0 0 4px #73e7c3}}@keyframes travel{from{transform:translateX(0)}to{transform:translateX(195%)}} 
-@media(max-width:700px){.wrap{width:min(100% - 30px,540px)}.top{height:72px}.brand{font-size:19px}.top-note{font-size:11px;padding:7px 10px}main{padding:40px 0 48px}.orbit{width:160px;height:160px;margin-bottom:20px}.hero-mark{width:91px;height:91px}.orbit-glow{width:105px;height:105px}h1{letter-spacing:-.8px}.lead{font-size:15px}.status{margin-top:27px;padding:15px}.cards{grid-template-columns:1fr;gap:11px}.card{min-height:0;padding:19px;display:grid;grid-template-columns:48px 1fr;column-gap:14px;align-items:center}.ico{grid-row:span 2;margin:0}.card h2{align-self:end}.card p{align-self:start}.section{padding-bottom:55px}.footer{flex-direction:column;text-align:center;gap:5px}}
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition:none!important}}
-
-/* Christmas seasonal layer */
-:root{--bg:#06130e;--text:#f7f8ef;--muted:#c0cbbf;--cyan:#c5f34a;--blue:#78d9b0;--violet:#e7c56a;--line:rgba(201,239,124,.22)}
-body{background:radial-gradient(ellipse at 50% 12%,rgba(38,120,65,.30),transparent 42%),radial-gradient(ellipse at 8% 80%,rgba(17,95,51,.20),transparent 34%),#06130e}
-body:before{opacity:.11;background-image:radial-gradient(#fff 1px,transparent 1px);background-size:36px 36px}
-.top-note{border-color:rgba(197,243,74,.28);color:#e6f5c8}
-.eyebrow{border-color:rgba(197,243,74,.3);background:rgba(197,243,74,.08);color:#e4f6bc}
-h1 span{background:linear-gradient(100deg,#fff6d5 8%,#d9f879 48%,#e7c56a 92%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.orbit:before{border-color:rgba(197,243,74,.24)}.orbit:after{border-color:rgba(231,197,106,.24)}
-.orbit-glow{background:linear-gradient(145deg,rgba(197,243,74,.18),rgba(231,197,106,.16))}
-.hero-mark{filter:drop-shadow(0 0 24px rgba(197,243,74,.22))}
-.status{border-color:rgba(197,243,74,.25);background:linear-gradient(135deg,rgba(23,65,37,.62),rgba(255,255,255,.018))}
-.track i{background:linear-gradient(90deg,#c5f34a,#e7c56a);box-shadow:0 0 16px rgba(197,243,74,.45)}
-.card{border-color:rgba(197,243,74,.2);background:linear-gradient(145deg,rgba(20,67,38,.46),rgba(255,255,255,.018))}
-.card:hover{border-color:rgba(197,243,74,.5);background:linear-gradient(145deg,rgba(37,95,47,.42),rgba(255,255,255,.02))}
-.ico{background:rgba(197,243,74,.12);border-color:rgba(197,243,74,.22);color:#d7f878}
-.card:nth-child(2) .ico,.card:nth-child(3) .ico{background:rgba(231,197,106,.10);color:#efd68e;border-color:rgba(231,197,106,.2)}
-.footer{border-color:rgba(197,243,74,.18)}
-.snow{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
-.snow i{position:absolute;top:-12px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.72;box-shadow:0 0 8px #fff;animation:snowfall linear infinite}
-@keyframes snowfall{to{transform:translate3d(35px,110vh,0)}}
-.countdown{width:min(650px,100%);margin:38px auto 0;padding:20px;border:1px solid rgba(197,243,74,.42);border-radius:25px;background:linear-gradient(145deg,rgba(13,48,27,.88),rgba(8,24,16,.9));box-shadow:0 18px 65px rgba(0,0,0,.28),0 0 28px rgba(197,243,74,.08)}
-.countdown h2{font-size:18px;margin:0 0 15px;color:#e7f5c6}
-.time-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.time-unit{border:1px solid rgba(197,243,74,.55);border-radius:15px;padding:10px 5px;background:rgba(4,20,11,.6)}
-.time-unit strong{display:block;font-size:clamp(23px,4vw,34px);line-height:1.25;color:#fff;font-variant-numeric:tabular-nums}
-.time-unit span{font-size:12px;color:#d6ed8e}
-.countdown-note{font-size:12px;color:#c5d3b8;margin:13px 0 0}
-.contact{padding:28px 22px;border:1px solid rgba(197,243,74,.28);border-radius:25px;background:linear-gradient(145deg,rgba(20,67,38,.45),rgba(255,255,255,.02));margin-top:26px;text-align:center}
-.socials{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:20px}
-.social{display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;padding:12px;border-radius:16px;border:1px solid rgba(197,243,74,.32);background:rgba(4,22,12,.58);color:#f8f8ee;text-decoration:none;font-weight:800;transition:transform .2s,border-color .2s}
-.social:hover{transform:translateY(-3px);border-color:#c5f34a}
-.social svg{width:22px;height:22px;flex:none}
-.christmas-label{color:#e7c56a;font-weight:800;letter-spacing:.4px;margin-bottom:12px}
-@media(max-width:600px){.socials{grid-template-columns:1fr}.social{justify-content:flex-start;padding-inline:20px}.countdown{padding:15px}.time-grid{gap:6px}.time-unit{padding:9px 3px}}
-
-
-/* Festive scenery: decorative elements are real page elements, not a flattened poster */
-.holiday-frame{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.hanging-ornament{position:absolute;top:0;width:2px;height:100px;background:linear-gradient(#b8d86a,transparent);opacity:.8}
-.hanging-ornament:after{content:"";position:absolute;bottom:-13px;left:-10px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 32% 28%,#fff3c4 0 5%,#d9a53e 18%,#a52e24 72%);box-shadow:0 0 20px rgba(231,197,106,.42)}
-.hanging-ornament.one{left:8%;height:118px}.hanging-ornament.two{left:17%;height:76px}.hanging-ornament.three{right:9%;height:92px}.hanging-ornament.four{right:19%;height:132px}
-.edge-tree{position:fixed;bottom:8px;font-size:clamp(54px,8vw,100px);opacity:.23;filter:drop-shadow(0 0 18px rgba(197,243,74,.22));z-index:0;pointer-events:none}
-.edge-tree.left{left:-12px}.edge-tree.right{right:-12px}
-.holiday-scene{position:relative;min-height:160px;margin:5px auto 0;display:flex;align-items:flex-end;justify-content:space-between;padding:0 clamp(8px,5vw,55px);overflow:hidden}
-.holiday-scene:before{content:"";position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,rgba(242,255,239,.04),rgba(224,245,219,.17));border-radius:50% 50% 0 0;filter:blur(2px)}
-.scene-tree{font-size:clamp(65px,10vw,112px);line-height:1;filter:drop-shadow(0 0 18px rgba(197,243,74,.24));position:relative;z-index:1}
-.scene-snowman{font-size:clamp(72px,11vw,118px);line-height:1;filter:drop-shadow(0 0 15px rgba(255,255,255,.18));position:relative;z-index:1}
-.scene-gifts{font-size:clamp(34px,6vw,60px);letter-spacing:-10px;position:relative;z-index:1;filter:drop-shadow(0 0 12px rgba(231,197,106,.22));padding-bottom:4px}
-.scene-sparkle{position:absolute;color:#e7c56a;text-shadow:0 0 14px #e7c56a;animation:twinkle 2.4s ease-in-out infinite}
-.scene-sparkle.a{left:34%;top:20px}.scene-sparkle.b{right:31%;top:45px;animation-delay:.8s}
-@keyframes twinkle{50%{opacity:.25;transform:scale(.72)}}
-@media(max-width:600px){.edge-tree{font-size:54px;opacity:.13}.holiday-scene{min-height:112px;padding-inline:0}.scene-tree{font-size:65px}.scene-snowman{font-size:72px}.scene-gifts{font-size:32px}.hanging-ornament{height:60px!important}.hanging-ornament.two{display:none}}
-
-
-/* Countdown alignment and hierarchy */
-.countdown{position:relative;width:min(620px,100%);margin:42px auto 0;padding:25px clamp(14px,3vw,26px) 19px;text-align:center;border-radius:27px}
-.countdown-sparkle{font-size:30px;line-height:1;color:#e7c56a;text-shadow:0 0 9px rgba(231,197,106,.75),0 0 22px rgba(231,197,106,.42);margin:0 auto 11px;animation:countdownSparkle 2.6s ease-in-out infinite}
-.countdown h2{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;font-size:clamp(16px,2.4vw,20px);line-height:1.6;margin:0 auto 19px;color:#f1f8df}
-.countdown-tree{font-size:1.12em;line-height:1;filter:drop-shadow(0 0 8px rgba(197,243,74,.35))}
-.time-grid{direction:rtl;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(6px,1.6vw,12px);max-width:520px;margin:0 auto}
-.time-unit{min-width:0;min-height:91px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3px;padding:10px 4px;border-radius:16px;background:linear-gradient(160deg,rgba(4,22,12,.88),rgba(20,55,29,.72));border:1px solid rgba(197,243,74,.52);box-shadow:inset 0 1px rgba(255,255,255,.06),0 7px 18px rgba(0,0,0,.14)}
-.time-unit strong{font-size:clamp(25px,4vw,36px);font-weight:900;line-height:1.15;letter-spacing:.3px}
-.time-unit span{font-size:13px;font-weight:800;line-height:1.4;color:#d8f18d}
-.countdown-note{margin:17px 0 0;font-size:12px;line-height:1.8;color:#cbd9bb}
-@keyframes countdownSparkle{50%{transform:scale(.86) rotate(12deg);opacity:.72}}
-@media(max-width:420px){.countdown{padding:21px 11px 16px;margin-top:30px}.countdown h2{gap:7px;margin-bottom:15px}.time-grid{gap:5px}.time-unit{min-height:78px;padding:8px 2px;border-radius:13px}.time-unit strong{font-size:25px}.time-unit span{font-size:11px}.countdown-sparkle{font-size:27px;margin-bottom:9px}}
-
-
-/* Countdown units read from left to right: days, hours, minutes, seconds */
-.time-grid{direction:ltr}
-.time-unit{direction:rtl}
-
-
-/* Premium festive polish: warm light, soft sparkle and responsive motion */
-.holiday-frame:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 0,rgba(255,218,120,.10),transparent 48%);opacity:.8}
-.hanging-ornament:after{border:1px solid rgba(255,235,174,.65);box-shadow:0 0 12px rgba(255,218,120,.55),0 0 28px rgba(197,243,74,.18);animation:ornamentGlow 3.8s ease-in-out infinite}
-.hanging-ornament.two:after{background:radial-gradient(circle at 32% 28%,#fff8dc 0 5%,#e8c76d 22%,#b52f27 75%)}
-.hanging-ornament.three:after{background:radial-gradient(circle at 32% 28%,#fff8dc 0 5%,#d9ed9b 22%,#287747 75%)}
-.orbit-glow{animation:softGlow 5s ease-in-out infinite}
-.countdown{box-shadow:0 18px 65px rgba(0,0,0,.28),0 0 28px rgba(197,243,74,.10),inset 0 1px rgba(255,244,198,.12)}
-.time-unit{transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease}
-.time-unit:hover{transform:translateY(-3px);border-color:#f0d783;box-shadow:0 0 20px rgba(231,197,106,.17)}
-.time-unit strong{ text-shadow:0 0 16px rgba(255,255,235,.13)}
-.card{box-shadow:inset 0 1px rgba(255,255,255,.035),0 12px 35px rgba(0,0,0,.08)}
-.contact{box-shadow:0 15px 45px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.05)}
-.social{box-shadow:inset 0 1px rgba(255,255,255,.05)}
-.festive-sparkles{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
-.festive-sparkles i{position:absolute;color:#f1d98e;font-style:normal;font-size:12px;text-shadow:0 0 10px rgba(255,218,120,.9);opacity:0;animation:floatSparkle 5.5s ease-in-out infinite}
-@keyframes ornamentGlow{50%{filter:brightness(1.3);box-shadow:0 0 19px rgba(255,218,120,.78),0 0 34px rgba(197,243,74,.25)}}
-@keyframes softGlow{50%{opacity:.72;transform:scale(1.06)}}
-@keyframes floatSparkle{0%,100%{opacity:0;transform:translate3d(0,8px,0) scale(.65) rotate(0)}35%,65%{opacity:.78}50%{transform:translate3d(5px,-10px,0) scale(1.15) rotate(25deg)}}
-@media(prefers-reduced-motion:reduce){.festive-sparkles i,.orbit-glow,.hanging-ornament:after{animation:none!important}}
-
-
-/* Additional Christmas scene details */
-body:after{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;background:linear-gradient(115deg,transparent 25%,rgba(75,190,111,.055) 42%,rgba(193,243,116,.075) 50%,rgba(75,190,111,.045) 58%,transparent 75%);filter:blur(34px);animation:auroraDrift 18s ease-in-out infinite alternate}
-.holiday-garland{position:absolute;top:-4px;left:24%;right:24%;height:74px;border-bottom:2px solid rgba(87,137,67,.65);border-radius:0 0 50% 50%;filter:drop-shadow(0 3px 5px rgba(197,243,74,.16))}
-.holiday-garland:before{content:"🌿  ✨  🌿  ✨  🌿";position:absolute;top:8px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:21px;letter-spacing:7px}
-.holiday-bell{position:absolute;top:69px;right:calc(24% + 10px);font-size:23px;filter:drop-shadow(0 0 10px rgba(231,197,106,.65));animation:bellSway 5s ease-in-out infinite;transform-origin:top center}
-.holiday-lanterns{position:relative;z-index:1;display:flex;justify-content:center;gap:clamp(24px,8vw,85px);margin:-2px auto 8px;pointer-events:none}
-.holiday-lantern{font-size:clamp(27px,4vw,39px);filter:drop-shadow(0 0 12px rgba(255,195,91,.55));animation:lanternGlow 3.5s ease-in-out infinite}
-.holiday-lantern:nth-child(2){animation-delay:1.2s}.holiday-lantern:nth-child(3){animation-delay:2.1s}
-.effects-toggle{position:fixed;z-index:8;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:30px;border:1px solid rgba(197,243,74,.38);background:rgba(5,24,14,.9);backdrop-filter:blur(12px);color:#edf6d9;font:700 12px 'Cairo',sans-serif;box-shadow:0 8px 25px rgba(0,0,0,.25);cursor:pointer}
-.effects-toggle:focus-visible{outline:2px solid #e7c56a;outline-offset:3px}
-.effects-toggle .toggle-icon{font-size:15px}
-@keyframes auroraDrift{from{transform:translate3d(-3%,0,0) rotate(-4deg);opacity:.55}to{transform:translate3d(3%,2%,0) rotate(4deg);opacity:1}}
-@keyframes bellSway{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg)}}
-@keyframes lanternGlow{50%{filter:drop-shadow(0 0 21px rgba(255,195,91,.85));transform:translateY(-3px)}}
-@media(max-width:600px){.holiday-garland{left:10%;right:10%;height:59px}.holiday-garland:before{font-size:16px;letter-spacing:3px}.holiday-bell{top:56px;right:12%}}
-@media(prefers-reduced-motion:reduce){body:after{animation:none}.holiday-bell,.holiday-lantern{animation:none}}
-
-
-/* Final seasonal refinement: readable animated countdown and gentle snowfall */
-.snow i{width:clamp(3px,.45vw,5px);height:clamp(3px,.45vw,5px);opacity:.68;animation-name:snowfall;will-change:transform}
-.snow i:nth-child(3n){width:3px;height:3px;opacity:.42;filter:blur(.4px)}
-.snow i:nth-child(4n){width:6px;height:6px;opacity:.78;box-shadow:0 0 11px rgba(255,255,255,.9)}
-.time-unit strong{display:block;transform-origin:50% 65%}
-.time-unit strong.digit-tick{animation:digitTick .38s ease-out}
-.orbit-glow{width:132px;height:132px;background:radial-gradient(circle,rgba(197,243,74,.23),rgba(231,197,106,.13) 48%,transparent 72%);filter:blur(20px)}
-.hero-mark{filter:drop-shadow(0 0 18px rgba(197,243,74,.28)) drop-shadow(0 0 34px rgba(231,197,106,.12))}
-.countdown.is-celebrating{border-color:rgba(231,197,106,.65);box-shadow:0 18px 65px rgba(0,0,0,.28),0 0 38px rgba(231,197,106,.18),inset 0 1px rgba(255,244,198,.18)}
-@keyframes digitTick{0%{transform:translateY(-5px);opacity:.45}100%{transform:translateY(0);opacity:1}}
-@media(prefers-reduced-motion:reduce){.time-unit strong.digit-tick{animation:none}.snow i{animation:none;opacity:.25}}
-
-/* Final usability polish for touch screens and keyboard navigation */
-.social:focus-visible{outline:2px solid #e7c56a;outline-offset:4px;border-color:#e7c56a;box-shadow:0 0 0 5px rgba(231,197,106,.12),0 0 22px rgba(231,197,106,.16)}
-.social:active{transform:scale(.985);border-color:#e7c56a;background:rgba(197,243,74,.09)}
-@media(hover:none){.social:hover,.card:hover,.time-unit:hover{transform:none}.social:hover{border-color:rgba(197,243,74,.32)}.card:hover{border-color:rgba(197,243,74,.2)}.time-unit:hover{border-color:rgba(197,243,74,.52)}}
-@media(max-width:600px){.contact{padding:24px 16px}.socials{gap:9px}.social{min-height:54px;border-radius:14px}.footer{padding-bottom:max(30px,env(safe-area-inset-bottom))}}
-@media(prefers-reduced-motion:reduce){.social:active{transform:none}}
-
-/* Santa hat overlay: keep logo.svg untouched and animate only the seasonal accessory */
-.logo-hat-wrap{position:relative;display:inline-grid;place-items:center;isolation:isolate}
-.mark-wrap{width:43px;height:43px;flex:none}
-.hero-mark-wrap{width:108px;height:108px;z-index:1;animation:float 5s ease-in-out infinite}
-.logo-hat-wrap .mark,.logo-hat-wrap .hero-mark{display:block}
-.hero-mark-wrap .hero-mark{width:100%;height:100%;animation:none}
-.santa-hat{position:absolute;z-index:3;top:-13%;right:-3%;width:48%;height:37%;transform:rotate(15deg);transform-origin:75% 90%;pointer-events:none;animation:hatSway 4.8s ease-in-out infinite}
-.santa-hat:before{content:"";position:absolute;left:10%;top:0;width:78%;height:83%;background:linear-gradient(145deg,#ff6257 0%,#df2029 58%,#a90f20 100%);clip-path:polygon(0 100%,20% 35%,58% 0,100% 18%,77% 100%);border-radius:45% 55% 8% 8%;filter:drop-shadow(0 2px 3px rgba(0,0,0,.28))}
-.santa-hat:after{content:"";position:absolute;left:1%;bottom:5%;width:92%;height:24%;border-radius:50%;background:linear-gradient(180deg,#fff 0%,#e6e9e5 100%);box-shadow:0 2px 5px rgba(0,0,0,.2),0 0 8px rgba(255,255,255,.24)}
-.santa-hat i{position:absolute;right:-3%;top:-5%;width:23%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 32% 25%,#fff 0 12%,#f4f4ee 45%,#d7dfdc 100%);box-shadow:0 1px 5px rgba(0,0,0,.22);z-index:2}
-.mark-wrap .santa-hat{top:-10%;right:-10%;width:55%;height:43%}
-@keyframes hatSway{0%,100%{transform:rotate(13deg)}50%{transform:rotate(18deg) translateY(-2px)}}
-/* Gentle reveal on scroll; content remains visible if scripting is unavailable */
-.reveal-ready .reveal-on-scroll{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
-.reveal-ready .reveal-on-scroll.is-visible{opacity:1;transform:translateY(0)}
-.cards .card:nth-child(2){transition-delay:.1s}.cards .card:nth-child(3){transition-delay:.2s}
-.reveal-ready .card{opacity:0;transform:translateY(16px);transition:opacity .65s ease,transform .65s ease}
-.reveal-ready .card.is-visible{opacity:1;transform:translateY(0)}
-@media(max-width:700px){.hero-mark-wrap{width:91px;height:91px}.santa-hat{top:-14%;right:-5%;width:51%;height:39%}}
-@media(prefers-reduced-motion:reduce){.hero-mark-wrap,.santa-hat{animation:none!important}.reveal-ready .reveal-on-scroll{opacity:1;transform:none;transition:none}}
-
-/* Pause decorative motion while the page is in the background */
-.page-hidden *,
-.page-hidden *::before,
-.page-hidden *::after{animation-play-state:paused!important}
-@media(prefers-reduced-motion:reduce){.reveal-ready .card{opacity:1;transform:none;transition:none}}
-/* Gentle stagger for the three feature cards on first reveal */
-.reveal-ready .card:nth-child(1){transition-delay:.06s}
-.reveal-ready .card:nth-child(2){transition-delay:.16s}
-.reveal-ready .card:nth-child(3){transition-delay:.26s}
+:root{color-scheme:dark;--bg:#090c14;--panel:#101725;--text:#f5f7fc;--muted:#a6b1c4;--line:rgba(173,190,220,.14);--green:#c4f52b;--mint:#68d9b5}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0%,rgba(47,116,91,.19),transparent 42%),var(--bg);color:var(--text);font-family:'Cairo',system-ui,sans-serif;overflow-x:hidden}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.13;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:54px 54px;mask-image:linear-gradient(#000,transparent 85%)}
+.wrap{width:min(1060px,calc(100% - 38px));margin:auto;position:relative;z-index:1}
+header{height:88px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(173,190,220,.08)}
+.brand{display:flex;align-items:center;gap:11px;font-size:22px;font-weight:900;letter-spacing:-.4px}
+.brand img{width:43px;height:43px;object-fit:contain}
+.brand b{color:var(--green)}
+.status-pill{display:flex;align-items:center;gap:9px;padding:8px 14px;border:1px solid rgba(196,245,43,.2);border-radius:30px;background:rgba(196,245,43,.045);font-size:12px;color:#dce9c1}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 12px rgba(104,217,181,.65)}
+main{text-align:center;padding:76px 0 78px}
+.logo-stage{width:142px;height:142px;margin:0 auto 28px;display:grid;place-items:center;position:relative}
+.logo-stage:before{content:"";position:absolute;inset:0;border:1px solid rgba(196,245,43,.22);border-radius:42px;transform:rotate(45deg);background:linear-gradient(145deg,rgba(196,245,43,.055),rgba(104,217,181,.025))}
+.logo-stage:after{content:"";position:absolute;inset:15px;border:1px solid rgba(104,217,181,.14);border-radius:35px;transform:rotate(45deg)}
+.logo-stage img{width:88px;height:88px;object-fit:contain;position:relative;z-index:1;filter:drop-shadow(0 0 22px rgba(196,245,43,.18))}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;margin-bottom:17px;padding:7px 14px;border:1px solid rgba(196,245,43,.2);border-radius:30px;background:rgba(196,245,43,.045);color:#d9edaa;font-size:12px;font-weight:700}
+h1{max-width:820px;margin:0 auto 17px;font-size:clamp(35px,6vw,64px);line-height:1.35;font-weight:900;letter-spacing:-1.4px}
+h1 span{background:linear-gradient(100deg,#fff 5%,#d8f58b 55%,#78d9b5 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{max-width:680px;margin:0 auto;color:var(--muted);font-size:clamp(15px,2vw,19px);line-height:2.1}
+.lead strong{color:#f0f5e7}
+.actions{display:flex;justify-content:center;gap:11px;flex-wrap:wrap;margin-top:29px}
+.action{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-height:46px;padding:10px 20px;border-radius:13px;text-decoration:none;font:700 13px 'Cairo',sans-serif;transition:transform .2s,border-color .2s,background .2s}
+.action.primary{background:var(--green);color:#11170a;box-shadow:0 8px 28px rgba(196,245,43,.12)}
+.action.secondary{border:1px solid var(--line);background:rgba(255,255,255,.035);color:#e5ebf5}
+.action:hover{transform:translateY(-2px)}
+.section{padding:10px 0 76px}
+.section-title{text-align:center;font-size:23px;font-weight:800;margin:0 0 8px}
+.section-sub{text-align:center;color:var(--muted);font-size:13px;margin:0 0 25px}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.card{padding:23px 21px;min-height:180px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.012));text-align:right;transition:transform .22s,border-color .22s}
+.card:hover{transform:translateY(-4px);border-color:rgba(196,245,43,.28)}
+.ico{width:44px;height:44px;display:grid;place-items:center;margin-bottom:15px;border-radius:14px;background:rgba(196,245,43,.09);border:1px solid rgba(196,245,43,.15);color:var(--green)}
+.ico svg{width:22px;height:22px}
+.card h2{font-size:16px;margin:0 0 6px}
+.card p{font-size:12px;line-height:1.9;color:var(--muted);margin:0}
+.contact{margin:0 0 54px;padding:25px 20px;border:1px solid var(--line);border-radius:21px;background:rgba(255,255,255,.025);text-align:center}
+.contact .section-sub{margin-bottom:17px}
+.socials{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.social{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:132px;min-height:43px;padding:9px 15px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.025);color:#e8edf5;text-decoration:none;font-size:12px;font-weight:700;transition:border-color .2s,background .2s}
+.social:hover{border-color:rgba(196,245,43,.35);background:rgba(196,245,43,.05)}
+.social svg{width:18px;height:18px}
+footer{border-top:1px solid var(--line);padding:20px 0 27px;display:flex;justify-content:space-between;gap:12px;color:#8490a5;font-size:11px}
+footer strong{color:#bdc9d9}
+@media(max-width:700px){.wrap{width:calc(100% - 30px)}header{height:73px}.brand{font-size:19px}.brand img{width:38px;height:38px}.status-pill{font-size:10px;padding:7px 10px}main{padding:55px 0 58px}.logo-stage{width:118px;height:118px;margin-bottom:25px}.logo-stage img{width:75px;height:75px}h1{letter-spacing:-.7px}.cards{grid-template-columns:1fr;gap:10px}.card{min-height:0;padding:18px;display:grid;grid-template-columns:45px 1fr;column-gap:13px;align-items:center}.ico{grid-row:span 2;margin:0}.card h2{align-self:end}.card p{align-self:start}.section{padding-bottom:52px}.contact{margin-bottom:38px;padding:22px 14px}.socials{gap:8px}.social{min-width:calc(50% - 5px)}footer{flex-direction:column;text-align:center;gap:4px;padding-bottom:max(25px,env(safe-area-inset-bottom))}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
 <body>
-<div class="holiday-garland" aria-hidden="true"></div><div class="holiday-bell" aria-hidden="true">🔔</div><div class="holiday-frame" aria-hidden="true"><span class="hanging-ornament one"></span><span class="hanging-ornament two"></span><span class="hanging-ornament three"></span><span class="hanging-ornament four"></span></div><div class="edge-tree left" aria-hidden="true">🎄</div><div class="edge-tree right" aria-hidden="true">🎄</div>
-<div class="festive-sparkles" aria-hidden="true"><i style="left:12%;top:24%;animation-delay:-1s">✦</i><i style="left:27%;top:57%;animation-delay:-3s">✧</i><i style="left:44%;top:18%;animation-delay:-2s">✦</i><i style="left:68%;top:35%;animation-delay:-4s">✧</i><i style="left:84%;top:62%;animation-delay:-1.8s">✦</i><i style="left:93%;top:22%;animation-delay:-3.5s">✧</i><i style="left:7%;top:72%;animation-delay:-2.6s">✦</i></div><div class="snow" aria-hidden="true"><i style="left:4%;animation-duration:13s"></i><i style="left:10%;animation-duration:17s;animation-delay:-5s"></i><i style="left:16%;animation-duration:15s;animation-delay:-9s"></i><i style="left:22%;animation-duration:19s;animation-delay:-11s"></i><i style="left:29%;animation-duration:14s;animation-delay:-7s"></i><i style="left:35%;animation-duration:18s;animation-delay:-3s"></i><i style="left:42%;animation-duration:16s;animation-delay:-8s"></i><i style="left:48%;animation-duration:20s;animation-delay:-13s"></i><i style="left:54%;animation-duration:13s;animation-delay:-4s"></i><i style="left:60%;animation-duration:17s;animation-delay:-10s"></i><i style="left:66%;animation-duration:15s;animation-delay:-6s"></i><i style="left:72%;animation-duration:19s;animation-delay:-12s"></i><i style="left:78%;animation-duration:14s;animation-delay:-2s"></i><i style="left:84%;animation-duration:18s;animation-delay:-9s"></i><i style="left:90%;animation-duration:16s;animation-delay:-5s"></i><i style="left:96%;animation-duration:20s;animation-delay:-14s"></i><i style="left:7%;animation-duration:14s;animation-delay:-0s"></i><i style="left:24%;animation-duration:16s;animation-delay:-1.7s"></i><i style="left:41%;animation-duration:18s;animation-delay:-3.4s"></i><i style="left:58%;animation-duration:20s;animation-delay:-5.1s"></i><i style="left:75%;animation-duration:22s;animation-delay:-6.8s"></i><i style="left:92%;animation-duration:14s;animation-delay:-8.5s"></i><i style="left:9%;animation-duration:16s;animation-delay:-10.2s"></i><i style="left:26%;animation-duration:18s;animation-delay:-11.9s"></i><i style="left:43%;animation-duration:20s;animation-delay:-13.6s"></i><i style="left:60%;animation-duration:22s;animation-delay:-15.299999999999999s"></i><i style="left:77%;animation-duration:14s;animation-delay:-17s"></i><i style="left:94%;animation-duration:16s;animation-delay:-18.7s"></i></div>
 <div class="wrap">
-<header class="top">
-  <div class="brand">
-    <span class="logo-hat-wrap mark-wrap"><img class="mark" src="logo.svg" alt="" aria-hidden="true"><span class="santa-hat" aria-hidden="true"><i></i></span></span>
-    <span>كــلــمــة <b>AI</b></span>
-  </div>
-  <div class="top-note"><i class="dot"></i> نعمل على تجهيز الإطلاق</div>
+<header>
+  <div class="brand"><img src="logo.svg" alt="شعار كلمة AI"><span>كلمة <b>AI</b></span></div>
+  <div class="status-pill"><i class="dot"></i> نعمل على تجهيز الإطلاق</div>
 </header>
-<main class="reveal-on-scroll">
-  <div class="orbit"><div class="orbit-glow"></div>
-    <span class="logo-hat-wrap hero-mark-wrap"><img class="hero-mark" src="logo.svg" alt="شعار كلمة AI"><span class="santa-hat" aria-hidden="true"><i></i></span></span>
-  </div>
-  <div class="christmas-label">✦ Merry Christmas · موسم الأعياد ✦</div>
-  <div class="eyebrow"><i class="dot"></i> مساحة جديدة من الذكاء والإبداع قيد التجهيز</div>
-  <h1>نحن نُهيّئ لك<br><span>تجربة تستحق الانتظار</span></h1>
-  <p class="lead">في <strong>كلمة AI</strong> نعمل على بناء مساحة عربية تجمع الذكاء، المعرفة والإبداع في تجربة واحدة. نضع اللمسات الأخيرة لنعود إليك بشيء مختلف.</p>
-  <div class="status"><div class="status-head"><strong>كلمة AI — قيد التطوير</strong><small>نعمل خلف الكواليس ✦</small></div><div class="track"><i></i></div></div>
+<main>
+  <div class="logo-stage"><img src="logo.svg" alt="شعار كلمة AI"></div>
+  <div class="eyebrow"><i class="dot"></i> مساحة عربية للذكاء والمعرفة والإبداع</div>
+  <h1>نُقرّب إليك الذكاء،<br><span>ونفتح لك آفاقاً جديدة</span></h1>
+  <p class="lead">في <strong>كلمة AI</strong> نعمل على بناء تجربة عربية تجمع المحادثة الذكية والبحث والمعرفة والأدوات الإبداعية في مساحة واحدة، بتصميم بسيط يساعدك على التركيز والإنجاز.</p>
+  <div class="actions"><a class="action primary" href="#features">اكتشف ما نُحضّره <span aria-hidden="true">←</span></a><a class="action secondary" href="#contact">تابع أخبار كلمة AI</a></div>
 </main>
-<section class="countdown reveal-on-scroll" aria-label="العد التنازلي لعيد الميلاد"><div class="countdown-sparkle" aria-hidden="true">✦</div><h2 id="countdown-title"><span class="countdown-tree" aria-hidden="true">🎄</span><span id="countdown-title-text">متبقي على عيد الميلاد (الكريسماس)</span></h2><div class="time-grid" id="christmasTimer"><div class="time-unit"><strong id="cd-days">--</strong><span>يوم</span></div><div class="time-unit"><strong id="cd-hours">--</strong><span>ساعة</span></div><div class="time-unit"><strong id="cd-minutes">--</strong><span>دقيقة</span></div><div class="time-unit"><strong id="cd-seconds">--</strong><span>ثانية</span></div></div><p class="countdown-note" id="cd-note">حتى 25 ديسمبر · بتوقيت الأردن</p></section>
-<section class="section reveal-on-scroll" id="features">
-  <h2 class="section-title">ما الذي نُحضّره لك؟</h2>
-  <p class="section-sub">تجربة متكاملة، بتفاصيل صُممت لتجعل إنجازك أسهل.</p>
+<section class="section" id="features">
+  <h2 class="section-title">تجربة واحدة، إمكانيات متعددة</h2>
+  <p class="section-sub">نعمل على جمع الأدوات التي تحتاجها في مكان واحد.</p>
   <div class="cards">
-    <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h6"/></svg></div><h2>محادثة تفهمك</h2><p>مساعد ذكي يساعدك على التفكير والكتابة والتعلّم وإنجاز مهامك بسلاسة.</p></article>
+    <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h6"/></svg></div><h2>محادثة تفهمك</h2><p>مساعد ذكي يدعم التفكير والكتابة والتعلّم وإنجاز المهام بسلاسة.</p></article>
     <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M8 10h5M10.5 7.5v5"/></svg></div><h2>معرفة تصل إليها</h2><p>بحث مباشر يساعدك على الوصول إلى المعلومات واكتشاف المصادر ذات الصلة.</p></article>
-    <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></div><h2>أدوات تفتح أفكارك</h2><p>مساحة واحدة تجمع أدوات تساعدك على تحويل أفكارك إلى نتائج ملموسة.</p></article>
+    <article class="card"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg></div><h2>أدوات تفتح أفكارك</h2><p>أدوات عملية تساعدك على تحويل الأفكار إلى نتائج ملموسة.</p></article>
   </div>
 </section>
-<section class="contact reveal-on-scroll" id="contact"><h2 class="section-title">يسعدنا تواصلك معنا 💚</h2><p class="section-sub" style="margin-bottom:0">تابع كلمة AI وكن قريباً من كل جديد.</p><div class="socials"><a class="social" href="https://www.facebook.com/share/1Fq8ke4wan/" target="_blank" rel="noopener noreferrer" aria-label="صفحة كلمة AI على فيسبوك"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z"/></svg>Facebook</a><a class="social" href="https://www.instagram.com/ahmadalnawiseh?hvrq=MXF3a2pya2hoYzdhbg==" target="_blank" rel="noopener noreferrer" aria-label="حساب كلمة AI على إنستغرام"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Instagram</a><a class="social" href="https://www.snapchat.com/add/ahmad.alnawiseh?share_id=cB3lz2flRvY&locale=ar-EG" target="_blank" rel="noopener noreferrer" aria-label="حساب كلمة AI على سناب شات"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5c-2.7 0-4.4 2-4.4 5.2 0 .8.1 1.7.2 2.4-.4.3-1.1.5-1.8.5-.4 0-.8-.1-1.1-.2-.2-.1-.5 0-.6.3-.1.3.1.6.4.7.6.3 1.3.4 2 .4.6 0 1.2-.1 1.7-.3-.7 1.8-2.1 3.1-4.3 4.1-.3.1-.4.4-.3.7.1.2.3.3.5.3.7 0 1.1.4 1.5 1 .5.7 1.1 1.4 2.7 1.4.8 0 1.5-.2 2.1-.4.5-.2 1-.3 1.4-.3s.9.1 1.4.3c.6.2 1.3.4 2.1.4 1.6 0 2.2-.7 2.7-1.4.4-.6.8-1 1.5-1 .2 0 .4-.1.5-.3.1-.3 0-.6-.3-.7-2.2-1-3.6-2.3-4.3-4.1.5.2 1.1.3 1.7.3.7 0 1.4-.1 2-.4.3-.1.5-.4.4-.7-.1-.3-.4-.4-.6-.3-.3.1-.7.2-1.1.2-.7 0-1.4-.2-1.8-.5.1-.7.2-1.6.2-2.4 0-3.2-1.7-5.2-4.4-5.2Z"/></svg>Snapchat</a></div></section>
-<div class="holiday-lanterns" aria-hidden="true"><span class="holiday-lantern">🏮</span><span class="holiday-lantern">🏮</span><span class="holiday-lantern">🏮</span></div><div class="holiday-scene" aria-hidden="true"><span class="scene-tree">🎄</span><span class="scene-gifts">🎁🎁</span><span class="scene-snowman">☃️</span><span class="scene-gifts">🎁🎁</span><span class="scene-tree">🎄</span><span class="scene-sparkle a">✦</span><span class="scene-sparkle b">✧</span></div>
-<footer class="footer"><span>© كلمة AI — كل فكرة تبدأ بكلمة.</span><strong>قريباً… وبشيء يستحق الانتظار</strong></footer>
+<section class="contact" id="contact">
+  <h2 class="section-title">ابقَ على تواصل معنا</h2>
+  <p class="section-sub">تابع حسابات كلمة AI لتصلك آخر التحديثات.</p>
+  <div class="socials">
+    <a class="social" href="https://www.facebook.com/share/1Fq8ke4wan/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 21v-8h2.7l.4-3.1h-3.1v-2c0-.9.3-1.5 1.6-1.5h1.7V3.6c-.3 0-1.3-.1-2.5-.1-2.5 0-4.2 1.5-4.2 4.3v2.1H7.3V13h2.8v8h3.4Z"/></svg>Facebook</a>
+    <a class="social" href="https://www.instagram.com/ahmadalnawiseh?hvrq=MXF3a2pya2hoYzdhbg==" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.5 6.5h.01"/></svg>Instagram</a>
+    <a class="social" href="https://www.snapchat.com/add/ahmad.alnawiseh?share_id=cB3lz2flRvY&locale=ar-EG" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5c-2.7 0-4.4 2-4.4 5.2 0 .8.1 1.7.2 2.4-.4.3-1.1.5-1.8.5-.4 0-.8-.1-1.1-.2-.2-.1-.5 0-.6.3-.1.3.1.6.4.7.6.3 1.3.4 2 .4.6 0 1.2-.1 1.7-.3-.7 1.8-2.1 3.1-4.3 4.1-.3.1-.4.4-.3.7.1.2.3.3.5.3.7 0 1.1.4 1.5 1 .5.7 1.1 1.4 2.7 1.4.8 0 1.5-.2 2.1-.4.5-.2 1-.3 1.4-.3s.9.1 1.4.3c.6.2 1.3.4 2.1.4 1.6 0 2.2-.7 2.7-1.4.4-.6.8-1 1.5-1 .2 0 .4-.1.5-.3.1-.3 0-.6-.3-.7-2.2-1-3.6-2.3-4.3-4.1.5.2 1.1.3 1.7.3.7 0 1.4-.1 2-.4.3-.1.5-.4.4-.7-.1-.3-.4-.4-.6-.3-.3.1-.7.2-1.1.2-.7 0-1.4-.2-1.8-.5.1-.7.2-1.6.2-2.4 0-3.2-1.7-5.2-4.4-5.2Z"/></svg>Snapchat</a>
+  </div>
+</section>
+<footer><span>© كلمة AI — كل فكرة تبدأ بكلمة.</span><strong>ذكاء أقرب إليك، وتجربة صُممت لك.</strong></footer>
 </div>
-<script>
-(()=>{const pad=n=>String(n).padStart(2,"0");const ammanDate=()=>{const parts=new Intl.DateTimeFormat("en",{timeZone:"Asia/Amman",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());return Object.fromEntries(parts.filter(p=>p.type!=="literal").map(p=>[p.type,p.value]))};let previous={};function tick(){const local=ammanDate();const isChristmas=local.month==="12"&&local.day==="25";let seconds=0;if(!isChristmas){let year=Number(local.year);let end=new Date(year+"-12-25T00:00:00+03:00").getTime();if(Date.now()>=end)end=new Date((year+1)+"-12-25T00:00:00+03:00").getTime();seconds=Math.max(0,Math.floor((end-Date.now())/1000))}const values={"cd-days":Math.floor(seconds/86400),"cd-hours":Math.floor(seconds%86400/3600),"cd-minutes":Math.floor(seconds%3600/60),"cd-seconds":seconds%60};for(const [id,value] of Object.entries(values)){const el=document.getElementById(id);if(!el)continue;const next=pad(value);if(previous[id]!==next){el.textContent=next;el.classList.remove("digit-tick");void el.offsetWidth;el.classList.add("digit-tick");previous[id]=next}}const title=document.getElementById("countdown-title-text");const note=document.getElementById("cd-note");if(isChristmas){if(title)title.textContent="عيد ميلاد سعيد!";if(note)note.textContent="كل عام وأنتم بخير · أجواء مليئة بالفرح والمحبة 🎄"}else{if(title)title.textContent="متبقي على عيد الميلاد (الكريسماس)";if(note)note.textContent="حتى 25 ديسمبر · بتوقيت الأردن"}}let timer=null;function startTimer(){if(timer===null){tick();timer=setInterval(tick,1000)}}function stopTimer(){if(timer!==null){clearInterval(timer);timer=null}}const syncVisibility=()=>{const hidden=document.hidden;document.documentElement.classList.toggle("page-hidden",hidden);if(hidden)stopTimer();else startTimer()};document.addEventListener("visibilitychange",syncVisibility);syncVisibility()})();
-
-(()=>{const targets=document.querySelectorAll(".reveal-on-scroll,.card");if(!targets.length)return;document.documentElement.classList.add("reveal-ready");if(!("IntersectionObserver"in window)){targets.forEach(el=>el.classList.add("is-visible"));return}const observer=new IntersectionObserver(entries=>{entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-visible");observer.unobserve(entry.target)}})},{threshold:.12,rootMargin:"0px 0px -35px 0px"});targets.forEach(el=>observer.observe(el));})();
-</script>
 </body>
 </html>
