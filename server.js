@@ -70,6 +70,7 @@ function buildDeveloperSearchRunRow(snapshot) {
   const lanes = Array.isArray(snapshot.searchLanes) ? snapshot.searchLanes.slice(0, 30).map(item => ({
     lane: String(item?.lane || "general").slice(0, 64),
     returned: safeSearchRunCount(item?.returned),
+    duration_ms: item?.durationMs == null ? null : safeSearchRunCount(item.durationMs),
     ranked: safeSearchRunCount(item?.ranked),
     validated: safeSearchRunCount(item?.validated),
     selected: safeSearchRunCount(item?.selected),
@@ -3695,20 +3696,27 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       ? 8 + (asksHealthcareAi ? 4 : 0) + (asksIndustrialAi ? 4 : 0) + (isNamedAiCompanyComparison ? namedAiCompanyTargets.length : 0)
       : isBusinessAiToolsQueryRequest ? 6 : 3);
     const uniqueSearchQueries = uniqueSearchPlan.map(item => item.query);
-    const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(item =>
-      searchWithProviders(item.query, 8, controller.signal, {
-        topic: item.topic || (isTimeSensitive ? "news" : "general"),
-        ...(item.includeDomains ? { includeDomains: item.includeDomains, includeDomainsMode: "prefer" } : {}),
-        ...(requestedDateRange ? {
-          startDate: requestedDateRange.startDate,
-          endDate: requestedDateRange.endDate,
-          strictPublishedDate: true
-        } : {})
-      })
-    ));
+    const searchLaneDurations = [];
+    const searchAttempts = await Promise.allSettled(uniqueSearchPlan.map(async (item, index) => {
+      const laneStartedAt = Date.now();
+      try {
+        return await searchWithProviders(item.query, 8, controller.signal, {
+          topic: item.topic || (isTimeSensitive ? "news" : "general"),
+          ...(item.includeDomains ? { includeDomains: item.includeDomains, includeDomainsMode: "prefer" } : {}),
+          ...(requestedDateRange ? {
+            startDate: requestedDateRange.startDate,
+            endDate: requestedDateRange.endDate,
+            strictPublishedDate: true
+          } : {})
+        });
+      } finally {
+        searchLaneDurations[index] = Math.max(0, Date.now() - laneStartedAt);
+      }
+    }));
     const searchLaneDiagnostics = uniqueSearchPlan.map((plan, index) => ({
       lane: plan.lane || "general",
       returned: searchAttempts[index].status === "fulfilled" ? searchAttempts[index].value.length : 0,
+      durationMs: searchLaneDurations[index] ?? null,
       failed: searchAttempts[index].status === "rejected"
     }));
     let webResults = searchAttempts
