@@ -1,6 +1,7 @@
 
 const { randomUUID, createHash, createHmac, timingSafeEqual } = require("node:crypto");
 const v8 = require("node:v8");
+const vm = require("node:vm");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
@@ -1289,6 +1290,173 @@ app.get("/api/developer/diagnostics", async (req, res) => {
     },
     environment: "test"
   });
+});
+
+// فحص مصدر المشروع — قراءة فقط، للمسؤول بعد فتح لوحة المطوّر.
+const developerCodeScanLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 2,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد فحوصات ملفات المشروع. حاول بعد خمس دقائق." }
+});
+
+function requireDeveloperCodeScanAccess(req, res) {
+  res.setHeader("Cache-Control", "no-store");
+  if (!isDeveloperAdmin(req)) {
+    res.status(req.authenticatedUser?.id ? 403 : 401).json({ error: "غير مصرح بفحص ملفات المشروع." });
+    return false;
+  }
+  if (!verifyDeveloperPanelToken(req)) {
+    res.status(423).json({ error: "أدخل الرقم السري لفتح لوحة المطوّر مجدداً." });
+    return false;
+  }
+  return true;
+}
+
+app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) => {
+  if (!requireDeveloperCodeScanAccess(req, res)) return;
+  const repository = "ahmadalnwaesh1996/Kelma-Ai";
+  const branch = "auth-integration";
+  const headers = {
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "User-Agent": "Kelma-AI-Developer-ReadOnly-Scanner"
+  };
+  try {
+    const branchResponse = await fetch("https://api.github.com/repos/" + repository + "/branches/" + branch, {
+      headers, signal: AbortSignal.timeout(10000)
+    });
+    if (!branchResponse.ok) throw new Error("GITHUB_BRANCH_READ_FAILED");
+    const branchInfo = await branchResponse.json();
+    const commitSha = String(branchInfo?.commit?.sha || "");
+    if (!/^[a-f0-9]{40}$/i.test(commitSha)) throw new Error("GITHUB_COMMIT_INVALID");
+
+    const sourcePaths = ["app.js", "server.js", "package.json", "index.html", "style.css"];
+    const lockPaths = ["package-lock.json", "pnpm-lock.yaml", "yarn.lock"];
+    const readRawFile = async path => {
+      const response = await fetch("https://raw.githubusercontent.com/" + repository + "/" + commitSha + "/" + path, {
+        headers: { "User-Agent": headers["User-Agent"] },
+        signal: AbortSignal.timeout(15000)
+      });
+      if (!response.ok) return { path, available: false, status: response.status };
+      const content = await response.text();
+      if (content.length > 2500000) throw new Error("SOURCE_FILE_TOO_LARGE");
+      return { path, available: true, content };
+    };
+    const [sourceResults, lockResults] = await Promise.all([
+      Promise.all(sourcePaths.map(readRawFile)),
+      Promise.all(lockPaths.map(readRawFile))
+    ]);
+    const missingSources = sourceResults.filter(item => !item.available).map(item => item.path);
+    if (missingSources.length) throw new Error("SOURCE_FILES_UNAVAILABLE");
+    const files = Object.fromEntries(sourceResults.map(item => [item.path, item.content]));
+    const findings = [];
+    const syntaxChecks = [];
+
+    for (const path of ["app.js", "server.js"]) {
+      try {
+        new vm.Script("(function(exports, require, module, __filename, __dirname) {\n" + files[path] + "\n})", { filename: path });
+        syntaxChecks.push({ file: path, passed: true });
+      } catch (error) {
+        syntaxChecks.push({ file: path, passed: false });
+        const match = String(error?.message || "").match(/:(\d+)(?::\d+)?/);
+        findings.push({
+          id: "syntax-" + path,
+          type: "syntax",
+          severity: "high",
+          title: "خطأ في صياغة JavaScript",
+          file: path,
+          line: match ? Number(match[1]) : null,
+          detail: "تعذر تحليل الملف نحوياً: " + String(error?.message || "خطأ غير محدد").slice(0, 180),
+          recommendation: "راجع موضع الخطأ ثم أعد فحص الصياغة قبل النشر."
+        });
+      }
+    }
+
+    try {
+      JSON.parse(files["package.json"]);
+      syntaxChecks.push({ file: "package.json", passed: true });
+    } catch (error) {
+      syntaxChecks.push({ file: "package.json", passed: false });
+      findings.push({
+        id: "json-package",
+        type: "syntax",
+        severity: "high",
+        title: "ملف إعدادات الحزم ليس JSON صالحاً",
+        file: "package.json",
+        line: null,
+        detail: String(error?.message || "تعذر تحليل JSON").slice(0, 180),
+        recommendation: "صحح تنسيق package.json ثم أعد الفحص."
+      });
+    }
+
+    const htmlSinkLines = [];
+    files["app.js"].split("\n").forEach((line, index) => {
+      if (/\b(?:innerHTML|outerHTML)\s*=|\binsertAdjacentHTML\s*\(|\bdocument\.write\s*\(/.test(line)) {
+        htmlSinkLines.push(index + 1);
+      }
+    });
+    if (htmlSinkLines.length) {
+      findings.push({
+        id: "html-output-review",
+        type: "manual_review",
+        severity: "review",
+        title: "مواضع إخراج HTML تحتاج تتبع مصدر البيانات",
+        file: "app.js",
+        lines: htmlSinkLines.slice(0, 40),
+        count: htmlSinkLines.length,
+        detail: "رُصدت مواضع تستخدم واجهات إدراج HTML. وجودها لا يثبت وجود ثغرة؛ يلزم تتبع مصدر كل قيمة والتحقق من ترميزها في سياق الاستخدام.",
+        recommendation: "راجع المواضع المحددة وتأكد أن كل بيانات المستخدم أو المصادر الخارجية تمر بترميز سياقي موثوق قبل إدراجها."
+      });
+    }
+
+    const availableLockfiles = lockResults.filter(item => item.available).map(item => item.path);
+    if (!availableLockfiles.length) {
+      findings.push({
+        id: "dependency-lockfile-missing",
+        type: "coverage",
+        severity: "info",
+        title: "تعذر إجراء تدقيق موثوق لاعتماديات الحزم",
+        file: "package.json",
+        line: null,
+        detail: "لم يُعثر على package-lock.json أو pnpm-lock.yaml أو yarn.lock في لقطة الفرع المفحوصة.",
+        recommendation: "أضف ملف قفل للحزم ثم نفّذ تدقيقاً مخصصاً للاعتماديات."
+      });
+    }
+
+    const failedSyntax = syntaxChecks.filter(item => !item.passed).length;
+    const reviewCount = findings.filter(item => item.severity === "review").length;
+    return res.json({
+      success: true,
+      mode: "read_only",
+      repository,
+      branch,
+      commitSha,
+      checkedAt: new Date().toISOString(),
+      filesChecked: sourcePaths,
+      syntaxChecks,
+      lockfiles: availableLockfiles,
+      findings,
+      summary: {
+        filesChecked: sourcePaths.length,
+        syntaxPassed: syntaxChecks.filter(item => item.passed).length,
+        syntaxFailed: failedSyntax,
+        manualReviewItems: reviewCount,
+        totalFindings: findings.length
+      },
+      coverageNote: "هذا فحص قواعد أولي محدود وليس اختبار اختراق أو SAST شاملاً. لم تُفحص الاعتماديات بحثاً عن CVE لغياب ملف قفل، ولم تُنفذ أي كتابة على المستودع."
+    });
+  } catch (error) {
+    const code = String(error?.message || "");
+    const status = code === "SOURCE_FILES_UNAVAILABLE" ? 502 : 503;
+    console.error("Developer source scan failed:", { requestId: req.requestId, code: code.slice(0, 80) || "unknown" });
+    return res.status(status).json({
+      error: code === "GITHUB_BRANCH_READ_FAILED" ? "تعذر قراءة فرع التطوير من GitHub."
+        : code === "SOURCE_FILES_UNAVAILABLE" ? "تعذر قراءة بعض ملفات المصدر المطلوبة."
+        : "تعذر إكمال فحص ملفات المشروع حالياً."
+    });
+  }
 });
 
 // اختبار اتصال فعلي بمزود الذكاء الاصطناعي، بطلب قصير لا يتضمن بيانات مستخدمين.
