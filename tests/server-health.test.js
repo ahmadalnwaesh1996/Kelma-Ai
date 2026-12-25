@@ -631,6 +631,28 @@ test("Kelma AI chat input validation and guest daily limit", async t => {
   assert.equal(empty.status, 400);
   assert.match((await empty.json()).error, /اكتب رسالة/);
 
+  // Empty user messages must be rejected even if a previous history is supplied.
+  const emptyWithHistory = await fetch(server.baseUrl + "/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      message: "   ",
+      history: [{ role: "user", text: "سؤال سابق" }, { role: "model", text: "إجابة سابقة" }],
+      images: []
+    })
+  });
+  assert.equal(emptyWithHistory.status, 400);
+  assert.match((await emptyWithHistory.json()).error, /اكتب رسالة/);
+
+  // Streaming must reject empty input before opening an SSE response or contacting a provider.
+  const emptyStream = await fetch(server.baseUrl + "/api/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "   ", history: [{ role: "user", text: "سؤال سابق" }] })
+  });
+  assert.equal(emptyStream.status, 400);
+  assert.match((await emptyStream.json()).error, /اكتب رسالة/);
+
   for (let attempt = 1; attempt <= 9; attempt++) {
     const invalidImage = await fetch(server.baseUrl + "/api/chat", {
       method: "POST",
