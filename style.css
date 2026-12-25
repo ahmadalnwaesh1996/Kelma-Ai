@@ -31758,6 +31758,43 @@ html[data-theme="light"] #view .developer-copilot-repair-review{background:rgba(
  #view .developer-code-scan-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
  #view .developer-code-scan-finding-top{flex-direction:column}
 }
+/* 2.8.251 — keep the smart repair report aligned and readable on narrow screens. */
+#view .developer-repair-report{
+  display:grid;width:100%;max-width:100%;min-width:0;box-sizing:border-box;
+  overflow:hidden;align-self:stretch;justify-self:stretch;text-align:start;
+}
+#view .developer-repair-report *,
+#view .developer-repair-report *::before,
+#view .developer-repair-report *::after{box-sizing:border-box;min-width:0}
+#view .developer-repair-report .developer-code-scan-meta{width:100%;align-items:flex-start}
+#view .developer-repair-report .developer-code-scan-meta strong{flex:1 1 100%;overflow-wrap:anywhere}
+#view .developer-repair-report .developer-code-scan-summary{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
+#view .developer-repair-report .developer-code-scan-findings{display:grid;gap:9px;width:100%;max-width:100%;min-width:0}
+#view .developer-repair-report .developer-code-scan-findings h4{margin:2px 0 0;font-size:11px;line-height:1.6;color:var(--text,#e8edf5)}
+#view .developer-repair-report .developer-code-scan-finding{width:100%;max-width:100%;min-width:0;overflow:hidden}
+#view .developer-repair-report .developer-code-scan-finding-top{width:100%;flex-wrap:wrap}
+#view .developer-repair-report .developer-code-scan-finding-top strong{flex:1 1 160px;overflow-wrap:anywhere}
+#view .developer-repair-report .developer-code-scan-finding>small{display:block;line-height:1.8;overflow-wrap:anywhere}
+#view .developer-repair-report .developer-code-scan-context{
+  display:block;width:100%;max-width:100%;min-width:0;margin:2px 0;padding:10px;
+  overflow-x:auto;overflow-y:hidden;white-space:pre-wrap;overflow-wrap:anywhere;
+  direction:ltr;text-align:left;unicode-bidi:plaintext;tab-size:2;
+  border:1px solid var(--border,rgba(148,163,184,.16));border-radius:8px;
+  background:rgba(0,0,0,.16);color:var(--text,#e8edf5);
+  font:10px/1.65 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+#view .developer-repair-report .developer-code-scan-note{display:block;width:100%;overflow-wrap:anywhere}
+#view .developer-repair-report .developer-copilot-repair-open{width:100%;max-width:100%;white-space:normal}
+@media(max-width:560px){
+ #view .developer-repair-report{padding:10px;gap:9px}
+ #view .developer-repair-report .developer-code-scan-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #view .developer-repair-report .developer-code-scan-summary>div{padding:7px}
+ #view .developer-repair-report .developer-code-scan-summary span{font-size:9px;line-height:1.5;overflow-wrap:anywhere}
+ #view .developer-repair-report .developer-code-scan-finding-top{flex-direction:row;align-items:flex-start}
+ #view .developer-repair-report .developer-code-scan-finding-top span{flex:0 0 auto}
+ #view .developer-repair-report .developer-code-scan-context{font-size:9px;padding:8px}
+}
+html[data-theme="light"] #view .developer-repair-report .developer-code-scan-context{background:rgba(15,23,42,.035)}
 /* Direct-search activity stays inside the composer as a compact circular indicator. */
 .thinking-search-indicator{display:inline-grid;place-items:center;width:27px;height:27px;flex:0 0 27px;margin-inline-start:2px;border:1px solid rgba(66,232,244,.28);border-radius:50%;background:rgba(66,232,244,.07);color:var(--lime);}
 .thinking-search-indicator svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;animation:composerSearchPulse 1.6s ease-in-out infinite;}
