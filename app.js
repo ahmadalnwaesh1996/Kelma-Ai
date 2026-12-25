@@ -2992,6 +2992,7 @@ async function deleteKelmaProject(projectId) {
   });
   if (!confirmed) return;
   const userId = getCurrentUserId();
+  const updatedRows = [];
   try {
     const { data: rows, error: readError } = await sb.from('conversations')
       .select('id,metadata')
@@ -3004,15 +3005,17 @@ async function deleteKelmaProject(projectId) {
       return meta.project_id === projectId;
     });
     for (const item of linked) {
-      const meta = typeof item.metadata === 'string'
-        ? (() => { try { return JSON.parse(item.metadata) || {}; } catch { return {}; } })()
-        : { ...(item.metadata || {}) };
+      const originalMetadata = item.metadata && typeof item.metadata === 'object'
+        ? { ...item.metadata }
+        : (() => { try { return JSON.parse(item.metadata || '{}') || {}; } catch { return {}; } })();
+      const meta = { ...originalMetadata };
       delete meta.project_id;
       const { error } = await sb.from('conversations')
         .update({ metadata: meta })
         .eq('id', item.id)
         .eq('user_id', userId);
       if (error) throw error;
+      updatedRows.push({ id: item.id, metadata: originalMetadata });
     }
     const { error: deleteError } = await sb.from('projects')
       .delete()
@@ -3030,8 +3033,22 @@ async function deleteKelmaProject(projectId) {
     render();
     showNotice('تم حذف المشروع، وبقيت محادثاته محفوظة في «كل المحادثات».');
   } catch (error) {
+    const rollbackErrors = [];
+    for (const row of [...updatedRows].reverse()) {
+      try {
+        const { error: rollbackError } = await sb.from('conversations')
+          .update({ metadata: row.metadata })
+          .eq('id', row.id)
+          .eq('user_id', userId);
+        if (rollbackError) throw rollbackError;
+      } catch (rollbackError) {
+        rollbackErrors.push(rollbackError);
+      }
+    }
     console.error('Delete project:', error);
-    showNotice('تعذر حذف المشروع: ' + (error.message || 'حدث خطأ غير معروف'));
+    showNotice(rollbackErrors.length
+      ? 'تعذر حذف المشروع، وفشل التراجع عن بعض تحديثات المحادثات. يلزم فحص ارتباطات المشروع.'
+      : 'تعذر حذف المشروع؛ أعدنا ارتباطات المحادثات التي سبق تحديثها.');
   }
 }
 
