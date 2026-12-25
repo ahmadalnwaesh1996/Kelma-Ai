@@ -3208,14 +3208,10 @@ async function assignConversationToProject(conversationId, projectId) {
       throw new Error('لم يتم تحديث سجل المحادثة؛ تحقق من صلاحية التعديل أو ملكية السجل.');
     }
 
-    const currentConversation = savedConversations.find(item => item.id === conversationId);
-    if (!currentConversation) {
-      throw new Error('لم تعد المحادثة موجودة في القائمة الحالية؛ حدّث القائمة للتحقق من النتيجة.');
-    }
-    if (projectId && !kelmaProjects.some(project => project.id === projectId)) {
-      throw new Error('تغير المشروع المحدد أثناء النقل؛ حدّث قائمة المشاريع للتحقق من النتيجة.');
-    }
-    currentConversation.metadata = data.metadata || metadata;
+    // Refresh both conversations and projects after the confirmed write;
+    // this also reconciles a project deleted or refreshed during the request.
+    await loadSavedConversations(false);
+    if (getCurrentUserId() !== userId) return;
     render();
     showNotice(projectId ? 'تم نقل المحادثة إلى المشروع بنجاح.' : 'تم إخراج المحادثة من المشروع.');
   } catch (error) {
@@ -4030,7 +4026,10 @@ async function renameConversation(id) {
 
       if (error) throw error;
       if (!data) throw new Error('لم يتم العثور على المحادثة أو لا تملك صلاحية تعديلها.');
-      if (getCurrentUserId() !== userId) return;
+      if (getCurrentUserId() !== userId) {
+        modal.remove();
+        return;
+      }
       savedConversations = savedConversations.map(item => item.id === id ? { ...item, ...data } : item);
       close();
       render();
