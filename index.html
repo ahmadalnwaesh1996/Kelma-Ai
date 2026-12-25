@@ -38,13 +38,22 @@ h1{max-width:760px;margin:0 auto 14px;font-size:clamp(36px,6.2vw,65px);line-heig
 h1 span{display:block;background:linear-gradient(100deg,#fff 5%,#d8f58b 53%,#78d9b5 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
 .lead{max-width:650px;margin:0 auto;color:var(--muted);font-size:clamp(15px,2vw,18px);line-height:2.1}
 .lead strong{color:#f0f5e7}
-.progress-card{width:min(520px,100%);margin:32px auto 0;padding:19px 21px 17px;border:1px solid rgba(196,245,43,.2);border-radius:19px;background:linear-gradient(145deg,rgba(21,34,30,.9),rgba(16,23,37,.86));text-align:right;box-shadow:0 18px 55px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.035)}
+.progress-card{width:min(560px,100%);margin:32px auto 0;padding:22px;border:1px solid rgba(196,245,43,.24);border-radius:22px;background:radial-gradient(circle at 15% 50%,rgba(104,217,181,.1),transparent 35%),linear-gradient(145deg,rgba(21,34,30,.94),rgba(16,23,37,.92));text-align:right;box-shadow:0 20px 60px rgba(0,0,0,.22),inset 0 1px rgba(255,255,255,.05)}
+.progress-layout{display:flex;align-items:center;gap:20px}
+.build-counter{width:112px;height:112px;flex:none;position:relative;display:grid;place-items:center;border-radius:50%;background:conic-gradient(from 0deg,rgba(196,245,43,.9),rgba(104,217,181,.2),rgba(196,245,43,.9));padding:2px;box-shadow:0 0 30px rgba(196,245,43,.1);animation:counterGlow 3s ease-in-out infinite}
+.build-counter:before{content:"";position:absolute;inset:7px;border:1px dashed rgba(196,245,43,.4);border-radius:50%;animation:spin 16s linear infinite}
+.build-counter-inner{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;border-radius:50%;background:#101a20;position:relative;z-index:1}
+.build-counter-inner b{font-size:16px;color:var(--green);font-weight:900;letter-spacing:-.5px}
+.build-counter-inner span{margin-top:2px;color:#a9b99a;font-size:9px}
+.progress-copy{flex:1;min-width:0}
 .progress-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.progress-top strong{font-size:13px;color:#eef4e3}
+.progress-top strong{font-size:14px;color:#eef4e3}
 .progress-top span{font-size:11px;color:#a9b99a}
-.progress-track{height:6px;margin-top:14px;border-radius:20px;background:rgba(255,255,255,.08);overflow:hidden}
-.progress-track i{display:block;width:100%;height:100%;border-radius:20px;background:linear-gradient(90deg,rgba(104,217,181,.75),var(--green),rgba(104,217,181,.75));background-size:200% 100%;animation:shimmer 3.5s linear infinite;opacity:.85}
-.progress-caption{margin:9px 0 0;color:#8997a9;font-size:10px}
+.progress-track{height:7px;margin-top:14px;border-radius:20px;background:rgba(255,255,255,.08);overflow:hidden}
+.progress-track i{display:block;width:42%;height:100%;border-radius:20px;background:linear-gradient(90deg,rgba(104,217,181,.75),var(--green),rgba(104,217,181,.75));background-size:200% 100%;animation:shimmer 2.8s linear infinite;box-shadow:0 0 14px rgba(196,245,43,.28)}
+.progress-caption{margin:10px 0 0;color:#a3afbd;font-size:11px;line-height:1.9}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes counterGlow{50%{box-shadow:0 0 38px rgba(196,245,43,.2)}}
 .details{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;width:min(760px,100%);margin:35px auto 0;text-align:right}
 .detail{padding:16px 17px;border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.025)}
 .detail-icon{width:35px;height:35px;display:grid;place-items:center;margin-bottom:10px;border:1px solid rgba(196,245,43,.15);border-radius:11px;background:rgba(196,245,43,.07);color:var(--green)}
@@ -54,7 +63,7 @@ h1 span{display:block;background:linear-gradient(100deg,#fff 5%,#d8f58b 53%,#78d
 footer{width:min(960px,calc(100% - 38px));position:relative;z-index:1;margin:0 auto;padding:17px 0 max(20px,env(safe-area-inset-bottom));border-top:1px solid rgba(173,190,220,.09);display:flex;justify-content:space-between;gap:12px;color:#7f8ba0;font-size:11px}
 footer strong{color:#b8c6d6;font-weight:600}
 @keyframes shimmer{to{background-position:-200% 0}}
-@media(max-width:680px){.shell{width:calc(100% - 30px)}header{height:72px}.brand{font-size:19px}.brand img{width:37px;height:37px}.status-pill{font-size:10px;padding:7px 10px}main{padding:43px 0 40px}.hero-mark{width:122px;height:122px;margin-bottom:22px}.hero-mark img{width:75px;height:75px}.hero-mark:before{border-radius:35px}.hero-mark:after{inset:16px;border-radius:29px}h1{letter-spacing:-.7px}.lead{font-size:14px}.progress-card{margin-top:25px;padding:16px}.details{grid-template-columns:1fr;gap:9px;margin-top:23px}.detail{display:grid;grid-template-columns:37px 1fr;column-gap:12px;align-items:center;padding:13px 14px}.detail-icon{grid-row:span 2;margin:0}.detail h2{align-self:end}.detail p{align-self:start}footer{width:calc(100% - 30px);flex-direction:column;text-align:center;gap:4px}}
+@media(max-width:680px){.progress-layout{gap:14px}.build-counter{width:94px;height:94px}.build-counter-inner b{font-size:13px}.progress-top{flex-direction:column;align-items:flex-start;gap:3px}.shell{width:calc(100% - 30px)}header{height:72px}.brand{font-size:19px}.brand img{width:37px;height:37px}.status-pill{font-size:10px;padding:7px 10px}main{padding:43px 0 40px}.hero-mark{width:122px;height:122px;margin-bottom:22px}.hero-mark img{width:75px;height:75px}.hero-mark:before{border-radius:35px}.hero-mark:after{inset:16px;border-radius:29px}h1{letter-spacing:-.7px}.lead{font-size:14px}.progress-card{margin-top:25px;padding:16px}.details{grid-template-columns:1fr;gap:9px;margin-top:23px}.detail{display:grid;grid-template-columns:37px 1fr;column-gap:12px;align-items:center;padding:13px 14px}.detail-icon{grid-row:span 2;margin:0}.detail h2{align-self:end}.detail p{align-self:start}footer{width:calc(100% - 30px);flex-direction:column;text-align:center;gap:4px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;scroll-behavior:auto!important;transition:none!important}}
 </style>
 </head>
@@ -62,17 +71,24 @@ footer strong{color:#b8c6d6;font-weight:600}
 <div class="shell">
 <header>
   <div class="brand"><img src="logo.svg" alt="شعار كلمة AI"><span>كلمة <b>AI</b></span></div>
-  <div class="status-pill"><i class="dot"></i> المشروع قيد التطوير</div>
+  <div class="status-pill"><i class="dot"></i> المشروع قيد الإنشاء</div>
 </header>
 <main>
   <div class="hero-mark"><img src="logo.svg" alt="شعار كلمة AI"></div>
-  <div class="kicker"><i class="dot"></i> نعمل على تجهيز شيء مميز</div>
+  <div class="kicker"><i class="dot"></i> نبني التجربة خطوة بخطوة</div>
   <h1>كلمة AI <span>تستعد للانطلاق</span></h1>
   <p class="lead">نعمل حالياً على تطوير منصتنا لنقدم لك تجربة عربية متكاملة تجمع <strong>الذكاء والمعرفة والإبداع</strong> في مكان واحد. نراجع التفاصيل بعناية حتى تكون تجربتك القادمة أفضل.</p>
-  <section class="progress-card" aria-label="حالة تطوير المشروع">
-    <div class="progress-top"><strong>حالة المشروع</strong><span>نعمل على التحسين والتجهيز</span></div>
-    <div class="progress-track" aria-hidden="true"><i></i></div>
-    <p class="progress-caption">يتم العمل على التطوير والاختبار وتجهيز الإطلاق.</p>
+  <section class="progress-card" aria-label="حالة إنشاء المشروع">
+    <div class="progress-layout">
+      <div class="build-counter" aria-label="قيد الإنشاء">
+        <div class="build-counter-inner"><b>قيد الإنشاء</b><span>BUILDING</span></div>
+      </div>
+      <div class="progress-copy">
+        <div class="progress-top"><strong>حالة المشروع</strong><span>مرحلة البناء والتجهيز</span></div>
+        <div class="progress-track" aria-hidden="true"><i></i></div>
+        <p class="progress-caption">يتم العمل على إنشاء المنصة وتطويرها واختبارها وتجهيزها للإطلاق.</p>
+      </div>
+    </div>
   </section>
   <section class="details" aria-label="ما الذي نعمل عليه">
     <article class="detail"><div class="detail-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5v-15Z"/><path d="M4 17.5A2.5 2.5 0 0 1 6.5 15H20M8 7h8M8 10h6"/></svg></div><h2>مساعد ذكي</h2><p>تجربة محادثة عربية أكثر سلاسة ووضوحاً.</p></article>
