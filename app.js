@@ -6671,6 +6671,15 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
     }
 
   } catch (error) {
+    // An account switch or navigation invalidates this request. Do not append
+    // its cancellation/error message to whichever transcript is now visible.
+    if (
+      requestConversationVersion !== openConversationRequest ||
+      requestConversationId !== currentConversationId ||
+      requestUserId !== getCurrentUserId() ||
+      page !== 'chat'
+    ) return;
+
     if (streamingMessage) {
       const streamingIndex = messages.indexOf(streamingMessage);
       if (streamingIndex >= 0) messages.splice(streamingIndex, 1);
