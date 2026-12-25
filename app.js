@@ -3380,23 +3380,12 @@ async function getUserConversationIds(userId) {
 async function removeUnreferencedStoragePaths(paths, expectedUserId = getCurrentUserId()) {
   const candidates = [...new Set((paths || []).filter(path => typeof path === 'string' && path))];
   if (!candidates.length || !sb) return { removed: [], retained: [] };
-  if (!expectedUserId || getCurrentUserId() !== expectedUserId) {
-    throw new Error('تعذر التحقق من الحساب قبل تنظيف المرفقات.');
-  }
-
-  // RLS limits this paginated reference scan to the signed-in user's messages.
-  const referenced = await getMessageAttachmentPaths();
-  if (getCurrentUserId() !== expectedUserId) {
-    throw new Error('تغير الحساب أثناء فحص مراجع المرفقات؛ أوقفنا التنظيف.');
-  }
-
-  const { removable, retained } =
-    KelmaAttachmentCleanupPolicy.selectCandidates(candidates, expectedUserId, referenced);
-  if (getCurrentUserId() !== expectedUserId) {
-    throw new Error('تغير الحساب قبل حذف المرفقات؛ أوقفنا التنظيف.');
-  }
-  await removeStoragePaths(removable);
-  return { removed: removable, retained };
+  return KelmaAttachmentCleanupRunner.removeUnreferenced(candidates, expectedUserId, {
+    getUserId: getCurrentUserId,
+    getReferencedPaths: getMessageAttachmentPaths,
+    selectCandidates: KelmaAttachmentCleanupPolicy.selectCandidates,
+    removePaths: removeStoragePaths
+  });
 }
 
 /* عنوان المحادثة: نظيف وقصير، وللمرفقات فقط يُسمّى بنوع المرفق */
