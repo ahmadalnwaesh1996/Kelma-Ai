@@ -130,13 +130,15 @@ export async function handleRequest(request, env) {
     const visitor = await resolveVisitor(request, key);
     const timestamp = String(Math.floor(Date.now() / 1000));
     const clientIp = request.headers.get("CF-Connecting-IP") || "";
+    const nonce = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(24)));
     const proofPayload = [
-      "kelma-proxy-v1",
+      "kelma-proxy-v2",
       timestamp,
       request.method.toUpperCase(),
       incomingUrl.pathname + incomingUrl.search,
       visitor.visitorId,
-      clientIp
+      clientIp,
+      nonce
     ].join("\n");
     const proof = await sign(key, proofPayload);
 
@@ -147,9 +149,11 @@ export async function handleRequest(request, env) {
     headers.delete("X-Kelma-Proxy-Timestamp");
     headers.delete("X-Kelma-Proxy-Proof");
     headers.delete("X-Kelma-Client-IP");
+    headers.delete("X-Kelma-Proxy-Nonce");
     headers.set("X-Kelma-Visitor-Id", visitor.visitorId);
     headers.set("X-Kelma-Proxy-Timestamp", timestamp);
     headers.set("X-Kelma-Proxy-Proof", proof);
+    headers.set("X-Kelma-Proxy-Nonce", nonce);
     if (clientIp) headers.set("X-Kelma-Client-IP", clientIp);
     headers.set("Cache-Control", "no-store");
 
