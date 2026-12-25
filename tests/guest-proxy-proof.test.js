@@ -11,8 +11,8 @@ const SECRET = "test-secret-that-is-long-enough-for-hmac-256";
 const NOW = 1798300000;
 const VISITOR = "A".repeat(43);
 
-function makeHeaders(overrides = {}) {
-  const timestamp = String(NOW);
+function makeHeaders(overrides = {}, timestampValue = NOW) {
+  const timestamp = String(timestampValue);
   const method = "POST";
   const requestPath = "/api/chat/stream?mode=fast";
   const clientIp = "203.0.113.10";
@@ -79,7 +79,7 @@ test("proxy middleware rejects direct origin access and accepts verified Worker 
   assert.equal(directNext, false);
 
   const verifiedReq = {
-    headers: makeHeaders(),
+    headers: makeHeaders({}, Math.floor(Date.now() / 1000)),
     method: "POST",
     originalUrl: "/api/chat/stream?mode=fast"
   };
