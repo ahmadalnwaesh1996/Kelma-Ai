@@ -2239,6 +2239,19 @@ async function initAuth() {
           isSending = false;
           searchProgress = null;
           clearAttachmentUrlCaches();
+
+          // Drafts and selected local files belong to the previous identity too.
+          // Clear them on account changes, but retain them for same-user token refreshes.
+          clearSelectedFiles();
+          clearComposer();
+
+          // Scroll/search restoration state must not cross account boundaries.
+          chatScrollPositions = {};
+          safeRemoveSessionItem(CHAT_SCROLL_POSITIONS_KEY);
+          pendingConversationScrollRestore = null;
+          pendingConversationSearchJump = null;
+          activeConversationSearch = null;
+
           hideConversationLoading();
           savedConversations = [];
           messages = [];
