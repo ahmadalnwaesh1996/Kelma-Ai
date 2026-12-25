@@ -69,9 +69,21 @@
       throw new TypeError("Storage objects and a non-empty prefix are required.");
     }
 
-    return objects
-      .filter(item => item && item.id && typeof item.name === "string" && item.name.length > 0)
-      .map(item => item.name.startsWith(prefix) ? item.name : `${prefix}${item.name}`);
+    return objects.flatMap(item => {
+      if (!item || !item.id || typeof item.name !== "string" || !item.name) return [];
+
+      const name = item.name;
+      if (name.startsWith(prefix)) return [name];
+
+      // A relative Storage key may contain safe subdirectories, but it must
+      // never be absolute or escape the conversation folder.
+      if (name.startsWith("/") || name.includes("\\\\") ||
+          name.split("/").some(segment => !segment || segment === "." || segment === "..")) {
+        return [];
+      }
+
+      return [`${prefix}${name}`];
+    });
   }
 
   return Object.freeze({ collectByCursor, collectStorageObjectsByCursor, getStorageObjectPaths });
