@@ -1494,10 +1494,33 @@ app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) 
     }
 
     const htmlSinkLines = [];
-    files["app.js"].split("\n").forEach((line, index) => {
-      if (/\b(?:innerHTML|outerHTML)\s*=|\binsertAdjacentHTML\s*\(|\bdocument\.write\s*\(/.test(line)) {
-        htmlSinkLines.push(index + 1);
-      }
+    const appLines = files["app.js"].split("\n");
+    const htmlSinkDetails = [];
+    appLines.forEach((line, index) => {
+      const sinkMatch = line.match(/\b(innerHTML|outerHTML)\s*=|\b(insertAdjacentHTML)\s*\(|\b(document\.write)\s*\(/);
+      if (!sinkMatch) return;
+      const lineNumber = index + 1;
+      htmlSinkLines.push(lineNumber);
+      const contextStart = Math.max(0, index - 2);
+      const contextEnd = Math.min(appLines.length, index + 3);
+      const contextLines = appLines.slice(contextStart, contextEnd);
+      const nearby = contextLines.join("\n");
+      const escapeNearby = /\b(?:escapeHtml|sanitizeHtml|DOMPurify\.sanitize)\s*\(/.test(nearby);
+      const templateInterpolation = /\$\{[^}]+\}/.test(line);
+      const dynamicSignals = /\b(?:currentSession|selectedFiles|conversation|message|response|result|item|user|filename|fileName|query|content|answer|html)\b/i.test(line);
+      htmlSinkDetails.push({
+        line: lineNumber,
+        sink: sinkMatch[1] || sinkMatch[2] || "HTML insertion",
+        context: contextLines.map((text, offset) => ({ line: contextStart + offset + 1, text: text.slice(0, 360) })),
+        escapeNearby,
+        templateInterpolation,
+        dynamicSignals,
+        assessment: "manual_review",
+        assessmentLabel: "يلزم تتبع القيمة حتى مصدرها",
+        note: escapeNearby
+          ? "عُثر على استدعاء ترميز قريب؛ يجب التأكد أنه يسبق إدراج القيمة نفسها ويطابق سياق HTML."
+          : "لم يُعثر على استدعاء ترميز معروف في نافذة السياق القصيرة؛ هذا لا يثبت غياب المعالجة في دالة وسيطة."
+      });
     });
     if (htmlSinkLines.length) {
       findings.push({
@@ -1507,9 +1530,10 @@ app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) 
         title: "مواضع إخراج HTML تحتاج تتبع مصدر البيانات",
         file: "app.js",
         lines: htmlSinkLines.slice(0, 40),
+        sinkDetails: htmlSinkDetails.slice(0, 40),
         count: htmlSinkLines.length,
-        detail: "رُصدت مواضع تستخدم واجهات إدراج HTML. وجودها لا يثبت وجود ثغرة؛ يلزم تتبع مصدر كل قيمة والتحقق من ترميزها في سياق الاستخدام.",
-        recommendation: "راجع المواضع المحددة وتأكد أن كل بيانات المستخدم أو المصادر الخارجية تمر بترميز سياقي موثوق قبل إدراجها."
+        detail: "تم استخراج سياق برمجي محدود لكل موضع. المؤشرات القريبة استدلالية فقط ولا تثبت أن القيمة آمنة أو قابلة للاستغلال.",
+        recommendation: "افحص مصدر القيمة ومسار انتقالها حتى موضع الإدراج، وتحقق من الترميز الملائم للسياق أو استخدم DOM APIs آمنة عند الإمكان."
       });
     }
 
