@@ -2659,7 +2659,7 @@ async function signOut() {
   }
 
   try {
-    const { error } = await sb.auth.signOut();
+    const { error } = await sb.auth.signOut({ scope: 'local' });
 
     if (error) throw error;
 
