@@ -7064,9 +7064,24 @@ async function regenerateMessage(assistantIndex) {
       activeVersion: previousVersions.length
     };
     if (currentSession && newAnswer.id) {
-      const result = await sb.from('messages').update({ metadata: newAnswer.metadata }).eq('id', newAnswer.id);
-      if (result.error) throw result.error;
+      if (!sb || !operationUserId || !operationConversationId) {
+        throw new Error('تعذر تحديد الحساب أو المحادثة لحفظ نسخة الإجابة.');
+      }
+      const { data: savedVersion, error: versionSaveError } = await sb.from('messages')
+        .update({ metadata: newAnswer.metadata })
+        .eq('id', newAnswer.id)
+        .eq('conversation_id', operationConversationId)
+        .select('id')
+        .maybeSingle();
+      if (versionSaveError) throw versionSaveError;
+      if (!savedVersion?.id) {
+        throw new Error('لم يؤكد الخادم حفظ بيانات نسخ الإجابة.');
+      }
+      if (!isSameRegenerateContext()) return;
     }
+
+    // لا تحذف الرسائل الأصلية إذا تبدل الحساب أو سياق المحادثة أثناء الحفظ.
+    if (!isSameRegenerateContext()) return;
 
     // احذف الرسائل القديمة ومرفقاتها بعد حفظ النسخة الجديدة فقط.
     try {
