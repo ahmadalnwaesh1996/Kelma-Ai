@@ -101,8 +101,8 @@ test("Storage object paths accept full keys and prefix relative names", () => {
       { id: "7", name: "user/other/foreign.pdf" },
       { id: "8", name: "nested/../../escape.pdf" },
       { id: "9", name: "user/conversation/../other/escape.pdf" },
-      { id: "10", name: "user/conversation/nested\\\\escape.pdf" },
-      { id: "11", name: "nested\\\\escape.pdf" },
+      { id: "10", name: "user/conversation/nested\\escape.pdf" },
+      { id: "11", name: "nested\\escape.pdf" },
       { id: null, name: "folder" },
       { id: "3", name: "" }
     ], "user/conversation/"),
@@ -118,5 +118,5 @@ test("Storage object path mapping rejects unsafe folder prefixes", () => {
 
 test("Storage object path mapping rejects an invalid prefix", () => {
   const { getStorageObjectPaths } = require("../attachment-reference-pager");
-  assert.throws(() => getStorageObjectPaths([], ""), /non-empty prefix/);
+  assert.throws(() => getStorageObjectPaths([], ""), /safe folder prefix/);
 });
