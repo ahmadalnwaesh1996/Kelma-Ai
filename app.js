@@ -8614,6 +8614,7 @@ function renderChatPage() {
             aria-label="اكتب رسالتك إلى كلمة AI" placeholder="اسأل كلمة AI عن أي شيء..."
             rows="1"
             oninput="setComposerDraft(this.value); autoGrowComposer(this)"
+            onkeydown="handleComposerKeydown(event)"
             >${escapeHtml(composerDraft)}</textarea>
 
           <div class="composer-actions">
