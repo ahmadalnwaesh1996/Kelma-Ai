@@ -6668,21 +6668,57 @@ function stopGeneration() {
 async function deleteConversationMessageRows(rows) {
   if (!currentSession || !sb) return true;
   const list = Array.isArray(rows) ? rows : [];
-  const ids = list.map(item => item?.id).filter(Boolean);
+  const ids = [...new Set(list.map(item => item?.id).filter(Boolean))];
   if (!ids.length) return true;
-  const { error } = await sb.from('messages').delete().in('id', ids);
-  if (error) throw error;
-  // لا تحذف مرفقاً ما زالت رسالة أخرى أو محادثة متفرعة تشير إليه.
+
+  const userId = getCurrentUserId();
+  if (!userId) throw new Error('تعذر التحقق من الحساب قبل حذف الرسائل.');
+
+  const deletedIds = [];
+  const batchSize = 200;
+
+  for (let offset = 0; offset < ids.length; offset += batchSize) {
+    if (getCurrentUserId() !== userId) {
+      throw new Error('تغير الحساب أثناء حذف الرسائل؛ أوقفنا بقية العملية.');
+    }
+
+    const batch = ids.slice(offset, offset + batchSize);
+    const { data, error } = await sb.from('messages')
+      .delete()
+      .in('id', batch)
+      .select('id');
+
+    if (error) throw error;
+
+    const confirmed = (data || []).map(row => row.id).filter(Boolean);
+    deletedIds.push(...confirmed);
+    const confirmedSet = new Set(confirmed);
+    const missing = batch.filter(id => !confirmedSet.has(id));
+
+    if (missing.length) {
+      throw new Error('لم يتم تأكيد حذف جميع الرسائل المحددة؛ تم حذف ' +
+        deletedIds.length + ' من أصل ' + ids.length + ' رسالة.');
+    }
+  }
+
+  // Storage cleanup is deliberately after confirmed row deletion. The
+  // reference scan protects any path still used by another message/branch.
   const paths = list.flatMap(item =>
     normalizeAttachments(item?.attachments).map(attachment => attachment.path).filter(Boolean)
   );
-  try {
-    await removeUnreferencedStoragePaths(paths);
-  } catch (cleanupError) {
-    // The message rows are already deleted; do not restore stale rows in the UI.
-    console.warn('Message rows deleted but attachment cleanup failed:', cleanupError);
-    showNotice('تم تحديث المحادثة، لكن تعذر تنظيف بعض المرفقات القديمة من التخزين.');
+
+  if (getCurrentUserId() === userId) {
+    try {
+      await removeUnreferencedStoragePaths(paths);
+    } catch (cleanupError) {
+      console.warn('Message rows deleted but attachment cleanup failed:', cleanupError);
+      showNotice('حُذفت الرسائل، لكن تعذر تنظيف بعض المرفقات القديمة من التخزين.');
+    }
+  } else {
+    console.warn('Skipped message attachment cleanup because the active account changed.');
+    showNotice('حُذفت الرسائل، لكن أوقفنا تنظيف المرفقات بعد تبديل الحساب.');
   }
+
   return true;
 }
 
