@@ -137,7 +137,20 @@ function createGuestQuotaMiddleware(options = {}) {
   };
 }
 
+async function completeGuestQuota(req) {
+  if (typeof req.completeGuestQuota === "function") {
+    try {
+      await req.completeGuestQuota();
+    } catch (error) {
+      error.status = 503;
+      error.code = "GUEST_QUOTA_COMPLETION_FAILED";
+      throw error;
+    }
+  }
+}
+
 module.exports = {
   createGuestQuotaMiddleware,
+  completeGuestQuota,
   QUOTA_LIMIT_MESSAGE
 };
