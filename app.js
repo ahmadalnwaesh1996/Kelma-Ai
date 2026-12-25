@@ -7102,7 +7102,7 @@ async function regenerateMessage(assistantIndex) {
 }
 
 async function switchAnswerVersion(index, direction) {
-  if (page !== 'chat' || !currentConversationId) return;
+  if (page !== 'chat') return;
 
   const message = messages[index];
   const operationUserId = getCurrentUserId();
@@ -7110,11 +7110,11 @@ async function switchAnswerVersion(index, direction) {
   const operationConversationVersion = openConversationRequest;
   const isSameVersionContext = () =>
     page === 'chat' &&
-    !!operationUserId &&
     operationUserId === getCurrentUserId() &&
     operationConversationId === currentConversationId &&
     operationConversationVersion === openConversationRequest;
 
+  if (currentSession && (!sb || !operationUserId || !operationConversationId)) return;
   const versions = Array.isArray(message?.metadata?.versions) ? message.metadata.versions : [];
   if (!versions.length || message?._versionSavePending || !isSameVersionContext()) return;
 
