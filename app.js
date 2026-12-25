@@ -3512,7 +3512,7 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
       const { data, error } = await sb
         .from('conversations')
         .insert({
-          user_id: getCurrentUserId(),
+          user_id: ownerUserId,
           title: makeConversationTitle(userText, files) || 'محادثة جديدة',
           metadata: activeProjectId ? { project_id: activeProjectId } : {}
         })
@@ -3813,7 +3813,7 @@ async function saveConversation(
         .from('conversations')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', conversationId)
-        .eq('user_id', getCurrentUserId());
+        .eq('user_id', ownerUserId);
       if (updateError) throw updateError;
     } catch (refreshError) {
       console.warn('Messages saved; conversation timestamp refresh failed:', refreshError);
