@@ -2547,7 +2547,7 @@ function buildExcelStatisticalAnalysis(attachmentsText) {
         sales: salesIndex >= 0 ? number(row[salesIndex]) : null,
         price: priceIndex >= 0 ? number(row[priceIndex]) : null
       })).filter(row => row.key || row.name);
-      const sourceFile = block.name.slice(0,120), sourceSheet = String(sheetMatch[1] || "").trim().slice(0,80);
+      const sourceFile = block.name.slice(0,120), sourceSheet = String(sheetMatch.name || "").trim().slice(0,80);
       const label = row => (row.name || "صنف") + (row.key ? " (" + row.key + ")" : "");
       for (const metric of [{key:"sales",title:"أعلى المبيعات",note:"ترتيب حسب عمود مبيعات صريح"},{key:"quantity",title:"أعلى الكميات المسجلة",note:"هذه كميات مسجلة وليست دليلاً وحدها على المبيعات"}]) {
         const ranked = records.filter(row => row[metric.key] != null).sort((a,b)=>b[metric.key]-a[metric.key]).slice(0,10);
@@ -6123,9 +6123,9 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
               }
             }
           }
-          collectQualityIssues(block.name,sheetMatch[1].trim().slice(0,80),rows[0].map(value=>String(value||"")),rows.slice(1),2);
+          collectQualityIssues(block.name,sheetMatch.name.trim().slice(0,80),rows[0].map(value=>String(value||"")),rows.slice(1),2);
           const quality = assessTableQuality(rows[0].map(value => String(value || "")), rows.slice(1));
-          if (quality) dataQualityRows.push([block.name,sheetMatch[1].trim().slice(0,80),quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.score == null ? "" : quality.score,quality.label,quality.method]);
+          if (quality) dataQualityRows.push([block.name,sheetMatch.name.trim().slice(0,80),quality.rows,quality.columns,quality.missing,quality.invalid,quality.duplicates,quality.mismatches,quality.score == null ? "" : quality.score,quality.label,quality.method]);
           dataSheetCount++;
           XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), ("بيانات " + dataSheetCount).slice(0, 31));
         } catch (parseError) {
