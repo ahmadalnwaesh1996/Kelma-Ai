@@ -5031,8 +5031,6 @@ async function uploadSingleAttachment(file, path, mime) {
       } else {
         error = restError;
       }
-
-      error = restError;
     }
 
     lastError = error;
