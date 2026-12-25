@@ -3254,8 +3254,23 @@ async function loadSavedConversations(shouldRender = true) {
         kelmaProjects = projectRows || [];
         if (activeProjectId && !kelmaProjects.some(project => project.id === activeProjectId)) activeProjectId = null;
       }
-    } catch (projectError) { console.warn('Load projects:', projectError); }
-    finally { projectsLoading = false; }
+    } catch (projectError) {
+      if (requestId === savedConversationsRequest && getCurrentUserId() === userId) {
+        console.warn('Load projects:', projectError);
+      }
+    } finally {
+      // An older account's request must not clear the loading state owned by
+      // a newer request/session.
+      if (requestId === savedConversationsRequest && getCurrentUserId() === userId) {
+        projectsLoading = false;
+      }
+    }
+
+    // The account or a newer refresh may have changed while projects loaded.
+    if (
+      requestId !== savedConversationsRequest ||
+      getCurrentUserId() !== userId
+    ) return;
 
     if (page === 'chat' && !messages.length && !isTemporaryChat) {
       refreshContextualSuggestions();
