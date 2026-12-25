@@ -58,8 +58,11 @@ security invoker
 set search_path = pg_catalog, private
 as $$
 declare
-  v_date date := (now() at time zone 'UTC')::date;
+  v_date date := (now() at time zone 'Asia/Amman')::date;
   v_status text;
+  v_existing_visitor_hash text;
+  v_existing_usage_date date;
+  v_existing_created_at timestamptz;
   v_expired integer := 0;
   v_used integer;
   v_reserved integer;
@@ -79,22 +82,36 @@ begin
    where g.visitor_hash = p_visitor_hash and g.usage_date = v_date
    for update;
 
-  select r.status into v_status
+  select r.status, r.visitor_hash, r.usage_date, r.created_at
+    into v_status, v_existing_visitor_hash, v_existing_usage_date, v_existing_created_at
     from private.guest_message_reservations r
    where r.reservation_id = p_reservation_id;
 
   if v_status is not null then
-    if exists (
-      select 1 from private.guest_message_reservations r
-       where r.reservation_id = p_reservation_id
-         and r.visitor_hash = p_visitor_hash
-         and r.usage_date = v_date
-         and r.status = 'reserved'
-    ) then
+    if v_existing_visitor_hash = p_visitor_hash
+       and v_existing_usage_date = v_date
+       and v_status = 'reserved'
+       and v_existing_created_at >= now() - interval '10 minutes' then
       return query select true, v_used, v_reserved, v_date;
-    else
-      return query select false, v_used, v_reserved, v_date;
     end if;
+
+    -- An idempotent retry must never revive a stale reservation.
+    if v_existing_visitor_hash = p_visitor_hash
+       and v_existing_usage_date = v_date
+       and v_status = 'reserved' then
+      update private.guest_message_reservations r
+         set status = 'expired'
+       where r.reservation_id = p_reservation_id
+         and r.status = 'reserved';
+      if found then
+        v_reserved := greatest(0, v_reserved - 1);
+        update private.guest_daily_usage g
+           set reserved_count = v_reserved, updated_at = now()
+         where g.visitor_hash = p_visitor_hash and g.usage_date = v_date;
+      end if;
+    end if;
+
+    return query select false, v_used, v_reserved, v_date;
     return;
   end if;
 
