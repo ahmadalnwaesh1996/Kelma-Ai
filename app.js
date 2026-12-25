@@ -8659,28 +8659,33 @@ function renderDeveloperPage() {
       const averageDurationMs = stat.timedRuns ? stat.durationTotal / stat.timedRuns : null;
       const averageDuration = averageDurationMs !== null ? (averageDurationMs / 1000).toFixed(1) + ' ث' : 'غير متاحة';
       const averageSelected = stat.runs ? stat.selectedTotal / stat.runs : 0;
+      const selectionRate = stat.validatedTotal > 0 ? (stat.selectedTotal / stat.validatedTotal) * 100 : null;
+      const selectionRateLabel = selectionRate === null ? 'لا توجد نتائج متحققة' : selectionRate.toFixed(1) + '%';
       const sampleLabel = stat.runs < 3 ? 'عينة محدودة؛ نحتاج 3 عمليات أو أكثر للمقارنة بثقة' : stat.runs + ' عمليات';
       let assessment = stat.runs < 3 ? 'عينة محدودة' : 'ضمن النطاق المرصود';
-      if (stat.runs >= 3 && averageDurationMs !== null && medianLaneDuration !== null &&
-          averageDurationMs >= medianLaneDuration * 1.2 && averageSelected <= 0.25) {
+      const slowLane = stat.runs >= 3 && averageDurationMs !== null && medianLaneDuration !== null &&
+        averageDurationMs >= medianLaneDuration * 1.2;
+      const lowConversion = stat.runs >= 3 && stat.validatedTotal >= 5 && selectionRate !== null && selectionRate <= 10;
+      if (slowLane && lowConversion) {
         assessment = 'مرشح للمراجعة';
-        historicalLaneReviewItems.push(label + ': مدة أعلى من وسيط المسارات ومساهمة مختارة منخفضة في هذه العينة.');
-      } else if (stat.runs >= 3 && averageDurationMs !== null && medianLaneDuration !== null &&
-          averageDurationMs >= medianLaneDuration * 1.2) {
+        historicalLaneReviewItems.push(label + ': زمنه أعلى من وسيط المسارات، ونسبة اختيار النتائج المتحققة منخفضة (' + selectionRateLabel + ').');
+      } else if (slowLane) {
         assessment = 'أبطأ من الوسيط';
         historicalLaneReviewItems.push(label + ': زمنه أعلى من وسيط المسارات؛ راقب عينة إضافية قبل أي قرار.');
-      } else if (stat.runs >= 3 && averageSelected <= 0.25) {
-        assessment = 'مساهمة منخفضة بالعينة';
-        historicalLaneReviewItems.push(label + ': مساهمته المختارة منخفضة في العينة الحالية، وقد يعتمد ذلك على موضوع البحث.');
+      } else if (lowConversion) {
+        assessment = 'تحويل منخفض';
+        historicalLaneReviewItems.push(label + ': اجتاز التحقق عدد من نتائجه، لكن نسبة ما اختير منها منخفضة (' + selectionRateLabel + ')؛ راجع اختلاف الموضوع ودرجات الصلة.');
+      } else if (stat.runs >= 3 && stat.validatedTotal === 0) {
+        assessment = 'لا نتائج اجتازت التحقق';
       }
-      return '<article class="developer-search-run-row"><div class="developer-search-run-main"><strong>' + escapeHtml(label) + '</strong><small>' + sampleLabel + ' · متوسط المدة: ' + averageDuration + ' · متوسط النتائج المختارة لكل عملية: ' + averageSelected.toFixed(2) + '</small></div><span>' + stat.selectedTotal + ' نتائج مختارة</span><span>' + stat.validatedTotal + ' متحققة</span><span>' + stat.runs + ' ظهور</span><span>' + assessment + '</span></article>';
+      return '<article class="developer-search-run-row"><div class="developer-search-run-main"><strong>' + escapeHtml(label) + '</strong><small>' + sampleLabel + ' · متوسط المدة: ' + averageDuration + ' · متوسط النتائج المختارة لكل عملية: ' + averageSelected.toFixed(2) + ' · نسبة اختيار المتحقق: ' + selectionRateLabel + '</small></div><span>' + stat.selectedTotal + ' نتائج مختارة</span><span>' + stat.validatedTotal + ' متحققة</span><span>' + stat.runs + ' ظهور</span><span>' + assessment + '</span></article>';
     }).join('');
   const historicalLaneReviewMarkup = historicalLaneReviewItems.length
     ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>مسارات تستحق المراقبة</strong><p>' + historicalLaneReviewItems.map(item => escapeHtml(item)).join('<br>') + '</p><small>هذه إشارات للمراجعة فقط؛ لا يتم تعطيل المسارات أو تغيير أوزانها تلقائياً.</small></div></div>'
     : '<p class="developer-search-evolution-ok">لا توجد حالياً مسارات تستوفي شروط المراجعة الإحصائية، أو أن العينة غير كافية.</p>';
   const historicalLaneComparisonMarkup = completedDeveloperSearchRuns.length < 2
     ? '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>مقارنة كفاءة المسارات عبر آخر 10 عمليات</strong><span>قيد جمع البيانات</span></div><p>نحتاج إلى عمليتي بحث مكتملتين على الأقل لبدء مقارنة المسارات. المتاح حالياً: ' + completedDeveloperSearchRuns.length + '.</p></section>'
-    : '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>مقارنة كفاءة المسارات عبر آخر 10 عمليات</strong><span>' + completedDeveloperSearchRuns.length + ' عمليات مكتملة</span></div><p>لكل مسار: متوسط مدة التنفيذ، متوسط النتائج المختارة لكل عملية، ومجموع النتائج المتحققة. لا تُعدّ العينة كافية للحكم على مسار إلا بعد 3 عمليات على الأقل.</p>' + (historicalLaneRows ? '<div class="developer-search-run-list">' + historicalLaneRows + '</div>' : '<p>لا تتوفر تفاصيل مسارات محفوظة في هذه العمليات.</p>') + historicalLaneReviewMarkup + '<small class="developer-search-evolution-note">وسيط المدة يحسب للمسارات ذات 3 عمليات مقاسة على الأقل. المقارنة وصفية؛ اختلاف الموضوع قد يغيّر المساهمة، ولا تعني قلة النتائج أن المسار غير مفيد.</small></section>';
+    : '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>مقارنة كفاءة المسارات عبر آخر 10 عمليات</strong><span>' + completedDeveloperSearchRuns.length + ' عمليات مكتملة</span></div><p>لكل مسار: متوسط مدة التنفيذ، متوسط النتائج المختارة لكل عملية، ونسبة اختيار النتائج المتحققة. لا تُعدّ العينة كافية للحكم على مسار إلا بعد 3 عمليات على الأقل.</p>' + (historicalLaneRows ? '<div class="developer-search-run-list">' + historicalLaneRows + '</div>' : '<p>لا تتوفر تفاصيل مسارات محفوظة في هذه العمليات.</p>') + historicalLaneReviewMarkup + '<small class="developer-search-evolution-note">وسيط المدة ونسبة التحويل مؤشرات وصفية للمسارات ذات 3 عمليات على الأقل؛ تتطلب نسبة التحويل 5 نتائج متحققة على الأقل. اختلاف موضوع البحث قد يغيّر المساهمة، ولا تعني النسبة المنخفضة أن المسار غير مفيد.</small></section>';
   const searchHistoryMarkup = data.searchHistoryAvailable !== true
     ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>السجل الدائم غير متاح حالياً</strong><p>تحقق من اتصال قاعدة البيانات وصلاحيات سجل عمليات البحث.</p></div></div>'
     : !recentDeveloperSearchRuns.length
