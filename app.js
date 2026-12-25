@@ -3498,7 +3498,8 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
       type: item.type,
       size: item.size,
       icon: item.icon,
-      ...(item.path ? { path: item.path } : {})
+      ...(item.path ? { path: item.path } : {}),
+      ...(item.uploadError ? { uploadError: String(item.uploadError).slice(0, 500) } : {})
     }));
 
     // Keep one UUID on the in-memory message across retries. If Postgres
@@ -3641,6 +3642,7 @@ async function updatePersistedUserAttachments(
       size: item.size,
       icon: item.icon,
       ...(item.path ? { path: item.path } : {}),
+      ...(item.uploadError ? { uploadError: String(item.uploadError).slice(0, 500) } : {}),
       ...(extractedText ? { extractedText } : {})
     };
   });
