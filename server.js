@@ -3541,7 +3541,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
       const timeoutMessage = "انتهت مهلة توليد الإجابة. يرجى المحاولة مرة أخرى.";
       console.warn("Chat stream provider deadline exceeded.", { requestId: req.requestId });
       if (!res.headersSent) return res.status(504).json({ error: timeoutMessage });
-      res.write("data: " + JSON.stringify({ error: timeoutMessage }) + "\\n\\n");
+      res.write("data: " + JSON.stringify({ error: timeoutMessage }) + "\n\n");
       return res.end();
     }
     if (controller.signal.aborted || error.name === "AbortError") return;
