@@ -43,6 +43,7 @@
     }
 
     const objects = [];
+    const seenCursors = new Set();
     let cursor = null;
 
     while (true) {
@@ -55,9 +56,10 @@
       if (!page.hasNext) break;
 
       const nextCursor = page.nextCursor;
-      if (typeof nextCursor !== "string" || !nextCursor || nextCursor === cursor) {
+      if (typeof nextCursor !== "string" || !nextCursor || seenCursors.has(nextCursor)) {
         throw new Error("Storage pagination did not advance.");
       }
+      seenCursors.add(nextCursor);
       cursor = nextCursor;
     }
 
