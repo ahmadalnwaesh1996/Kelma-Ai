@@ -382,9 +382,13 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
     new Blob([Buffer.alloc(15 * 1024 * 1024 + 1, 0x61)], { type: "text/plain" }),
     "oversized.txt"
   );
-  const oversized = await fetch(configured.baseUrl + "/api/files/extract", {
+  // Run the large-file boundary on a fresh process so earlier extraction
+  // cases do not consume the production-equivalent per-IP rate-limit budget.
+  const sizeLimitServer = await launchServer(true);
+  t.after(() => sizeLimitServer.stop());
+  const oversized = await fetch(sizeLimitServer.baseUrl + "/api/files/extract", {
     method: "POST",
-    headers: configured.authHeaders,
+    headers: sizeLimitServer.authHeaders,
     body: oversizedForm
   });
   assert.equal(oversized.status, 413);
