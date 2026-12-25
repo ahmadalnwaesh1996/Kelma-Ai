@@ -3407,6 +3407,9 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
     });
     if (!savedUserRow?.id) throw new Error('لم يتم تأكيد حفظ رسالة المستخدم.');
     userMessage.id = savedUserRow.id;
+    // Keep the database destination attached to this message. The global
+    // currentConversationId may change while network operations are awaiting.
+    userMessage._conversationId = conversationId;
     userMessage._uploadedAttachmentMetadata = attachmentMetadata;
     userMessage._persistedAttachments = dbAttachments;
     userMessageSaved = true;
@@ -3488,7 +3491,8 @@ async function saveConversation(
   answer,
   files = [],
   userMessage = null,
-  assistantMessage = null
+  assistantMessage = null,
+  targetConversationId = userMessage?._conversationId || currentConversationId
 ) {
   if (!currentSession || !sb || isTemporaryChat) return false;
 
@@ -3500,9 +3504,15 @@ async function saveConversation(
     }
 
     if (!userMessage?.id) throw new Error('لم يتم حفظ رسالة المستخدم بشكل مؤكد.');
+    const conversationId = userMessage?._conversationId || targetConversationId;
+    if (!conversationId) throw new Error('تعذر تحديد المحادثة الأصلية لحفظ الإجابة.');
+    if (userMessage?._conversationId && targetConversationId &&
+        userMessage._conversationId !== targetConversationId) {
+      throw new Error('تغيرت وجهة حفظ الرسالة؛ أوقفنا العملية لحماية المحادثات.');
+    }
 
     const savedAssistantRow = await insertMessageRow({
-      conversation_id: currentConversationId,
+      conversation_id: conversationId,
       role: 'assistant',
       content: answer,
       attachments: [],
@@ -3536,7 +3546,7 @@ async function saveConversation(
       const { error: updateError } = await sb
         .from('conversations')
         .update({ updated_at: new Date().toISOString() })
-        .eq('id', currentConversationId)
+        .eq('id', conversationId)
         .eq('user_id', getCurrentUserId());
       if (updateError) throw updateError;
     } catch (refreshError) {
@@ -6357,6 +6367,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
   // Bind this request to the conversation that initiated it.
   let requestConversationId = currentConversationId;
   const requestConversationVersion = openConversationRequest;
+  const requestUserId = getCurrentUserId();
 
   render();
   if (searchId) startSearchProgressPolling(searchId, controller.signal);
@@ -6364,7 +6375,16 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
   try {
     if (currentSession && !isTemporaryChat) {
       await persistPendingUserMessage(promptText, files, userMessage);
-      requestConversationId = currentConversationId;
+      requestConversationId = userMessage._conversationId || requestConversationId;
+    }
+
+    if (
+      requestConversationVersion !== openConversationRequest ||
+      requestConversationId !== currentConversationId ||
+      requestUserId !== getCurrentUserId() ||
+      page !== 'chat'
+    ) {
+      throw new DOMException('تغير الحساب أو المحادثة أثناء تجهيز الرسالة؛ أوقفنا الإرسال لحماية بياناتك.', 'AbortError');
     }
 
     const images = await prepareImageAttachments(files);
@@ -6637,7 +6657,8 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         savedAnswer,
         files,
         userMessage,
-        completedAssistantMessage
+        completedAssistantMessage,
+        requestConversationId
       );
     } else if (!currentSession) {
       guestMessages++;
