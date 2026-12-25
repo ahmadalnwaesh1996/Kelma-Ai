@@ -3173,19 +3173,37 @@ async function insertMessageRow(row) {
 }
 
 async function removeStoragePaths(paths) {
-  const list = (paths || []).filter(Boolean);
-
+  const list = [...new Set((paths || []).filter(Boolean))];
   if (!list.length || !sb) return;
 
-  try {
-    const { error } = await sb.storage
-      .from(ATTACHMENTS_BUCKET)
-      .remove(list);
-
-    if (error) throw error;
-  } catch (error) {
+  const { error } = await sb.storage
+    .from(ATTACHMENTS_BUCKET)
+    .remove(list);
+  if (error) {
     console.warn('Storage cleanup error:', error);
+    throw error;
   }
+}
+
+async function removeUnreferencedStoragePaths(paths) {
+  const candidates = [...new Set((paths || []).filter(Boolean))];
+  if (!candidates.length || !sb) return { removed: [], retained: [] };
+
+  // RLS limits this query to the signed-in user's messages.
+  const { data, error } = await sb.from('messages').select('attachments');
+  if (error) throw error;
+
+  const referenced = new Set();
+  (data || []).forEach(row => {
+    normalizeAttachments(row?.attachments).forEach(attachment => {
+      if (attachment?.path) referenced.add(attachment.path);
+    });
+  });
+
+  const safeToRemove = candidates.filter(path => !referenced.has(path));
+  const retained = candidates.filter(path => referenced.has(path));
+  await removeStoragePaths(safeToRemove);
+  return { removed: safeToRemove, retained };
 }
 
 /* عنوان المحادثة: نظيف وقصير، وللمرفقات فقط يُسمّى بنوع المرفق */
@@ -3297,7 +3315,11 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
     return savedUserRow.id;
   } catch (error) {
     console.error('Pending user message save error:', error);
-    await removeStoragePaths(uploadedPaths);
+    try {
+      await removeStoragePaths(uploadedPaths);
+    } catch (cleanupError) {
+      console.warn('Failed to clean uploaded files after message-save error:', cleanupError);
+    }
 
     if (createdConversationId && !userMessageSaved) {
       try {
@@ -3624,13 +3646,12 @@ async function removeConversationFiles(conversationId) {
       offset += data.length;
     }
 
-    // تقسيم الحذف إلى دفعات صغيرة لتجنب حدود طلب التخزين.
-    for (let index = 0; index < paths.length; index += 100) {
-      await removeStoragePaths(paths.slice(index, index + 100));
-    }
+    // احذف الملفات غير المشار إليها برسائل أخرى، بما فيها فروع المحادثة.
+    await removeUnreferencedStoragePaths(paths);
 
   } catch (error) {
     console.warn('Conversation files cleanup error:', error);
+    throw error;
   }
 }
 
@@ -6447,11 +6468,11 @@ async function deleteConversationMessageRows(rows) {
   if (!ids.length) return true;
   const { error } = await sb.from('messages').delete().in('id', ids);
   if (error) throw error;
-  // احذف ملفات التخزين التي لم تعد مرتبطة برسائل بعد تعديلها أو إعادة توليدها.
+  // لا تحذف مرفقاً ما زالت رسالة أخرى أو محادثة متفرعة تشير إليه.
   const paths = list.flatMap(item =>
     normalizeAttachments(item?.attachments).map(attachment => attachment.path).filter(Boolean)
   );
-  await removeStoragePaths(paths);
+  await removeUnreferencedStoragePaths(paths);
   return true;
 }
 
