@@ -31303,3 +31303,65 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
  #view .developer-page .developer-health-actions{align-items:stretch;flex-direction:column}
  #view .developer-page .developer-health-actions button{width:100%}
 }
+
+
+/* 2.8.200 — keep the developer back control visible in immersive mode on every viewport. */
+#view .developer-page > .developer-page-heading{
+  display:grid;
+  grid-template-columns:40px minmax(0,1fr) auto;
+  align-items:center;
+  gap:6px 14px;
+  text-align:start;
+}
+#view .developer-page .developer-page-back{
+  grid-column:1;
+  grid-row:1 / span 2;
+  width:40px;
+  height:40px;
+  min-width:40px;
+  min-height:40px;
+  padding:0;
+  align-self:center;
+  justify-self:start;
+  border-radius:12px;
+}
+#view .developer-page .developer-page-heading-copy{
+  grid-column:2;
+  grid-row:1 / span 2;
+  min-width:0;
+}
+#view .developer-page .developer-page-heading-copy h1,
+#view .developer-page .developer-page-heading-copy p{
+  width:auto;
+  margin-inline:0;
+  text-align:start;
+}
+#view .developer-page .developer-page-heading > .primary-button{
+  grid-column:3;
+  grid-row:1 / span 2;
+  justify-self:end;
+}
+@media(max-width:560px){
+  #view .developer-page .developer-page-heading{
+    grid-template-columns:40px minmax(0,1fr);
+    gap:5px 10px;
+  }
+  #view .developer-page .developer-page-back{
+    grid-column:1;
+    grid-row:1 / span 2;
+  }
+  #view .developer-page .developer-page-heading-copy{
+    grid-column:2;
+    grid-row:1;
+  }
+  #view .developer-page .developer-page-heading-copy h1{font-size:18px;text-align:start}
+  #view .developer-page .developer-page-heading-copy p{font-size:10px;text-align:start}
+  #view .developer-page .developer-page-heading > .primary-button{
+    grid-column:2;
+    grid-row:2;
+    justify-self:start;
+    margin-top:4px;
+    min-height:38px;
+    padding-inline:14px;
+  }
+}
