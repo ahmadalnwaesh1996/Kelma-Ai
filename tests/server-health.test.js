@@ -281,6 +281,23 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(mismatchedMime.status, 400);
   assert.match((await mismatchedMime.json()).error, /نوع الملف غير مدعوم/);
 
+  // A ZIP signature alone must not make a corrupt DOCX archive acceptable.
+  const corruptDocxForm = new FormData();
+  corruptDocxForm.append(
+    "files",
+    new Blob([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00])], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    }),
+    "corrupt.docx"
+  );
+  const corruptDocx = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: corruptDocxForm
+  });
+  assert.equal(corruptDocx.status, 400);
+  assert.match((await corruptDocx.json()).error, /ملف Office المضغوط غير صالح/);
+
   // Reject more than five files in one request.
   const tooManyFilesForm = new FormData();
   for (let index = 0; index < 6; index++) {
