@@ -6990,7 +6990,9 @@ async function deleteConversationMessageRows(rows) {
       await removeUnreferencedStoragePaths(getPathsForDeletedRows(list), userId);
     } catch (cleanupError) {
       console.warn('Message rows deleted but attachment cleanup failed:', cleanupError);
-      showNotice('حُذفت الرسائل، لكن تعذر تنظيف بعض المرفقات القديمة من التخزين.');
+      if (getCurrentUserId() === userId) {
+        showNotice('حُذفت الرسائل، لكن تعذر تنظيف بعض المرفقات القديمة من التخزين.');
+      }
     }
   } else {
     console.warn('Skipped message attachment cleanup because the active account changed.');
@@ -7094,7 +7096,9 @@ async function editUserMessage(index) {
       await deleteConversationMessageRows(originalTail);
     } catch (cleanupError) {
       console.warn('Old edited messages cleanup failed:', cleanupError);
-      showNotice('تم حفظ التعديل، لكن تعذر تنظيف النسخة القديمة. لم نفقد الرسائل الجديدة.');
+      if (isSameEditContext()) {
+        showNotice('تم حفظ التعديل، لكن تعذر تنظيف النسخة القديمة. لم نفقد الرسائل الجديدة.');
+      }
     }
   } catch (error) {
     console.error('Edit message failed:', error);
@@ -7190,7 +7194,9 @@ async function regenerateMessage(assistantIndex) {
       await deleteConversationMessageRows(originalTail);
     } catch (cleanupError) {
       console.warn('Old regenerated messages cleanup failed:', cleanupError);
-      showNotice('تم حفظ الإجابة الجديدة، لكن تعذر تنظيف النسخة السابقة.');
+      if (isSameRegenerateContext()) {
+        showNotice('تم حفظ الإجابة الجديدة، لكن تعذر تنظيف النسخة السابقة.');
+      }
     }
     render();
     showNotice('تم إنشاء نسخة جديدة من الإجابة، ويمكنك التنقل بين النسخ.');
