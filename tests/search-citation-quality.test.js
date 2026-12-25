@@ -23,5 +23,5 @@ test("warns when a current-news answer cites fewer publishers than the verified 
 
 test("normalizes invalid and negative publisher counts safely", () => {
   assert.equal(buildNewsCitationCoverageNotice({ availableDomains: -1, citedDomains: 0 }), "");
-  assert.equal(buildNewsCitationCoverageNotice({ availableDomains: 3, citedDomains: Number.NaN }).includes("0 من الناشرين"), true);
+  assert.equal(buildNewsCitationCoverageNotice({ availableDomains: 3, citedDomains: Number.NaN }).includes("0 من نطاقات نشر"), true);
 });
