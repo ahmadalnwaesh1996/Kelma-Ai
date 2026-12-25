@@ -334,6 +334,35 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.ok(reportWorkbook.SheetNames.includes("النصوص المستخرجة"));
   const reportSummary = XLSX.utils.sheet_to_csv(reportWorkbook.Sheets["ملخص التحليل"]);
   assert.match(reportSummary, /ملخص اختبار التقرير/);
+  assert.equal(reportResponse.headers.get("cache-control"), "no-store, no-cache, must-revalidate");
+
+  const invalidReportSummary = await fetch(configured.baseUrl + "/api/files/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary: 42 })
+  });
+  assert.equal(invalidReportSummary.status, 400);
+
+  const invalidReportAttachments = await fetch(configured.baseUrl + "/api/files/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary: "ملخص صالح", attachmentsText: [] })
+  });
+  assert.equal(invalidReportAttachments.status, 400);
+
+  const oversizedReport = await fetch(configured.baseUrl + "/api/files/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary: "س".repeat(30001) })
+  });
+  assert.equal(oversizedReport.status, 413);
+
+  const emptyReport = await fetch(configured.baseUrl + "/api/files/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary: "   " })
+  });
+  assert.equal(emptyReport.status, 400);
 
   configured.stop();
   const unconfigured = await launchServer(false);
