@@ -31276,3 +31276,30 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-health-freshness.is-fresh{color:#9bdc50}
 #view .developer-health-freshness.is-stale{color:#e5a15b}
 #view .developer-health-freshness.is-unknown{color:var(--text-muted,#929aa8)}
+
+
+/* 2.8.224 — developer console consistency and responsive safeguards */
+#view .developer-page .settings-group,
+#view .developer-page .developer-health-card,
+#view .developer-page .developer-pattern-panel,
+#view .developer-page .developer-provider-test-card{min-width:0;max-width:100%}
+#view .developer-page .settings-group-heading{align-items:flex-start;flex-wrap:wrap;gap:8px 12px}
+#view .developer-page .settings-group-heading>div,
+#view .developer-page .settings-group-heading>strong{min-width:0;overflow-wrap:anywhere}
+#view .developer-page .settings-card,
+#view .developer-page .developer-ai-test,
+#view .developer-page .developer-performance-card,
+#view .developer-page .developer-health-item{min-width:0;overflow-wrap:anywhere}
+#view .developer-page .developer-ai-test{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px 14px}
+#view .developer-page .developer-ai-test-copy{min-width:0}
+#view .developer-page .developer-ai-test-result,
+#view .developer-page .developer-ai-test>.settings-note{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
+#view .developer-page .developer-ai-test button{max-width:100%;white-space:normal}
+#view .developer-page [hidden]{display:none!important}
+@media(max-width:620px){
+ #view .developer-page .developer-ai-test{grid-template-columns:minmax(0,1fr);align-items:stretch}
+ #view .developer-page .developer-ai-test button{width:100%}
+ #view .developer-page .settings-group-heading{align-items:stretch}
+ #view .developer-page .developer-health-actions{align-items:stretch;flex-direction:column}
+ #view .developer-page .developer-health-actions button{width:100%}
+}
