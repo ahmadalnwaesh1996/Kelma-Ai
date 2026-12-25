@@ -3505,7 +3505,7 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
         .from('conversations')
         .update({ updated_at: new Date().toISOString() })
         .eq('id', conversationId)
-        .eq('user_id', getCurrentUserId());
+        .eq('user_id', ownerUserId);
       if (updateError) throw updateError;
     } catch (refreshError) {
       console.warn('User message saved; conversation timestamp refresh failed:', refreshError);
@@ -3595,6 +3595,12 @@ async function saveConversation(
   targetConversationId = userMessage?._conversationId || currentConversationId
 ) {
   if (!currentSession || !sb || isTemporaryChat) return false;
+  const ownerUserId = getCurrentUserId();
+  const conversationIdAtStart = targetConversationId;
+  const isSameSaveContext = () =>
+    !!ownerUserId &&
+    getCurrentUserId() === ownerUserId &&
+    (!conversationIdAtStart || currentConversationId === conversationIdAtStart);
 
   try {
     if (!userMessage?.id) {
@@ -3604,6 +3610,7 @@ async function saveConversation(
     }
 
     if (!userMessage?.id) throw new Error('لم يتم حفظ رسالة المستخدم بشكل مؤكد.');
+    if (getCurrentUserId() !== ownerUserId) return true;
     const conversationId = userMessage?._conversationId || targetConversationId;
     if (!conversationId) throw new Error('تعذر تحديد المحادثة الأصلية لحفظ الإجابة.');
     if (userMessage?._conversationId && targetConversationId &&
@@ -3619,6 +3626,7 @@ async function saveConversation(
       metadata: assistantMessage?.metadata || {}
     });
     if (assistantMessage && savedAssistantRow?.id) assistantMessage.id = savedAssistantRow.id;
+    if (getCurrentUserId() !== ownerUserId) return true;
 
     if (userMessage && Array.isArray(userMessage._uploadedAttachmentMetadata)) {
       const attachmentMetadata = userMessage._uploadedAttachmentMetadata;
@@ -3626,6 +3634,7 @@ async function saveConversation(
         const urlMap = await createSignedAttachmentUrls(
           attachmentMetadata.map(item => item.path)
         );
+        if (getCurrentUserId() !== ownerUserId) return true;
         userMessage.attachments = attachmentMetadata.map((item, index) => ({
           ...item,
           url: item.path ? (urlMap[item.path] || null) : null,
@@ -3653,15 +3662,19 @@ async function saveConversation(
       console.warn('Messages saved; conversation timestamp refresh failed:', refreshError);
     }
 
-    try {
-      await loadSavedConversations(false);
-    } catch (refreshError) {
-      console.warn('Messages saved; conversation list refresh failed:', refreshError);
+    if (getCurrentUserId() === ownerUserId) {
+      try {
+        await loadSavedConversations(false);
+      } catch (refreshError) {
+        console.warn('Messages saved; conversation list refresh failed:', refreshError);
+      }
     }
     return true;
   } catch (error) {
     console.error('Save assistant response error:', error);
-    showNotice('تم حفظ سؤالك ومرفقاته، لكن تعذر حفظ إجابة المساعد: ' + (error.message || 'خطأ غير معروف'));
+    if (getCurrentUserId() === ownerUserId) {
+      showNotice('تم حفظ سؤالك ومرفقاته، لكن تعذر حفظ إجابة المساعد: ' + (error.message || 'خطأ غير معروف'));
+    }
     return false;
   }
 }
@@ -6558,6 +6571,14 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
     if (!isTemporaryChat && !standaloneGreeting && currentSession &&
         shouldLoadCrossConversationMemory(messageText)) {
       const savedFactHistory = await loadCrossConversationMemory(messageText);
+      if (
+        requestConversationVersion !== openConversationRequest ||
+        requestConversationId !== currentConversationId ||
+        requestUserId !== getCurrentUserId() ||
+        page !== 'chat'
+      ) {
+        throw new DOMException('تغير الحساب أو المحادثة أثناء استرجاع السياق؛ أوقفنا الإرسال.', 'AbortError');
+      }
       if (savedFactHistory.length) previousHistory = [...savedFactHistory, ...previousHistory];
     }
 
@@ -6633,6 +6654,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
           if (
             requestConversationVersion !== openConversationRequest ||
             requestConversationId !== currentConversationId ||
+            requestUserId !== getCurrentUserId() ||
             page !== 'chat' ||
             !messageNode?.isConnected
           ) {
