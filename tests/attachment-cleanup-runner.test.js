@@ -87,3 +87,33 @@ test("no removable paths does not call Storage removal", async () => {
   assert.deepEqual(result.removed, []);
   assert.deepEqual(setup.state.removed, []);
 });
+
+test("account switch during candidate selection is caught before Storage deletion", async () => {
+  const setup = dependencies({
+    selectCandidates: (...args) => {
+      const selection = selectCandidates(...args);
+      setup.state.userId = "user-b";
+      return selection;
+    }
+  });
+
+  await assert.rejects(
+    removeUnreferenced(["user-a/chat/file.pdf"], "user-a", setup.deps),
+    /changed before deleting/
+  );
+  assert.deepEqual(setup.state.removed, []);
+});
+
+test("reference lookup failure prevents Storage deletion", async () => {
+  const setup = dependencies({
+    getReferencedPaths: async () => {
+      throw new Error("reference scan failed");
+    }
+  });
+
+  await assert.rejects(
+    removeUnreferenced(["user-a/chat/file.pdf"], "user-a", setup.deps),
+    /reference scan failed/
+  );
+  assert.deepEqual(setup.state.removed, []);
+});
