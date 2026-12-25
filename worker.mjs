@@ -165,8 +165,9 @@ export async function handleRequest(request, env) {
     headers.set("Cache-Control", "no-store");
 
     const upstreamBase = new Request(target.toString(), request);
-    const upstreamHeaders = new Headers(upstreamBase.headers);
-    for (const [name, value] of headers) upstreamHeaders.set(name, value);
+    // Build from the sanitized header set, not upstreamBase.headers: the latter
+    // still contains client-supplied cookies that were intentionally removed.
+    const upstreamHeaders = new Headers(headers);
     const upstreamRequest = new Request(upstreamBase, {
       headers: upstreamHeaders,
       redirect: "manual"
