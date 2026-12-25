@@ -78,7 +78,7 @@ begin
 
   insert into private.guest_daily_usage(visitor_hash, usage_date)
   values (p_visitor_hash, v_date)
-  on conflict (visitor_hash, usage_date) do nothing;
+  on conflict on constraint guest_daily_usage_pkey do nothing;
 
   select g.used_count, g.reserved_count
     into v_used, v_reserved
@@ -313,6 +313,8 @@ create table if not exists private.guest_proxy_nonces (
   expires_at timestamptz not null,
   created_at timestamptz not null default now()
 );
+alter table private.guest_proxy_nonces enable row level security;
+
 create index if not exists guest_proxy_nonces_expiry_idx
   on private.guest_proxy_nonces (expires_at);
 
