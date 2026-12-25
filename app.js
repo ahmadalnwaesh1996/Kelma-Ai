@@ -8719,6 +8719,15 @@ function renderDeveloperPage() {
       reason:search.status === 'completed' ? 'اكتملت آخر عملية بحث مسجلة.' : search.status === 'failed' ? (searchFailureLabel || 'فشلت آخر عملية بحث مسجلة؛ راجع تفاصيل مراقبة البحث.') : 'لا توجد نتيجة بحث مكتملة حديثاً للحكم على الخدمة.',
       at:search.recordedAt ? new Date(search.recordedAt).toLocaleString('ar-JO') : 'لا يوجد وقت مسجل', age:formatHealthAge(search.recordedAt) }
   ];
+  // Freshness is informational and does not change the underlying service health state.
+  const healthNow = Date.now();
+  serviceHealthItems.forEach(item => {
+    const stamp = item.key === 'server' || item.key === 'auth' ? data.checkedAt
+      : item.key === 'ai' ? effectiveAiTest?.testedAt : search.recordedAt;
+    const parsed = stamp ? Date.parse(stamp) : NaN;
+    item.freshnessState = !Number.isFinite(parsed) ? 'unknown' : healthNow - parsed <= 5 * 60 * 1000 ? 'fresh' : 'stale';
+    item.freshnessLabel = item.freshnessState === 'fresh' ? 'حديث' : item.freshnessState === 'stale' ? 'يحتاج تحديثاً' : 'غير مختبر';
+  });
   const serviceHealthCounts = {
     good:serviceHealthItems.filter(item => item.state === 'good').length,
     warning:serviceHealthItems.filter(item => item.state === 'warning').length,
@@ -9073,7 +9082,7 @@ function renderDeveloperPage() {
           <div class="developer-health-heading"><div><strong>مركز صحة النظام</strong><small>${escapeHtml(serviceHealthTitle)} · آخر قراءة: ${escapeHtml(checked)}</small></div>
             <div class="developer-health-actions"><span class="developer-health-total">${serviceHealthCounts.good} سليمة · ${serviceHealthCounts.warning} للمراجعة · ${serviceHealthCounts.unknown} غير مختبرة</span><button type="button" class="primary-button developer-health-refresh" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ فحص صحة النظام…' : 'تحديث الفحص'}</button></div></div>
           <div class="developer-health-list">
-            ${serviceHealthItems.map(item => '<article class="developer-health-item is-' + item.state + '"><div class="developer-health-item-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.status) + '</span></div><p>' + escapeHtml(item.reason) + '</p><small>آخر تحقق: ' + escapeHtml(item.at) + '</small><small>عمر آخر تحقق: ' + escapeHtml(item.age) + '</small></article>').join('')}
+            ${serviceHealthItems.map(item => '<article class="developer-health-item is-' + item.state + '"><div class="developer-health-item-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.status) + '</span></div><p>' + escapeHtml(item.reason) + '</p><small>آخر تحقق: ' + escapeHtml(item.at) + '</small><small>عمر آخر تحقق: ' + escapeHtml(item.age) + '</small><small class="developer-health-freshness is-' + item.freshnessState + '">حداثة الفحص: ' + escapeHtml(item.freshnessLabel) + '</small></article>').join('')}
           </div>
           <p class="developer-health-note">الحالة مبنية على آخر بيانات متاحة وليست مراقبة مستمرة. مزود AI لا يُصنّف سليماً إلا بعد نجاح اختبار استجابة فعلي.</p>
         </div>
