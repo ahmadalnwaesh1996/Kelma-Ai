@@ -1329,11 +1329,12 @@ async function performPendingGuestConversationImport() {
     let cleanupFailed = false;
     if (conversationId && getCurrentUserId() === ownerUserId) {
       try {
-        const { error: cleanupError } = await sb.from('conversations')
-          .delete().eq('id', conversationId).eq('user_id', ownerUserId);
-        if (cleanupError) {
+        const { data: deletedRows, error: cleanupError } = await sb.from('conversations')
+          .delete().eq('id', conversationId).eq('user_id', ownerUserId)
+          .select('id');
+        if (cleanupError || !Array.isArray(deletedRows) || !deletedRows.some(row => row.id === conversationId)) {
           cleanupFailed = true;
-          console.error('Guest conversation partial cleanup failed:', cleanupError);
+          console.error('Guest conversation partial cleanup could not be confirmed:', cleanupError || 'No matching conversation row was deleted.');
         }
       } catch (cleanupError) {
         cleanupFailed = true;
