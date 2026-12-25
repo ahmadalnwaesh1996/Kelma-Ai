@@ -9229,7 +9229,7 @@ function renderDeveloperPage() {
           <button type="button" data-developer-section="limits" aria-pressed="false" onclick="setDeveloperSection('limits')"><span class="developer-command-icon">▤</span><span><strong>حدود الاستخدام</strong><small>الملفات ورسائل الزوار</small></span></button>
         </div>
       </nav>
-      <div class="developer-section-current" aria-live="polite"><span></span><strong data-developer-section-title>نظرة عامة</strong><small>المحتوى المعروض حسب القسم المحدد</small></div>
+      
       <section class="developer-command-overview" id="developer-command-overview">
         <div class="developer-command-hero">
           <div class="developer-command-hero-copy">
