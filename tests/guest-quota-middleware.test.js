@@ -35,6 +35,9 @@ function makeResponse() {
   const emitter = new EventEmitter();
   emitter.writableFinished = false;
   emitter.statusCode = 200;
+  emitter.headers = {};
+  emitter.headersSent = false;
+  emitter.setHeader = function (name, value) { this.headers[name.toLowerCase()] = String(value); };
   emitter.status = function (code) { this.statusCode = code; return this; };
   emitter.json = function (body) { this.body = body; return this; };
   return emitter;
@@ -77,6 +80,8 @@ test("a denied reservation returns the daily limit without entering the route", 
   await middleware(makeRequest(), res, () => { nextCalls++; });
   assert.equal(res.statusCode, 429);
   assert.equal(res.body.error, QUOTA_LIMIT_MESSAGE);
+  assert.equal(res.body.quota.remaining, 0);
+  assert.equal(res.headers["x-kelma-guest-quota-remaining"], "0");
   assert.equal(nextCalls, 0);
 });
 
@@ -101,7 +106,11 @@ test("a successful reservation is completed explicitly before returning a succes
   await middleware(req, res, () => { nextCalls++; });
   assert.equal(nextCalls, 1);
   assert.equal(req.guestQuotaStatus.usedCount, 2);
+  assert.equal(res.headers["x-kelma-guest-quota-limit"], "10");
+  assert.equal(res.headers["x-kelma-guest-quota-remaining"], "7");
   assert.equal(await req.completeGuestQuota(), true);
+  assert.equal(req.guestQuotaStatus.usedCount, 3);
+  assert.equal(res.headers["x-kelma-guest-quota-remaining"], "7");
   res.emit("finish");
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.length, 2);
@@ -132,4 +141,25 @@ test("an unfinished request releases its reservation when the response finishes"
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.length, 2);
   assert.equal(calls[1].endsWith("kelma_release_guest_message"), true);
+});
+
+test("quota completion does not attempt to mutate headers after SSE headers were sent", async () => {
+  const middleware = createGuestQuotaMiddleware({
+    getEnv: () => ENV,
+    fetchImpl: async (url) => {
+      if (url.endsWith("kelma_reserve_guest_message")) {
+        return response(200, [{ allowed: true, used_count: 0, reserved_count: 1, usage_date: "2026-12-26" }]);
+      }
+      if (url.endsWith("kelma_complete_guest_message")) {
+        return response(200, [{ completed: true, used_count: 1, reserved_count: 0 }]);
+      }
+      throw new Error("Unexpected RPC");
+    }
+  });
+  const req = makeRequest();
+  const res = makeResponse();
+  await middleware(req, res, () => {});
+  res.headersSent = true;
+  assert.equal(await req.completeGuestQuota(), true);
+  assert.equal(req.guestQuotaStatus.usedCount, 1);
 });
