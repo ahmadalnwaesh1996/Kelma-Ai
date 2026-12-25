@@ -112,6 +112,22 @@ test("proxy middleware rejects direct access and atomically consumes a signed no
   assert.equal(consumeCalls, 2);
 });
 
+test("strict proxy mode fails closed when the shared secret is missing", async () => {
+  const middleware = requireGuestProxy(() => "", {
+    getEnv: () => ({ GUEST_PROXY_REQUIRED: "true" })
+  });
+  const res = {
+    status(code) { this.statusCode = code; return this; },
+    json(body) { this.body = body; return this; }
+  };
+  let nextCalled = false;
+  await middleware({ headers: {}, method: "POST", originalUrl: "/api/chat" }, res, () => {
+    nextCalled = true;
+  });
+  assert.equal(res.statusCode, 503);
+  assert.equal(nextCalled, false);
+});
+
 test("proxy guard remains in compatibility mode until the shared secret is provisioned", async () => {
   const middleware = requireGuestProxy(() => "");
   const req = { headers: {}, method: "POST", originalUrl: "/api/chat" };
