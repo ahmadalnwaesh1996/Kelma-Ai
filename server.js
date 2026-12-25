@@ -1506,20 +1506,36 @@ app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) 
       const contextLines = appLines.slice(contextStart, contextEnd);
       const nearby = contextLines.join("\n");
       const escapeNearby = /\b(?:escapeHtml|sanitizeHtml|DOMPurify\.sanitize)\s*\(/.test(nearby);
+      const escapeOnSameLine = /\b(?:escapeHtml|sanitizeHtml|DOMPurify\.sanitize)\s*\(/.test(line);
       const templateInterpolation = /\$\{[^}]+\}/.test(line);
       const dynamicSignals = /\b(?:currentSession|selectedFiles|conversation|message|response|result|item|user|filename|fileName|query|content|answer|html)\b/i.test(line);
+      // Only classify a complete, single-line quoted literal as visibly static.
+      // Multiline templates and function-produced markup remain unclassified for data-flow review.
+      const staticLiteral = /\b(?:innerHTML|outerHTML)\s*=\s*(?:'[^'\n]*'|"[^"\n]*")\s*;?\s*$/.test(line.trim());
+      const assessment = staticLiteral ? "static_literal" : escapeOnSameLine ? "escaped_candidate" : "manual_review";
+      const assessmentLabel = staticLiteral
+        ? "سلسلة HTML ثابتة ظاهرة في السطر"
+        : escapeOnSameLine
+          ? "ترميز ظاهر في السطر نفسه · تحقق من السياق"
+          : "يلزم تتبع القيمة حتى مصدرها";
       htmlSinkDetails.push({
         line: lineNumber,
         sink: sinkMatch[1] || sinkMatch[2] || sinkMatch[3] || "HTML insertion",
         context: contextLines.map((text, offset) => ({ line: contextStart + offset + 1, text: text.slice(0, 360) })),
         escapeNearby,
+        escapeOnSameLine,
+        staticLiteral,
         templateInterpolation,
         dynamicSignals,
-        assessment: "manual_review",
-        assessmentLabel: "يلزم تتبع القيمة حتى مصدرها",
-        note: escapeNearby
-          ? "عُثر على استدعاء ترميز قريب؛ يجب التأكد أنه يسبق إدراج القيمة نفسها ويطابق سياق HTML."
-          : "لم يُعثر على استدعاء ترميز معروف في نافذة السياق القصيرة؛ هذا لا يثبت غياب المعالجة في دالة وسيطة."
+        assessment,
+        assessmentLabel,
+        note: staticLiteral
+          ? "السطر يحتوي سلسلة HTML ثابتة مباشرة؛ هذا لا يصنّف القوالب متعددة الأسطر أو مسارات أخرى."
+          : escapeOnSameLine
+            ? "تظهر دالة ترميز على السطر نفسه؛ تحقق من أنها تعالج كل قيمة وبالسياق الصحيح قبل الإدراج."
+            : escapeNearby
+              ? "عُثر على دالة ترميز قريبة؛ يجب التأكد أنها تسبق إدراج القيمة نفسها وتطابق سياق HTML."
+              : "لم يُعثر على دالة ترميز معروفة في نافذة السياق القصيرة؛ هذا لا يثبت غياب المعالجة في دالة وسيطة."
       });
     });
     if (htmlSinkLines.length) {
