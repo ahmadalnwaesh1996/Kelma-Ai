@@ -31616,3 +31616,18 @@ html[data-app-theme="light"] #view .developer-page > .developer-page-heading .de
     align-self:center;
   }
 }
+
+
+/* Final alignment override: keep the health refresh button centered at its natural width on every screen. */
+#view .developer-page .developer-health-actions .developer-health-refresh{
+  display:inline-flex;
+  width:auto!important;
+  min-width:124px;
+  max-width:max-content;
+  align-self:center!important;
+  justify-self:center;
+  margin-inline:auto!important;
+}
+#view .developer-page .developer-health-actions{
+  align-items:center!important;
+}
