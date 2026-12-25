@@ -7102,12 +7102,21 @@ async function regenerateMessage(assistantIndex) {
 }
 
 async function switchAnswerVersion(index, direction) {
+  if (page !== 'chat' || !currentConversationId) return;
+
   const message = messages[index];
   const operationUserId = getCurrentUserId();
   const operationConversationId = currentConversationId;
   const operationConversationVersion = openConversationRequest;
+  const isSameVersionContext = () =>
+    page === 'chat' &&
+    !!operationUserId &&
+    operationUserId === getCurrentUserId() &&
+    operationConversationId === currentConversationId &&
+    operationConversationVersion === openConversationRequest;
+
   const versions = Array.isArray(message?.metadata?.versions) ? message.metadata.versions : [];
-  if (!versions.length || message?._versionSavePending) return;
+  if (!versions.length || message?._versionSavePending || !isSameVersionContext()) return;
 
   const current = Math.max(0, Math.min(versions.length - 1, Number(message.metadata.activeVersion ?? versions.length - 1)));
   const next = Math.max(0, Math.min(versions.length - 1, current + direction));
@@ -7125,25 +7134,23 @@ async function switchAnswerVersion(index, direction) {
   render();
 
   try {
-    if (currentSession && message.id) {
-      if (!sb || !operationConversationId || !operationUserId) throw new Error('جلسة المحادثة غير متاحة.');
-      const { error } = await sb.from('messages')
+    if (currentSession) {
+      if (!sb || !operationConversationId || !operationUserId || !message.id) {
+        throw new Error('تعذر تحديد سجل الإجابة أو جلسة المحادثة لحفظ النسخة.');
+      }
+      const { data, error } = await sb.from('messages')
         .update({ content: nextContent, metadata: nextMetadata })
         .eq('id', message.id)
-        .eq('conversation_id', operationConversationId);
+        .eq('conversation_id', operationConversationId)
+        .select('id')
+        .maybeSingle();
       if (error) throw error;
-      if (
-        operationUserId !== getCurrentUserId() ||
-        operationConversationId !== currentConversationId ||
-        operationConversationVersion !== openConversationRequest
-      ) return;
+      if (!data?.id) throw new Error('لم يؤكد الخادم حفظ نسخة الإجابة.');
+
+      if (!isSameVersionContext()) return;
     }
   } catch (error) {
-    if (
-      operationUserId !== getCurrentUserId() ||
-      operationConversationId !== currentConversationId ||
-      operationConversationVersion !== openConversationRequest
-    ) return;
+    if (!isSameVersionContext()) return;
     message.content = previousContent;
     message.metadata = previousMetadata;
     rebuildConversationHistory();
@@ -7151,7 +7158,7 @@ async function switchAnswerVersion(index, direction) {
     console.warn('Could not persist answer version:', error);
   } finally {
     delete message._versionSavePending;
-    render();
+    if (isSameVersionContext()) render();
   }
 }
 
