@@ -8733,8 +8733,16 @@ function renderDeveloperPage() {
     warning:serviceHealthItems.filter(item => item.state === 'warning').length,
     unknown:serviceHealthItems.filter(item => item.state === 'unknown').length
   };
-  const serviceHealthState = serviceHealthCounts.warning ? 'warning' : serviceHealthCounts.unknown ? 'unknown' : 'good';
-  const serviceHealthTitle = serviceHealthState === 'good' ? 'جميع الخدمات المختبرة سليمة' : serviceHealthState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'توجد خدمات لم يكتمل اختبارها';
+  const serviceFreshnessCounts = {
+    fresh:serviceHealthItems.filter(item => item.freshnessState === 'fresh').length,
+    stale:serviceHealthItems.filter(item => item.freshnessState === 'stale').length,
+    unknown:serviceHealthItems.filter(item => item.freshnessState === 'unknown').length
+  };
+  const serviceHealthState = serviceHealthCounts.warning ? 'warning' : serviceHealthCounts.unknown ? 'unknown' : serviceFreshnessCounts.stale ? 'warning' : 'good';
+  const serviceHealthTitle = serviceHealthCounts.warning ? 'توجد خدمة تحتاج إلى مراجعة'
+    : serviceFreshnessCounts.stale ? 'بعض الفحوصات قديمة وتحتاج إلى تحديث'
+    : serviceHealthCounts.unknown || serviceFreshnessCounts.unknown ? 'توجد خدمات لم يكتمل اختبارها'
+    : 'جميع الخدمات المختبرة سليمة وفحوصاتها حديثة';
   const overviewWarningCount = serviceHealthItems.filter(item => item.state === 'warning').length;
   const overviewUnknownCount = serviceHealthItems.filter(item => item.state === 'unknown').length;
   const overviewStaleCount = serviceHealthItems.filter(item => item.freshnessState === 'stale').length;
@@ -9091,11 +9099,11 @@ function renderDeveloperPage() {
         </div>
         <div class="developer-health-card" data-health-state="${serviceHealthState}">
           <div class="developer-health-heading"><div><strong>مركز صحة النظام</strong><small>${escapeHtml(serviceHealthTitle)} · آخر قراءة: ${escapeHtml(checked)}</small></div>
-            <div class="developer-health-actions"><span class="developer-health-total">${serviceHealthCounts.good} سليمة · ${serviceHealthCounts.warning} للمراجعة · ${serviceHealthCounts.unknown} غير مختبرة</span><button type="button" class="primary-button developer-health-refresh" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ فحص صحة النظام…' : 'تحديث الفحص'}</button></div></div>
+            <div class="developer-health-actions"><span class="developer-health-total">${serviceHealthCounts.good} ناجحة سابقاً · ${serviceHealthCounts.warning} للمراجعة · ${serviceFreshnessCounts.fresh} حديثة · ${serviceFreshnessCounts.stale} تحتاج تحديثاً · ${serviceFreshnessCounts.unknown} غير مختبرة</span><button type="button" class="primary-button developer-health-refresh" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ فحص صحة النظام…' : 'تحديث الفحص'}</button></div></div>
           <div class="developer-health-list">
             ${serviceHealthItems.map(item => '<article class="developer-health-item is-' + item.state + '"><div class="developer-health-item-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.status) + '</span></div><p>' + escapeHtml(item.reason) + '</p><small>آخر تحقق: ' + escapeHtml(item.at) + '</small><small>عمر آخر تحقق: ' + escapeHtml(item.age) + '</small><small class="developer-health-freshness is-' + item.freshnessState + '">حداثة الفحص: ' + escapeHtml(item.freshnessLabel) + '</small></article>').join('')}
           </div>
-          <p class="developer-health-note">الحالة مبنية على آخر بيانات متاحة وليست مراقبة مستمرة. مزود AI لا يُصنّف سليماً إلا بعد نجاح اختبار استجابة فعلي.</p>
+          <p class="developer-health-note">النجاح السابق يصف نتيجة آخر اختبار ولا يعني أن الفحص حديث. تُعدّ الفحوصات أقدم من 5 دقائق بحاجة إلى تحديث، دون تحويل نجاحها السابق إلى فشل. مزود AI لا يُصنّف ناجحاً إلا بعد اختبار استجابة فعلي.</p>
         </div>
       </section>
       <section class="developer-copilot" id="developer-copilot">
