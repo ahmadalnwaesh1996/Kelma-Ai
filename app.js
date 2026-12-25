@@ -179,9 +179,10 @@ function renderDeveloperRepairReportMarkup() {
   ];
   const htmlFinding = findings.find(item => item.id === 'html-output-review');
   const sinkDetails = Array.isArray(htmlFinding?.sinkDetails) ? htmlFinding.sinkDetails : [];
-  const sinkMarkup = sinkDetails.length ? '<div class="developer-code-scan-findings"><h4>تحليل مواضع إدراج HTML (' + sinkDetails.length + ')</h4>' + sinkDetails.map(item => {
+  const nonStaticSinkCount = sinkDetails.filter(item => item.assessment !== 'static_literal').length;
+  const sinkMarkup = sinkDetails.length ? '<div class="developer-code-scan-findings"><h4>تحليل مواضع إدراج HTML (' + sinkDetails.length + ') · تحتاج تتبعاً أو تحققاً: ' + nonStaticSinkCount + '</h4>' + sinkDetails.map(item => {
     const context = Array.isArray(item.context) ? item.context : [];
-    return '<article class="developer-code-scan-finding is-review"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.sink || 'موضع HTML') + ' · السطر ' + Number(item.line || 0) + '</strong><span>مراجعة مطلوبة</span></div>'
+    return '<article class="developer-code-scan-finding is-review"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.sink || 'موضع HTML') + ' · السطر ' + Number(item.line || 0) + '</strong><span>' + escapeHtml(item.assessmentLabel || 'مراجعة مطلوبة') + '</span></div>'
       + '<p>' + escapeHtml(item.assessmentLabel || 'يلزم تتبع القيمة حتى مصدرها') + '</p>'
       + '<small>مؤشرات أولية: ' + (item.templateInterpolation ? 'قالب ديناميكي' : 'لا يظهر قالب ديناميكي في السطر') + ' · ' + (item.dynamicSignals ? 'أسماء متغيرات ديناميكية محتملة' : 'لا تظهر أسماء متغيرات معروفة') + ' · ' + (item.escapeNearby ? 'عُثر على دالة ترميز قريبة' : 'لم يُعثر على دالة ترميز معروفة قرب الموضع') + '</small>'
       + '<pre class="developer-code-scan-context">' + context.map(row => escapeHtml(String(row.line) + ': ' + String(row.text || ''))).join('\n') + '</pre>'
