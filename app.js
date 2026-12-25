@@ -126,14 +126,58 @@ function renderDeveloperRepairReportMarkup() {
   if (!developerRepairReportOpen) return '';
   const findings = Array.isArray(developerCodeScanResult?.findings) ? developerCodeScanResult.findings : [];
   const syntaxChecks = Array.isArray(developerCodeScanResult?.syntaxChecks) ? developerCodeScanResult.syntaxChecks : [];
-  const manualItems = findings.filter(item => item.severity === 'high' || item.severity === 'review');
-  const informationalItems = findings.filter(item => item.severity !== 'high' && item.severity !== 'review');
   const failedSyntax = syntaxChecks.filter(item => item.passed === false);
+  const securityReviewItems = findings.filter(item =>
+    item.id === 'html-output-review' ||
+    (item.type === 'security' && item.confirmedVulnerability !== true)
+  );
+  const confirmedVulnerabilities = findings.filter(item =>
+    item.type === 'security' && item.confirmedVulnerability === true
+  );
+  const warningItems = findings.filter(item =>
+    item.severity === 'warning' || item.type === 'warning'
+  );
+  const informationalItems = findings.filter(item =>
+    item.severity === 'info' || item.type === 'coverage'
+  );
+  const reviewItems = findings.filter(item =>
+    (item.severity === 'review' || item.severity === 'high') &&
+    !securityReviewItems.includes(item) &&
+    !warningItems.includes(item)
+  );
   const rows = [
-    ...failedSyntax.map(item => ({ title: 'فشل فحص الصياغة: ' + String(item.file || 'ملف غير محدد'), reason: 'يلزم فحص رسالة الخطأ والسياق قبل اختيار تعديل آمن.' })),
-    ...manualItems.map(item => ({ title: String(item.title || 'نتيجة تحتاج مراجعة'), reason: String(item.recommendation || 'لا يوجد إصلاح آلي موثوق محدد لهذه النتيجة.'), finding: item }))
+    ...failedSyntax.map(item => ({
+      title: 'خطأ صياغة: ' + String(item.file || 'ملف غير محدد'),
+      reason: 'فشل تحليل الملف نحوياً. يلزم فحص رسالة الخطأ والسياق قبل اختيار تعديل آمن.',
+      category: 'خطأ يحتاج معالجة',
+      finding: null
+    })),
+    ...findings.filter(item => item.severity === 'high' && !securityReviewItems.includes(item)).map(item => ({
+      title: String(item.title || 'نتيجة عالية الأولوية'),
+      reason: String(item.detail || item.recommendation || 'يلزم تحليل السبب قبل الإصلاح.'),
+      category: 'أولوية عالية · تحقق مطلوب',
+      finding: item
+    })),
+    ...securityReviewItems.map(item => ({
+      title: String(item.title || 'ملاحظة أمنية تحتاج مراجعة'),
+      reason: String(item.recommendation || 'تتبّع مصدر البيانات وسياق استخدامها قبل اعتماد أي تعديل.'),
+      category: 'مراجعة أمنية · ليست ثغرة مؤكدة',
+      finding: item
+    })),
+    ...warningItems.map(item => ({
+      title: String(item.title || 'تحذير'),
+      reason: String(item.detail || item.recommendation || 'يلزم التحقق من هذا التحذير.'),
+      category: 'تحذير يحتاج تحققاً',
+      finding: item
+    })),
+    ...reviewItems.map(item => ({
+      title: String(item.title || 'نتيجة تحتاج مراجعة'),
+      reason: String(item.recommendation || item.detail || 'لا يوجد إصلاح آلي موثوق محدد لهذه النتيجة.'),
+      category: 'مراجعة يدوية',
+      finding: item
+    }))
   ];
-  const htmlFinding = manualItems.find(item => item.id === 'html-output-review');
+  const htmlFinding = findings.find(item => item.id === 'html-output-review');
   const sinkDetails = Array.isArray(htmlFinding?.sinkDetails) ? htmlFinding.sinkDetails : [];
   const sinkMarkup = sinkDetails.length ? '<div class="developer-code-scan-findings"><h4>تحليل مواضع إدراج HTML (' + sinkDetails.length + ')</h4>' + sinkDetails.map(item => {
     const context = Array.isArray(item.context) ? item.context : [];
@@ -144,15 +188,17 @@ function renderDeveloperRepairReportMarkup() {
       + '<p>' + escapeHtml(item.note || '') + '</p></article>';
   }).join('') + '</div>' : '';
   return '<section class="developer-code-scan-result developer-repair-report" aria-label="تقرير قابلية الإصلاح">'
-    + '<div class="developer-code-scan-meta"><strong>تقرير الإصلاح داخل المساعد الذكي</strong><span>الحالة: تحليل سياقي وتجهيز فقط</span></div>'
-    + '<div class="developer-code-scan-summary"><div><b>0</b><span>إصلاحات آلية منفذة</span></div><div><b>' + rows.length + '</b><span>نتائج تحتاج مراجعة</span></div><div><b>' + informationalItems.length + '</b><span>ملاحظات معلوماتية</span></div><div><b>' + failedSyntax.length + '</b><span>فحوصات صياغة فاشلة</span></div></div>'
-    + (rows.length ? '<div class="developer-code-scan-findings">' + rows.map(item => '<article class="developer-code-scan-finding is-review"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.title) + '</strong><span>مراجعة مطلوبة</span></div><p>' + escapeHtml(item.reason) + '</p></article>').join('') + '</div>' : '<div class="developer-code-scan-clear"><strong>لا توجد نتائج مصنفة حالياً كإصلاحات عاجلة.</strong><p>هذا لا يثبت خلو المشروع من المشكلات أو الثغرات.</p></div>')
+    + '<div class="developer-code-scan-meta"><strong>تقرير الإصلاح داخل المساعد الذكي</strong><span>الحالة: تصنيف وتحليل فقط · دون تعديل ملفات</span></div>'
+    + '<div class="developer-code-scan-summary"><div><b>0</b><span>إصلاحات آلية منفذة</span></div><div><b>' + failedSyntax.length + '</b><span>أخطاء صياغة</span></div><div><b>' + securityReviewItems.length + '</b><span>ملاحظات أمنية للمراجعة</span></div><div><b>' + warningItems.length + '</b><span>تحذيرات</span></div><div><b>' + informationalItems.length + '</b><span>ملاحظات معلوماتية</span></div></div>'
+    + '<p class="developer-code-scan-note">' + (confirmedVulnerabilities.length
+      ? 'عدد الثغرات المؤكدة وفق نتائج الفحص: ' + confirmedVulnerabilities.length + '. يجب مراجعة الدليل قبل اعتماد الإصلاح.'
+      : 'لم يرصد هذا الفحص المحدود ثغرات مؤكدة. هذا لا يثبت خلو المشروع من الثغرات.') + '</p>'
+    + (rows.length ? '<div class="developer-code-scan-findings">' + rows.map(item => '<article class="developer-code-scan-finding is-review"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.title) + '</strong><span>' + escapeHtml(item.category) + '</span></div><p>' + escapeHtml(item.reason) + '</p></article>').join('') + '</div>' : '<div class="developer-code-scan-clear"><strong>لا توجد نتائج تحتاج معالجة أو مراجعة ضمن القواعد الحالية.</strong><p>تظل نتيجة الفحص محدودة بالقواعد والملفات التي تم تحليلها.</p></div>')
     + sinkMarkup
-    + '<p class="developer-code-scan-note">المقاطع المعروضة سياق محدود وليست تحليلاً كاملاً لتدفق البيانات. وجود دالة ترميز قريبة لا يثبت أنها عالجت القيمة نفسها؛ وعدم ظهورها لا يثبت وجود ثغرة. لم تُعدّل أي ملفات.</p>'
+    + '<p class="developer-code-scan-note">المقاطع المعروضة سياق محدود وليست تحليلاً كاملاً لتدفق البيانات. وجود دالة ترميز قريبة لا يثبت أنها عالجت القيمة نفسها؛ وعدم ظهورها لا يثبت وجود ثغرة. لا تُنفّذ إصلاحات تلقائية في هذه المرحلة.</p>'
     + '<button type="button" class="developer-copilot-repair-open" onclick="developerRepairReportOpen = false; renderDeveloperPreservingScroll()">إغلاق تقرير الإصلاح</button>'
     + '</section>';
 }
-
 function renderDeveloperCodeScanMarkup() {
   if (developerCodeScanLoading) {
     return '<div class="developer-code-scan-result"><p>جارٍ قراءة لقطة فرع التطوير وفحص الملفات المحددة…</p></div>';
