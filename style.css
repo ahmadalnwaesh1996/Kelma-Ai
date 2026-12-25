@@ -31631,3 +31631,22 @@ html[data-app-theme="light"] #view .developer-page > .developer-page-heading .de
 #view .developer-page .developer-health-actions{
   align-items:center!important;
 }
+
+/* Smart diagnostic assistant — phase 1 triage details */
+#view .developer-copilot-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 12px}
+#view .developer-copilot-summary>div{display:grid;gap:3px;min-width:0;padding:10px;border:1px solid var(--border-color,rgba(145,165,157,.16));border-radius:12px;background:var(--surface-card,rgba(255,255,255,.025));text-align:center}
+#view .developer-copilot-summary strong{font-size:18px;font-weight:900;font-variant-numeric:tabular-nums}
+#view .developer-copilot-summary span{font-size:9px;color:var(--text-muted,#929aa8);line-height:1.5}
+#view .developer-copilot-summary .is-high strong{color:#ef8178}
+#view .developer-copilot-summary .is-medium strong{color:#e9b45b}
+#view .developer-copilot-summary .is-good strong{color:#8ed66b}
+#view .developer-copilot-insight-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#view .developer-copilot-priority{flex:0 0 auto;padding:3px 7px;border-radius:999px;background:rgba(255,255,255,.06);color:var(--text-muted,#929aa8);font-size:9px;white-space:nowrap}
+#view .developer-copilot-insight.is-high .developer-copilot-priority{color:#ef8178;background:rgba(239,129,120,.09)}
+#view .developer-copilot-insight.is-medium .developer-copilot-priority{color:#e9b45b;background:rgba(233,180,91,.09)}
+#view .developer-copilot-facts{display:grid;gap:5px;margin:8px 0;padding:9px 10px;border-radius:10px;background:rgba(255,255,255,.025)}
+#view .developer-copilot-facts span{font-size:10px;line-height:1.75;color:var(--text-muted,#929aa8);overflow-wrap:anywhere}
+#view .developer-copilot-facts b{color:var(--text,#e8edf5)}
+#view .developer-copilot-content{min-width:0}
+@media(max-width:560px){#view .developer-copilot-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#view .developer-copilot-insight-top{align-items:flex-start;flex-direction:column;gap:5px}}
+html[data-theme="light"] #view .developer-copilot-facts{background:rgba(15,23,42,.035)}
