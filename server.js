@@ -16,6 +16,7 @@ const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapte
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
 const { SearchProgressStore } = require("./search-progress-store");
+const { buildNewsCitationCoverageNotice } = require("./search-citation-quality");
 const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, extractCompanyPublicationDate } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
@@ -5401,6 +5402,15 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       answer = answer.replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, (match, label, url) => {
         try { return allowedSourceUrls.has(new URL(url).href) ? match : label; }
         catch { return label; }
+      });
+    }
+
+    // Make under-diverse current-news citations explicit after the model's repair attempt.
+    // This does not add citations or imply that unused pages support the displayed claims.
+    if (isAiTopicQuery && isTimeSensitive && !isNamedAiCompanyComparison && citedNumbers.length) {
+      answer += buildNewsCitationCoverageNotice({
+        availableDomains: availableNewsDomains,
+        citedDomains: citedDomainCount(citedNumbers)
       });
     }
 
