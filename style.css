@@ -31386,3 +31386,107 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-lock-heading-copy h1,
 #view .developer-lock-heading-copy p{margin:0;text-align:start!important}
 #view .developer-lock-heading-copy p{margin-top:4px}
+
+
+/* 2.8.202 — unify developer back buttons with the app's standard topbar control. */
+#view .developer-page .developer-page-back{
+  display:grid!important;
+  place-items:center!important;
+  box-sizing:border-box!important;
+  width:44px!important;
+  height:44px!important;
+  min-width:44px!important;
+  min-height:44px!important;
+  max-width:44px!important;
+  max-height:44px!important;
+  padding:0!important;
+  margin:0!important;
+  border:1px solid transparent!important;
+  border-radius:12px!important;
+  background:transparent!important;
+  color:var(--lime,#C4F52B)!important;
+  box-shadow:none!important;
+  align-self:center!important;
+  justify-self:start!important;
+  cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+  transition:background .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;
+}
+#view .developer-page .developer-page-back:hover,
+#view .developer-page .developer-page-back:focus-visible{
+  color:var(--lime,#C4F52B)!important;
+  background:var(--lime-soft,rgba(196,245,43,.11))!important;
+  border-color:rgba(196,245,43,.22)!important;
+  box-shadow:0 0 14px rgba(196,245,43,.08)!important;
+}
+#view .developer-page .developer-page-back:active{
+  background:rgba(196,245,43,.15)!important;
+  transform:scale(.97);
+}
+#view .developer-page .developer-page-back .menu-toggle-back-icon{
+  display:block!important;
+  width:25px!important;
+  height:25px!important;
+  min-width:25px!important;
+  min-height:25px!important;
+  max-width:25px!important;
+  max-height:25px!important;
+  stroke:currentColor!important;
+  flex:0 0 25px!important;
+}
+html[data-app-theme="light"] #view .developer-page .developer-page-back{
+  color:#527B24!important;
+}
+html[data-app-theme="light"] #view .developer-page .developer-page-back:hover,
+html[data-app-theme="light"] #view .developer-page .developer-page-back:focus-visible{
+  color:#527B24!important;
+  background:rgba(106,153,39,.09)!important;
+  border-color:rgba(106,153,39,.2)!important;
+  box-shadow:0 0 14px rgba(106,153,39,.08)!important;
+}
+#view .developer-page > .developer-page-heading,
+#view .developer-page > .developer-lock-heading{
+  grid-template-columns:44px minmax(0,1fr) auto;
+  align-items:center;
+  column-gap:14px;
+  box-sizing:border-box;
+}
+#view .developer-page .developer-page-heading-copy,
+#view .developer-page .developer-lock-heading-copy{
+  grid-column:2;
+  grid-row:1 / span 2;
+  min-width:0;
+}
+#view .developer-page .developer-lock-heading-copy h1,
+#view .developer-page .developer-lock-heading-copy p{
+  margin-inline:0;
+  text-align:start!important;
+}
+#view .developer-page .developer-lock-heading-copy p{margin-top:4px}
+#view .developer-page .developer-lock-heading .developer-page-back{
+  grid-column:1;
+  grid-row:1 / span 2;
+}
+@media(max-width:560px){
+  #view .developer-page > .developer-page-heading,
+  #view .developer-page > .developer-lock-heading{
+    grid-template-columns:44px minmax(0,1fr);
+    column-gap:10px;
+    row-gap:5px;
+  }
+  #view .developer-page .developer-page-heading-copy,
+  #view .developer-page .developer-lock-heading-copy{
+    grid-column:2;
+    grid-row:1;
+  }
+  #view .developer-page .developer-page-back{
+    grid-column:1;
+    grid-row:1 / span 2;
+  }
+  #view .developer-page > .developer-page-heading > .primary-button{
+    grid-column:2;
+    grid-row:2;
+    justify-self:start;
+    margin-top:4px;
+  }
+}
