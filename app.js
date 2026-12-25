@@ -6908,7 +6908,11 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         content: answer,
         sources: responseSources,
         reportData: files.length ? { attachmentsText } : null,
-        metadata: {}
+        metadata: {},
+        // Carry the same assistant row ID through a save retry for this user turn.
+        ...(userMessage._assistantPersistenceId
+          ? { _persistenceId: userMessage._assistantPersistenceId }
+          : {})
       };
       messages.push(completedAssistantMessage);
     }
@@ -6932,7 +6936,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
             (index + 1) + '. [' + source.title.replace(/[\\[\\]]/g, '') + '](' + source.uri + ')'
           ).join('\\n')
         : answer;
-      await saveConversation(
+      const conversationSaved = await saveConversation(
         promptText,
         savedAnswer,
         files,
@@ -6940,6 +6944,27 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         completedAssistantMessage,
         requestConversationId
       );
+
+      if (!conversationSaved &&
+          requestConversationVersion === openConversationRequest &&
+          requestConversationId === currentConversationId &&
+          requestUserId === getCurrentUserId() &&
+          page === 'chat') {
+        // Keep the generated answer visible, but expose the retry action.
+        // Reuse its stable ID so an ambiguous prior INSERT cannot duplicate it.
+        if (completedAssistantMessage._persistenceId) {
+          userMessage._assistantPersistenceId = completedAssistantMessage._persistenceId;
+        }
+        completedAssistantMessage.isError = true;
+        completedAssistantMessage.content = answer +
+          '\n\nتعذر تأكيد حفظ الإجابة في المحادثة. يمكنك إعادة المحاولة دون تكرار الرسالة المحفوظة.';
+        const lastUserTurn = conversationHistory[conversationHistory.length - 2];
+        const lastAssistantTurn = conversationHistory[conversationHistory.length - 1];
+        if (lastUserTurn?.role === 'user' && lastUserTurn.text === messageText &&
+            lastAssistantTurn?.role === 'model' && lastAssistantTurn.text === answer) {
+          conversationHistory.splice(-2, 2);
+        }
+      }
     } else if (!currentSession) {
       guestMessages++;
       saveGuestDailyUsage();
