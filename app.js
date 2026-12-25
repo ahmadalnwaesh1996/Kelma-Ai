@@ -4776,9 +4776,8 @@ async function createSignedAttachmentUrls(paths) {
     const pending = attachmentUrlInflight.get(path);
     if (pending) {
       waiting.push(
-        pending.then(result => {
+        pending.then(url => {
           if (!attachmentUrlGuard.isCurrent(generation)) return;
-          const url = result?.[path] || null;
           if (url) map[path] = url;
         })
       );
@@ -4792,10 +4791,17 @@ async function createSignedAttachmentUrls(paths) {
   for (let index = 0; index < uncached.length; index += batchSize) {
     if (!attachmentUrlGuard.isCurrent(generation)) return {};
     const batch = uncached.slice(index, index + batchSize);
-    let resolveBatch;
-    const batchPromise = new Promise(resolve => { resolveBatch = resolve; });
+    const resolveByPath = new Map();
+    const settledPaths = new Set();
 
-    batch.forEach(path => attachmentUrlInflight.set(path, batchPromise));
+    // Every in-flight entry resolves to one URL string, regardless of whether
+    // the request originated from the single-item or batch helper.
+    batch.forEach(path => {
+      let resolvePath;
+      const pathPromise = new Promise(resolve => { resolvePath = resolve; });
+      resolveByPath.set(path, resolvePath);
+      attachmentUrlInflight.set(path, pathPromise);
+    });
 
     const batchResult = {};
     try {
@@ -4815,11 +4821,10 @@ async function createSignedAttachmentUrls(paths) {
     }
 
     if (!attachmentUrlGuard.isCurrent(generation)) {
-      resolveBatch({});
+      batch.forEach(path => resolveByPath.get(path)?.(null));
       batch.forEach(path => {
-        if (attachmentUrlInflight.get(path) === batchPromise) {
-          attachmentUrlInflight.delete(path);
-        }
+        const pending = attachmentUrlInflight.get(path);
+        if (pending && resolveByPath.has(path)) attachmentUrlInflight.delete(path);
       });
       return {};
     }
@@ -4831,19 +4836,18 @@ async function createSignedAttachmentUrls(paths) {
       if (!url) url = await requestSignedAttachmentUrl(path);
       if (!attachmentUrlGuard.isCurrent(generation)) break;
       if (url) {
-        batchResult[path] = url;
         rememberAttachmentUrl(path, url);
         map[path] = url;
       }
+      resolveByPath.get(path)?.(url);
+      settledPaths.add(path);
     }
 
-    if (attachmentUrlGuard.isCurrent(generation)) resolveBatch(batchResult);
-    else resolveBatch({});
-
+    // Resolve any remaining waiters if the account/session changed mid-batch.
     batch.forEach(path => {
-      if (attachmentUrlInflight.get(path) === batchPromise) {
-        attachmentUrlInflight.delete(path);
-      }
+      if (!settledPaths.has(path)) resolveByPath.get(path)?.(null);
+      const pending = attachmentUrlInflight.get(path);
+      if (pending) attachmentUrlInflight.delete(path);
     });
   }
 
