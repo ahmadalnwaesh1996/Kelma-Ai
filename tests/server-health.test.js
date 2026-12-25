@@ -266,6 +266,21 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(invalidPdf.status, 400);
   assert.match((await invalidPdf.json()).error, /لا يطابق نوعه المعلن/);
 
+  // A PDF header alone must not make a malformed PDF acceptable.
+  const corruptPdfForm = new FormData();
+  corruptPdfForm.append(
+    "files",
+    new Blob(["%PDF-1.7\\nthis is not a valid PDF body"], { type: "application/pdf" }),
+    "corrupt-body.pdf"
+  );
+  const corruptPdf = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: corruptPdfForm
+  });
+  assert.equal(corruptPdf.status, 400);
+  assert.match((await corruptPdf.json()).error, /تعذر قراءة الملف/);
+
   // Reject a MIME type that does not match the file extension.
   const mismatchedMimeForm = new FormData();
   mismatchedMimeForm.append(
@@ -314,6 +329,35 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   });
   assert.equal(corruptXlsx.status, 400);
   assert.match((await corruptXlsx.json()).error, /ملف Office المضغوط غير صالح/);
+
+  // Enforce the maximum of ten worksheets in a valid XLSX archive.
+  const tooManySheetsWorkbook = XLSX.utils.book_new();
+  for (let index = 1; index <= 11; index++) {
+    XLSX.utils.book_append_sheet(
+      tooManySheetsWorkbook,
+      XLSX.utils.aoa_to_sheet([["value"], [index]]),
+      "Sheet" + index
+    );
+  }
+  const tooManySheetsBuffer = XLSX.write(tooManySheetsWorkbook, {
+    type: "buffer",
+    bookType: "xlsx"
+  });
+  const tooManySheetsForm = new FormData();
+  tooManySheetsForm.append(
+    "files",
+    new Blob([tooManySheetsBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }),
+    "eleven-sheets.xlsx"
+  );
+  const tooManySheets = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: tooManySheetsForm
+  });
+  assert.equal(tooManySheets.status, 413);
+  assert.match((await tooManySheets.json()).error, /عدد أوراق يتجاوز الحد المسموح/);
 
   // Reject more than five files in one request.
   const tooManyFilesForm = new FormData();
