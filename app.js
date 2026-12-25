@@ -1918,6 +1918,19 @@ function openSidebarAppearance() {
   render();
 }
 
+function returnToDeveloperProtection() {
+  if (page !== 'developer') return;
+  revokeDeveloperPanelAccess();
+  developerUnlockError = '';
+  developerDiagnostics = null;
+  stopVoiceChat();
+  page = 'developer-lock';
+  sidebarOpen = false;
+  chatMenuOpen = false;
+  persistNavigationState();
+  render();
+}
+
 function returnFromDeveloperAccess() {
   if (page === 'developer') {
     revokeDeveloperPanelAccess();
@@ -1942,7 +1955,11 @@ function returnFromDeveloperAccess() {
 }
 
 function goBack() {
-  if (page === 'developer' || page === 'developer-lock') {
+  if (page === 'developer') {
+    returnToDeveloperProtection();
+    return;
+  }
+  if (page === 'developer-lock') {
     returnFromDeveloperAccess();
     return;
   }
