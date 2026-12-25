@@ -1204,6 +1204,15 @@ function saveGuestDailyUsage() {
   safeSetItem('kelma_guest_messages', String(guestMessages));
 }
 
+// حدّث عداد التبويبات الأخرى عندما تتغير الحصة المحفوظة في هذا المتصفح.
+window.addEventListener('storage', event => {
+  if (event.key !== GUEST_USAGE_KEY && event.key !== 'kelma_guest_messages') return;
+  if (currentSession) return;
+  const previousCount = guestMessages;
+  guestMessages = readGuestDailyUsage();
+  if (guestMessages !== previousCount && page === 'chat') render();
+});
+
 // مزامنة العداد المحلي مع الحصة التي أكدها الخادم.
 // في SSE تُرسل الترويسات قبل تثبيت الحجز؛ نضيف الرسالة بعد حدث done فقط.
 function syncGuestQuotaFromResponse(response) {
