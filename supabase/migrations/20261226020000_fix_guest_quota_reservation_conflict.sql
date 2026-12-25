@@ -1,6 +1,3 @@
--- Fix the output-column ambiguity in the guest quota reservation RPC.
--- RETURNS TABLE exposes usage_date as a PL/pgSQL variable, so use the named
--- primary-key constraint rather than an unqualified ON CONFLICT column list.
 create or replace function public.kelma_reserve_guest_message(
   p_visitor_hash text,
   p_reservation_id uuid
@@ -51,6 +48,7 @@ begin
        and v_status = 'reserved'
        and v_existing_created_at >= now() - interval '10 minutes' then
       return query select true, v_used, v_reserved, v_date;
+      return;
     end if;
 
     if v_existing_visitor_hash = p_visitor_hash
