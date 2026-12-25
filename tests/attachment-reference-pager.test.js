@@ -95,10 +95,15 @@ test("Storage object paths accept full keys and prefix relative names", () => {
     getStorageObjectPaths([
       { id: "1", name: "user/conversation/a.pdf" },
       { id: "2", name: "b.pdf" },
+      { id: "4", name: "nested/c.pdf" },
+      { id: "5", name: "../other/secret.pdf" },
+      { id: "6", name: "/absolute.pdf" },
+      { id: "7", name: "user/other/foreign.pdf" },
+      { id: "8", name: "nested/../../escape.pdf" },
       { id: null, name: "folder" },
       { id: "3", name: "" }
     ], "user/conversation/"),
-    ["user/conversation/a.pdf", "user/conversation/b.pdf"]
+    ["user/conversation/a.pdf", "user/conversation/b.pdf", "user/conversation/nested/c.pdf"]
   );
 });
 
