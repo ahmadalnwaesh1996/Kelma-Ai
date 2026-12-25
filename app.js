@@ -7099,7 +7099,7 @@ function renderTopbar() {
           </div>
         ` : ''}
           ${(page === 'home' || (page === 'chat' && !currentConversationId)) ? `
-            <button class="topbar-temporary-button" type="button" onclick="startNewChat(true)" aria-label="بدء دردشة مؤقتة" title="دردشة مؤقتة" aria-pressed="false">
+            <button class="topbar-temporary-button ${isTemporaryChat ? 'is-active' : ''}" type="button" onclick="toggleTemporaryChat()" aria-label="${isTemporaryChat ? 'إنهاء الدردشة المؤقتة والعودة إلى محادثة عادية' : 'تفعيل الدردشة المؤقتة'}" title="${isTemporaryChat ? 'إيقاف الدردشة المؤقتة' : 'دردشة مؤقتة'}" aria-pressed="${isTemporaryChat}">
               <svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span>
             </button>` : ''}
           ${!currentSession && !showTopbarBack ? `<button class="topbar-login" onclick="beginGuestAccountFlow('login')">تسجيل الدخول</button>` : ''}
