@@ -1326,13 +1326,24 @@ async function importPendingGuestConversation() {
     return true;
   } catch (error) {
     console.error('Guest conversation import error:', error);
+    let cleanupFailed = false;
     if (conversationId && getCurrentUserId() === ownerUserId) {
       try {
-        await sb.from('conversations').delete().eq('id', conversationId).eq('user_id', ownerUserId);
-      } catch { /* اترك النسخة المحلية للمحاولة لاحقاً */ }
+        const { error: cleanupError } = await sb.from('conversations')
+          .delete().eq('id', conversationId).eq('user_id', ownerUserId);
+        if (cleanupError) {
+          cleanupFailed = true;
+          console.error('Guest conversation partial cleanup failed:', cleanupError);
+        }
+      } catch (cleanupError) {
+        cleanupFailed = true;
+        console.error('Guest conversation partial cleanup failed:', cleanupError);
+      }
     }
     if (getCurrentUserId() === ownerUserId) {
-      showNotice('تم تسجيل الدخول، لكن تعذر حفظ محادثة الزائر حالياً. يمكنك إعادة المحاولة لاحقاً.');
+      showNotice(cleanupFailed
+        ? 'تعذر استيراد المحادثة وتنظيف النسخة الجزئية. احتفظنا بنسخة الزائر لإعادة المحاولة، وقد تبقى نسخة غير مكتملة في سجل الحساب.'
+        : 'تم تسجيل الدخول، لكن تعذر حفظ محادثة الزائر حالياً. يمكنك إعادة المحاولة لاحقاً.');
     }
     return false;
   }
