@@ -4792,6 +4792,7 @@ async function createSignedAttachmentUrls(paths) {
     if (!attachmentUrlGuard.isCurrent(generation)) return {};
     const batch = uncached.slice(index, index + batchSize);
     const resolveByPath = new Map();
+    const promiseByPath = new Map();
     const settledPaths = new Set();
 
     // Every in-flight entry resolves to one URL string, regardless of whether
@@ -4800,6 +4801,7 @@ async function createSignedAttachmentUrls(paths) {
       let resolvePath;
       const pathPromise = new Promise(resolve => { resolvePath = resolve; });
       resolveByPath.set(path, resolvePath);
+      promiseByPath.set(path, pathPromise);
       attachmentUrlInflight.set(path, pathPromise);
     });
 
@@ -4823,8 +4825,9 @@ async function createSignedAttachmentUrls(paths) {
     if (!attachmentUrlGuard.isCurrent(generation)) {
       batch.forEach(path => resolveByPath.get(path)?.(null));
       batch.forEach(path => {
-        const pending = attachmentUrlInflight.get(path);
-        if (pending && resolveByPath.has(path)) attachmentUrlInflight.delete(path);
+        if (attachmentUrlInflight.get(path) === promiseByPath.get(path)) {
+          attachmentUrlInflight.delete(path);
+        }
       });
       return {};
     }
@@ -4846,8 +4849,9 @@ async function createSignedAttachmentUrls(paths) {
     // Resolve any remaining waiters if the account/session changed mid-batch.
     batch.forEach(path => {
       if (!settledPaths.has(path)) resolveByPath.get(path)?.(null);
-      const pending = attachmentUrlInflight.get(path);
-      if (pending) attachmentUrlInflight.delete(path);
+      if (attachmentUrlInflight.get(path) === promiseByPath.get(path)) {
+        attachmentUrlInflight.delete(path);
+      }
     });
   }
 
