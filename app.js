@@ -7088,6 +7088,21 @@ async function branchConversationFromMessage(index) {
 
   const sourceId = currentConversationId;
   const sourceUserId = getCurrentUserId();
+  const sourceConversationVersion = openConversationRequest;
+  const isSameSourceContext = () =>
+    sourceUserId === getCurrentUserId() &&
+    sourceId === currentConversationId &&
+    sourceConversationVersion === openConversationRequest &&
+    page === 'chat';
+  const assertSourceContext = () => {
+    if (!isSameSourceContext()) {
+      throw new DOMException(
+        'تغير الحساب أو المحادثة أثناء إنشاء الفرع؛ أوقفنا العملية لحماية بياناتك.',
+        'AbortError'
+      );
+    }
+  };
+
   const prefix = messages.slice(0, index + 1);
   if (!prefix.length || !sourceUserId) return;
 
@@ -7107,6 +7122,7 @@ async function branchConversationFromMessage(index) {
       .single();
     if (createError) throw createError;
     createdId = created.id;
+    assertSourceContext();
 
     const newRows = [];
     for (const item of prefix) {
@@ -7127,6 +7143,7 @@ async function branchConversationFromMessage(index) {
           const { data: blob, error: downloadError } = await sb.storage
             .from(ATTACHMENTS_BUCKET)
             .download(file.path);
+          assertSourceContext();
           if (downloadError || !blob) {
             throw new Error('تعذر نسخ المرفق «' + copied.name + '»: ' +
               (downloadError?.message || 'الملف الأصلي غير متاح.'));
@@ -7140,6 +7157,7 @@ async function branchConversationFromMessage(index) {
             newPath,
             mime
           );
+          assertSourceContext();
           if (uploadFailure) {
             throw new Error('تعذر حفظ نسخة المرفق «' + copied.name + '»: ' +
               (uploadFailure.message || 'فشل الرفع.'));
@@ -7159,6 +7177,7 @@ async function branchConversationFromMessage(index) {
         attachments: copiedAttachments,
         metadata: item.metadata && typeof item.metadata === 'object' ? item.metadata : {}
       }).select('id,role,content,attachments,metadata').single();
+      assertSourceContext();
       if (error) throw error;
       newRows.push(data);
     }
@@ -7167,7 +7186,12 @@ async function branchConversationFromMessage(index) {
       .update({ updated_at: new Date().toISOString() })
       .eq('id', createdId)
       .eq('user_id', sourceUserId);
+    assertSourceContext();
     if (updateError) throw updateError;
+
+    const { error: loadError } = await loadSavedConversations(false);
+    assertSourceContext();
+    if (loadError) throw loadError;
 
     rememberCurrentConversationScroll();
     currentConversationId = createdId;
@@ -7182,7 +7206,6 @@ async function branchConversationFromMessage(index) {
     activeConversationSearch = null;
     pendingConversationSearchJump = null;
     chatMenuOpen = false;
-    await loadSavedConversations(false);
     hideConversationLoading();
     page = 'chat';
     sidebarOpen = false;
@@ -7190,8 +7213,10 @@ async function branchConversationFromMessage(index) {
     showNotice('تم إنشاء محادثة متفرعة بنسخ مستقلة من المرفقات؛ يمكنك حذف الأصل أو الفرع دون التأثير في الآخر.');
   } catch (error) {
     hideConversationLoading();
+    // Only clean up through the original signed-in account. If the account
+    // changed, RLS must remain the authority; never retry cleanup as another user.
     let branchDeleted = !createdId;
-    if (createdId) {
+    if (createdId && getCurrentUserId() === sourceUserId) {
       try {
         const { error: deleteError } = await sb.from('conversations')
           .delete()
@@ -7204,7 +7229,7 @@ async function branchConversationFromMessage(index) {
       }
     }
 
-    if (branchDeleted && copiedStoragePaths.length) {
+    if (branchDeleted && copiedStoragePaths.length && getCurrentUserId() === sourceUserId) {
       try {
         await removeUnreferencedStoragePaths(copiedStoragePaths);
       } catch (cleanupError) {
@@ -7212,8 +7237,12 @@ async function branchConversationFromMessage(index) {
       }
     }
 
-    console.error('Branch conversation failed:', error);
-    showNotice('تعذر إنشاء المحادثة المتفرعة: ' + (error.message || 'خطأ غير معروف'));
+    if (isSameSourceContext()) {
+      console.error('Branch conversation failed:', error);
+      showNotice('تعذر إنشاء المحادثة المتفرعة: ' + (error.message || 'خطأ غير معروف'));
+    } else {
+      console.warn('Branch creation stopped after the source context changed:', error);
+    }
   }
 }
 
