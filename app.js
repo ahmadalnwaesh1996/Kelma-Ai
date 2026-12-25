@@ -4082,6 +4082,12 @@ async function deleteSavedConversation(id) {
     return;
   }
 
+  const userId = getCurrentUserId();
+  if (!userId) {
+    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+    return;
+  }
+
   const conversation = savedConversations.find(item => item.id === id);
   if (!conversation) {
     showNotice('تعذر العثور على المحادثة. حدّث القائمة وحاول مجدداً.');
@@ -4094,10 +4100,8 @@ async function deleteSavedConversation(id) {
     confirmText: 'حذف المحادثة'
   });
   if (!confirmed) return;
-
-  const userId = getCurrentUserId();
-  if (!userId) {
-    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+  if (getCurrentUserId() !== userId) {
+    showNotice('تغير الحساب أثناء تأكيد الحذف؛ لم نحذف أي محادثة.');
     return;
   }
 
@@ -4322,16 +4326,20 @@ async function deleteAllConversations() {
     return;
   }
 
+  const userId = getCurrentUserId();
+  if (!userId) {
+    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+    return;
+  }
+
   const confirmed = await showKelmaDeleteConfirm({
     title: 'حذف جميع المحادثات؟',
     description: 'سيتم حذف جميع محادثاتك المحفوظة ورسائلها ومرفقاتها نهائياً. لا يمكن التراجع عن هذا الإجراء.',
     confirmText: 'حذف جميع المحادثات'
   });
   if (!confirmed) return;
-
-  const userId = getCurrentUserId();
-  if (!userId) {
-    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+  if (getCurrentUserId() !== userId) {
+    showNotice('تغير الحساب أثناء تأكيد الحذف؛ لم نحذف أي محادثات.');
     return;
   }
 
