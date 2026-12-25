@@ -3784,26 +3784,46 @@ async function deleteSavedConversation(id) {
   });
   if (!confirmed) return;
 
-  // ألغِ أي تحميل جارٍ للمحادثة بعد تأكيد الحذف فقط.
-  if (currentConversationId === id) openConversationRequest++;
+  const userId = getCurrentUserId();
+  if (!userId) {
+    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+    return;
+  }
 
   try {
     const attachmentPaths = await getMessageAttachmentPaths(id);
 
-    const { error } = await sb
-      .from('conversations')
+    // Do not let an operation started in one account continue under another.
+    if (getCurrentUserId() !== userId) {
+      throw new Error('تغير الحساب أثناء الحذف؛ أوقفنا العملية لحماية بيانات الحسابين.');
+    }
+
+    const { data: deleted, error } = await sb.from('conversations')
       .delete()
       .eq('id', id)
-      .eq('user_id', getCurrentUserId());
-    if (error) throw error;
+      .eq('user_id', userId)
+      .select('id')
+      .maybeSingle();
 
+    if (error) throw error;
+    if (!deleted?.id) {
+      throw new Error('لم يتم تأكيد حذف المحادثة. حدّث القائمة وتحقق من حالتها.');
+    }
+
+    // Database deletion is complete. Storage cleanup is a separate operation
+    // and must never be reported as successful if it fails.
     let cleanupFailed = false;
-    try {
-      await removeUnreferencedStoragePaths(attachmentPaths);
-      await removeConversationFiles(id);
-    } catch (cleanupError) {
+    if (getCurrentUserId() === userId) {
+      try {
+        await removeUnreferencedStoragePaths(attachmentPaths);
+        await removeConversationFiles(id);
+      } catch (cleanupError) {
+        cleanupFailed = true;
+        console.warn('Conversation deleted but attachment cleanup failed:', cleanupError);
+      }
+    } else {
       cleanupFailed = true;
-      console.warn('Conversation deleted but attachment cleanup failed:', cleanupError);
+      console.warn('Skipped storage cleanup because the active account changed.');
     }
 
     if (currentConversationId === id) {
@@ -3812,13 +3832,16 @@ async function deleteSavedConversation(id) {
       conversationHistory = [];
     }
 
-    await loadSavedConversations(false);
+    if (getCurrentUserId() === userId) {
+      await loadSavedConversations(false);
+    }
     render();
     showNotice(cleanupFailed
-      ? 'حُذفت المحادثة، لكن تعذر تنظيف بعض الملفات. لم نحذف أي ملف ما زالت محادثة أخرى تستخدمه.'
+      ? 'حُذفت المحادثة من قاعدة البيانات، لكن لم يكتمل تنظيف بعض الملفات. لم نحذف الملفات التي ما زالت مستخدمة.'
       : 'تم حذف المحادثة ومرفقاتها غير المستخدمة.');
   } catch (error) {
-    showNotice('تعذر حذف المحادثة: ' + error.message);
+    console.error('Delete conversation failed:', error);
+    showNotice('تعذر تأكيد حذف المحادثة: ' + (error.message || 'خطأ غير معروف'));
   }
 }
 
