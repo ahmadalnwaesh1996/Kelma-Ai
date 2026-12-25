@@ -1975,6 +1975,13 @@ const aggregateLimitedMemoryStorage = {
     });
 
     file.stream.on("error", error => finish(error));
+    file.stream.on("close", () => {
+      // A disconnected client can close the Busboy file stream without end/error.
+      // Settle Multer and clear buffered chunks only when the stream ended early.
+      if (!file.stream.readableEnded) {
+        finish(new Error("Upload stream closed before completion"));
+      }
+    });
     file.stream.on("end", () => {
       if (settled) return;
       const buffer = Buffer.concat(chunks);
