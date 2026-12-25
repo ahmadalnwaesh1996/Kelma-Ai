@@ -298,6 +298,45 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.match(extracted.text, /اختبار البيانات/);
   assert.match(extracted.text, /قلم/);
 
+  // Valid PDF and DOCX extraction run on an isolated process so parser
+  // coverage does not consume the other upload-rate-limit test budget.
+  const parserServer = await launchServer(true);
+  t.after(() => parserServer.stop());
+
+  const validPdfForm = new FormData();
+  validPdfForm.append(
+    "files",
+    new Blob([makeValidPdf("PDF-VALID-001 searchable document text")], { type: "application/pdf" }),
+    "valid-text.pdf"
+  );
+  const validPdf = await fetch(parserServer.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: parserServer.authHeaders,
+    body: validPdfForm
+  });
+  assert.equal(validPdf.status, 200);
+  const validPdfResult = await validPdf.json();
+  assert.equal(validPdfResult.success, true);
+  assert.match(validPdfResult.text, /PDF-VALID-001/);
+
+  const validDocxForm = new FormData();
+  validDocxForm.append(
+    "files",
+    new Blob([makeValidDocx("DOCX-VALID-001 searchable document text")], {
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    }),
+    "valid-document.docx"
+  );
+  const validDocx = await fetch(parserServer.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: parserServer.authHeaders,
+    body: validDocxForm
+  });
+  assert.equal(validDocx.status, 200);
+  const validDocxResult = await validDocx.json();
+  assert.equal(validDocxResult.success, true);
+  assert.match(validDocxResult.text, /DOCX-VALID-001/);
+
   // Abort a multipart upload after sending partial file bytes, then ensure
   // a fresh request from the same test client still extracts independently.
   const boundary = "kelma-abort-boundary";
