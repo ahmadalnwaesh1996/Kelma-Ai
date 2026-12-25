@@ -1,4 +1,4 @@
--- Durable daily guest-message quota for Kelma AI.
+-- Durable daily guest-message quota and one-time proxy nonces for Kelma AI.
 -- Apply manually to the intended Supabase project after reviewing this migration.
 -- All table access is private; only the backend service_role can call the RPC functions.
 
@@ -306,3 +306,59 @@ $$;
 
 revoke all on function public.kelma_cleanup_guest_message_quota(integer) from public, anon, authenticated;
 grant execute on function public.kelma_cleanup_guest_message_quota(integer) to service_role;
+
+-- One-time proxy nonces prevent replay of a still-fresh signed Worker request.
+create table if not exists private.guest_proxy_nonces (
+  nonce_hash text primary key check (nonce_hash ~ '^[0-9a-f]{64}$'),
+  expires_at timestamptz not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists guest_proxy_nonces_expiry_idx
+  on private.guest_proxy_nonces (expires_at);
+
+revoke all on private.guest_proxy_nonces from public, anon, authenticated;
+grant select, insert, delete on private.guest_proxy_nonces to service_role;
+
+create or replace function public.kelma_consume_guest_proxy_nonce(
+  p_nonce_hash text,
+  p_expires_at timestamptz
+)
+returns boolean
+language plpgsql
+security invoker
+set search_path = pg_catalog, private
+as $$
+declare
+  v_inserted integer := 0;
+begin
+  if p_nonce_hash is null or p_nonce_hash !~ '^[0-9a-f]{64}$'
+     or p_expires_at is null
+     or p_expires_at <= now()
+     or p_expires_at > now() + interval '60 seconds' then
+    return false;
+  end if;
+
+  -- Opportunistically prune a bounded number of expired entries.
+  with expired_nonces as (
+    select n.ctid
+      from private.guest_proxy_nonces n
+     where n.expires_at <= now()
+     order by n.expires_at
+     limit 500
+     for update skip locked
+  )
+  delete from private.guest_proxy_nonces n
+   using expired_nonces e
+   where n.ctid = e.ctid;
+
+  insert into private.guest_proxy_nonces(nonce_hash, expires_at)
+  values (p_nonce_hash, p_expires_at)
+  on conflict (nonce_hash) do nothing;
+
+  get diagnostics v_inserted = row_count;
+  return v_inserted = 1;
+end;
+$$;
+
+revoke all on function public.kelma_consume_guest_proxy_nonce(text, timestamptz) from public, anon, authenticated;
+grant execute on function public.kelma_consume_guest_proxy_nonce(text, timestamptz) to service_role;
