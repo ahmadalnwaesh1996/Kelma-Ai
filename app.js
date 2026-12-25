@@ -7122,7 +7122,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
       const errorDetails = String(error.message || 'سبب غير محدد').slice(0, 350);
       const visibleError = isFileValidationError
         ? 'تعذر معالجة الملف المرفق: ' + errorDetails
-        : 'عذراً، تعذر إكمال الطلب هذه المرة.\\n\\nالتفاصيل: ' + errorDetails + '\\n\\nيمكنك الضغط على «إعادة المحاولة».';
+        : 'عذراً، تعذر إكمال الطلب هذه المرة.\n\nالتفاصيل: ' + errorDetails + '\n\nيمكنك الضغط على «إعادة المحاولة».';
 
       messages.push({
         role: 'assistant',
