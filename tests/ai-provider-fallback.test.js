@@ -206,3 +206,37 @@ test("uses Groq when Gemini has no configured API key", async () => {
   assert.equal(groqCalls, 1);
 });
 
+
+
+test("retries Gemini on the next request after a previous request used Groq", async () => {
+  let geminiCalls = 0;
+  let groqCalls = 0;
+  const ask = createAskGemini(base({
+    hasGroq: () => true,
+    hasOpenRouter: () => false,
+    models: () => ["gemini-primary"],
+    requestGemini: async () => {
+      geminiCalls++;
+      if (geminiCalls === 1) {
+        const error = new Error("temporary Gemini outage");
+        error.status = 503;
+        throw error;
+      }
+      return "Recovered Gemini answer";
+    },
+    requestGroq: async () => {
+      groqCalls++;
+      return "Groq backup answer";
+    },
+    requestOpenRouter: async () => assert.fail("OpenRouter must not be called")
+  }));
+
+  const contents = [{ role: "user", parts: [{ text: "hello" }] }];
+  assert.equal(await ask(contents), "Groq backup answer");
+  assert.equal(geminiCalls, 1);
+  assert.equal(groqCalls, 1);
+
+  assert.equal(await ask(contents), "Recovered Gemini answer");
+  assert.equal(geminiCalls, 2);
+  assert.equal(groqCalls, 1);
+});
