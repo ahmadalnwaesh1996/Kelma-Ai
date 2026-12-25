@@ -3383,8 +3383,16 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
 app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async (req, res) => {
   const requestReceivedAt = Date.now();
   const controller = new AbortController();
+  // Bound the complete streaming request, including sequential provider fallbacks.
+  // Individual provider timeouts alone could otherwise add up across several routes.
+  const STREAM_PROVIDER_DEADLINE_MS = 85000;
+  let streamDeadlineExceeded = false;
+  const streamDeadline = setTimeout(() => {
+    streamDeadlineExceeded = true;
+    controller.abort();
+  }, STREAM_PROVIDER_DEADLINE_MS);
   const abortIfDisconnected = () => {
-    if (!res.writableEnded) controller.abort();
+    if (!res.writableEnded && !streamDeadlineExceeded) controller.abort();
   };
   req.once("aborted", abortIfDisconnected);
   res.once("close", abortIfDisconnected);
@@ -3529,6 +3537,13 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
       res.end();
     }
   } catch (error) {
+    if (streamDeadlineExceeded && !res.writableEnded) {
+      const timeoutMessage = "انتهت مهلة توليد الإجابة. يرجى المحاولة مرة أخرى.";
+      console.warn("Chat stream provider deadline exceeded.", { requestId: req.requestId });
+      if (!res.headersSent) return res.status(504).json({ error: timeoutMessage });
+      res.write("data: " + JSON.stringify({ error: timeoutMessage }) + "\\n\\n");
+      return res.end();
+    }
     if (controller.signal.aborted || error.name === "AbortError") return;
     console.error("Chat stream error:", { requestId: req.requestId, message: error.message });
     if (!res.headersSent) return res.status(error.status || 500).json({ error: error.message || "تعذر إكمال الطلب." });
@@ -3539,6 +3554,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
     }
     res.end();
   } finally {
+    clearTimeout(streamDeadline);
     req.removeListener("aborted", abortIfDisconnected);
     res.removeListener("close", abortIfDisconnected);
   }
