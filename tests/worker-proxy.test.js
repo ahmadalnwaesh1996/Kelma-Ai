@@ -124,3 +124,134 @@ test("OPTIONS is answered at the edge without contacting the backend", async () 
   assert.equal(response.headers.get("Cache-Control"), "no-store");
   assert.equal(called, false);
 });
+
+
+test("proxy preserves Supabase bearer auth and developer-panel token across API methods", async () => {
+  const seen = [];
+  globalThis.fetch = async request => {
+    seen.push({
+      method: request.method,
+      url: request.url,
+      authorization: request.headers.get("Authorization"),
+      developerToken: request.headers.get("X-Developer-Panel-Token"),
+      body: request.method === "GET" ? null : await request.text()
+    });
+    return new Response("ok", { status: 202 });
+  };
+
+  const cases = [
+    { method: "GET", path: "/api/developer/status?detail=1", body: undefined },
+    { method: "PATCH", path: "/api/developer/alerts?id=alert-7", body: JSON.stringify({ status: "read" }) },
+    { method: "DELETE", path: "/api/developer/alerts?id=alert-7", body: undefined }
+  ];
+
+  for (const item of cases) {
+    const request = new Request("https://kelma.example" + item.path, {
+      method: item.method,
+      headers: {
+        Authorization: "Bearer supabase-access-token",
+        "X-Developer-Panel-Token": "developer-panel-token"
+      },
+      body: item.body
+    });
+    const response = await handleRequest(request, {
+      BACKEND_ORIGIN: "https://kelma-ai-test.onrender.com",
+      GUEST_QUOTA_SECRET: SECRET
+    });
+    assert.equal(response.status, 202);
+  }
+
+  assert.deepEqual(seen.map(item => item.method), ["GET", "PATCH", "DELETE"]);
+  assert.equal(seen[0].url, "https://kelma-ai-test.onrender.com/api/developer/status?detail=1");
+  assert.equal(seen[1].url, "https://kelma-ai-test.onrender.com/api/developer/alerts?id=alert-7");
+  for (const item of seen) {
+    assert.equal(item.authorization, "Bearer supabase-access-token");
+    assert.equal(item.developerToken, "developer-panel-token");
+  }
+  assert.equal(seen[1].body, JSON.stringify({ status: "read" }));
+});
+
+test("multipart file uploads preserve their boundary, fields, and binary file bytes", async () => {
+  let forwarded;
+  globalThis.fetch = async request => {
+    forwarded = request;
+    return new Response("uploaded", { status: 200 });
+  };
+
+  const form = new FormData();
+  form.append("purpose", "extract");
+  form.append("files", new Blob(["Kelma upload payload"], { type: "text/plain" }), "sample.txt");
+  const request = new Request("https://kelma.example/api/files/extract?source=chat", {
+    method: "POST",
+    headers: { Authorization: "Bearer user-session-token" },
+    body: form
+  });
+
+  const response = await handleRequest(request, {
+    BACKEND_ORIGIN: "https://kelma-ai-test.onrender.com",
+    GUEST_QUOTA_SECRET: SECRET
+  });
+
+  assert.equal(response.status, 200);
+  assert.match(forwarded.headers.get("Content-Type"), /^multipart\/form-data; boundary=/);
+  assert.equal(forwarded.headers.get("Authorization"), "Bearer user-session-token");
+  assert.equal(new URL(forwarded.url).search, "?source=chat");
+  const forwardedForm = await forwarded.formData();
+  assert.equal(forwardedForm.get("purpose"), "extract");
+  const file = forwardedForm.get("files");
+  assert.equal(file.name, "sample.txt");
+  assert.equal(await file.text(), "Kelma upload payload");
+});
+
+test("SSE response headers and streamed chunks pass through without buffering", async () => {
+  let controller;
+  globalThis.fetch = async () => new Response(new ReadableStream({
+    start(value) {
+      controller = value;
+      value.enqueue(new TextEncoder().encode("data: first\n\n"));
+    }
+  }), {
+    status: 200,
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      "X-Accel-Buffering": "no"
+    }
+  });
+
+  const response = await handleRequest(new Request("https://kelma.example/api/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "stream" })
+  }), {
+    BACKEND_ORIGIN: "https://kelma-ai-test.onrender.com",
+    GUEST_QUOTA_SECRET: SECRET
+  });
+
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("Content-Type"), "text/event-stream; charset=utf-8");
+  assert.equal(response.headers.get("X-Accel-Buffering"), "no");
+  const reader = response.body.getReader();
+  const first = await reader.read();
+  assert.equal(new TextDecoder().decode(first.value), "data: first\n\n");
+  controller.enqueue(new TextEncoder().encode("data: done\n\n"));
+  controller.close();
+  const second = await reader.read();
+  assert.equal(new TextDecoder().decode(second.value), "data: done\n\n");
+  assert.equal((await reader.read()).done, true);
+});
+
+test("incoming browser cookies are not forwarded as backend authentication", async () => {
+  let forwarded;
+  globalThis.fetch = async request => {
+    forwarded = request;
+    return new Response("ok");
+  };
+  const response = await handleRequest(new Request("https://kelma.example/api/health", {
+    headers: { Cookie: "kelma_guest=forged; sb-access-token=browser-cookie-token" }
+  }), {
+    BACKEND_ORIGIN: "https://kelma-ai-test.onrender.com",
+    GUEST_QUOTA_SECRET: SECRET
+  });
+  assert.equal(response.status, 200);
+  assert.equal(forwarded.headers.get("Cookie"), null);
+});
