@@ -9089,7 +9089,30 @@ function renderDeveloperPage() {
   }
   const copilotSeverityRank = { high: 0, medium: 1, info: 2, good: 3 };
   copilotInsights.sort((left, right) => copilotSeverityRank[left.level] - copilotSeverityRank[right.level]);
-  const copilotInsightsMarkup = copilotInsights.map(item => '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>' + escapeHtml(item.title) + '</strong><p>' + escapeHtml(item.evidence) + '</p><small><b>الخطوة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>').join('');
+  const copilotInsightCounts = {
+    high: copilotInsights.filter(item => item.level === 'high').length,
+    medium: copilotInsights.filter(item => item.level === 'medium').length,
+    info: copilotInsights.filter(item => item.level === 'info').length,
+    good: copilotInsights.filter(item => item.level === 'good').length
+  };
+  const getCopilotContext = item => {
+    const title = String(item.title || '');
+    if (/مصادقة|Supabase Auth/i.test(title)) return { service: 'المصادقة', cause: 'تعذّر اتصال فحص التشخيص بخدمة المصادقة وقت القياس.', impact: 'قد تتأثر عمليات تسجيل الدخول والتحقق من الجلسات.', confidence: 'مرتفعة' };
+    if (/مزوّد الذكاء|مزود الذكاء/i.test(title)) return { service: 'مزود الذكاء الاصطناعي', cause: 'مؤشرات الفحص رصدت إخفاقاً أو عدم تهيئة لدى مزود الذكاء الاصطناعي.', impact: 'قد تتأثر طلبات توليد الإجابات أو استمرارية التحويل بين المزودين.', confidence: 'متوسطة' };
+    if (/بحث مباشر|عملية بحث/i.test(title)) return { service: 'البحث المباشر', cause: 'آخر لقطة متاحة للبحث مسجلة كعملية فاشلة.', impact: 'قد تتأثر نتائج البحث المباشر فقط؛ لا يعني ذلك تعطل المحادثات العادية.', confidence: 'مرتفعة' };
+    if (/ذاكرة/i.test(title)) return { service: 'ذاكرة الخادم', cause: 'استهلاك الذاكرة اقترب من عتبة المتابعة المحددة.', impact: 'إذا استمر الارتفاع فقد يتراجع الأداء أو يعاد تشغيل الخدمة.', confidence: 'متوسطة' };
+    if (/خادم|خطأ متكرر/i.test(title)) return { service: 'خادم التطبيق', cause: 'سجلات الخادم أو تكرار الأخطاء تشير إلى مشكلة تشغيلية تحتاج ربطها بالمسار والوقت.', impact: 'قد تتأثر الطلبات المرتبطة بالمسار المتأثر.', confidence: 'متوسطة' };
+    if (/فحوصات|استجابات فحص|أحداث/i.test(title)) return { service: 'فحوصات النظام', cause: 'توجد نتائج فحص أو أحداث تحذيرية تستحق المقارنة زمنياً.', impact: 'الأثر غير محسوم قبل مراجعة السجلات المرتبطة.', confidence: 'محدودة' };
+    return { service: 'عدة خدمات', cause: 'المؤشرات الحالية لا تكفي لتحديد سبب جذري مؤكد.', impact: 'يحتاج الأثر إلى مراجعة السجلات ذات الصلة.', confidence: 'محدودة' };
+  };
+  const copilotInsightsMarkup = copilotInsights.map(item => {
+    const context = getCopilotContext(item);
+    const levelLabel = item.level === 'high' ? 'أولوية عالية' : item.level === 'medium' ? 'تحتاج متابعة' : item.level === 'good' ? 'مطمئن' : 'معلومات محدودة';
+    return '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div class="developer-copilot-content"><div class="developer-copilot-insight-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-copilot-priority">' + levelLabel + '</span></div><p>' + escapeHtml(item.evidence) + '</p><div class="developer-copilot-facts"><span><b>الخدمة:</b> ' + escapeHtml(context.service) + '</span><span><b>السبب المحتمل:</b> ' + escapeHtml(context.cause) + '</span><span><b>الأثر المحتمل:</b> ' + escapeHtml(context.impact) + '</span><span><b>قوة الاستدلال:</b> ' + escapeHtml(context.confidence) + '</span></div><small><b>الخطوة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>';
+  }).join('');
+  const copilotSummaryMarkup = developerDiagnostics?.ok
+    ? '<div class="developer-copilot-summary"><div><strong>' + copilotInsights.length + '</strong><span>مؤشر محلل</span></div><div class="is-high"><strong>' + copilotInsightCounts.high + '</strong><span>أولوية عالية</span></div><div class="is-medium"><strong>' + copilotInsightCounts.medium + '</strong><span>للمتابعة</span></div><div class="is-good"><strong>' + (copilotInsightCounts.good + copilotInsightCounts.info) + '</strong><span>مطمئن / معلومات</span></div></div>'
+    : '';
   const developerAlertsMarkup = developerAlerts.map(item => {
     const title = String(item.title || '');
     const service = /ذكاء اصطناعي|المزوّد/i.test(title) ? 'مزوّد الذكاء الاصطناعي'
@@ -9265,11 +9288,12 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="developer-copilot" id="developer-copilot">
-        <div class="developer-copilot-heading"><div><span class="developer-copilot-kicker">DEVELOPER COPILOT</span><h3>مساعد المطوّر الذكي</h3><p>تحليل محلي للسجلات والمؤشرات المتاحة، مع خطوات عملية للمراجعة.</p></div><span class="developer-copilot-mark" aria-hidden="true">✦</span></div>
+        <div class="developer-copilot-heading"><div><span class="developer-copilot-kicker">SMART DIAGNOSTIC ASSISTANT · PHASE 1</span><h3>المساعد الذكي</h3><p>يفرز الأخطاء والتنبيهات، ويشرح الخدمة المتأثرة والسبب والأثر المحتمل قبل اقتراح الخطوة التالية.</p></div><span class="developer-copilot-mark" aria-hidden="true">✦</span></div>
+        ${copilotSummaryMarkup}
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>قراءة فقط · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي</span><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div>
+        <div class="developer-copilot-footer"><span>المرحلة الأولى · قراءة فقط · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي. لا يفحص هذا الجزء ملفات المصدر أو مكتبات المشروع بحثاً عن ثغرات برمجية.</span><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div>
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
