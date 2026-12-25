@@ -5600,14 +5600,24 @@ async function downloadStoredAttachment(path, fileName) {
     return;
   }
 
+  // أوقف أي تنزيل بدأ في جلسة حساب سابقة عند تبديل الحساب أو تسجيل الخروج.
+  const generation = attachmentUrlGuard.generation();
+  const operationUserId = getCurrentUserId();
+  const isCurrentDownload = () =>
+    attachmentUrlGuard.isCurrent(generation) &&
+    getCurrentUserId() === operationUserId;
+
   let lastError = null;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
+      if (!isCurrentDownload()) return;
       if (attempt > 0) attachmentUrlCache.delete(path);
       const url = await createSignedAttachmentUrl(path);
+      if (!isCurrentDownload()) return;
       if (!url) throw new Error('تعذر إنشاء رابط آمن للملف.');
 
       const response = await fetch(url);
+      if (!isCurrentDownload()) return;
       if (!response.ok) {
         if (response.status === 401 || response.status === 403 || response.status === 404) {
           attachmentUrlCache.delete(path);
@@ -5617,9 +5627,14 @@ async function downloadStoredAttachment(path, fileName) {
       }
 
       const blob = await response.blob();
+      if (!isCurrentDownload()) return;
       if (!blob.size) throw new Error('الملف الذي تم استلامه فارغ.');
 
       const objectUrl = URL.createObjectURL(blob);
+      if (!isCurrentDownload()) {
+        URL.revokeObjectURL(objectUrl);
+        return;
+      }
       const link = document.createElement('a');
       link.href = objectUrl;
       link.download = String(fileName || 'attachment').replace(/[\\/]/g, '_');
@@ -5630,11 +5645,13 @@ async function downloadStoredAttachment(path, fileName) {
       showNotice('بدأ تنزيل الملف.');
       return;
     } catch (error) {
+      if (!isCurrentDownload()) return;
       lastError = error;
       if (attempt === 0) await sleep(500);
     }
   }
 
+  if (!isCurrentDownload()) return;
   console.error('Attachment download error:', lastError);
   showNotice(lastError?.message || 'تعذر تنزيل الملف. حاول مرة أخرى.');
 }
