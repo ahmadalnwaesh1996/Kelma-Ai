@@ -2858,13 +2858,16 @@ function showKelmaDeleteConfirm({ title, description, confirmText = 'حذف' }) 
     overlay.innerHTML = `
       <section class="kelma-project-dialog kelma-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="kelmaDeleteConfirmTitle" aria-describedby="kelmaDeleteConfirmDescription">
         <div class="kelma-project-modal-icon kelma-delete-icon" aria-hidden="true">⌫</div>
-        <h2 id="kelmaDeleteConfirmTitle">${title}</h2>
-        <p id="kelmaDeleteConfirmDescription">${description}</p>
+        <h2 id="kelmaDeleteConfirmTitle"></h2>
+        <p id="kelmaDeleteConfirmDescription"></p>
         <div class="kelma-project-modal-actions kelma-delete-actions">
           <button type="button" class="kelma-project-cancel kelma-delete-cancel">إلغاء</button>
-          <button type="button" class="kelma-delete-submit">${confirmText}</button>
+          <button type="button" class="kelma-delete-submit"></button>
         </div>
       </section>`;
+    overlay.querySelector('#kelmaDeleteConfirmTitle').textContent = String(title || '');
+    overlay.querySelector('#kelmaDeleteConfirmDescription').textContent = String(description || '');
+    overlay.querySelector('.kelma-delete-submit').textContent = String(confirmText || 'حذف');
     document.body.appendChild(overlay);
     let settled = false;
     const finish = value => {
