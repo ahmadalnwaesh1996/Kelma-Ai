@@ -5848,44 +5848,12 @@ async function extractDocumentText(files, signal) {
     throw uploadError;
   }
 
-  // A 2xx response alone is not proof that every submitted attachment
-  // was extracted. Reject partial/malformed payloads before sending the chat.
-  if (result.success !== true || !Array.isArray(result.files) ||
-      result.files.length !== documents.length) {
-    const extractionError = new Error('لم يؤكد الخادم استخراج جميع الملفات المرفقة؛ لم نرسل السؤال إلى المساعد.');
-    extractionError.isFileValidationError = true;
-    throw extractionError;
+  const extractionValidator = window.KelmaAttachmentExtractionResponse;
+  if (!extractionValidator || typeof extractionValidator.validate !== 'function') {
+    throw new Error('تعذر تحميل وحدة التحقق من الملفات؛ لم نرسل السؤال إلى المساعد.');
   }
+  return extractionValidator.validate(result, documents);
 
-  const extractedFiles = result.files.map((file, index) => {
-    const expectedName = String(documents[index]?.name || '');
-    const name = String(file?.name || '');
-    const text = typeof file?.text === 'string'
-      ? file.text.slice(0, 50000)
-      : '';
-
-    if (!name || name !== expectedName || !text.trim()) {
-      const extractionError = new Error(
-        'لم يتم استخراج نص صالح من الملف «' + (expectedName || 'المرفق') + '». لم نرسل السؤال إلى المساعد.'
-      );
-      extractionError.isFileValidationError = true;
-      throw extractionError;
-    }
-
-    return { name, text };
-  });
-
-  const combinedText = typeof result.text === 'string'
-    ? result.text
-    : extractedFiles.map(file => `\n\n--- ${file.name} ---\n${file.text}`).join('');
-
-  if (!combinedText.trim()) {
-    const extractionError = new Error('أعاد الخادم نتيجة استخراج فارغة؛ لم نرسل السؤال إلى المساعد.');
-    extractionError.isFileValidationError = true;
-    throw extractionError;
-  }
-
-  return { text: combinedText, files: extractedFiles };
 }
 
 /* ==========================================
