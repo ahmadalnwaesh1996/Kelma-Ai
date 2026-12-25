@@ -144,3 +144,65 @@ test("uses a freshly resolved date-aware system instruction for Gemini and OpenR
   }));
   assert.equal(await fallback([]), "OpenRouter answer");
 });
+
+test("uses Groq after a non-temporary Gemini error", async () => {
+  let groqCalls = 0;
+  const ask = createAskGemini(base({
+    hasGroq: () => true,
+    hasOpenRouter: () => false,
+    requestGemini: async () => { const error = new Error("Gemini unavailable"); error.status = 401; throw error; },
+    requestGroq: async (contents, signal, instruction) => {
+      groqCalls++;
+      assert.equal(instruction, "system");
+      return "Groq answer";
+    },
+    requestOpenRouter: async () => assert.fail("OpenRouter must not be called")
+  }));
+  assert.equal(await ask([{ role: "user", parts: [{ text: "hello" }] }]), "Groq answer");
+  assert.equal(groqCalls, 1);
+});
+
+test("uses OpenRouter when Groq fails", async () => {
+  let groqCalls = 0, openRouterCalls = 0;
+  const ask = createAskGemini(base({
+    hasGroq: () => true,
+    requestGemini: async () => { const error = new Error("Gemini unavailable"); error.status = 401; throw error; },
+    requestGroq: async () => { groqCalls++; throw new Error("Groq unavailable"); },
+    requestOpenRouter: async () => { openRouterCalls++; return "OpenRouter answer"; }
+  }));
+  assert.equal(await ask([]), "OpenRouter answer");
+  assert.equal(groqCalls, 1);
+  assert.equal(openRouterCalls, 1);
+});
+
+test("does not send image contents to Groq", async () => {
+  let groqCalls = 0, openRouterCalls = 0;
+  const ask = createAskGemini(base({
+    hasGroq: () => true,
+    requestGemini: async () => { const error = new Error("Gemini unavailable"); error.status = 401; throw error; },
+    requestGroq: async () => { groqCalls++; return "Groq answer"; },
+    requestOpenRouter: async () => { openRouterCalls++; return "OpenRouter answer"; }
+  }));
+  const imageContents = [{ role: "user", parts: [
+    { text: "Describe this image" },
+    { inlineData: { mimeType: "image/png", data: "ZmFrZQ==" } }
+  ] }];
+  assert.equal(await ask(imageContents), "OpenRouter answer");
+  assert.equal(groqCalls, 0);
+  assert.equal(openRouterCalls, 1);
+});
+
+test("uses Groq when Gemini has no configured API key", async () => {
+  let groqCalls = 0;
+  const ask = createAskGemini(base({
+    getGeminiApiKey: () => false,
+    hasGroq: () => true,
+    hasOpenRouter: () => false,
+    requestGemini: async () => assert.fail("Gemini must not be called"),
+    requestGroq: async () => { groqCalls++; return "Groq answer"; },
+    requestOpenRouter: async () => assert.fail("OpenRouter must not be called")
+  }));
+  assert.equal(await ask([]), "Groq answer");
+  assert.equal(groqCalls, 1);
+});
+
