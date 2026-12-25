@@ -4,3 +4,7 @@ README.md
 developer.png
 node_modules/
 .git/
+worker.mjs
+tests/
+supabase/
+wrangler.json
