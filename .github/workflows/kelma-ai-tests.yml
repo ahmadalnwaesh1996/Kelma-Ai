@@ -9,7 +9,7 @@ on:
       - auth-integration
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: kelma-ai-checks-${{ github.ref }}
@@ -27,25 +27,17 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install
+        run: npm ci
       - name: Audit production dependencies
-        run: npm audit --omit=dev --json > npm-audit.json || true
+        run: |
+          npm audit --omit=dev --json > npm-audit.json || audit_status=$?
+          node -e "const a=require('./npm-audit.json'); const v=a.metadata?.vulnerabilities || {}; console.log('Production dependency audit:', v); if ((v.high || 0) > 0 || (v.critical || 0) > 0) process.exit(1);"
       - name: Check JavaScript syntax
         run: |
           node --check app.js
           node --check server.js
       - name: Run automated tests
         run: npm test
-      - name: Save package lockfile to auth-integration
-        if: github.event_name == 'push' && github.ref == 'refs/heads/auth-integration'
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package-lock.json
-          if ! git diff --cached --quiet; then
-            git commit -m "Add package lockfile"
-            git push
-          fi
       - name: Upload dependency audit files
         if: always()
         uses: actions/upload-artifact@v4
