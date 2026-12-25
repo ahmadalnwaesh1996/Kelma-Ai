@@ -7815,15 +7815,10 @@ async function retryMessage(assistantIndex) {
 }
 
 function handleComposerKeydown(event) {
-  if (event.key !== 'Enter' || event.shiftKey) return;
+  // Enter and Shift+Enter both keep their native textarea behavior:
+  // insert a new line. Sending is reserved for the explicit send button.
+  if (event.key !== 'Enter') return;
   if (event.isComposing || event.keyCode === 229) return;
-
-  event.preventDefault();
-
-  // تجاهل تكرار ضغط المفتاح أو الإرسال أثناء معالجة الطلب الحالي.
-  if (event.repeat || isSending) return;
-
-  sendPrompt();
 }
 
 /* ==========================================
