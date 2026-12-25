@@ -5,7 +5,6 @@ const assert = require("node:assert/strict");
 const { spawn } = require("node:child_process");
 const http = require("node:http");
 const XLSX = require("xlsx");
-const SERVER_VERSION = require("../package.json").version;
 
 let nextPort = 24000 + (process.pid % 20000);
 
@@ -175,7 +174,9 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
 
   const root = await fetch(configured.baseUrl + "/");
   assert.equal(root.status, 200);
-  assert.equal((await root.json()).version, SERVER_VERSION);
+  const rootBody = await root.json();
+  assert.deepEqual(rootBody, { name: "Kelma AI Server", status: "running" });
+  assert.equal(Object.hasOwn(rootBody, "version"), false);
 
   const healthResponse = await fetch(configured.baseUrl + "/health");
   assert.equal(healthResponse.status, 200);
