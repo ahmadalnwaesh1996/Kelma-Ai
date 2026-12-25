@@ -6958,6 +6958,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         completedAssistantMessage._saveRetryPayload = {
           userText: promptText,
           answer: savedAnswer,
+          displayAnswer: answer,
           files: [...files],
           conversationId: requestConversationId
         };
@@ -7650,13 +7651,10 @@ async function retryMessage(assistantIndex) {
         showNotice('ما زال حفظ الإجابة متعذراً. لم نُعِد توليدها أو نكررها.');
         return;
       }
-      failedMessage.content = payload.answer.replace(/\\n\\nروابط المصادر:[\\s\\S]*$/, '');
+      failedMessage.content = payload.displayAnswer;
       failedMessage.isError = false;
       delete failedMessage._saveRetryPayload;
-      const lastUserTurn = conversationHistory[conversationHistory.length - 1];
-      if (lastUserTurn?.role === 'user' && lastUserTurn.text === (userMessage.content || '')) {
-        conversationHistory.push({ role: 'model', text: failedMessage.content });
-      }
+      rebuildConversationHistory();
       showNotice('تم حفظ الإجابة الأصلية بنجاح.');
     } catch (error) {
       console.error('Retry saving assistant answer failed:', error);
