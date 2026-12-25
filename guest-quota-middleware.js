@@ -3,6 +3,7 @@ const { createHmac, randomUUID } = require("node:crypto");
 const QUOTA_LIMIT_MESSAGE = "وصلت إلى حد رسائل الزائر اليومي. سجّل الدخول للمتابعة.";
 
 function setQuotaHeaders(res, usedCount, reservedCount, usageDate) {
+  if (res.headersSent || typeof res.setHeader !== "function") return;
   const used = Math.max(0, Number(usedCount) || 0);
   const reserved = Math.max(0, Number(reservedCount) || 0);
   res.setHeader("X-Kelma-Guest-Quota-Limit", "10");
