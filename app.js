@@ -6407,11 +6407,11 @@ function renderMessages() {
 
 
       ${isSending ? `
-        <div class="generation-status">
+        <div class="generation-status" role="status" aria-live="polite" aria-atomic="true">
           <img class="brain-thinking" src="brain.svg" alt="" aria-hidden="true">
           <span class="generation-status-copy">كلمة AI تفكر في سؤالك...</span>
-          ${searchProgress && !['complete', 'failed'].includes(searchProgress.stage) ? '<span class="thinking-search-indicator" role="status" aria-label="البحث المباشر جارٍ" title="البحث المباشر جارٍ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"></circle><path d="m16 16 5 5"></path></svg></span>' : ''}
-          <button onclick="stopGeneration()">إيقاف</button>
+          ${searchProgress && !['complete', 'failed'].includes(searchProgress.stage) ? '<span class="thinking-search-indicator" aria-label="البحث المباشر جارٍ" title="البحث المباشر جارٍ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"></circle><path d="m16 16 5 5"></path></svg></span>' : ''}
+          <button type="button" onclick="stopGeneration()" aria-label="إيقاف توليد الإجابة">إيقاف</button>
         </div>
       ` : ''}
 
