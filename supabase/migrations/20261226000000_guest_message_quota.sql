@@ -35,6 +35,10 @@ create index if not exists guest_message_reservations_pending_idx
   on private.guest_message_reservations (visitor_hash, usage_date, created_at)
   where status = 'reserved';
 
+-- Retention index keeps bounded cleanup efficient as the quota history grows.
+create index if not exists guest_daily_usage_retention_idx
+  on private.guest_daily_usage (usage_date, visitor_hash);
+
 alter table private.guest_daily_usage enable row level security;
 alter table private.guest_message_reservations enable row level security;
 
@@ -266,3 +270,39 @@ revoke all on function public.kelma_release_guest_message(text, uuid) from publi
 grant execute on function public.kelma_reserve_guest_message(text, uuid) to service_role;
 grant execute on function public.kelma_complete_guest_message(text, uuid) to service_role;
 grant execute on function public.kelma_release_guest_message(text, uuid) to service_role;
+
+-- Delete old daily buckets in bounded batches. Reservation rows cascade from
+-- the selected usage rows, so each invocation has a predictable upper bound.
+-- Invoke from an explicitly configured maintenance task; no scheduler is created here.
+create or replace function public.kelma_cleanup_guest_message_quota(
+  p_batch_size integer default 500
+)
+returns integer
+language plpgsql
+security invoker
+set search_path = pg_catalog, private
+as $
+declare
+  v_deleted integer := 0;
+  v_batch_size integer := least(greatest(coalesce(p_batch_size, 500), 1), 1000);
+  v_cutoff date := (now() at time zone 'Asia/Amman')::date - 90;
+begin
+  with expired_usage as (
+    select g.ctid
+      from private.guest_daily_usage g
+     where g.usage_date < v_cutoff
+     order by g.usage_date, g.visitor_hash
+     limit v_batch_size
+     for update skip locked
+  )
+  delete from private.guest_daily_usage g
+   using expired_usage e
+   where g.ctid = e.ctid;
+
+  get diagnostics v_deleted = row_count;
+  return v_deleted;
+end;
+$;
+
+revoke all on function public.kelma_cleanup_guest_message_quota(integer) from public, anon, authenticated;
+grant execute on function public.kelma_cleanup_guest_message_quota(integer) to service_role;
