@@ -4037,7 +4037,7 @@ function renderHistoryItems() {
 
   return searchSummary + conversations.map(item => `
     <div class="history-card">
-      <button class="history-card-main" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+      <button class="history-card-main" onclick="openSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">
         <span class="history-icon">▤</span>
         <span>
           <strong>${renderHighlightedConversationTitle(item.title || 'محادثة جديدة')}</strong>
@@ -4048,9 +4048,9 @@ function renderHistoryItems() {
       <details class="history-card-menu">
         <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="history-card-menu-popover">
-          <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
+          <button type="button" onclick="renameConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">إعادة تسمية</button>
 
-          <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+          <button type="button" class="item-delete" onclick="deleteSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">حذف</button>
         </div>
       </details>
     </div>
@@ -4070,7 +4070,7 @@ function renderSidebarSearchResults() {
   const summary = query ? `<div class="sidebar-search-summary" role="status" aria-live="polite"><strong>${all.length} محادثة</strong><span>${conversationSearchMessageCount} رسالة مطابقة</span></div>` : '';
   if (visible.length) return summary + visible.map(item => `
     <div class="sidebar-item${item.is_pinned ? ' sidebar-item-pinned' : ''}${item.id === currentConversationId ? ' sidebar-item-active' : ''}" data-conversation-id="${escapeHtml(item.id)}">
-      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" aria-label="فتح المحادثة: ${escapeHtml(item.title || 'محادثة')}" title="${escapeHtml(item.title || 'محادثة')}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" aria-label="فتح المحادثة: ${escapeHtml(item.title || 'محادثة')}" title="${escapeHtml(item.title || 'محادثة')}" onclick="openSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">
         <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/><path class="icon-spark" d="m23 4 1.2 2.8L27 8l-2.8 1.2L23 12l-1.2-2.8L19 8l2.8-1.2z"/></svg></span>
         <span class="sidebar-item-copy">
           <span class="sidebar-item-title">${renderHighlightedConversationTitle(item.title || 'محادثة')}${item.is_pinned ? ' <span class="conversation-pin-mark" aria-label="محادثة مثبتة" title="محادثة مثبتة">📌</span>' : ''}</span>
@@ -4081,8 +4081,8 @@ function renderSidebarSearchResults() {
       <details class="sidebar-item-menu">
         <summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="sidebar-item-menu-popover">
-          <button type="button" onclick="renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
-          <button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+          <button type="button" onclick="renameConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">إعادة تسمية</button>
+          <button type="button" class="item-delete" onclick="deleteSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">حذف</button>
         </div>
       </details>
     </div>`).join('');
@@ -6945,19 +6945,19 @@ function renderSidebarConversationItem(item, archived = false) {
   const pinned = Boolean(item.is_pinned);
   return `
     <div class="sidebar-item${pinned && !archived ? ' sidebar-item-pinned' : ''}${item.id === currentConversationId ? ' sidebar-item-active' : ''}">
-      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" aria-label="فتح المحادثة: ${escapeHtml(item.title || 'محادثة')}" title="${escapeHtml(item.title || 'محادثة')}" onclick="openSavedConversation('${escapeHtml(item.id)}')">
+      <button class="sidebar-item-open" aria-current="${item.id === currentConversationId ? 'page' : 'false'}" aria-label="فتح المحادثة: ${escapeHtml(item.title || 'محادثة')}" title="${escapeHtml(item.title || 'محادثة')}" onclick="openSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">
         <span class="sidebar-conversation-glyph kelma-icon kelma-icon-chat" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 7.5h20v14H15l-6 5v-5H6z"/><path class="icon-line icon-detail" d="M11 13h10M11 17h7"/></svg></span>
         <span class="sidebar-item-copy"><span class="sidebar-item-title">${escapeHtml(item.title || 'محادثة')}${pinned && !archived ? ' <span class="conversation-pin-mark" aria-label="محادثة مثبتة" title="محادثة مثبتة">📌</span>' : ''}</span></span>
       </button>
       <details class="sidebar-item-menu"><summary aria-label="خيارات المحادثة" title="خيارات المحادثة">⋯</summary>
         <div class="sidebar-item-menu-popover">
-          ${!archived ? `<button type="button" onclick="event.stopPropagation(); togglePinnedConversation('${escapeHtml(item.id)}')">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="event.preventDefault(); event.stopPropagation(); archiveCurrentConversation('${escapeHtml(item.id)}')">أرشفة المحادثة</button>` : `<button type="button" onclick="event.stopPropagation(); restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة إلى السجل</button>`}
-          <button type="button" onclick="event.stopPropagation(); renameConversation('${escapeHtml(item.id)}')">إعادة تسمية</button>
-          <button type="button" class="item-delete" onclick="event.stopPropagation(); deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button>
+          ${!archived ? `<button type="button" onclick="event.stopPropagation(); togglePinnedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">${pinned ? 'إلغاء تثبيت المحادثة' : 'تثبيت المحادثة'}</button><button type="button" onclick="event.preventDefault(); event.stopPropagation(); archiveCurrentConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">أرشفة المحادثة</button>` : `<button type="button" onclick="event.stopPropagation(); restoreArchivedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">استعادة إلى السجل</button>`}
+          <button type="button" onclick="event.stopPropagation(); renameConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">إعادة تسمية</button>
+          <button type="button" class="item-delete" onclick="event.stopPropagation(); deleteSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">حذف</button>
            <div class="sidebar-project-menu-group">
              <span class="sidebar-project-menu-label">نقل إلى مشروع</span>
-             ${kelmaProjects.length ? kelmaProjects.map(project => `<button type="button" ${item.metadata?.project_id === project.id ? 'disabled aria-current="true"' : ''} onclick="event.stopPropagation(); assignConversationToProject('${escapeHtml(item.id)}','${escapeHtml(project.id)}')">${item.metadata?.project_id === project.id ? '✓ ' : ''}${escapeHtml(project.name)}</button>`).join('') : '<small>لا توجد مشاريع بعد</small>'}
-             ${item.metadata?.project_id ? `<button type="button" class="sidebar-project-remove" onclick="event.stopPropagation(); assignConversationToProject('${escapeHtml(item.id)}',null)">إزالة من المشروع</button>` : ''}
+             ${kelmaProjects.length ? kelmaProjects.map(project => `<button type="button" ${item.metadata?.project_id === project.id ? 'disabled aria-current="true"' : ''} onclick="event.stopPropagation(); assignConversationToProject(decodeURIComponent('${safeInlineValue(item.id)}'),decodeURIComponent('${safeInlineValue(project.id)}'))">${item.metadata?.project_id === project.id ? '✓ ' : ''}${escapeHtml(project.name)}</button>`).join('') : '<small>لا توجد مشاريع بعد</small>'}
+             ${item.metadata?.project_id ? `<button type="button" class="sidebar-project-remove" onclick="event.stopPropagation(); assignConversationToProject(decodeURIComponent('${safeInlineValue(item.id)}'),null)">إزالة من المشروع</button>` : ''}
            </div>
         </div>
       </details>
@@ -6995,7 +6995,7 @@ function renderSidebar() {
       <section class="sidebar-projects" aria-label="المشاريع">
         <div class="sidebar-projects-heading"><strong>المشاريع</strong><button type="button" onclick="createKelmaProject()" aria-label="إنشاء مشروع" title="إنشاء مشروع">＋</button></div>
         <button type="button" class="sidebar-project-item ${!activeProjectId ? 'active' : ''}" onclick="selectKelmaProject(null)"><span class="sidebar-project-dot all"></span><span>كل المحادثات</span></button>
-        ${kelmaProjects.map(project => `<div class="sidebar-project-row"><button type="button" class="sidebar-project-item ${activeProjectId === project.id ? 'active' : ''}" onclick="selectKelmaProject('${escapeHtml(project.id)}')"><span class="sidebar-project-dot tone-${escapeHtml(project.color || 'lime')}"></span><span>${escapeHtml(project.name)}</span></button><details class="sidebar-project-actions sidebar-item-menu"><summary aria-label="خيارات المشروع" title="خيارات المشروع">⋯</summary><div class="sidebar-item-menu-popover"><button type="button" onclick="event.stopPropagation(); renameKelmaProject('${escapeHtml(project.id)}')">إعادة تسمية المشروع</button><button type="button" class="item-delete" onclick="event.stopPropagation(); deleteKelmaProject('${escapeHtml(project.id)}')">حذف المشروع</button></div></details></div>`).join('')}
+        ${kelmaProjects.map(project => `<div class="sidebar-project-row"><button type="button" class="sidebar-project-item ${activeProjectId === project.id ? 'active' : ''}" onclick="selectKelmaProject(decodeURIComponent('${safeInlineValue(project.id)}'))"><span class="sidebar-project-dot tone-${escapeHtml(project.color || 'lime')}"></span><span>${escapeHtml(project.name)}</span></button><details class="sidebar-project-actions sidebar-item-menu"><summary aria-label="خيارات المشروع" title="خيارات المشروع">⋯</summary><div class="sidebar-item-menu-popover"><button type="button" onclick="event.stopPropagation(); renameKelmaProject(decodeURIComponent('${safeInlineValue(project.id)}'))">إعادة تسمية المشروع</button><button type="button" class="item-delete" onclick="event.stopPropagation(); deleteKelmaProject(decodeURIComponent('${safeInlineValue(project.id)}'))">حذف المشروع</button></div></details></div>`).join('')}
         ${!kelmaProjects.length && !projectsLoading ? '<small class="sidebar-projects-empty">أنشئ مشروعاً لتنظيم محادثاتك.</small>' : ''}
       </section>
       <div class="sidebar-divider" role="separator"></div>
@@ -7071,7 +7071,7 @@ function renderTopbar() {
                   <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>محادثة جديدة</span>
                 </button>
                 ${currentSession && currentConversationId ? `
-                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;renameConversation('${escapeHtml(currentConversationId)}')">
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;renameConversation(decodeURIComponent('${safeInlineValue(currentConversationId)}'))">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16.5-.8 4.3 4.3-.8L19.8 7.7a2.1 2.1 0 0 0-3-3L4 16.5Z"/><path d="m14.8 6.7 3 3"/></svg><span>إعادة تسمية المحادثة</span>
                   </button>
                   <button type="button" role="menuitem" onclick="chatMenuOpen=false;render();shareCurrentConversation()">
@@ -7081,14 +7081,14 @@ function renderTopbar() {
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h6l5 5v13H5V3h3Z"/><path d="M14 3v6h5M8 14h8M8 18h6"/></svg><span>الملفات والمرفقات</span>
                   </button>
                   <div class="chat-more-menu-divider" role="separator"></div>
-                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;togglePinnedConversation('${escapeHtml(currentConversationId)}')">
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;togglePinnedConversation(decodeURIComponent('${safeInlineValue(currentConversationId)}'))">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 4 8 0 1 5 3 3v2H4v-2l3-3 1-5ZM12 14v7"/></svg><span>${isConversationPinned(currentConversationId) ? 'إلغاء التثبيت' : 'إضافة إلى المفضلة'}</span>
                   </button>
-                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;archiveCurrentConversation('${escapeHtml(currentConversationId)}',true)">
+                  <button type="button" role="menuitem" onclick="chatMenuOpen=false;archiveCurrentConversation(decodeURIComponent('${safeInlineValue(currentConversationId)}'),true)">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v4H4zM6 9v10h12V9M9 13h6"/></svg><span>أرشفة المحادثة</span>
                   </button>
                   <div class="chat-more-menu-divider" role="separator"></div>
-                  <button type="button" role="menuitem" class="is-danger" onclick="chatMenuOpen=false;deleteSavedConversation('${escapeHtml(currentConversationId)}')">
+                  <button type="button" role="menuitem" class="is-danger" onclick="chatMenuOpen=false;deleteSavedConversation(decodeURIComponent('${safeInlineValue(currentConversationId)}'))">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg><span>حذف المحادثة</span>
                   </button>
                 ` : ''}
@@ -7488,8 +7488,8 @@ function renderArchivedPage() {
       <div class="history-list">
         ${conversations.length ? conversations.map(item => `
           <div class="history-card">
-            <button class="history-card-main" onclick="openSavedConversation('${escapeHtml(item.id)}')"><span class="history-icon">▤</span><span><strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong><small class="history-card-date">${escapeHtml(formatConversationActivityDate(item.updated_at))}</small></span></button>
-            <div class="archived-card-actions"><button type="button" onclick="restoreArchivedConversation('${escapeHtml(item.id)}')">استعادة</button><button type="button" class="item-delete" onclick="deleteSavedConversation('${escapeHtml(item.id)}')">حذف</button></div>
+            <button class="history-card-main" onclick="openSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))"><span class="history-icon">▤</span><span><strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong><small class="history-card-date">${escapeHtml(formatConversationActivityDate(item.updated_at))}</small></span></button>
+            <div class="archived-card-actions"><button type="button" onclick="restoreArchivedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">استعادة</button><button type="button" class="item-delete" onclick="deleteSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">حذف</button></div>
           </div>`).join('') : `<div class="history-empty-state"><span class="history-empty-icon" aria-hidden="true">📦</span><strong>لا توجد محادثات مؤرشفة</strong><p>عندما تؤرشف محادثة، ستظهر هنا ويمكنك استعادتها لاحقاً.</p></div>`}
       </div>
     </main>`;
@@ -8187,7 +8187,7 @@ function renderDeveloperFeedbackBox() {
                   <option value="resolved" ${item.status === 'resolved' ? 'selected' : ''}>تم الحل</option>
                 </select>
               </label>
-              <button type="button" class="developer-feedback-delete" onclick="deleteDeveloperFeedback('${escapeHtml(item.id)}')" ${developerFeedbackUpdating ? 'disabled' : ''} aria-label="حذف الرسالة">حذف الرسالة</button>
+              <button type="button" class="developer-feedback-delete" onclick="deleteDeveloperFeedback(decodeURIComponent('${safeInlineValue(item.id)}'))" ${developerFeedbackUpdating ? 'disabled' : ''} aria-label="حذف الرسالة">حذف الرسالة</button>
             </div>
           </article>`).join('') + '</div>' : '<div class="developer-feedback-empty">لا توجد رسائل تطابق عوامل التصفية الحالية.</div>') : (developerFeedback?.error ? '<p class="developer-feedback-error" role="alert">' + escapeHtml(developerFeedback.error) + '</p>' : '')}
       </div>
