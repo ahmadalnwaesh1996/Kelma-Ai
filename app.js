@@ -7249,7 +7249,7 @@ async function restoreMessageAttachmentFiles(message) {
     const path = typeof attachment?.path === 'string' ? attachment.path : '';
     const segments = path.split('/');
     if (!path || !path.startsWith(operationUserId + '/') ||
-        path.startsWith('/') || path.includes('\\\\') || path.includes('\\0') ||
+        path.startsWith('/') || path.includes('\\') || path.includes('\0') ||
         segments.length < 3 ||
         segments.some(segment => !segment || segment === '.' || segment === '..')) {
       throw new Error('تعذر استرجاع الملف «' + String(attachment?.name || 'المرفق') + '» لأن مسار التخزين غير صالح أو لا يتبع الحساب الحالي.');
