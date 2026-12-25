@@ -3202,21 +3202,57 @@ async function removeStoragePaths(paths) {
   }
 }
 
+async function getMessageAttachmentPaths(conversationId = null) {
+  if (!sb) return [];
+  const paths = [];
+  const pageSize = 1000;
+  let offset = 0;
+
+  while (true) {
+    let query = sb.from('messages')
+      .select('attachments')
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (conversationId) query = query.eq('conversation_id', conversationId);
+
+    const { data, error } = await query;
+    if (error) throw error;
+    (data || []).forEach(row => {
+      normalizeAttachments(row?.attachments).forEach(attachment => {
+        if (attachment?.path) paths.push(attachment.path);
+      });
+    });
+    if (!data || data.length < pageSize) break;
+    offset += data.length;
+  }
+  return paths;
+}
+
+async function getUserConversationIds(userId) {
+  if (!sb || !userId) return [];
+  const ids = [];
+  const pageSize = 1000;
+  let offset = 0;
+  while (true) {
+    const { data, error } = await sb.from('conversations')
+      .select('id')
+      .eq('user_id', userId)
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+    if (error) throw error;
+    ids.push(...(data || []).map(item => item.id).filter(Boolean));
+    if (!data || data.length < pageSize) break;
+    offset += data.length;
+  }
+  return ids;
+}
+
 async function removeUnreferencedStoragePaths(paths) {
   const candidates = [...new Set((paths || []).filter(Boolean))];
   if (!candidates.length || !sb) return { removed: [], retained: [] };
 
-  // RLS limits this query to the signed-in user's messages.
-  const { data, error } = await sb.from('messages').select('attachments');
-  if (error) throw error;
-
-  const referenced = new Set();
-  (data || []).forEach(row => {
-    normalizeAttachments(row?.attachments).forEach(attachment => {
-      if (attachment?.path) referenced.add(attachment.path);
-    });
-  });
-
+  // RLS limits this paginated reference scan to the signed-in user's messages.
+  const referenced = new Set(await getMessageAttachmentPaths());
   const safeToRemove = candidates.filter(path => !referenced.has(path));
   const retained = candidates.filter(path => referenced.has(path));
   await removeStoragePaths(safeToRemove);
@@ -3697,13 +3733,7 @@ async function deleteSavedConversation(id) {
   if (currentConversationId === id) openConversationRequest++;
 
   try {
-    const { data: messageRows, error: messageReadError } = await sb.from('messages')
-      .select('attachments')
-      .eq('conversation_id', id);
-    if (messageReadError) throw messageReadError;
-    const attachmentPaths = (messageRows || []).flatMap(row =>
-      normalizeAttachments(row?.attachments).map(item => item.path).filter(Boolean)
-    );
+    const attachmentPaths = await getMessageAttachmentPaths(id);
 
     const { error } = await sb
       .from('conversations')
@@ -3892,25 +3922,14 @@ async function deleteAllConversations() {
 
   try {
     const userId = getCurrentUserId();
-    const { data: conversationRows, error: conversationReadError } = await sb
-      .from('conversations')
-      .select('id')
-      .eq('user_id', userId);
-    if (conversationReadError) throw conversationReadError;
-    const ids = (conversationRows || []).map(item => item.id).filter(Boolean);
+    const ids = await getUserConversationIds(userId);
 
     if (!ids.length) {
       showNotice('لا توجد محادثات محفوظة لحذفها.');
       return;
     }
 
-    const { data: messageRows, error: messageReadError } = await sb
-      .from('messages')
-      .select('attachments');
-    if (messageReadError) throw messageReadError;
-    const attachmentPaths = (messageRows || []).flatMap(row =>
-      normalizeAttachments(row?.attachments).map(item => item.path).filter(Boolean)
-    );
+    const attachmentPaths = await getMessageAttachmentPaths();
 
     const { error } = await sb
       .from('conversations')
