@@ -6935,47 +6935,65 @@ async function deleteConversationMessageRows(rows) {
 
   const deletedIds = [];
   const batchSize = 200;
-
-  for (let offset = 0; offset < ids.length; offset += batchSize) {
-    if (getCurrentUserId() !== userId) {
-      throw new Error('تغير الحساب أثناء حذف الرسائل؛ أوقفنا بقية العملية.');
+  const getPathsForDeletedRows = deletedRows => deletedRows.flatMap(item =>
+    normalizeAttachments(item?.attachments).map(attachment => attachment.path).filter(Boolean)
+  );
+  const cleanupConfirmedRows = async () => {
+    if (!deletedIds.length || getCurrentUserId() !== userId) return;
+    const deletedSet = new Set(deletedIds);
+    const confirmedRows = list.filter(item => deletedSet.has(item?.id));
+    const paths = getPathsForDeletedRows(confirmedRows);
+    if (!paths.length) return;
+    try {
+      await removeUnreferencedStoragePaths(paths, userId);
+    } catch (cleanupError) {
+      console.warn('Confirmed deleted message attachments could not be fully cleaned:', cleanupError);
     }
+  };
 
-    const batch = ids.slice(offset, offset + batchSize);
-    const { data, error } = await sb.from('messages')
-      .delete()
-      .in('id', batch)
-      .select('id');
+  try {
+    for (let offset = 0; offset < ids.length; offset += batchSize) {
+      if (getCurrentUserId() !== userId) {
+        throw new Error('تغير الحساب أثناء حذف الرسائل؛ أوقفنا بقية العملية.');
+      }
 
-    if (error) throw error;
+      const batch = ids.slice(offset, offset + batchSize);
+      const { data, error } = await sb.from('messages')
+        .delete()
+        .in('id', batch)
+        .select('id');
 
-    const confirmed = (data || []).map(row => row.id).filter(Boolean);
-    deletedIds.push(...confirmed);
-    const confirmedSet = new Set(confirmed);
-    const missing = batch.filter(id => !confirmedSet.has(id));
+      if (error) throw error;
 
-    if (missing.length) {
-      throw new Error('لم يتم تأكيد حذف جميع الرسائل المحددة؛ تم حذف ' +
-        deletedIds.length + ' من أصل ' + ids.length + ' رسالة.');
+      const confirmed = (data || []).map(row => row.id).filter(Boolean);
+      deletedIds.push(...confirmed);
+      const confirmedSet = new Set(confirmed);
+      const missing = batch.filter(id => !confirmedSet.has(id));
+
+      if (missing.length) {
+        throw new Error('لم يتم تأكيد حذف جميع الرسائل المحددة؛ تم حذف ' +
+          deletedIds.length + ' من أصل ' + ids.length + ' رسالة.');
+      }
     }
+  } catch (deleteError) {
+    // Batch deletion is not atomic. Clean only attachments belonging to rows
+    // the server explicitly confirmed as deleted, then preserve the error.
+    await cleanupConfirmedRows();
+    if (deletedIds.length) deleteError.deletedIds = [...new Set(deletedIds)];
+    throw deleteError;
   }
 
   // Storage cleanup is deliberately after confirmed row deletion. The
   // reference scan protects any path still used by another message/branch.
-  const paths = list.flatMap(item =>
-    normalizeAttachments(item?.attachments).map(attachment => attachment.path).filter(Boolean)
-  );
-
   if (getCurrentUserId() === userId) {
     try {
-      await removeUnreferencedStoragePaths(paths);
+      await removeUnreferencedStoragePaths(getPathsForDeletedRows(list), userId);
     } catch (cleanupError) {
       console.warn('Message rows deleted but attachment cleanup failed:', cleanupError);
       showNotice('حُذفت الرسائل، لكن تعذر تنظيف بعض المرفقات القديمة من التخزين.');
     }
   } else {
     console.warn('Skipped message attachment cleanup because the active account changed.');
-    showNotice('حُذفت الرسائل، لكن أوقفنا تنظيف المرفقات بعد تبديل الحساب.');
   }
 
   return true;
