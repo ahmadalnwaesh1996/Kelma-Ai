@@ -3384,24 +3384,19 @@ async function removeUnreferencedStoragePaths(paths, expectedUserId = getCurrent
     throw new Error('تعذر التحقق من الحساب قبل تنظيف المرفقات.');
   }
 
-  // Never pass paths outside the captured user's Storage namespace to delete.
-  const ownerPrefix = `${expectedUserId}/`;
-  const ownedCandidates = candidates.filter(path => path.startsWith(ownerPrefix));
-  const retained = candidates.filter(path => !path.startsWith(ownerPrefix));
-
   // RLS limits this paginated reference scan to the signed-in user's messages.
-  const referenced = new Set(await getMessageAttachmentPaths());
+  const referenced = await getMessageAttachmentPaths();
   if (getCurrentUserId() !== expectedUserId) {
     throw new Error('تغير الحساب أثناء فحص مراجع المرفقات؛ أوقفنا التنظيف.');
   }
 
-  const safeToRemove = ownedCandidates.filter(path => !referenced.has(path));
-  retained.push(...ownedCandidates.filter(path => referenced.has(path)));
+  const { removable, retained } =
+    KelmaAttachmentCleanupPolicy.selectCandidates(candidates, expectedUserId, referenced);
   if (getCurrentUserId() !== expectedUserId) {
     throw new Error('تغير الحساب قبل حذف المرفقات؛ أوقفنا التنظيف.');
   }
-  await removeStoragePaths(safeToRemove);
-  return { removed: safeToRemove, retained };
+  await removeStoragePaths(removable);
+  return { removed: removable, retained };
 }
 
 /* عنوان المحادثة: نظيف وقصير، وللمرفقات فقط يُسمّى بنوع المرفق */
