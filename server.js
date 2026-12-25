@@ -14,6 +14,7 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
+const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
 const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, extractCompanyPublicationDate } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
@@ -5799,6 +5800,9 @@ app.post(
             ? (error.message || "الملف غير صالح أو بنيته لا تطابق نوعه المعلن.")
             : "تعذر قراءة أحد الملفات. تأكد من سلامة الملف وحاول مرة أخرى."
       });
+    } finally {
+      // Clear uploaded bytes after parsing and response construction, on both success and failure.
+      cleanupUploadedBuffers(req);
     }
   }
 );
