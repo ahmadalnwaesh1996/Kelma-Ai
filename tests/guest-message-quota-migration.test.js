@@ -29,6 +29,14 @@ test("guest quota retention is indexed and bounded to at most 1000 usage rows", 
   assert.match(migration, /on delete cascade/);
 });
 
+test("proxy nonces are one-time, indexed, bounded-cleaned, and service_role-only", () => {
+  assert.match(migration, /create table if not exists private\\.guest_proxy_nonces/);
+  assert.match(migration, /on conflict \\(nonce_hash\\) do nothing/);
+  assert.match(migration, /guest_proxy_nonces_expiry_idx/);
+  assert.match(migration, /limit 500[\\s\\S]*?for update skip locked/);
+  assert.match(migration, /grant execute on function public\\.kelma_consume_guest_proxy_nonce\\(text, timestamptz\\) to service_role/);
+});
+
 test("quota cleanup is restricted to service_role and does not install a scheduler", () => {
   assert.match(migration, /revoke all on function public\.kelma_cleanup_guest_message_quota\(integer\) from public, anon, authenticated/);
   assert.match(migration, /grant execute on function public\.kelma_cleanup_guest_message_quota\(integer\) to service_role/);
