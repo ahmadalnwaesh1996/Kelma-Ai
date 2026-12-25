@@ -31271,3 +31271,8 @@ html[data-theme="light"] #view .developer-history-date input{background:#fff;col
 #view .developer-early-test-result>span,#view .developer-early-test-result small{color:var(--text-muted,#929aa8);font-size:9px;line-height:1.7}
 #view .developer-early-test-result.is-success>strong{color:#8ed66b}
 @media(max-width:520px){#view .developer-early-test-panel{align-items:stretch;flex-direction:column}#view .developer-early-test-button{width:100%}}
+
+#view .developer-health-freshness{display:inline-flex;align-items:center;gap:4px;margin-top:3px;font-weight:700}
+#view .developer-health-freshness.is-fresh{color:#9bdc50}
+#view .developer-health-freshness.is-stale{color:#e5a15b}
+#view .developer-health-freshness.is-unknown{color:var(--text-muted,#929aa8)}
