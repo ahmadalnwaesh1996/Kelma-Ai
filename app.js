@@ -9113,6 +9113,51 @@ function renderDeveloperPage() {
     return 'system';
   };
   const copilotTargetLabels = { overview: 'مركز التنبيهات الاستباقية', system: 'النظام والخادم', ai: 'الذكاء الاصطناعي والبحث', diagnostics: 'التشخيص والسجلات' };
+  const getCopilotRepairPlan = item => {
+    const title = String(item?.title || '');
+    if (/مصادقة|Supabase Auth/i.test(title)) return {
+      files: ['app.js', 'server.js'], settings: ['إعدادات Supabase Auth واتصال المشروع'],
+      change: 'تحديد سبب فشل الاتصال أولاً، ثم مراجعة طلبات الجلسة والتحقق من إعدادات المصادقة ذات الصلة دون تغيير مزود تسجيل الدخول.',
+      verify: 'إعادة فحص المصادقة وتجربة تسجيل الدخول والتحقق من استمرار الجلسة.',
+      caution: 'لا تعرض مفاتيح Supabase أو رموز الجلسات، ولا تغيّر إعدادات Redirect أو مفاتيح المشروع دون دليل.'
+    };
+    if (/مزوّد الذكاء|مزود الذكاء|ذكاء اصطناعي/i.test(title)) return {
+      files: ['server.js'], settings: ['متغيرات البيئة على Render لخادم الاختبار'],
+      change: 'مراجعة تهيئة المزود وآلية اختيار المفاتيح والتحويل الاحتياطي، بعد تحديد رسالة الإخفاق الفعلية.',
+      verify: 'تنفيذ اختبار استجابة للمزود الأساسي ثم اختبار المزود الاحتياطي عند الحاجة.',
+      caution: 'لا تطبع المفاتيح ولا تطلب من المستخدم مشاركتها؛ لا تغيّرها لمجرد ظهور إخفاق عابر.'
+    };
+    if (/بحث مباشر|عملية بحث|مسارات البحث/i.test(title)) return {
+      files: ['server.js', 'app.js'], settings: ['إعدادات مزودي البحث الخارجي إن أظهر السجل ارتباط الإخفاق بها'],
+      change: 'تحديد مرحلة الإخفاق من سجل العملية، ثم مراجعة المسار المسؤول ومعالجة السبب المحدد بدلاً من تعديل جميع مزودي البحث.',
+      verify: 'تنفيذ عملية بحث اختبارية ومراجعة عدد الاستعلامات الناجحة والنتائج النهائية والأخطاء.',
+      caution: 'لا تغيّر مفاتيح البحث أو حدود الاستخدام قبل معرفة نوع الإخفاق.'
+    };
+    if (/ذاكرة/i.test(title)) return {
+      files: ['server.js'], settings: ['خطة موارد خدمة Render وإعدادات التشغيل عند الحاجة'],
+      change: 'مقارنة عدة قراءات للذاكرة وتحديد العمليات أو البيانات التي تحتفظ بها الخدمة قبل اقتراح تحسين محدد.',
+      verify: 'مراقبة قراءات متتابعة بعد إعادة الاختبار والتأكد من عدم استمرار الارتفاع.',
+      caution: 'قراءة واحدة لا تثبت وجود تسرب ذاكرة؛ لا تحذف بيانات أو تقلّص حدود الخدمة اعتماداً عليها.'
+    };
+    if (/أخطاء خادم|خطأ متكرر|أحداث تستحق|فحوصات سابقة|استجابات فحص|استجابات فحص بطيئة/i.test(title)) return {
+      files: ['server.js'], settings: [],
+      change: 'ربط وقت الخطأ بالمسار ورمز HTTP ومعرّف الطلب، ثم مراجعة معالج المسار المحدد وإضافة معالجة أو تحقق مناسب للسبب المثبت.',
+      verify: 'إعادة تنفيذ الطلب أو الفحص المتأثر، والتأكد من اختفاء الخطأ وعدم ظهور أخطاء جانبية في السجل.',
+      caution: 'لا يمكن تحديد السطر أو التعديل النهائي من ملخص التشخيص وحده؛ يلزم فحص السجل والكود المرتبطين.'
+    };
+    if (/استباقية/i.test(title)) return {
+      files: ['server.js', 'app.js'], settings: [],
+      change: 'مقارنة الإشارة مع القياسات السابقة وتحديد مصدرها قبل تعديل عتبة التنبيه أو سلوك الخدمة.',
+      verify: 'تحديث الفحص ومقارنة القياسات اللاحقة للتأكد من أن الإشارة لم تعد تظهر دون إخفاء المشكلة.',
+      caution: 'الإشارة الاستباقية اتجاهية وليست دليلاً على عطل مؤكد.'
+    };
+    return {
+      files: [], settings: [],
+      change: 'جمع سجل الخطأ الكامل واسم الخدمة والمسار والوقت أولاً، ثم تحديد الملف المسؤول قبل اقتراح تعديل.',
+      verify: 'إعادة الفحص بعد تحديد السبب والتعديل المقترح.',
+      caution: 'لا تتوفر أدلة كافية لتسمية ملف بعينه في هذه الحالة.'
+    };
+  };
   const copilotInsightsMarkup = copilotInsights.map(item => {
     const context = getCopilotContext(item);
     const levelLabel = item.level === 'high' ? 'أولوية عالية' : item.level === 'medium' ? 'تحتاج متابعة' : item.level === 'good' ? 'مطمئن' : 'معلومات محدودة';
@@ -9129,7 +9174,16 @@ function renderDeveloperPage() {
     const nextStep = item.level === 'good'
       ? 'استمر في تحديث الفحص دورياً، وأعد اختبار الخدمات التي لم يكتمل فحصها إن وجدت.'
       : item.action;
-    return '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div class="developer-copilot-content"><div class="developer-copilot-insight-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-copilot-priority">' + levelLabel + '</span></div><p>' + escapeHtml(item.evidence) + '</p>' + goodStateMarkup + '<small><b>الخطوة المقترحة:</b> ' + escapeHtml(nextStep) + '</small>' + reviewLinkMarkup + '</div></article>';
+    const repairPlan = item.level === 'high' || item.level === 'medium' ? getCopilotRepairPlan(item) : null;
+    const repairPlanMarkup = repairPlan
+      ? '<div class="developer-copilot-repair"><div class="developer-copilot-repair-heading"><strong>خطة الإصلاح المقترحة</strong><span>مراجعة قبل التنفيذ</span></div>'
+        + '<div class="developer-copilot-repair-row"><b>الملفات المرشحة:</b> ' + escapeHtml(repairPlan.files.length ? repairPlan.files.join('، ') : 'لم يُحدّد ملف بعد؛ يلزم جمع تفاصيل إضافية') + '</div>'
+        + (repairPlan.settings.length ? '<div class="developer-copilot-repair-row"><b>الإعدادات ذات الصلة:</b> ' + escapeHtml(repairPlan.settings.join('، ')) + '</div>' : '')
+        + '<div class="developer-copilot-repair-row"><b>التعديل المقترح:</b> ' + escapeHtml(repairPlan.change) + '</div>'
+        + '<div class="developer-copilot-repair-row"><b>التحقق بعد الإصلاح:</b> ' + escapeHtml(repairPlan.verify) + '</div>'
+        + '<p>' + escapeHtml(repairPlan.caution) + '</p><small>هذه خطة أولية مبنية على نوع المؤشر، وليست فحصاً مباشراً لملفات المصدر ولا تحديداً مؤكداً للسطر المتسبب.</small></div>'
+      : '';
+    return '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div class="developer-copilot-content"><div class="developer-copilot-insight-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-copilot-priority">' + levelLabel + '</span></div><p>' + escapeHtml(item.evidence) + '</p>' + goodStateMarkup + '<small><b>الخطوة المقترحة:</b> ' + escapeHtml(nextStep) + '</small>' + repairPlanMarkup + reviewLinkMarkup + '</div></article>';
   }).join('');
   const copilotSummaryMarkup = developerDiagnostics?.ok
     ? '<div class="developer-copilot-summary"><div><strong>' + copilotInsights.length + '</strong><span>مؤشر محلل</span></div><div class="is-high"><strong>' + copilotInsightCounts.high + '</strong><span>أولوية عالية</span></div><div class="is-medium"><strong>' + copilotInsightCounts.medium + '</strong><span>للمتابعة</span></div><div class="is-good"><strong>' + (copilotInsightCounts.good + copilotInsightCounts.info) + '</strong><span>مطمئن</span></div></div>'
@@ -9314,7 +9368,7 @@ function renderDeveloperPage() {
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>المرحلة الأولى · قراءة فقط · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي. لا يفحص هذا الجزء ملفات المصدر أو مكتبات المشروع بحثاً عن ثغرات برمجية.</span><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div>
+        <div class="developer-copilot-footer"><span>المرحلة الثانية · خطط إصلاح أولية للملفات المرشحة · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي. لا يفحص هذا الجزء ملفات المصدر أو مكتبات المشروع مباشرةً.</span><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div>
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
