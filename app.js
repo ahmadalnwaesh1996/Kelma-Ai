@@ -8915,7 +8915,7 @@ function renderDeveloperPage() {
   const stabilityMemory = stability.memory || {};
   const checked = data.checkedAt ? new Date(data.checkedAt).toLocaleString('ar-JO') : 'لم يتم الفحص بعد';
   const uptime = Number(server.uptimeSeconds || 0);
-  const uptimeText = uptime > 0 ? Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة' : 'غير متاح';
+  const uptimeText = uptime < 1 ? 'أقل من ثانية' : uptime < 60 ? uptime + ' ثانية' : uptime < 3600 ? Math.floor(uptime / 60) + ' دقيقة، ' + (uptime % 60) + ' ثانية' : Math.floor(uptime / 86400) + ' يوم، ' + Math.floor((uptime % 86400) / 3600) + ' ساعة، ' + Math.floor((uptime % 3600) / 60) + ' دقيقة';
   const statusPill = (ok, yes, no) => '<span class="settings-version">' + (ok ? yes : no) + '</span>';
   const overviewReady = Boolean(developerDiagnostics?.ok && data.server && data.supabase && data.ai);
   // Unified service health: prefer the latest in-memory result, then recover the latest persisted AI test after refresh/reload.
@@ -9000,7 +9000,7 @@ function renderDeveloperPage() {
     : overviewHealthy ? 'جميع الخدمات الأربع سليمة وفحوصاتها حديثة'
     : 'بانتظار اكتمال التحقق من الخدمات';
   const recentErrorCount = Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0;
-  const totalChecksCount = Array.isArray(data.checks) ? data.checks.length : 0;
+  const totalChecksCount = persistentChecks.length || (Array.isArray(data.checks) ? data.checks.length : 0);
   const heapUsedMb = Number(stabilityMemory.heapUsedMb || 0);
   const heapTotalMb = Number(stabilityMemory.heapTotalMb || 0);
   const heapLimitMb = Number(stabilityMemory.heapLimitMb || 0);
