@@ -3,6 +3,7 @@ const assert = require("node:assert/strict");
 const {
   createGuestProxyProof,
   verifyGuestProxyProof,
+  requireGuestProxy,
   MAX_PROOF_AGE_SECONDS
 } = require("../guest-proxy-proof");
 
@@ -56,4 +57,35 @@ test("rejects expired, future, malformed, and incomplete proofs", () => {
   assert.equal(verifyGuestProxyProof({ ...headers, "x-kelma-proxy-timestamp": "not-a-time" }, "POST", "/api/chat/stream?mode=fast", SECRET, NOW), null);
   assert.equal(verifyGuestProxyProof({ ...headers, "x-kelma-visitor-id": "short" }, "POST", "/api/chat/stream?mode=fast", SECRET, NOW), null);
   assert.equal(verifyGuestProxyProof({ ...headers, "x-kelma-client-ip": "x".repeat(65) }, "POST", "/api/chat/stream?mode=fast", SECRET, NOW), null);
+});
+
+test("proxy middleware rejects direct origin access and accepts verified Worker requests", () => {
+  const middleware = requireGuestProxy(() => SECRET);
+  const directReq = {
+    headers: {},
+    method: "POST",
+    originalUrl: "/api/chat"
+  };
+  let directStatus;
+  let directBody;
+  const directRes = {
+    status(code) { directStatus = code; return this; },
+    json(body) { directBody = body; return this; }
+  };
+  let directNext = false;
+  middleware(directReq, directRes, () => { directNext = true; });
+  assert.equal(directStatus, 403);
+  assert.match(directBody.error, /بوابة Kelma AI/);
+  assert.equal(directNext, false);
+
+  const verifiedReq = {
+    headers: makeHeaders(),
+    method: "POST",
+    originalUrl: "/api/chat/stream?mode=fast"
+  };
+  let verifiedNext = false;
+  middleware(verifiedReq, {}, () => { verifiedNext = true; });
+  assert.equal(verifiedNext, true);
+  assert.equal(verifiedReq.guestVisitorId, VISITOR);
+  assert.equal(verifiedReq.guestClientIp, "203.0.113.10");
 });
