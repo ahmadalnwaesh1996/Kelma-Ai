@@ -813,9 +813,18 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
         item.reappearance_count = safeSearchRunCount(existing?.reappearance_count) + (returnedAfterDisappearance ? 1 : 0);
       });
     }
-    // Only mark previously active warnings that are absent from this scan as disappeared.
-    // Keeping currently observed keys out of this PATCH prevents a transient false-disappeared state
-    // and preserves their active status if the subsequent upsert fails.
+    // Save the current scan first. If it fails, previously active warnings remain untouched.
+    if (warnings.length) {
+      const upsertResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?on_conflict=warning_key", {
+        method: "POST",
+        headers: { apikey: secret, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
+        body: JSON.stringify(warnings),
+        signal: AbortSignal.timeout(10000)
+      });
+      if (!upsertResponse.ok) throw new Error("EARLY_WARNING_UPSERT_FAILED");
+    }
+
+    // Only after a successful upsert, mark previously active warnings absent from this scan as disappeared.
     const deactivateParams = new URLSearchParams({ is_active: "eq.true" });
     if (warnings.length) {
       deactivateParams.set(
@@ -833,16 +842,6 @@ app.post("/api/developer/early-warnings/sync", developerFeedbackLimiter, async (
       }
     );
     if (!deactivateResponse.ok) throw new Error("EARLY_WARNING_DEACTIVATE_FAILED");
-
-    if (warnings.length) {
-      const upsertResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_early_warning_history?on_conflict=warning_key", {
-        method: "POST",
-        headers: { apikey: secret, "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" },
-        body: JSON.stringify(warnings),
-        signal: AbortSignal.timeout(10000)
-      });
-      if (!upsertResponse.ok) throw new Error("EARLY_WARNING_UPSERT_FAILED");
-    }
     return res.json(await readDeveloperEarlyWarningHistory());
   } catch (error) {
     console.error("Developer early warning history sync failed:", { requestId: req.requestId, message: String(error?.message || "database error").slice(0, 100) });
@@ -991,14 +990,8 @@ app.post("/api/developer/alerts/sync", developerFeedbackLimiter, async (req, res
       }
     }
 
-    const deactivateResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?is_active=eq.true", {
-      method: "PATCH",
-      headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
-      body: JSON.stringify({ is_active: false }),
-      signal: AbortSignal.timeout(8000)
-    });
-    if (!deactivateResponse.ok) throw new Error("ALERT_DEACTIVATE_FAILED");
-
+    // Persist the current scan before deactivating alerts absent from it.
+    // A failed upsert therefore cannot make the existing alert set disappear.
     if (alerts.length) {
       const upsertResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?on_conflict=alert_key", {
         method: "POST",
@@ -1008,6 +1001,24 @@ app.post("/api/developer/alerts/sync", developerFeedbackLimiter, async (req, res
       });
       if (!upsertResponse.ok) throw new Error("ALERT_SYNC_FAILED");
     }
+
+    const deactivateParams = new URLSearchParams({ is_active: "eq.true" });
+    if (alerts.length) {
+      deactivateParams.set(
+        "alert_key",
+        "not.in.(" + alerts.map(item => item.alert_key).join(",") + ")"
+      );
+    }
+    const deactivateResponse = await fetch(
+      SUPABASE_URL + "/rest/v1/developer_alerts?" + deactivateParams.toString(),
+      {
+        method: "PATCH",
+        headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({ is_active: false }),
+        signal: AbortSignal.timeout(8000)
+      }
+    );
+    if (!deactivateResponse.ok) throw new Error("ALERT_DEACTIVATE_FAILED");
     if (reopenedHistory.length) {
       const historyResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alert_status_history", {
         method: "POST",
