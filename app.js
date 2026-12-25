@@ -3958,7 +3958,7 @@ async function deleteAllConversations() {
     render();
 
     showNotice(cleanupErrors.length
-      ? 'حُذفت المحادثات من حسابك، لكن تعذر تنظيف بعض الملفات. يمكن إعادة محاولة تنظيفها لاحقاً.'
+      ? 'حُذفت المحادثات من حسابك، لكن تعذر تنظيف بعض الملفات من التخزين وقد تبقى ملفات غير مستخدمة.'
       : 'تم حذف جميع المحادثات ومرفقاتها غير المستخدمة.');
   } catch (error) {
     showNotice('تعذر حذف المحادثات: ' + error.message);
@@ -6535,7 +6535,13 @@ async function deleteConversationMessageRows(rows) {
   const paths = list.flatMap(item =>
     normalizeAttachments(item?.attachments).map(attachment => attachment.path).filter(Boolean)
   );
-  await removeUnreferencedStoragePaths(paths);
+  try {
+    await removeUnreferencedStoragePaths(paths);
+  } catch (cleanupError) {
+    // The message rows are already deleted; do not restore stale rows in the UI.
+    console.warn('Message rows deleted but attachment cleanup failed:', cleanupError);
+    showNotice('تم تحديث المحادثة، لكن تعذر تنظيف بعض المرفقات القديمة من التخزين.');
+  }
   return true;
 }
 
