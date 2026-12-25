@@ -152,7 +152,7 @@ function normalizeCompanyHeading(line) {
     .trim()
     .replace(/^#{1,6}\s*/, "")
     .replace(/^\*\*|\*\*$/g, "")
-    .replace(/^\s*\d+\s*[.)-:]\s*/, "")
+    .replace(/^\s*\d+\s*[().:-]\s*/, "")
     .replace(/^شركة\s+/i, "")
     .replace(/:$/, "")
     .trim()
