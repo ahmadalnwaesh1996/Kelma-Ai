@@ -1932,31 +1932,15 @@ app.get("/", (req, res) => {
 // Liveness: confirms that the HTTP process is responding without exposing secrets.
 app.get("/health", (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  res.json({
-    status: "ok",
-    version: SERVER_VERSION,
-    uptimeSeconds: Math.floor(process.uptime()),
-    timestamp: new Date().toISOString(),
-    aiConfigured: getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0,
-    model: GEMINI_MODEL,
-    fallbackModel: GEMINI_FALLBACK_MODEL,
-    limits: {
-      guestMessagesPerDay: 10,
-      filesPerRequest: 5,
-      maxFileSizeMB: 15,
-      maxRequestSizeMB: 76
-    }
-  });
+  return res.status(200).json({ status: "ok" });
 });
 
-// Readiness: reports whether the service has the minimum configuration to serve AI requests.
+// Readiness keeps the HTTP status contract without exposing provider configuration details.
 app.get("/ready", (req, res) => {
   const ready = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0;
   res.setHeader("Cache-Control", "no-store");
   return res.status(ready ? 200 : 503).json({
-    status: ready ? "ready" : "not_ready",
-    version: SERVER_VERSION,
-    checks: { aiProviderConfigured: ready }
+    status: ready ? "ready" : "not_ready"
   });
 });
 
