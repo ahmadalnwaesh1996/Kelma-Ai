@@ -3435,7 +3435,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
       res.setHeader("Connection", "keep-alive");
       res.flushHeaders?.();
       res.write("data: " + JSON.stringify({ text: weatherResult.answer }) + "\n\n");
-      res.write("data: " + JSON.stringify({ done: true }) + "\n\n");
+      res.write("data: " + JSON.stringify({ done: true, quota: req.guestQuotaStatus ? { usedCount: req.guestQuotaStatus.usedCount, usageDate: req.guestQuotaStatus.usageDate } : null }) + "\n\n");
       return res.end();
     }
     const asksCurrentTime = /(?:كم\s+الساعة|الساعة\s+(?:الآن|هسه|كم)|ما\s+(?:الوقت|الساعة)\s+(?:الآن|حالياً|حاليًا)|الوقت\s+الحالي|what\s+time\s+is\s+it|current\s+time)/i.test(String(userPrompt || message).trim());
@@ -3449,7 +3449,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
       res.setHeader("Connection", "keep-alive");
       res.flushHeaders?.();
       res.write("data: " + JSON.stringify({ text: answer }) + "\n\n");
-      res.write("data: " + JSON.stringify({ done: true }) + "\n\n");
+      res.write("data: " + JSON.stringify({ done: true, quota: req.guestQuotaStatus ? { usedCount: req.guestQuotaStatus.usedCount, usageDate: req.guestQuotaStatus.usageDate } : null }) + "\n\n");
       return res.end();
     }
 
@@ -3555,7 +3555,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
         providerTotalMs: completedAt - streamStartedAt,
         serverTotalMs: completedAt - requestReceivedAt
       });
-      send({ done: true });
+      send({ done: true, quota: req.guestQuotaStatus ? { usedCount: req.guestQuotaStatus.usedCount, usageDate: req.guestQuotaStatus.usageDate } : null });
       res.end();
     }
   } catch (error) {
