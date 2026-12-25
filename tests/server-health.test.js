@@ -91,6 +91,10 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   const requestId = healthResponse.headers.get("x-request-id");
   assert.match(requestId || "", /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   assert.equal(healthResponse.headers.get("cache-control"), "no-store");
+  assert.equal(healthResponse.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(healthResponse.headers.get("x-frame-options"), "SAMEORIGIN");
+  assert.equal(healthResponse.headers.get("referrer-policy"), "no-referrer");
+  assert.ok(healthResponse.headers.get("strict-transport-security"));
   const health = await healthResponse.json();
   assert.deepEqual(health, { status: "ok" });
   assert.equal(Object.keys(health).length, 1);
