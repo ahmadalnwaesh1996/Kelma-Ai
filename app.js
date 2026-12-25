@@ -5265,6 +5265,8 @@ async function retryAttachmentImageFromButton(button) {
   const path = box?.dataset?.path;
   if (!box || !path || button.disabled) return;
 
+  // لا تسمح لطلب بدأ في جلسة سابقة بتحديث واجهة الحساب الحالي.
+  const generation = attachmentUrlGuard.generation();
   button.disabled = true;
   button.textContent = 'جارٍ إعادة التحميل…';
   attachmentUrlCache.delete(path);
@@ -5272,9 +5274,15 @@ async function retryAttachmentImageFromButton(button) {
   let url = null;
   // محاولتان قصيرتان تفصل بينهما مهلة، مع إبقاء زر المحاولة عند استمرار الانقطاع.
   for (let attempt = 0; attempt < 2 && !url; attempt++) {
-    url = await requestSignedAttachmentUrl(path);
-    if (!url && attempt === 0) await sleep(900);
+    url = await createSignedAttachmentUrl(path);
+    if (!attachmentUrlGuard.isCurrent(generation)) return;
+    if (!url && attempt === 0) {
+      await sleep(900);
+      if (!attachmentUrlGuard.isCurrent(generation)) return;
+    }
   }
+
+  if (!attachmentUrlGuard.isCurrent(generation) || !box.isConnected) return;
 
   if (!url) {
     button.disabled = false;
