@@ -2129,8 +2129,7 @@ const upload = multer({
 app.get("/", (req, res) => {
   res.json({
     name: "Kelma AI Server",
-    status: "running",
-    version: SERVER_VERSION
+    status: "running"
   });
 });
 
