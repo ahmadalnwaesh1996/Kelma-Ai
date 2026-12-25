@@ -3247,6 +3247,10 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
         ? req.body.userPrompt
         : message;
 
+    if (!message.trim()) {
+      return res.status(400).json({ error: "اكتب رسالة أولاً." });
+    }
+
     // Answer current-time questions from the server clock, not from model recall.
     // This prevents stale example times from appearing in the response.
     const asksCurrentTime = /(?:كم\s+الساعة|الساعة\s+(?:الآن|هسه|كم)|ما\s+(?:الوقت|الساعة)\s+(?:الآن|حالياً|حاليًا)|الوقت\s+الحالي|what\s+time\s+is\s+it|current\s+time)/i
@@ -3388,6 +3392,9 @@ app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async 
   try {
     const message = typeof req.body?.message === "string" ? req.body.message : "";
     const userPrompt = typeof req.body?.userPrompt === "string" ? req.body.userPrompt : message;
+    if (!message.trim()) {
+      return res.status(400).json({ error: "اكتب رسالة أولاً." });
+    }
     const images = Array.isArray(req.body?.images) ? req.body.images : [];
     const attachmentsText = typeof req.body?.attachmentsText === "string" ? req.body.attachmentsText : "";
     if (images.length || attachmentsText.trim()) {
