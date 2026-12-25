@@ -44,3 +44,46 @@ test("cursor pagination stops after a short final page", async () => {
   assert.deepEqual(result.map(row => row.id), ["001", "002", "003"]);
   assert.equal(calls, 2);
 });
+
+
+test("Storage cursor pagination follows nextCursor until hasNext is false", async () => {
+  const calls = [];
+  const pages = [
+    { objects: [{ name: "u/c/a", id: "a" }], hasNext: true, nextCursor: "cursor-1" },
+    { objects: [{ name: "u/c/b", id: "b" }], hasNext: false, nextCursor: null }
+  ];
+
+  const result = await require("../attachment-reference-pager").collectStorageObjectsByCursor(
+    async (cursor, limit) => {
+      calls.push({ cursor, limit });
+      return pages[calls.length - 1];
+    },
+    1
+  );
+
+  assert.deepEqual(result.map(item => item.name), ["u/c/a", "u/c/b"]);
+  assert.deepEqual(calls, [
+    { cursor: null, limit: 1 },
+    { cursor: "cursor-1", limit: 1 }
+  ]);
+});
+
+test("Storage cursor pagination rejects missing nextCursor instead of stopping early", async () => {
+  await assert.rejects(
+    require("../attachment-reference-pager").collectStorageObjectsByCursor(
+      async () => ({ objects: [{ id: "a" }], hasNext: true, nextCursor: null }),
+      1
+    ),
+    /did not advance/
+  );
+});
+
+test("Storage cursor pagination rejects malformed page responses", async () => {
+  await assert.rejects(
+    require("../attachment-reference-pager").collectStorageObjectsByCursor(async () => ({
+      objects: [],
+      hasNext: "false"
+    })),
+    /invalid response shape/
+  );
+});

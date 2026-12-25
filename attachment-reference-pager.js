@@ -36,5 +36,33 @@
     return rows;
   }
 
-  return Object.freeze({ collectByCursor });
+  async function collectStorageObjectsByCursor(fetchPage, pageSize = 1000) {
+    if (typeof fetchPage !== "function" ||
+        !Number.isInteger(pageSize) || pageSize < 1) {
+      throw new TypeError("A Storage page loader and positive page size are required.");
+    }
+
+    const objects = [];
+    let cursor = null;
+
+    while (true) {
+      const page = await fetchPage(cursor, pageSize);
+      if (!page || !Array.isArray(page.objects) || typeof page.hasNext !== "boolean") {
+        throw new TypeError("Storage cursor page has an invalid response shape.");
+      }
+
+      objects.push(...page.objects);
+      if (!page.hasNext) break;
+
+      const nextCursor = page.nextCursor;
+      if (typeof nextCursor !== "string" || !nextCursor || nextCursor === cursor) {
+        throw new Error("Storage pagination did not advance.");
+      }
+      cursor = nextCursor;
+    }
+
+    return objects;
+  }
+
+  return Object.freeze({ collectByCursor, collectStorageObjectsByCursor });
 });

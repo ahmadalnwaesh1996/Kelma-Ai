@@ -3904,29 +3904,30 @@ async function removeConversationFiles(conversationId, expectedUserId = getCurre
 
   try {
     const folder = `${userId}/${conversationId}`;
-    const paths = [];
+    const prefix = `${folder}/`;
     const pageSize = 1000;
-    let offset = 0;
+    const storageBucket = sb.storage.from(ATTACHMENTS_BUCKET);
+    const pager = window.KelmaAttachmentReferencePager;
 
-    // Storage يعيد النتائج على صفحات؛ تابع حتى الوصول إلى آخر صفحة.
-    while (true) {
+    if (!pager || typeof pager.collectStorageObjectsByCursor !== 'function' ||
+        typeof storageBucket.listV2 !== 'function') {
+      throw new Error('Cursor-based Storage listing is unavailable; cleanup was stopped safely.');
+    }
+
+    const objects = await pager.collectStorageObjectsByCursor(async (cursor, limit) => {
       KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
-      const { data, error } = await sb.storage
-        .from(ATTACHMENTS_BUCKET)
-        .list(folder, { limit: pageSize, offset });
+      const options = { prefix, limit };
+      if (cursor) options.cursor = cursor;
 
+      const { data, error } = await storageBucket.listV2(options);
       if (error) throw error;
       KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
+      return data;
+    }, pageSize);
 
-      const page = (data || [])
-        .filter(item => item?.name && item.id)
-        .map(item => `${folder}/${item.name}`);
-
-      paths.push(...page);
-
-      if (!data || data.length < pageSize) break;
-      offset += data.length;
-    }
+    const paths = objects
+      .filter(item => item?.id && typeof item.name === 'string' && item.name.startsWith(prefix))
+      .map(item => item.name);
 
     // احذف الملفات غير المشار إليها برسائل أخرى، بما فيها فروع المحادثة.
     KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
