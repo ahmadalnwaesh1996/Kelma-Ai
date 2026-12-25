@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { shouldSkipGeneralApiRateLimit } = require("./api-rate-limit-policy");
 const { requireGuestProxy } = require("./guest-proxy-proof");
+const { createGuestQuotaMiddleware, completeGuestQuota } = require("./guest-quota-middleware");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
 const helmet = require("helmet");
@@ -317,6 +318,8 @@ app.use((req, res, next) => {
   next();
 });
 
+const guestQuotaMiddleware = createGuestQuotaMiddleware();
+
 // Reject requests that bypass the Cloudflare Worker before parsing request bodies.
 // GUEST_QUOTA_SECRET must be configured on Render before deploying this guard.
 app.use("/api", requireGuestProxy(() => process.env.GUEST_QUOTA_SECRET));
@@ -347,7 +350,7 @@ const chatLimiter = rateLimit({
   windowMs: 24 * 60 * 60 * 1000,
   // يطابق حد الواجهة للزائر (10 رسائل يومياً)، ولا يفرض حصة يومية عملية على الحساب المسجل.
   // تبقى حماية معدل الطلبات العامة مفعّلة لتقليل إساءة الاستخدام.
-  limit: req => req.authenticatedUser ? Number.MAX_SAFE_INTEGER : 10,
+  limit: req => (req.authenticatedUser || process.env.GUEST_DAILY_QUOTA_ENABLED === "true") ? Number.MAX_SAFE_INTEGER : 10,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "وصلت إلى حد رسائل الزائر اليومي. سجّل الدخول للمتابعة." }
@@ -3232,7 +3235,7 @@ function hasMarkdownTableWithData(answer) {
 // واجهة المحادثة الرئيسية
 // ================================
 
-app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, res) => {
+app.post("/api/chat", requireAuthenticationForImages, guestQuotaMiddleware, chatLimiter, async (req, res) => {
   const requestAbortController = new AbortController();
   // حد زمني إجمالي للمحادثة، يشمل النموذج الأساسي والاحتياطي.
   // يمنع بقاء الطلب مفتوحاً إذا علّق أحد مزوّدي الذكاء الاصطناعي.
@@ -3390,7 +3393,7 @@ app.post("/api/chat", requireAuthenticationForImages, chatLimiter, async (req, r
 
 // Server-Sent Events endpoint for ordinary text-only chat.
 // Search, files, images, and table-completion requests continue using /api/chat.
-app.post("/api/chat/stream", requireAuthenticationForImages, chatLimiter, async (req, res) => {
+app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddleware, chatLimiter, async (req, res) => {
   const requestReceivedAt = Date.now();
   const controller = new AbortController();
   // Bound the complete streaming request, including sequential provider fallbacks.
@@ -3733,7 +3736,7 @@ app.get("/api/search/progress/:searchId", searchProgressLimiter, (req, res) => {
   return res.json({ progress });
 });
 
-app.post("/api/search", searchLimiter, async (req, res) => {
+app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) => {
   const searchId = String(req.body?.searchId || "").trim();
   if (!/^[a-zA-Z0-9_-]{8,100}$/.test(searchId)) {
     return res.status(400).json({ error: "معرّف جلسة البحث غير صالح. أعد المحاولة." });
