@@ -5003,9 +5003,15 @@ async function uploadSingleAttachment(file, path, mime) {
 
     if (!error) return null;
 
-    // الرفع نجح سابقاً لكن الرد ضاع
+    // لا نعدّ تعارض المسار نجاحاً إلا بعد التحقق من تطابق محتوى الملف المخزّن.
     if (/already exists|duplicate/i.test(error.message || '')) {
-      return null;
+      const recovery = window.KelmaAttachmentUploadRecovery;
+      const matches = recovery && await recovery.verifyDuplicateUpload(
+        file,
+        () => sb.storage.from(ATTACHMENTS_BUCKET).download(path)
+      );
+      if (matches) return null;
+      error = new Error('مسار الملف موجود لكن تعذر التحقق من تطابق محتواه؛ لم نعتبر الرفع ناجحاً.');
     }
 
     // فشل شبكة من المكتبة: نجرّب الرفع المباشر
@@ -5015,7 +5021,15 @@ async function uploadSingleAttachment(file, path, mime) {
       if (!restError) return null;
 
       if (/already exists|duplicate/i.test(restError.message || '')) {
-        return null;
+        const recovery = window.KelmaAttachmentUploadRecovery;
+        const matches = recovery && await recovery.verifyDuplicateUpload(
+          file,
+          () => sb.storage.from(ATTACHMENTS_BUCKET).download(path)
+        );
+        if (matches) return null;
+        error = new Error('مسار الملف موجود لكن تعذر التحقق من تطابق محتواه؛ لم نعتبر الرفع ناجحاً.');
+      } else {
+        error = restError;
       }
 
       error = restError;
