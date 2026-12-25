@@ -67,6 +67,9 @@ function verifyGuestProxyProof(headers, method, requestPath, secret, nowSeconds 
 function requireGuestProxy(secretProvider) {
   return function guestProxyGuard(req, res, next) {
     const secret = typeof secretProvider === "function" ? secretProvider() : secretProvider;
+    // Keep the existing origin operational until the shared secret is provisioned
+    // on both Render and Cloudflare. Once present, every API call must be signed.
+    if (typeof secret !== "string" || secret.length < 32) return next();
     const verified = verifyGuestProxyProof(
       req.headers,
       req.method,
