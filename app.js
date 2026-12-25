@@ -3926,8 +3926,8 @@ async function removeConversationFiles(conversationId, expectedUserId = getCurre
     }, pageSize);
 
     const paths = objects
-      .filter(item => item?.id && typeof item.name === 'string' && item.name.startsWith(prefix))
-      .map(item => item.name);
+      .filter(item => item?.id && typeof item.name === 'string' && item.name.length > 0)
+      .map(item => item.name.startsWith(prefix) ? item.name : `${prefix}${item.name}`);
 
     // احذف الملفات غير المشار إليها برسائل أخرى، بما فيها فروع المحادثة.
     KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
