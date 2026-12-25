@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { webcrypto } = require("node:crypto");
+const { verifyGuestProxyProof } = require("../guest-proxy-proof");
 
 globalThis.crypto = webcrypto;
 
@@ -58,6 +59,12 @@ test("API requests are proxied with signed visitor identity and a protected cook
   assert.notEqual(upstreamRequest.headers.get("X-Kelma-Proxy-Proof"), "attacker-proof");
   assert.match(upstreamRequest.headers.get("X-Kelma-Proxy-Nonce"), /^[A-Za-z0-9_-]{32}$/);
   assert.match(upstreamRequest.headers.get("X-Kelma-Proxy-Proof"), /^[A-Za-z0-9_-]{43}$/);
+  assert.ok(verifyGuestProxyProof(
+    Object.fromEntries(upstreamRequest.headers.entries()),
+    upstreamRequest.method,
+    new URL(upstreamRequest.url).pathname + new URL(upstreamRequest.url).search,
+    SECRET
+  ), "Worker proof must verify with the Render-side derived key");
   assert.equal(await upstreamRequest.text(), JSON.stringify({ message: "hello" }));
   assert.equal(response.status, 201);
   assert.equal(response.headers.get("X-Upstream"), "preserved");
