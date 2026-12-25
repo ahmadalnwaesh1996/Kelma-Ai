@@ -108,6 +108,11 @@ async function launchServer(withApiKey) {
       res.writeHead(200, { "Content-Type": "application/json" });
       return res.end(JSON.stringify({ id: "kelma-test-user" }));
     }
+    if (req.url === "/auth/v1/user" &&
+        req.headers.authorization === "Bearer malformed-user-token") {
+      res.writeHead(200, { "Content-Type": "application/json" });
+      return res.end(JSON.stringify({ email: "missing-id@example.test" }));
+    }
     res.writeHead(401, { "Content-Type": "application/json" });
     res.end(JSON.stringify({ message: "Invalid token" }));
   });
@@ -227,6 +232,17 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   });
   assert.equal(invalidSession.status, 401);
   assert.ok(invalidSession.headers.get("x-request-id"));
+
+  const malformedIdentity = await fetch(configured.baseUrl + "/api/chat", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: "Bearer malformed-user-token"
+    },
+    body: JSON.stringify({ message: "يجب رفض هوية بلا معرّف", images: [] })
+  });
+  assert.equal(malformedIdentity.status, 401);
+  assert.match((await malformedIdentity.json()).error, /هوية الحساب/);
 
   // Search progress IDs are validated and unknown sessions do not leak state.
   const invalidSearchProgress = await fetch(
