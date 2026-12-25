@@ -4,6 +4,7 @@ const v8 = require("node:v8");
 const vm = require("node:vm");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { shouldSkipGeneralApiRateLimit } = require("./api-rate-limit-policy");
+const { requireGuestProxy } = require("./guest-proxy-proof");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
 const helmet = require("helmet");
@@ -315,6 +316,10 @@ app.use((req, res, next) => {
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
+
+// Reject requests that bypass the Cloudflare Worker before parsing request bodies.
+// GUEST_QUOTA_SECRET must be configured on Render before deploying this guard.
+app.use("/api", requireGuestProxy(() => process.env.GUEST_QUOTA_SECRET));
 
 app.use(express.json({
   limit: "15mb"
