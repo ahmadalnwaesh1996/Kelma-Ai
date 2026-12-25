@@ -84,7 +84,62 @@ async function refreshDeveloperAccess(options = {}) {
   }
 }
 
-async function loadDeveloperDiagnostics() {
+async async function runDeveloperCodeScan() {
+  if (!isDeveloperAdmin || developerCodeScanLoading) return;
+  developerCodeScanLoading = true;
+  developerCodeScanError = '';
+  renderDeveloperPreservingScroll();
+  try {
+    const headers = await getApiAuthHeaders({
+      'X-Developer-Panel-Token': developerPanelToken || '',
+      'Content-Type': 'application/json'
+    });
+    const response = await fetch(API_URL + '/api/developer/code-scan', {
+      method: 'POST', headers, cache: 'no-store', body: JSON.stringify({})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر فحص ملفات المشروع.');
+    developerCodeScanResult = result;
+  } catch (error) {
+    developerCodeScanError = error.message || 'تعذر الاتصال بخدمة فحص ملفات المشروع.';
+  } finally {
+    developerCodeScanLoading = false;
+    if (page === 'developer') renderDeveloperPreservingScroll();
+  }
+}
+
+function renderDeveloperCodeScanMarkup() {
+  if (developerCodeScanLoading) {
+    return '<div class="developer-code-scan-result"><p>جارٍ قراءة لقطة فرع التطوير وفحص الملفات المحددة…</p></div>';
+  }
+  if (developerCodeScanError) {
+    return '<div class="developer-code-scan-result is-error"><strong>تعذر إكمال الفحص</strong><p>' + escapeHtml(developerCodeScanError) + '</p></div>';
+  }
+  const result = developerCodeScanResult;
+  if (!result?.success) return '';
+  const summary = result.summary || {};
+  const checks = Array.isArray(result.syntaxChecks) ? result.syntaxChecks : [];
+  const findings = Array.isArray(result.findings) ? result.findings : [];
+  const findingMarkup = findings.length ? findings.map(item => {
+    const severity = item.severity === 'high' ? 'high' : item.severity === 'review' ? 'review' : 'info';
+    const severityLabel = severity === 'high' ? 'يتطلب إصلاحاً' : severity === 'review' ? 'مراجعة يدوية' : 'ملاحظة تغطية';
+    const location = item.lines?.length ? 'الأسطر: ' + item.lines.join('، ') : item.line ? 'السطر: ' + item.line : 'الموضع: الملف بالكامل';
+    return '<article class="developer-code-scan-finding is-' + severity + '"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.title || 'نتيجة الفحص') + '</strong><span>' + severityLabel + '</span></div><small>' + escapeHtml(item.file || '') + ' · ' + escapeHtml(location) + '</small><p>' + escapeHtml(item.detail || '') + '</p><p><b>الخطوة المقترحة:</b> ' + escapeHtml(item.recommendation || '') + '</p></article>';
+  }).join('') : '<div class="developer-code-scan-clear"><strong>لم يرصد الفحص المحدود أخطاء ضمن القواعد التي شغّلها.</strong><p>هذا لا يثبت خلو المشروع من الثغرات.</p></div>';
+  return '<div class="developer-code-scan-result"><div class="developer-code-scan-meta"><strong>نتيجة فحص المصدر</strong><span>الفرع: ' + escapeHtml(result.branch || '') + '</span><span>Commit: ' + escapeHtml(String(result.commitSha || '').slice(0, 12)) + '</span></div>'
+    + '<div class="developer-code-scan-summary"><div><b>' + Number(summary.filesChecked || 0) + '</b><span>ملفات مفحوصة</span></div><div><b>' + Number(summary.syntaxPassed || 0) + '</b><span>فحوصات صياغة ناجحة</span></div><div><b>' + Number(summary.syntaxFailed || 0) + '</b><span>أخطاء صياغة</span></div><div><b>' + Number(summary.manualReviewItems || 0) + '</b><span>تحتاج مراجعة</span></div></div>'
+    + '<div class="developer-code-scan-checks">' + checks.map(item => '<span class="' + (item.passed ? 'is-good' : 'is-bad') + '">' + (item.passed ? '✓ ' : '✕ ') + escapeHtml(item.file) + '</span>').join('') + '</div>'
+    + findingMarkup + '<small class="developer-code-scan-note">' + escapeHtml(result.coverageNote || '') + '</small></div>';
+}
+
+function loadDeveloperDiagnostics() {
   if (!isDeveloperAdmin || developerDiagnosticsLoading) return;
   developerDiagnosticsLoading = true;
   renderDeveloperPreservingScroll();
@@ -742,6 +797,9 @@ let currentSession = null;
 let isDeveloperAdmin = false;
 let developerDiagnostics = null;
 let developerDiagnosticsLoading = false;
+let developerCodeScanLoading = false;
+let developerCodeScanResult = null;
+let developerCodeScanError = '';
 let developerPanelToken = null;
 let developerUnlockLoading = false;
 let developerUnlockError = '';
@@ -9386,7 +9444,7 @@ function renderDeveloperPage() {
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>المرحلة الثانية · خطط إصلاح أولية للملفات المرشحة · لا تغييرات تلقائية · لا تُرسل البيانات إلى مزود خارجي. لا يفحص هذا الجزء ملفات المصدر أو مكتبات المشروع مباشرةً.</span><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div>
+        <div class="developer-copilot-footer"><span>فحص محدود لملفات فرع التطوير · قراءة فقط · لا تغييرات تلقائية ولا إرسال لمزود ذكاء اصطناعي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperCodeScanMarkup()}
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
