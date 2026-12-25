@@ -1274,7 +1274,7 @@ function beginGuestAccountFlow(target = 'register') {
   go(target === 'login' ? 'login' : 'register');
 }
 
-async function importPendingGuestConversation() {
+async function performPendingGuestConversationImport() {
   if (!currentSession || !sb) return false;
   let pending;
   try {
@@ -1347,6 +1347,21 @@ async function importPendingGuestConversation() {
     }
     return false;
   }
+}
+
+let pendingGuestConversationImportPromise = null;
+
+function importPendingGuestConversation() {
+  if (pendingGuestConversationImportPromise) {
+    return pendingGuestConversationImportPromise;
+  }
+
+  pendingGuestConversationImportPromise = performPendingGuestConversationImport()
+    .finally(() => {
+      pendingGuestConversationImportPromise = null;
+    });
+
+  return pendingGuestConversationImportPromise;
 }
 
 function requireSignedInForAttachments() {
