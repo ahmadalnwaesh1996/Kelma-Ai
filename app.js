@@ -139,7 +139,7 @@ function renderDeveloperCodeScanMarkup() {
     + findingMarkup + '<small class="developer-code-scan-note">' + escapeHtml(result.coverageNote || '') + '</small></div>';
 }
 
-function loadDeveloperDiagnostics() {
+async function loadDeveloperDiagnostics() {
   if (!isDeveloperAdmin || developerDiagnosticsLoading) return;
   developerDiagnosticsLoading = true;
   renderDeveloperPreservingScroll();
