@@ -6151,6 +6151,7 @@ async function sendPrompt(customPrompt) {
       let buffer = '';
       let streamedAnswer = '';
       let streamError = '';
+      let streamCompleted = false;
       let streamRenderQueued = false;
       let streamRenderStopped = false;
       const scheduleStreamRender = () => {
@@ -6188,6 +6189,7 @@ async function sendPrompt(customPrompt) {
         let event;
         try { event = JSON.parse(payload); } catch { return; }
         if (event.error) streamError = String(event.error);
+        if (event.done === true) streamCompleted = true;
         if (typeof event.text === 'string' && event.text) {
           streamedAnswer += event.text;
           const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
@@ -6217,6 +6219,9 @@ async function sendPrompt(customPrompt) {
       buffer += decoder.decode();
       if (buffer.trim()) consumeStreamLine(buffer);
       if (streamError) throw new Error(streamError);
+      if (!streamCompleted) {
+        throw new Error('انقطع اتصال البث قبل تأكيد اكتمال الإجابة. لم تُحفظ الإجابة الجزئية؛ يمكنك إعادة المحاولة.');
+      }
       if (!streamedAnswer.trim()) throw new Error('لم يصل رد من المساعد.');
       streamRenderStopped = true;
       streamingMessage.content = streamedAnswer;
@@ -6534,6 +6539,7 @@ async function editUserMessage(index) {
 
 async function regenerateMessage(assistantIndex) {
   if (isSending) return;
+  let generatedAnswerId = null;
   const answer = messages[assistantIndex], userIndex = assistantIndex - 1, question = messages[userIndex];
   if (!answer || answer.role !== 'assistant' || !question || question.role !== 'user') {
     showNotice('تعذر تحديد السؤال المرتبط بهذه الإجابة.');
@@ -6573,6 +6579,7 @@ async function regenerateMessage(assistantIndex) {
       return;
     }
 
+    generatedAnswerId = newAnswer.id || null;
     newAnswer.metadata = {
       ...(newAnswer.metadata || {}),
       versions: [...previousVersions, { content: newAnswer.content, createdAt: new Date().toISOString() }],
@@ -6594,6 +6601,18 @@ async function regenerateMessage(assistantIndex) {
     showNotice('تم إنشاء نسخة جديدة من الإجابة، ويمكنك التنقل بين النسخ.');
   } catch (error) {
     console.error('Regenerate answer failed:', error);
+    // إذا أُدرجت الإجابة الجديدة لكن تعذر حفظ بيانات نسخها، أزل السجل اليتيم.
+    if (currentSession && generatedAnswerId && sb) {
+      try {
+        const { error: orphanDeleteError } = await sb.from('messages')
+          .delete()
+          .eq('id', generatedAnswerId)
+          .eq('conversation_id', currentConversationId);
+        if (orphanDeleteError) console.warn('Orphan regenerated answer cleanup failed:', orphanDeleteError);
+      } catch (cleanupError) {
+        console.warn('Orphan regenerated answer cleanup failed:', cleanupError);
+      }
+    }
     // لا تستبدل النسخة الأصلية إذا تعثرت إعادة التوليد أو حفظ النسخة الجديدة.
     messages = [...messages.slice(0, userIndex), ...originalTail];
     conversationHistory = originalHistory;
