@@ -131,13 +131,24 @@ function renderDeveloperRepairReportMarkup() {
   const failedSyntax = syntaxChecks.filter(item => item.passed === false);
   const rows = [
     ...failedSyntax.map(item => ({ title: 'فشل فحص الصياغة: ' + String(item.file || 'ملف غير محدد'), reason: 'يلزم فحص رسالة الخطأ والسياق قبل اختيار تعديل آمن.' })),
-    ...manualItems.map(item => ({ title: String(item.title || 'نتيجة تحتاج مراجعة'), reason: String(item.recommendation || 'لا يوجد إصلاح آلي موثوق محدد لهذه النتيجة.') }))
+    ...manualItems.map(item => ({ title: String(item.title || 'نتيجة تحتاج مراجعة'), reason: String(item.recommendation || 'لا يوجد إصلاح آلي موثوق محدد لهذه النتيجة.'), finding: item }))
   ];
+  const htmlFinding = manualItems.find(item => item.id === 'html-output-review');
+  const sinkDetails = Array.isArray(htmlFinding?.sinkDetails) ? htmlFinding.sinkDetails : [];
+  const sinkMarkup = sinkDetails.length ? '<div class="developer-code-scan-findings"><h4>تحليل مواضع إدراج HTML (' + sinkDetails.length + ')</h4>' + sinkDetails.map(item => {
+    const context = Array.isArray(item.context) ? item.context : [];
+    return '<article class="developer-code-scan-finding is-review"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.sink || 'موضع HTML') + ' · السطر ' + Number(item.line || 0) + '</strong><span>مراجعة مطلوبة</span></div>'
+      + '<p>' + escapeHtml(item.assessmentLabel || 'يلزم تتبع القيمة حتى مصدرها') + '</p>'
+      + '<small>مؤشرات أولية: ' + (item.templateInterpolation ? 'قالب ديناميكي' : 'لا يظهر قالب ديناميكي في السطر') + ' · ' + (item.dynamicSignals ? 'أسماء متغيرات ديناميكية محتملة' : 'لا تظهر أسماء متغيرات معروفة') + ' · ' + (item.escapeNearby ? 'عُثر على دالة ترميز قريبة' : 'لم يُعثر على دالة ترميز معروفة قرب الموضع') + '</small>'
+      + '<pre class="developer-code-scan-context">' + context.map(row => escapeHtml(String(row.line) + ': ' + String(row.text || ''))).join('\n') + '</pre>'
+      + '<p>' + escapeHtml(item.note || '') + '</p></article>';
+  }).join('') + '</div>' : '';
   return '<section class="developer-code-scan-result developer-repair-report" aria-label="تقرير قابلية الإصلاح">'
-    + '<div class="developer-code-scan-meta"><strong>تقرير الإصلاح داخل المساعد الذكي</strong><span>الحالة: تحليل وتجهيز فقط</span></div>'
+    + '<div class="developer-code-scan-meta"><strong>تقرير الإصلاح داخل المساعد الذكي</strong><span>الحالة: تحليل سياقي وتجهيز فقط</span></div>'
     + '<div class="developer-code-scan-summary"><div><b>0</b><span>إصلاحات آلية منفذة</span></div><div><b>' + rows.length + '</b><span>نتائج تحتاج مراجعة</span></div><div><b>' + informationalItems.length + '</b><span>ملاحظات معلوماتية</span></div><div><b>' + failedSyntax.length + '</b><span>فحوصات صياغة فاشلة</span></div></div>'
     + (rows.length ? '<div class="developer-code-scan-findings">' + rows.map(item => '<article class="developer-code-scan-finding is-review"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.title) + '</strong><span>مراجعة مطلوبة</span></div><p>' + escapeHtml(item.reason) + '</p></article>').join('') + '</div>' : '<div class="developer-code-scan-clear"><strong>لا توجد نتائج مصنفة حالياً كإصلاحات عاجلة.</strong><p>هذا لا يثبت خلو المشروع من المشكلات أو الثغرات.</p></div>')
-    + '<p class="developer-code-scan-note">لم تُعدّل أي ملفات. لا تُنفّذ التحذيرات الأمنية أو مواضع HTML تلقائياً دون إثبات مصدر البيانات وسياق الإخراج. تفعيل الكتابة الآلية يتطلب صلاحية GitHub محدودة وآلية تحقق مستقلة.</p>'
+    + sinkMarkup
+    + '<p class="developer-code-scan-note">المقاطع المعروضة سياق محدود وليست تحليلاً كاملاً لتدفق البيانات. وجود دالة ترميز قريبة لا يثبت أنها عالجت القيمة نفسها؛ وعدم ظهورها لا يثبت وجود ثغرة. لم تُعدّل أي ملفات.</p>'
     + '<button type="button" class="developer-copilot-repair-open" onclick="developerRepairReportOpen = false; renderDeveloperPreservingScroll()">إغلاق تقرير الإصلاح</button>'
     + '</section>';
 }
