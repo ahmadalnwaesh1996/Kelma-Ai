@@ -413,7 +413,12 @@ async function verifyOptionalSupabaseSession(req, res, next) {
       return res.status(401).json({ error: "انتهت جلسة تسجيل الدخول. يرجى تسجيل الدخول مجدداً." });
     }
 
-    req.authenticatedUser = await response.json();
+    const authenticatedUser = await response.json();
+    if (!authenticatedUser || typeof authenticatedUser !== "object" ||
+        typeof authenticatedUser.id !== "string" || !authenticatedUser.id.trim()) {
+      return res.status(401).json({ error: "تعذر التحقق من هوية الحساب. يرجى تسجيل الدخول مجدداً." });
+    }
+    req.authenticatedUser = authenticatedUser;
     return next();
   } catch (error) {
     console.error("Supabase session verification failed:", { requestId: req.requestId, message: error.message });
