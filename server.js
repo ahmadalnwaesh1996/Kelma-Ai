@@ -518,19 +518,21 @@ function isDeveloperAdmin(req) {
   return Boolean(req.authenticatedUser?.id && adminEmail && userEmail === adminEmail);
 }
 
-// رموز فتح مؤقتة في ذاكرة الخادم؛ تُلغى فور مغادرة لوحة المطوّر.
-const activeDeveloperPanelTokens = new Map();
+// رموز لوحة المطوّر تنتهي بعد 30 دقيقة من الخمول أو ساعتين كحد أقصى.
+const {
+  DeveloperPanelTokenStore,
+  DEFAULT_IDLE_TTL_MS,
+  DEFAULT_ABSOLUTE_TTL_MS
+} = require("./developer-panel-token");
+const developerPanelTokenStore = new DeveloperPanelTokenStore();
 
 function createDeveloperPanelToken(userId) {
-  const token = randomUUID() + "." + randomUUID();
-  activeDeveloperPanelTokens.set(token, userId);
-  return token;
+  return developerPanelTokenStore.create(userId);
 }
 
 function verifyDeveloperPanelToken(req) {
   const token = String(req.headers["x-developer-panel-token"] || "");
-  return Boolean(token && token.length <= 128 &&
-    activeDeveloperPanelTokens.get(token) === req.authenticatedUser?.id);
+  return developerPanelTokenStore.verify(token, req.authenticatedUser?.id);
 }
 
 app.post("/api/developer/lock", (req, res) => {
@@ -541,7 +543,7 @@ app.post("/api/developer/lock", (req, res) => {
     });
   }
   const token = String(req.headers["x-developer-panel-token"] || "");
-  if (token) activeDeveloperPanelTokens.delete(token);
+  if (token) developerPanelTokenStore.revoke(token);
   return res.json({ locked: true });
 });
 
@@ -568,7 +570,8 @@ app.post("/api/developer/unlock", developerUnlockLimiter, (req, res) => {
   return res.json({
     unlocked: true,
     token: createDeveloperPanelToken(req.authenticatedUser.id),
-    expiresOnExit: true
+    idleExpiresInSeconds: DEFAULT_IDLE_TTL_MS / 1000,
+    absoluteExpiresInSeconds: DEFAULT_ABSOLUTE_TTL_MS / 1000
   });
 });
 
