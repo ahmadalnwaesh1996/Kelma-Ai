@@ -6763,9 +6763,10 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
     if (
       requestConversationVersion !== openConversationRequest ||
       requestConversationId !== currentConversationId ||
+      requestUserId !== getCurrentUserId() ||
       page !== 'chat'
     ) {
-      throw new DOMException('تغيّر سياق المحادثة قبل اكتمال الرد.', 'AbortError');
+      throw new DOMException('تغيّر الحساب أو سياق المحادثة قبل اكتمال الرد.', 'AbortError');
     }
     if (controller.signal.aborted) {
       throw new DOMException(
