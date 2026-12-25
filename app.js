@@ -210,6 +210,7 @@ function renderDeveloperCodeScanMarkup() {
   if (!result?.success) return '';
   const summary = result.summary || {};
   const checks = Array.isArray(result.syntaxChecks) ? result.syntaxChecks : [];
+  const checkedFiles = Array.isArray(result.filesChecked) ? result.filesChecked : checks.map(item => item.file);
   const findings = Array.isArray(result.findings) ? result.findings : [];
   const findingMarkup = findings.length ? findings.map(item => {
     const severity = item.severity === 'high' ? 'high' : item.severity === 'review' ? 'review' : 'info';
@@ -219,7 +220,9 @@ function renderDeveloperCodeScanMarkup() {
   }).join('') : '<div class="developer-code-scan-clear"><strong>لم يرصد الفحص المحدود أخطاء ضمن القواعد التي شغّلها.</strong><p>هذا لا يثبت خلو المشروع من الثغرات.</p></div>';
   return '<div class="developer-code-scan-result"><div class="developer-code-scan-meta"><strong>نتيجة فحص المصدر</strong><span>الفرع: ' + escapeHtml(result.branch || '') + '</span><span>Commit: ' + escapeHtml(String(result.commitSha || '').slice(0, 12)) + '</span></div>'
     + '<div class="developer-code-scan-summary"><div><b>' + Number(summary.filesChecked || 0) + '</b><span>ملفات مفحوصة</span></div><div><b>' + Number(summary.syntaxPassed || 0) + '</b><span>فحوصات صياغة ناجحة</span></div><div><b>' + Number(summary.syntaxFailed || 0) + '</b><span>أخطاء صياغة</span></div><div><b>' + Number(summary.manualReviewItems || 0) + '</b><span>تحتاج مراجعة</span></div></div>'
-    + '<div class="developer-code-scan-checks">' + checks.map(item => '<span class="' + (item.passed ? 'is-good' : 'is-bad') + '">' + (item.passed ? '✓ ' : '✕ ') + escapeHtml(item.file) + '</span>').join('') + '</div>'
+    + '<div class="developer-code-scan-checks" aria-label="ملفات المصدر التي تمت قراءتها">' + checkedFiles.map(file => '<span class="is-good">✓ ' + escapeHtml(file) + '</span>').join('') + '</div>'
+    + '<small class="developer-code-scan-note">فحوصات الصياغة نُفذت على الملفات القابلة للتحليل فقط:</small>'
+    + '<div class="developer-code-scan-checks" aria-label="نتائج فحوصات الصياغة">' + checks.map(item => '<span class="' + (item.passed ? 'is-good' : 'is-bad') + '">' + (item.passed ? '✓ ' : '✕ ') + escapeHtml(item.file) + '</span>').join('') + '</div>'
     + findingMarkup + '<small class="developer-code-scan-note">' + escapeHtml(result.coverageNote || '') + '</small></div>';
 }
 
@@ -9224,6 +9227,8 @@ function renderDeveloperPage() {
     const aiUnavailableForCopilot = ai.status === 'not_configured';
     const repeatedErrorForCopilot = diagnosticErrorGroups.find(item => item.count >= 2);
     const latestSearchFailed = search.status === 'failed';
+    const staleServicesForCopilot = serviceHealthItems.filter(item => item.freshnessState === 'stale');
+    const unknownServicesForCopilot = serviceHealthItems.filter(item => item.freshnessState === 'unknown');
     const copilotMemory = data.stability?.memory || {};
     const copilotHeapUsed = Number(copilotMemory.heapUsedMb);
     const copilotHeapLimit = Number(copilotMemory.heapLimitMb);
@@ -9239,8 +9244,20 @@ function renderDeveloperPage() {
     if (authUnavailableForCopilot) copilotInsights.push({ level: 'high', title: 'خدمة المصادقة غير متاحة في آخر فحص', evidence: 'لم يتمكن فحص التشخيص من تأكيد اتصال Supabase Auth.', action: 'أعد فحص النظام، ثم تحقق من حالة مشروع Supabase والاتصال قبل تعديل إعدادات المصادقة.' });
     if (aiUnavailableForCopilot) copilotInsights.push({ level: 'high', title: 'مزود الذكاء الاصطناعي غير مهيأ', evidence: 'لم يرصد الخادم مفاتيح مزود ذكاء اصطناعي متاحة.', action: 'راجع إعدادات متغيرات البيئة على خادم الاختبار دون مشاركة المفاتيح أو عرضها في الواجهة.' });
     if (latestSearchFailed) copilotInsights.push({ level: 'medium', title: 'آخر عملية بحث مباشر فشلت', evidence: searchFailureLabel || 'سجل البحث يحدد آخر عملية على أنها فاشلة.', action: 'راجع مرحلة البحث ونوع الإخفاق ومسارات البحث قبل تعديل إعدادات البحث.' });
+    if (staleServicesForCopilot.length) copilotInsights.push({
+      level: 'medium',
+      title: 'فحوصات خدمات تحتاج إلى تحديث',
+      evidence: staleServicesForCopilot.map(item => item.title + ' (' + item.age + ')').join('؛ ') + '. نجاح الاختبار السابق لا يؤكد الحالة الحالية.',
+      action: 'أعد اختبار الخدمات القديمة، وخصوصاً مزود الذكاء الاصطناعي والبحث المباشر، قبل وصفها بأنها اجتازت الفحص الحالي.'
+    });
+    if (unknownServicesForCopilot.length) copilotInsights.push({
+      level: 'info',
+      title: 'خدمات لم يكتمل اختبارها',
+      evidence: unknownServicesForCopilot.map(item => item.title).join('، ') + '. لا تتوفر قراءة حديثة كافية للحكم على جاهزيتها.',
+      action: 'نفّذ اختباراً فعلياً للخدمات غير المختبرة ثم حدّث لوحة التشخيص.'
+    });
     if (memoryPercentForCopilot !== null && memoryPercentForCopilot >= 65) copilotInsights.push({ level: memoryPercentForCopilot >= 85 ? 'high' : 'medium', title: 'استهلاك الذاكرة يستحق المتابعة', evidence: 'استخدام heap عند ' + memoryPercentForCopilot + '% من الحد التقريبي.', action: 'قارن القياس بالفحوصات القادمة؛ لا تعتبر قراءة واحدة دليلاً كافياً على تسرب ذاكرة.' });
-    if (!copilotInsights.length && (recentErrorsForCopilot.length || data.checks?.length)) copilotInsights.push({ level: 'good', title: 'لا توجد مشكلة بارزة في البيانات الحالية', evidence: 'لم تتجاوز المؤشرات المتاحة قواعد التنبيه المحلية.', action: 'استمر في تحديث الفحص دورياً؛ السجلات محدودة بآخر تشغيل ولا تمثل مراقبة دائمة.' });
+    if (!copilotInsights.length && !staleServicesForCopilot.length && !unknownServicesForCopilot.length && (recentErrorsForCopilot.length || data.checks?.length)) copilotInsights.push({ level: 'good', title: 'لا توجد مشكلة بارزة في البيانات الحالية', evidence: 'لم تتجاوز المؤشرات المتاحة قواعد التنبيه المحلية، وجميع الخدمات التي عُرضت كناجحة اجتازت فحصاً حديثاً.', action: 'استمر في تحديث الفحص دورياً؛ السجلات محدودة بآخر تشغيل ولا تمثل مراقبة دائمة.' });
     if (!recentErrorsForCopilot.length && !data.checks?.length) copilotInsights.push({ level: 'info', title: 'البيانات التاريخية محدودة', evidence: 'لا توجد أخطاء أو فحوصات كافية لإنتاج تحليل أعمق.', action: 'نفّذ فحوصات الخدمات عند الحاجة ثم أعد تحديث بيانات التشخيص.' });
   }
   // Bring distinct early-warning signals into Copilot without duplicating an existing diagnosis.
@@ -9330,8 +9347,8 @@ function renderDeveloperPage() {
   const copilotInsightsMarkup = copilotInsights.map(item => {
     const context = getCopilotContext(item);
     const levelLabel = item.level === 'high' ? 'أولوية عالية' : item.level === 'medium' ? 'تحتاج متابعة' : item.level === 'good' ? 'مطمئن' : 'معلومات محدودة';
-    const healthyServices = serviceHealthItems.filter(service => service.state === 'good').map(service => service.title);
-    const pendingServices = serviceHealthItems.filter(service => service.state === 'unknown').map(service => service.title);
+    const healthyServices = serviceHealthItems.filter(service => service.state === 'good' && service.freshnessState === 'fresh').map(service => service.title);
+    const pendingServices = serviceHealthItems.filter(service => service.state === 'unknown' || service.freshnessState === 'stale').map(service => service.title + (service.freshnessState === 'stale' ? ' (يحتاج تحديثاً)' : ' (غير مختبر)'));
     const targetSection = getCopilotTargetSection(item);
     const targetLabel = copilotTargetLabels[targetSection] || 'القسم المرتبط';
     const reviewLinkMarkup = item.level === 'high' || item.level === 'medium'
