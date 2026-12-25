@@ -6315,7 +6315,24 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
     }))
   };
 
-  messages.push(userMessage);
+  // Retry replaces the existing user/error pair only after all send preflight
+  // checks above have passed. This keeps the original transcript visible when
+  // offline, busy, or attachment/auth guards reject the retry.
+  let replacedRetryPair = false;
+  if (retryUserMessage) {
+    const retryIndex = messages.findIndex(item =>
+      item === retryUserMessage ||
+      (retryUserMessage.id && item?.id === retryUserMessage.id)
+    );
+    if (retryIndex >= 0) {
+      const following = messages[retryIndex + 1];
+      if (following?.role === 'assistant' && (following.isError || following.isCancelled)) {
+        messages.splice(retryIndex, 2, userMessage);
+        replacedRetryPair = true;
+      }
+    }
+  }
+  if (!replacedRetryPair) messages.push(userMessage);
 
   selectedFiles = [];
 
@@ -7154,8 +7171,8 @@ function retryMessage(assistantIndex) {
   }
 
   const prompt = userMessage.content || '';
-  // أعد استخدام صف سؤال المستخدم المحفوظ بدلاً من إنشاء صف جديد في قاعدة البيانات.
-  messages.splice(userIndex, 2);
+  // أعد استخدام صف سؤال المستخدم المحفوظ؛ سيستبدل sendPrompt زوج
+  // السؤال/الخطأ بعد اجتياز فحوص الاتصال والصلاحيات فقط.
   selectedFiles = retryFiles;
   sendPrompt(prompt, userMessage);
 }
