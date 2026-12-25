@@ -207,6 +207,51 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.match(extracted.text, /اختبار البيانات/);
   assert.match(extracted.text, /قلم/);
 
+  // Abort a multipart upload after sending partial file bytes, then ensure
+  // a fresh request from the same test client still extracts independently.
+  const boundary = "kelma-abort-boundary";
+  await new Promise(resolve => {
+    const interrupted = http.request(
+      configured.baseUrl + "/api/files/extract",
+      {
+        method: "POST",
+        headers: {
+          ...configured.authHeaders,
+          "Content-Type": "multipart/form-data; boundary=" + boundary
+        }
+      }
+    );
+    interrupted.on("error", () => resolve());
+    interrupted.on("close", () => resolve());
+    interrupted.write(
+      "--" + boundary + "\r\n" +
+      'Content-Disposition: form-data; name="files"; filename="partial.txt"\r\n' +
+      "Content-Type: text/plain\r\n\r\n"
+    );
+    interrupted.write("partial upload data ".repeat(16384));
+    setTimeout(() => {
+      interrupted.destroy();
+      resolve();
+    }, 100);
+  });
+
+  await new Promise(resolve => setTimeout(resolve, 50));
+  const afterInterruptedUpload = new FormData();
+  afterInterruptedUpload.append(
+    "files",
+    new Blob(["fresh request remains isolated"], { type: "text/plain" }),
+    "fresh.txt"
+  );
+  const freshExtraction = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: afterInterruptedUpload
+  });
+  assert.equal(freshExtraction.status, 200);
+  const freshResult = await freshExtraction.json();
+  assert.equal(freshResult.success, true);
+  assert.match(freshResult.text, /fresh request remains isolated/);
+
   const invalidPdfForm = new FormData();
   invalidPdfForm.append(
     "files",
