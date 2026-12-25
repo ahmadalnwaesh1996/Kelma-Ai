@@ -4264,7 +4264,7 @@ async function deleteAllConversations() {
 
     if (getCurrentUserId() === userId) {
       try {
-        await removeUnreferencedStoragePaths(attachmentPaths);
+        await removeUnreferencedStoragePaths(attachmentPaths, userId);
       } catch (cleanupError) {
         cleanupErrors.push(cleanupError);
       }
