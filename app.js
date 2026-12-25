@@ -8356,6 +8356,35 @@ function setDeveloperSection(section) {
   root.querySelectorAll('[data-developer-section-title]').forEach(node => node.textContent = titles[selected]);
 }
 
+
+document.addEventListener('click', event => {
+  const link = event.target?.closest?.('.developer-overview-metric[href^="#developer-"]');
+  if (!link) return;
+  const targetId = link.getAttribute('href')?.slice(1);
+  if (!targetId) return;
+  const sectionByTarget = {
+    'developer-system': 'system', 'developer-stability': 'system', 'developer-server': 'system',
+    'developer-search': 'ai', 'developer-errors': 'diagnostics', 'developer-performance': 'diagnostics',
+    'developer-history': 'diagnostics', 'developer-events': 'diagnostics',
+    'developer-alerts': 'overview', 'developer-copilot': 'overview',
+    'developer-early-warning': 'overview', 'developer-patterns': 'overview'
+  };
+  const section = sectionByTarget[targetId];
+  const root = document.querySelector('#view .developer-page');
+  const target = document.getElementById(targetId);
+  if (!section || !root || !target) return;
+  event.preventDefault();
+  setDeveloperSection(section);
+  requestAnimationFrame(() => {
+    const currentTarget = document.getElementById(targetId);
+    if (currentTarget) {
+      const rootRect = root.getBoundingClientRect();
+      const targetRect = currentTarget.getBoundingClientRect();
+      root.scrollTo({ top: root.scrollTop + targetRect.top - rootRect.top - 18, behavior: 'smooth' });
+    }
+  });
+});
+
 function filterDeveloperTimeline(section) {
   if (!section?.matches?.('#developer-time-machine')) return;
   const query = String(section.querySelector('[data-dev-history-search]')?.value || '').trim().toLocaleLowerCase();
@@ -9150,10 +9179,10 @@ function renderDeveloperPage() {
         <div class="developer-command-nav-heading"><div><strong>مركز القيادة</strong><small>اختر القسم الذي تريد إدارته</small></div><span class="developer-command-live"><i></i> لوحة التحكم</span></div>
         <div class="developer-command-grid">
           <button type="button" data-developer-section="overview" class="is-active" aria-pressed="true" onclick="setDeveloperSection('overview')"><span class="developer-command-icon">⌂</span><span><strong>نظرة عامة</strong><small>التنبيهات والأنماط</small></span></button>
-          <button type="button" data-developer-section="feedback" aria-pressed="false" onclick="setDeveloperSection('feedback')"><span class="developer-command-icon">✉</span><span><strong>الاقتراحات والبلاغات</strong><small>رسائل المستخدمين</small></span></button>
           <button type="button" data-developer-section="system" aria-pressed="false" onclick="setDeveloperSection('system')"><span class="developer-command-icon">◈</span><span><strong>النظام والخادم</strong><small>الحالة والاستقرار</small></span></button>
           <button type="button" data-developer-section="ai" aria-pressed="false" onclick="setDeveloperSection('ai')"><span class="developer-command-icon">✧</span><span><strong>الذكاء الاصطناعي والبحث</strong><small>المزوّد والبحث المباشر</small></span></button>
           <button type="button" data-developer-section="diagnostics" aria-pressed="false" onclick="setDeveloperSection('diagnostics')"><span class="developer-command-icon">⌁</span><span><strong>التشخيص والسجلات</strong><small>الأخطاء والأداء والأحداث</small></span></button>
+          <button type="button" data-developer-section="feedback" aria-pressed="false" onclick="setDeveloperSection('feedback')"><span class="developer-command-icon">✉</span><span><strong>الاقتراحات والبلاغات</strong><small>رسائل المستخدمين</small></span></button>
           <button type="button" data-developer-section="limits" aria-pressed="false" onclick="setDeveloperSection('limits')"><span class="developer-command-icon">▤</span><span><strong>حدود الاستخدام</strong><small>الملفات ورسائل الزوار</small></span></button>
         </div>
       </nav>
@@ -9265,6 +9294,12 @@ function renderDeveloperPage() {
           <div class="settings-preference-row"><div><strong>خدمة الحسابات وقاعدة المصادقة</strong><p>${escapeHtml(data.supabase?.authStatus === 'connected' ? 'اتصال خدمة المصادقة ناجح' : (data.supabase?.authStatus === 'unavailable' ? 'تعذر الاتصال بخدمة المصادقة' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(data.supabase?.authStatus === 'connected', 'متصلة', data.supabase?.authStatus === 'unavailable' ? 'متعذرة' : 'غير مختبرة')}</div>
           ${developerDiagnostics?.ok === false ? '<p class="settings-note">' + escapeHtml(developerDiagnostics.error || 'حدث خطأ أثناء الفحص.') + '</p>' : ''}
           ${developerDiagnosticsLoading ? '<p class="settings-note">جارٍ تحديث بيانات التشخيص…</p>' : ''}
+
+        </div>
+      </section>
+      <section class="settings-group" id="developer-search">
+        <div class="settings-group-heading"><strong>اختبارات مزوّدي الذكاء الاصطناعي</strong><small>اختبارات الاستجابة والانتقال والاستعادة للمزوّد الأساسي والاحتياطي</small></div>
+        <div class="settings-card developer-provider-test-card">
           <div class="developer-ai-test">
             <div class="developer-ai-test-copy"><strong>اختبار استجابة الذكاء الاصطناعي</strong><small>يرسل طلباً تجريبياً قصيراً لقياس الاستجابة الفعلية دون استخدام محادثات المستخدمين.</small></div>
             <button type="button" class="primary-button" onclick="runDeveloperAiTest()" ${developerAiTestLoading ? 'disabled' : ''}>${developerAiTestLoading ? 'جارٍ اختبار الاتصال…' : 'اختبار الآن'}</button>
@@ -9284,16 +9319,6 @@ function renderDeveloperPage() {
             <div class="developer-ai-test-copy"><strong>اختبار سلسلة Gemini إلى Groq</strong><small>يشغّل محرك الاحتياط نفسه المستخدم في المحادثات، مع محاكاة فشل نموذجي Gemini داخل الاختبار فقط ثم التحقق من الانتقال إلى Groq. لا يستدعي Gemini أو OpenRouter ولا يغيّر مسار المستخدمين. يستهلك طلباً واحداً من Groq.</small></div>
             <button type="button" class="primary-button" onclick="runDeveloperGroqFallbackTest()" ${developerGroqFallbackTestLoading ? 'disabled' : ''}>${developerGroqFallbackTestLoading ? 'جارٍ اختبار الانتقال…' : 'اختبار الانتقال إلى Groq'}</button>
             ${developerGroqFallbackTestResult ? (developerGroqFallbackTestResult.success ? '<p class="developer-ai-test-result is-success">نجح اختبار الانتقال بعد محاكاة تعذّر Gemini · Groq: ' + escapeHtml(developerGroqFallbackTestResult.model || 'غير محدد') + ' · ' + escapeHtml(String(developerGroqFallbackTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerGroqFallbackTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerGroqFallbackTestResult.error || 'فشل اختبار الانتقال') + '</p>') : ''}
-          </div>
-        </div>
-      </section>
-      <section class="settings-group" id="developer-search">
-        <div class="settings-group-heading"><strong>اختبار مزود الذكاء الاصطناعي</strong><small>تحقق من قدرة المزود المهيأ على تقديم استجابة فعلية</small></div>
-        <div class="settings-card developer-provider-test-card">
-          <div class="developer-ai-test">
-            <div class="developer-ai-test-copy"><strong>اختبار استجابة الذكاء الاصطناعي</strong><small>يرسل طلباً تجريبياً قصيراً إلى المزود لقياس الاستجابة، دون استخدام محادثات المستخدمين أو تغيير إعدادات الخدمة.</small></div>
-            <button type="button" class="primary-button" onclick="runDeveloperAiTest()" ${developerAiTestLoading ? 'disabled aria-busy="true"' : ''}>${developerAiTestLoading ? 'جارٍ اختبار الاتصال…' : 'اختبار استجابة المزود الآن'}</button>
-            ${developerAiTestResult ? (developerAiTestResult.success ? '<p class="developer-ai-test-result is-success">نجح الاختبار · زمن الاستجابة: ' + escapeHtml(String(developerAiTestResult.responseTimeMs)) + ' مللي ثانية · ' + escapeHtml(new Date(developerAiTestResult.testedAt).toLocaleString('ar-JO')) + '</p>' : '<p class="developer-ai-test-result is-error">' + escapeHtml(developerAiTestResult.error || 'فشل الاختبار') + '</p>') : '<p class="settings-note">لم يُجرَ اختبار استجابة بعد.</p>'}
           </div>
         </div>
         <div class="settings-group-heading"><strong>لقطة المراقبة اللحظية للبحث</strong><small>تعرض آخر عملية من ذاكرة الخادم؛ وقد تُصفّر عند إعادة تشغيله.</small></div>
