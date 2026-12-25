@@ -1171,6 +1171,71 @@ app.get("/api/developer/diagnostics", async (req, res) => {
       console.error("Developer search history read unavailable:", { requestId: req.requestId, message: String(searchHistoryError?.message || "database error").slice(0, 100) });
     }
   }
+  // Record service-health transitions in the existing persistent developer timeline.
+  const latestAiCheck = persistentHistory.find(item =>
+    item?.kind === "check" && item?.category === "اختبار الذكاء الاصطناعي" &&
+    typeof item?.metadata?.success === "boolean"
+  ) || null;
+  const latestSearchRun = searchHistory[0] || null;
+  const healthSources = {
+    server: { state: "good", stamp: checkedAt },
+    auth: { state: authServiceStatus === "connected" ? "good" : "warning", stamp: checkedAt },
+    ai: {
+      state: latestAiCheck ? (latestAiCheck.metadata.success ? "good" : "warning") : "unknown",
+      stamp: latestAiCheck?.occurred_at || null
+    },
+    search: {
+      state: latestSearchRun?.status === "completed" ? "good" : latestSearchRun?.status === "failed" ? "warning" : "unknown",
+      stamp: latestSearchRun?.completed_at || latestSearchRun?.started_at || null
+    }
+  };
+  const healthSnapshot = {};
+  for (const [key, source] of Object.entries(healthSources)) {
+    const stampMs = source.stamp ? Date.parse(source.stamp) : NaN;
+    healthSnapshot[key] = {
+      state: source.state,
+      freshness: !Number.isFinite(stampMs) ? "unknown" : Date.now() - stampMs <= 5 * 60 * 1000 ? "fresh" : "stale"
+    };
+  }
+  const previousHealthEntry = persistentHistory.find(item =>
+    item?.category === "تغيّر صحة النظام" && item?.metadata?.snapshot &&
+    typeof item.metadata.snapshot === "object"
+  ) || null;
+  const previousHealthSnapshot = previousHealthEntry?.metadata?.snapshot || null;
+  const healthChanges = Object.keys(healthSnapshot).filter(key =>
+    !previousHealthSnapshot ||
+    previousHealthSnapshot[key]?.state !== healthSnapshot[key].state ||
+    previousHealthSnapshot[key]?.freshness !== healthSnapshot[key].freshness
+  ).map(key => ({
+    service: key,
+    previous: previousHealthSnapshot?.[key] || null,
+    current: healthSnapshot[key]
+  }));
+  if (healthChanges.length) {
+    const serviceNames = { server: "خادم التطبيق", auth: "المصادقة", ai: "الذكاء الاصطناعي", search: "البحث المباشر" };
+    const transitionAt = new Date().toISOString();
+    const isFirstSnapshot = !previousHealthSnapshot;
+    const transitionMessage = isFirstSnapshot
+      ? "تم تسجيل خط الأساس الأول لصحة الخدمات الأربع."
+      : "تغيّرت حالة أو حداثة الفحص: " + healthChanges.map(change => {
+          const before = change.previous
+            ? (change.previous.state + "/" + change.previous.freshness)
+            : "لا توجد حالة سابقة";
+          return serviceNames[change.service] + " (" + before + " ← " + change.current.state + "/" + change.current.freshness + ")";
+        }).join("؛ ");
+    const transitionLog = {
+      kind: "event",
+      level: healthChanges.some(change => change.current.state === "warning") ? "warning" : "info",
+      category: "تغيّر صحة النظام",
+      message: transitionMessage,
+      metadata: { transitionType: isFirstSnapshot ? "baseline" : "state_change", snapshot: healthSnapshot, changes: healthChanges },
+      occurred_at: transitionAt
+    };
+    persistDeveloperLog(transitionLog.kind, transitionLog.level, transitionLog.category, transitionLog.message, transitionLog.metadata, transitionAt);
+    persistentHistory.unshift(transitionLog);
+    if (persistentHistory.length > 500) persistentHistory.length = 500;
+  }
+
   return res.json({
     checkedAt,
     server: {
