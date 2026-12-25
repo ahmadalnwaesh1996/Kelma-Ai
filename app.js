@@ -7098,7 +7098,7 @@ function renderTopbar() {
             ` : ''}
           </div>
         ` : ''}
-          ${page === 'home' ? `
+          ${(page === 'home' || (page === 'chat' && !currentConversationId)) ? `
             <button class="topbar-temporary-button" type="button" onclick="startNewChat(true)" aria-label="بدء دردشة مؤقتة" title="دردشة مؤقتة" aria-pressed="false">
               <svg class="temporary-chat-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"></circle><path d="M12 7v5l3.2 2"></path></svg><span class="temporary-chat-label">مؤقتة</span>
             </button>` : ''}
