@@ -11,6 +11,10 @@ function safeEqual(left, right) {
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
+function deriveProxyProofKey(secret) {
+  return createHmac("sha256", secret).update("kelma-proxy-proof-v2").digest();
+}
+
 function createGuestProxyProof(secret, timestamp, method, requestPath, visitorId, clientIp = "", nonce = "") {
   if (typeof secret !== "string" || secret.length < 32) {
     throw new Error("A guest proxy secret of at least 32 characters is required.");
@@ -24,7 +28,7 @@ function createGuestProxyProof(secret, timestamp, method, requestPath, visitorId
     String(clientIp || ""),
     String(nonce || "")
   ].join("\n");
-  return createHmac("sha256", secret).update(payload).digest("base64url");
+  return createHmac("sha256", deriveProxyProofKey(secret)).update(payload).digest("base64url");
 }
 
 function verifyGuestProxyProof(headers, method, requestPath, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
