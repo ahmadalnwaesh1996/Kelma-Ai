@@ -3680,13 +3680,42 @@ async function saveConversation(
       throw new Error('تغيرت وجهة حفظ الرسالة؛ أوقفنا العملية لحماية المحادثات.');
     }
 
-    const savedAssistantRow = await insertMessageRow({
-      conversation_id: conversationId,
-      role: 'assistant',
-      content: answer,
-      attachments: [],
-      metadata: assistantMessage?.metadata || {}
-    });
+    // Reuse one primary key if the response was committed but its network
+    // acknowledgement was lost. This prevents duplicate assistant rows.
+    const assistantPersistenceId = assistantMessage?._persistenceId ||
+      (window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+            const random = Math.random() * 16 | 0;
+            return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
+          }));
+    if (assistantMessage) assistantMessage._persistenceId = assistantPersistenceId;
+
+    let savedAssistantRow;
+    try {
+      savedAssistantRow = await insertMessageRow({
+        id: assistantPersistenceId,
+        conversation_id: conversationId,
+        role: 'assistant',
+        content: answer,
+        attachments: [],
+        metadata: assistantMessage?.metadata || {}
+      });
+    } catch (insertError) {
+      const { data: existingRow, error: lookupError } = await sb
+        .from('messages')
+        .select('id, conversation_id, role, content')
+        .eq('id', assistantPersistenceId)
+        .eq('conversation_id', conversationId)
+        .eq('role', 'assistant')
+        .maybeSingle();
+
+      if (lookupError || !existingRow || existingRow.content !== answer) {
+        throw insertError;
+      }
+      savedAssistantRow = existingRow;
+      console.warn('Recovered an ambiguous assistant-message INSERT using its stable ID.');
+    }
     if (assistantMessage && savedAssistantRow?.id) assistantMessage.id = savedAssistantRow.id;
     if (!isSameSaveContext()) return true;
 
