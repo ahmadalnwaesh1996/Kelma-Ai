@@ -6955,12 +6955,15 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
           page === 'chat') {
         // Keep the generated answer visible, but expose the retry action.
         // Reuse its stable ID so an ambiguous prior INSERT cannot duplicate it.
-        if (completedAssistantMessage._persistenceId) {
-          userMessage._assistantPersistenceId = completedAssistantMessage._persistenceId;
-        }
+        completedAssistantMessage._saveRetryPayload = {
+          userText: promptText,
+          answer: savedAnswer,
+          files: [...files],
+          conversationId: requestConversationId
+        };
         completedAssistantMessage.isError = true;
         completedAssistantMessage.content = answer +
-          '\n\nتعذر تأكيد حفظ الإجابة في المحادثة. يمكنك إعادة المحاولة دون تكرار الرسالة المحفوظة.';
+          '\n\nتعذر تأكيد حفظ الإجابة في المحادثة. يمكنك إعادة المحاولة لحفظ الإجابة نفسها دون توليدها من جديد.';
         const lastUserTurn = conversationHistory[conversationHistory.length - 2];
         const lastAssistantTurn = conversationHistory[conversationHistory.length - 1];
         if (lastUserTurn?.role === 'user' && lastUserTurn.text === messageText &&
@@ -7586,7 +7589,7 @@ function useSelectedAnswerPart(index) {
   selection.removeAllRanges(); sendPrompt(prompt);
 }
 
-function retryMessage(assistantIndex) {
+async function retryMessage(assistantIndex) {
   if (isSending) {
     showNotice('انتظر انتهاء الطلب الحالي أولاً.');
     return;
@@ -7616,6 +7619,57 @@ function retryMessage(assistantIndex) {
     retryFiles.length !== userMessage.attachments.length
   ) {
     showNotice('يرجى إرفاق الملفات مرة أخرى ثم إعادة إرسال الرسالة.');
+    return;
+  }
+
+  if (failedMessage._saveRetryPayload) {
+    const payload = failedMessage._saveRetryPayload;
+    if (!currentSession || isTemporaryChat || !userMessage.id || !payload.conversationId) {
+      showNotice('تعذر استعادة عملية الحفظ؛ أعد فتح المحادثة ثم حاول مجدداً.');
+      return;
+    }
+    const ownerUserId = getCurrentUserId();
+    const conversationId = currentConversationId;
+    const conversationVersion = openConversationRequest;
+    isSending = true;
+    render();
+    try {
+      const saved = await saveConversation(
+        payload.userText,
+        payload.answer,
+        payload.files,
+        userMessage,
+        failedMessage,
+        payload.conversationId
+      );
+      if (ownerUserId !== getCurrentUserId() ||
+          conversationId !== currentConversationId ||
+          conversationVersion !== openConversationRequest ||
+          page !== 'chat') return;
+      if (!saved) {
+        showNotice('ما زال حفظ الإجابة متعذراً. لم نُعِد توليدها أو نكررها.');
+        return;
+      }
+      failedMessage.content = payload.answer.replace(/\\n\\nروابط المصادر:[\\s\\S]*$/, '');
+      failedMessage.isError = false;
+      delete failedMessage._saveRetryPayload;
+      const lastUserTurn = conversationHistory[conversationHistory.length - 1];
+      if (lastUserTurn?.role === 'user' && lastUserTurn.text === (userMessage.content || '')) {
+        conversationHistory.push({ role: 'model', text: failedMessage.content });
+      }
+      showNotice('تم حفظ الإجابة الأصلية بنجاح.');
+    } catch (error) {
+      console.error('Retry saving assistant answer failed:', error);
+      showNotice('تعذر حفظ الإجابة: ' + (error.message || 'خطأ غير معروف'));
+    } finally {
+      if (ownerUserId === getCurrentUserId() &&
+          conversationId === currentConversationId &&
+          conversationVersion === openConversationRequest &&
+          page === 'chat') {
+        isSending = false;
+        render();
+      }
+    }
     return;
   }
 
