@@ -16,7 +16,7 @@ test("does not warn when the answer cites the required independent publishers", 
 
 test("warns when a current-news answer cites fewer publishers than the verified pool supports", () => {
   const notice = buildNewsCitationCoverageNotice({ availableDomains: 4, citedDomains: 1 });
-  assert.match(notice, /1 من الناشرين المستقلين/);
+  assert.match(notice, /1 من نطاقات نشر مختلفة/);
   assert.match(notice, /4 ناشرين/);
   assert.match(notice, /لا تعتبر الأخبار المذكورة مؤكدة من مصادر متعددة/);
 });
