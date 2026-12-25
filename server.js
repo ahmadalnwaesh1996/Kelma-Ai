@@ -400,7 +400,7 @@ async function verifyOptionalSupabaseSession(req, res, next) {
     const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
       headers: {
         apikey: SUPABASE_ANON_KEY,
-        Authorization: "Bearer " + match[1]
+        Authorization: "Bearer " + token
       },
       signal: AbortSignal.timeout(8000)
     });
