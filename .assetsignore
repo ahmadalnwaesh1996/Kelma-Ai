@@ -9,3 +9,4 @@ tests/
 supabase/
 wrangler.json
 guest-proxy-proof.js
+guest-quota-middleware.js
