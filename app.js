@@ -3004,6 +3004,17 @@ async function deleteKelmaProject(projectId) {
     return;
   }
 
+  const operationConversationVersion = openConversationRequest;
+  const isSameDeleteContext = () =>
+    getCurrentUserId() === userId &&
+    currentSession &&
+    kelmaProjects.some(item => item.id === projectId);
+  const assertDeleteContext = () => {
+    if (!isSameDeleteContext()) {
+      throw new Error('تغير الحساب أو سياق المشروع أثناء الحذف؛ أوقفنا العملية.');
+    }
+  };
+
   const updatedRows = [];
   const pageSize = 500;
   let offset = 0;
@@ -3032,6 +3043,7 @@ async function deleteKelmaProject(projectId) {
         .order('id', { ascending: true })
         .range(offset, offset + pageSize - 1);
       if (readError) throw readError;
+      assertDeleteContext();
 
       const pageRows = rows || [];
       for (const item of pageRows) {
@@ -3053,14 +3065,17 @@ async function deleteKelmaProject(projectId) {
           throw new Error('تعذر تأكيد تحديث إحدى المحادثات المرتبطة بالمشروع.');
         }
 
-        // Keep a rollback record only after the database confirms the update.
+        // Record the confirmed mutation before checking whether the user
+        // switched accounts, so the same owner can still roll it back safely.
         updatedRows.push({ id: item.id, metadata: originalMetadata });
+        assertDeleteContext();
       }
 
       if (pageRows.length < pageSize) break;
       offset += pageRows.length;
     }
 
+    assertDeleteContext();
     const { data: deleted, error: deleteError } = await sb.from('projects')
       .delete()
       .eq('id', projectId)
@@ -3073,6 +3088,10 @@ async function deleteKelmaProject(projectId) {
       throw new Error('لم يتم العثور على المشروع أو لم يتم تأكيد حذفه.');
     }
     deletedProject = true;
+    if (getCurrentUserId() !== userId) {
+      console.warn('Project deleted after account context changed; skipped local state updates.');
+      return;
+    }
 
     kelmaProjects = kelmaProjects.filter(item => item.id !== projectId);
     if (activeProjectId === projectId) activeProjectId = null;
@@ -3088,7 +3107,7 @@ async function deleteKelmaProject(projectId) {
   } catch (error) {
     const rollbackErrors = [];
 
-    if (!deletedProject) {
+    if (!deletedProject && getCurrentUserId() === userId) {
       for (const row of [...updatedRows].reverse()) {
         try {
           const { data: restored, error: rollbackError } = await sb.from('conversations')
