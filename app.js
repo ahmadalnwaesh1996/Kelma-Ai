@@ -8378,7 +8378,7 @@ function setDeveloperSection(section) {
     feedback: ['developer-feedback'],
     system: ['developer-system', 'developer-stability', 'developer-server'],
     ai: ['developer-search'],
-    diagnostics: ['developer-errors', 'developer-performance', 'developer-history', 'developer-events'],
+    diagnostics: ['developer-errors', 'developer-performance', 'developer-time-machine', 'developer-history', 'developer-events'],
     limits: ['developer-limits']
   };
   const selected = Object.prototype.hasOwnProperty.call(sections, section) ? section : 'overview';
