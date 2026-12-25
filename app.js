@@ -9000,7 +9000,7 @@ function renderDeveloperPage() {
     : overviewHealthy ? 'جميع الخدمات الأربع سليمة وفحوصاتها حديثة'
     : 'بانتظار اكتمال التحقق من الخدمات';
   const recentErrorCount = Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0;
-  const totalChecksCount = persistentChecks.length || (Array.isArray(data.checks) ? data.checks.length : 0);
+  const totalChecksCount = persistedChecks.length || (Array.isArray(data.checks) ? data.checks.length : 0);
   const heapUsedMb = Number(stabilityMemory.heapUsedMb || 0);
   const heapTotalMb = Number(stabilityMemory.heapTotalMb || 0);
   const heapLimitMb = Number(stabilityMemory.heapLimitMb || 0);
