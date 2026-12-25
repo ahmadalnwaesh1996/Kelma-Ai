@@ -3412,14 +3412,25 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
     userMessageSaved = true;
     uploadedPaths = [];
 
-    const { error: updateError } = await sb
-      .from('conversations')
-      .update({ updated_at: new Date().toISOString() })
-      .eq('id', conversationId)
-      .eq('user_id', getCurrentUserId());
-    if (updateError) throw updateError;
+    // The user message is now durably inserted. Refreshing the conversation
+    // timestamp/list is secondary and must not turn a successful insert into
+    // a reported send failure (which can make edit/regenerate restore stale UI).
+    try {
+      const { error: updateError } = await sb
+        .from('conversations')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', conversationId)
+        .eq('user_id', getCurrentUserId());
+      if (updateError) throw updateError;
+    } catch (refreshError) {
+      console.warn('User message saved; conversation timestamp refresh failed:', refreshError);
+    }
 
-    await loadSavedConversations(false);
+    try {
+      await loadSavedConversations(false);
+    } catch (refreshError) {
+      console.warn('User message saved; conversation list refresh failed:', refreshError);
+    }
     return savedUserRow.id;
   } catch (error) {
     console.error('Pending user message save error:', error);
@@ -3501,26 +3512,42 @@ async function saveConversation(
 
     if (userMessage && Array.isArray(userMessage._uploadedAttachmentMetadata)) {
       const attachmentMetadata = userMessage._uploadedAttachmentMetadata;
-      const urlMap = await createSignedAttachmentUrls(
-        attachmentMetadata.map(item => item.path)
-      );
-      userMessage.attachments = attachmentMetadata.map((item, index) => ({
-        ...item,
-        url: item.path ? (urlMap[item.path] || null) : null,
-        previewUrl: item.previewUrl ||
-          userMessage.attachments?.find(old => old.name === item.name && old.size === item.size)?.previewUrl || null,
-        extractedText: userMessage.attachments?.[index]?.extractedText || ''
-      }));
+      try {
+        const urlMap = await createSignedAttachmentUrls(
+          attachmentMetadata.map(item => item.path)
+        );
+        userMessage.attachments = attachmentMetadata.map((item, index) => ({
+          ...item,
+          url: item.path ? (urlMap[item.path] || null) : null,
+          previewUrl: item.previewUrl ||
+            userMessage.attachments?.find(old => old.name === item.name && old.size === item.size)?.previewUrl || null,
+          extractedText: userMessage.attachments?.[index]?.extractedText || ''
+        }));
+      } catch (urlError) {
+        // Signed URLs are presentation-only; the persisted storage paths remain
+        // valid and URLs can be regenerated when the conversation is reopened.
+        console.warn('Messages saved; signed attachment URL refresh failed:', urlError);
+      }
     }
 
-    const { error: updateError } = await sb
-      .from('conversations')
-      .update({ updated_at: new Date().toISOString() })
-      .eq('id', currentConversationId)
-      .eq('user_id', getCurrentUserId());
-    if (updateError) throw updateError;
+    // Both message rows are confirmed at this point. List/timestamp refreshes
+    // must not report the durable answer as unsaved.
+    try {
+      const { error: updateError } = await sb
+        .from('conversations')
+        .update({ updated_at: new Date().toISOString() })
+        .eq('id', currentConversationId)
+        .eq('user_id', getCurrentUserId());
+      if (updateError) throw updateError;
+    } catch (refreshError) {
+      console.warn('Messages saved; conversation timestamp refresh failed:', refreshError);
+    }
 
-    await loadSavedConversations(false);
+    try {
+      await loadSavedConversations(false);
+    } catch (refreshError) {
+      console.warn('Messages saved; conversation list refresh failed:', refreshError);
+    }
     return true;
   } catch (error) {
     console.error('Save assistant response error:', error);
