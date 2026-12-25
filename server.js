@@ -386,8 +386,15 @@ async function verifyOptionalSupabaseSession(req, res, next) {
   const authorization = req.headers.authorization || "";
   if (!authorization) return next();
 
-  const match = authorization.match(/^Bearer\s+(.+)$/i);
-  if (!match) return res.status(401).json({ error: "رمز تسجيل الدخول غير صالح." });
+  let separator = -1;
+  for (let index = 0; index < authorization.length; index++) {
+    if (authorization.charCodeAt(index) <= 32) { separator = index; break; }
+  }
+  const scheme = separator >= 0 ? authorization.slice(0, separator) : "";
+  const token = separator >= 0 ? authorization.slice(separator).trim() : "";
+  if (scheme.toLowerCase() !== "bearer" || !token || /\s/.test(token)) {
+    return res.status(401).json({ error: "رمز تسجيل الدخول غير صالح." });
+  }
 
   try {
     const response = await fetch(SUPABASE_URL + "/auth/v1/user", {
@@ -1988,21 +1995,40 @@ const SYSTEM_INSTRUCTION = `
 // تجهيز الرسائل والصور والملفات
 // ================================
 
+function splitAttachmentTextBlocks(source, defaultName = "ملف") {
+  const lines = String(source || "").split(/\r?\n/);
+  const blocks = [];
+  let name = defaultName, current = [];
+  const flush = () => { const text = current.join("\n").trim(); if (text) blocks.push({ name, text }); current = []; };
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed.startsWith("---") && trimmed.endsWith("---") && trimmed.length >= 6) {
+      flush(); name = trimmed.slice(3, -3).trim() || "ملف";
+    } else current.push(line);
+  }
+  flush();
+  return blocks;
+}
+function splitWorkbookTextSections(source, limit = 20) {
+  const sections = [];
+  let name = null, current = [];
+  const flush = () => { if (name !== null && sections.length < limit) sections.push({ name, text: current.join("\n") }); current = []; };
+  for (const line of String(source || "").split(/\r?\n/)) {
+    const trimmed = line.trimStart();
+    if (trimmed.startsWith("ورقة العمل:")) {
+      const nextName = trimmed.slice("ورقة العمل:".length).trim();
+      if (!nextName) continue;
+      flush(); name = nextName;
+      if (sections.length >= limit) break;
+    } else if (name !== null) current.push(line);
+  }
+  flush();
+  return sections;
+}
+
 function buildExcelCrossFileComparison(attachmentsText) {
   if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return "";
-  const blocks = [];
-  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
-  let match, lastIndex = 0, currentName = "المحتوى المستخرج";
-  while ((match = marker.exec(attachmentsText)) !== null) {
-    if (attachmentsText.slice(lastIndex, match.index).trim()) {
-      blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
-    }
-    currentName = String(match[1] || "ملف").trim();
-    lastIndex = marker.lastIndex;
-  }
-  if (attachmentsText.slice(lastIndex).trim()) {
-    blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
-  }
+  const blocks = splitAttachmentTextBlocks(attachmentsText, "المحتوى المستخرج");
 
   const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
     .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي")
@@ -2034,10 +2060,8 @@ function buildExcelCrossFileComparison(attachmentsText) {
   const sheets = [];
   for (const block of blocks) {
     if (!/\.(xlsx|xls)$/i.test(block.name)) continue;
-    const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
-    let sheetMatch;
-    while ((sheetMatch = sheetPattern.exec(block.text)) !== null && sheets.length < 20) {
-      const csv = sheetMatch[2].trim();
+    for (const sheetMatch of splitWorkbookTextSections(block.text, 20 - sheets.length)) {
+      const csv = sheetMatch.text.trim();
       if (!csv) continue;
       try {
         const parsed = XLSX.read(csv, { type: "string" });
@@ -2049,7 +2073,7 @@ function buildExcelCrossFileComparison(attachmentsText) {
         if (keyIndex < 0) continue;
         sheets.push({
           fileName: block.name.slice(0, 120),
-          sheetName: String(sheetMatch[1] || "").trim().slice(0, 80),
+          sheetName: String(sheetMatch.name || "").trim().slice(0, 80),
           headers,
           rows: rows.slice(1, 501).map(row => row.slice(0, 30)),
           keyIndex,
@@ -2169,19 +2193,7 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
   const empty = { rows: [], text: "" };
   if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return empty;
 
-  const blocks = [];
-  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
-  let match, lastIndex = 0, currentName = "ملف";
-  while ((match = marker.exec(attachmentsText)) !== null) {
-    if (attachmentsText.slice(lastIndex, match.index).trim()) {
-      blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
-    }
-    currentName = String(match[1] || "ملف").trim();
-    lastIndex = marker.lastIndex;
-  }
-  if (attachmentsText.slice(lastIndex).trim()) {
-    blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
-  }
+  const blocks = splitAttachmentTextBlocks(attachmentsText, "ملف");
 
   const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
     .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[ًٌٍَُِّْـ]/g, "")
@@ -2232,14 +2244,12 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
   const tableSources = [];
   for (const block of blocks) {
     if (/\.(xlsx|xls)$/i.test(block.name)) {
-      const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
-      let sheetMatch;
-      while ((sheetMatch = sheetPattern.exec(block.text)) !== null && tableSources.length < 20) {
+      for (const sheetMatch of splitWorkbookTextSections(block.text, 20 - tableSources.length)) {
         try {
-          const parsed = XLSX.read(sheetMatch[2].trim(), { type: "string" });
+          const parsed = XLSX.read(sheetMatch.text.trim(), { type: "string" });
           const sheet = parsed.Sheets[parsed.SheetNames[0]];
           const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-          if (rows.length >= 2) tableSources.push({ file: block.name, sheet: sheetMatch[1].trim(), rows: rows.slice(0, 501) });
+          if (rows.length >= 2) tableSources.push({ file: block.name, sheet: sheetMatch.name, rows: rows.slice(0, 501) });
         } catch (_) {}
       }
     } else {
@@ -2348,15 +2358,7 @@ function buildInvoiceFinancialAnalysis(attachmentsText) {
 function buildDebtCashflowAnalysis(attachmentsText) {
   const empty = { rows: [], text: "" };
   if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return empty;
-  const blocks = [];
-  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
-  let match, lastIndex = 0, currentName = "ملف";
-  while ((match = marker.exec(attachmentsText)) !== null) {
-    if (attachmentsText.slice(lastIndex, match.index).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
-    currentName = String(match[1] || "ملف").trim();
-    lastIndex = marker.lastIndex;
-  }
-  if (attachmentsText.slice(lastIndex).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
+  const blocks = splitAttachmentTextBlocks(attachmentsText, "ملف");
 
   const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
     .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[ًٌٍَُِّْـ]/g, "")
@@ -2389,8 +2391,14 @@ function buildDebtCashflowAnalysis(attachmentsText) {
   const tables=[];
   for(const block of blocks){
     if(/\.(xlsx|xls)$/i.test(block.name)){
-      const re=/ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;let sm;
-      while((sm=re.exec(block.text))!==null&&tables.length<20){try{const wb=XLSX.read(sm[2].trim(),{type:"string"});const sh=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(sh,{header:1,defval:""});if(rows.length>1)tables.push({file:block.name,sheet:sm[1].trim(),rows:rows.slice(0,501)});}catch(_){}}
+      for (const section of splitWorkbookTextSections(block.text, 20 - tables.length)) {
+        try {
+          const wb = XLSX.read(section.text.trim(), { type: "string" });
+          const sh = wb.Sheets[wb.SheetNames[0]];
+          const rows = XLSX.utils.sheet_to_json(sh, { header: 1, defval: "" });
+          if (rows.length > 1) tables.push({ file: block.name, sheet: section.name, rows: rows.slice(0, 501) });
+        } catch (_) {}
+      }
     }else{
       const lines=block.text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);let rows=[];
       for(const line of lines){let cells=line.includes("|")?line.replace(/^\|/,"").replace(/\|$/,"").split("|").map(x=>x.trim()):line.includes("\t")?line.split("\t").map(x=>x.trim()):null;
@@ -2484,15 +2492,7 @@ function buildDebtCashflowAnalysis(attachmentsText) {
 
 function buildExcelStatisticalAnalysis(attachmentsText) {
   if (typeof attachmentsText !== "string" || !attachmentsText.trim()) return [];
-  const blocks = [];
-  const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
-  let match, lastIndex = 0, currentName = "ملف";
-  while ((match = marker.exec(attachmentsText)) !== null) {
-    if (attachmentsText.slice(lastIndex, match.index).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
-    currentName = String(match[1] || "ملف").trim();
-    lastIndex = marker.lastIndex;
-  }
-  if (attachmentsText.slice(lastIndex).trim()) blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
+  const blocks = splitAttachmentTextBlocks(attachmentsText, "ملف");
   const normalize = value => String(value == null ? "" : value).trim().toLowerCase()
     .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/[\s_ـ-]/g, "");
   const number = value => {
@@ -2525,12 +2525,10 @@ function buildExcelStatisticalAnalysis(attachmentsText) {
   let sheetCount = 0;
   for (const block of blocks) {
     if (!/\.(xlsx|xls)$/i.test(block.name)) continue;
-    const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
-    let sheetMatch;
-    while ((sheetMatch = sheetPattern.exec(block.text)) !== null && sheetCount < 20) {
+    for (const sheetMatch of splitWorkbookTextSections(block.text, 20 - sheetCount)) {
       let rows;
       try {
-        const parsed = XLSX.read(sheetMatch[2].trim(), { type: "string" });
+        const parsed = XLSX.read(sheetMatch.text.trim(), { type: "string" });
         const first = parsed.Sheets[parsed.SheetNames[0]];
         rows = XLSX.utils.sheet_to_json(first, { header: 1, defval: "" });
       } catch (_) { continue; }
@@ -4128,16 +4126,27 @@ app.post("/api/search", searchLimiter, async (req, res) => {
       webResults.push(...focusedSearches.flat());
       setSearchProgress(searchId, { stage: "discovering", received: webResults.length, validated: 0 });
     }
-    const htmlToReadableText = value => String(value || "")
+    const decodeHtmlEntitiesOnce = value => String(value || "").replace(
+      /&(?:#(?:x[0-9a-f]{1,6}|[0-9]{1,7})|amp|quot|apos|lt|gt|nbsp);/gi,
+      entity => {
+        const key = entity.toLowerCase();
+        if (key === "&amp;") return "&";
+        if (key === "&quot;") return '"';
+        if (key === "&apos;" || key === "&#39;") return "'";
+        if (key === "&lt;") return "<";
+        if (key === "&gt;") return ">";
+        if (key === "&nbsp;" || key === "&#160;") return " ";
+        const numeric = key.slice(2, -1);
+        const codePoint = numeric[0] === "x" ? parseInt(numeric.slice(1), 16) : Number(numeric);
+        return Number.isInteger(codePoint) && codePoint > 0 && codePoint <= 0x10ffff &&
+          !(codePoint >= 0xd800 && codePoint <= 0xdfff) ? String.fromCodePoint(codePoint) : " ";
+      }
+    );
+    const htmlToReadableText = value => decodeHtmlEntitiesOnce(String(value || "")
       .replace(/<(script|style|noscript|svg|nav|footer|header|aside)[^>]*>[\s\S]*?<\/\1>/gi, " ")
       .replace(/<(article|main|section|p|h[1-6]|li|div|br|tr)[^>]*>/gi, "\n")
       .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;|&#160;/gi, " ")
-      .replace(/&amp;/gi, "&").replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-      .replace(/&#(\d+);/g, (_, code) => String.fromCodePoint(Number(code) || 32))
-      .replace(/&[a-z][a-z0-9]+;/gi, " ")
-      .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").trim();
+      .replace(/[ \t]+/g, " ").replace(/\n\s+/g, "\n").trim());
     const getResultFields = item => {
       const title = String(item.title || item.metadata?.title || "").trim();
       const url = String(item.url || item.metadata?.sourceURL || "").trim();
@@ -5833,18 +5842,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(summaryRows), "ملخص التحليل");
 
     const sourceRows = [["اسم الملف", "النص المستخرج"]];
-    const blocks = [];
-    const marker = /(?:^|\n)\s*---\s*(.*?)\s*---\s*\n/g;
-    let match, lastIndex = 0, currentName = "المحتوى المستخرج";
-    while ((match = marker.exec(attachmentsText)) !== null) {
-      if (attachmentsText.slice(lastIndex, match.index).trim()) {
-        blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex, match.index).trim() });
-      }      currentName = match[1].trim() || "ملف";
-      lastIndex = marker.lastIndex;
-    }
-    if (attachmentsText.slice(lastIndex).trim()) {
-      blocks.push({ name: currentName, text: attachmentsText.slice(lastIndex).trim() });
-    }
+    const blocks = splitAttachmentTextBlocks(attachmentsText, "المحتوى المستخرج");
 
     let dataSheetCount = 0;
     const invoiceReviewRows = [["الموضع", "البند", "التفاصيل", "الملاحظة", "الأولوية"]];
@@ -6085,10 +6083,8 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
 
       if (!/\.(xlsx|xls)$/i.test(block.name)) continue;
 
-      const sheetPattern = /ورقة العمل:\s*([^\n]+)\n([\s\S]*?)(?=\nورقة العمل:|$)/g;
-      let sheetMatch;
-      while ((sheetMatch = sheetPattern.exec(block.text)) !== null) {
-        const csvText = sheetMatch[2].trim();
+      for (const sheetMatch of splitWorkbookTextSections(block.text, 20 - dataSheetCount)) {
+        const csvText = sheetMatch.text.trim();
         if (!csvText) continue;
         try {
           const parsed = XLSX.read(csvText, { type: "string" });
@@ -6100,7 +6096,7 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
           const comparisonKeyIndex = comparisonHeaders.findIndex(value => keyHeaderPattern.test(value));
           excelSheetsForComparison.push({
             fileName: block.name,
-            sheetName: sheetMatch[1].trim().slice(0, 80),
+            sheetName: sheetMatch.name.slice(0, 80),
             headers: comparisonHeaders,
             displayHeaders: rows[0].map(value => String(value == null ? "" : value).trim().slice(0, 120)),
             rows: rows.slice(1, 501).map(row => row.slice(0, 30))
