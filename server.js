@@ -1510,7 +1510,7 @@ app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) 
       const dynamicSignals = /\b(?:currentSession|selectedFiles|conversation|message|response|result|item|user|filename|fileName|query|content|answer|html)\b/i.test(line);
       htmlSinkDetails.push({
         line: lineNumber,
-        sink: sinkMatch[1] || sinkMatch[2] || "HTML insertion",
+        sink: sinkMatch[1] || sinkMatch[2] || sinkMatch[3] || "HTML insertion",
         context: contextLines.map((text, offset) => ({ line: contextStart + offset + 1, text: text.slice(0, 360) })),
         escapeNearby,
         templateInterpolation,
