@@ -3507,6 +3507,13 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
     if (!savedUserRow?.id) throw new Error('لم يتم تأكيد حفظ رسالة المستخدم.');
     userMessage.id = savedUserRow.id;
     userMessage._conversationId = conversationId;
+
+    // The message row now durably references its uploaded files. Mark the
+    // persistence as committed before checking the mutable UI context, so a
+    // later context switch cannot trigger rollback of a saved conversation.
+    userMessageSaved = true;
+    uploadedPaths = [];
+
     if (!isOriginalPersistenceContext()) {
       throw new Error('تغير الحساب أو المحادثة بعد حفظ السؤال؛ أوقفنا بقية الطلب دون تغيير الشاشة الحالية.');
     }
@@ -3514,8 +3521,6 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
     // currentConversationId may change while network operations are awaiting.
     userMessage._uploadedAttachmentMetadata = attachmentMetadata;
     userMessage._persistedAttachments = dbAttachments;
-    userMessageSaved = true;
-    uploadedPaths = [];
 
     // The user message is now durably inserted. Refreshing the conversation
     // timestamp/list is secondary and must not turn a successful insert into
