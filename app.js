@@ -6916,6 +6916,9 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
       };
       messages.push(completedAssistantMessage);
     }
+    if (userMessage._assistantPersistenceId && !completedAssistantMessage._persistenceId) {
+      completedAssistantMessage._persistenceId = userMessage._assistantPersistenceId;
+    }
     speakAssistantReply(answer);
 
     conversationHistory.push(
