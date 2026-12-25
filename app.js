@@ -7140,8 +7140,16 @@ async function deleteConversationMessageRows(rows) {
   if (!ids.length) return true;
 
   const userId = getCurrentUserId();
+  const conversationId = currentConversationId;
   if (!userId) throw new Error('تعذر التحقق من الحساب قبل حذف الرسائل.');
+  if (!conversationId) throw new Error('تعذر تحديد المحادثة قبل حذف الرسائل.');
 
+  const assertDeleteContext = () => {
+    if (getCurrentUserId() !== userId || currentConversationId !== conversationId) {
+      throw new Error('تغير الحساب أو المحادثة أثناء حذف الرسائل؛ أوقفنا بقية العملية.');
+    }
+  };
+  assertDeleteContext();
   const deletedIds = [];
   const batchSize = 200;
   const getPathsForDeletedRows = deletedRows => deletedRows.flatMap(item =>
@@ -7162,16 +7170,16 @@ async function deleteConversationMessageRows(rows) {
 
   try {
     for (let offset = 0; offset < ids.length; offset += batchSize) {
-      if (getCurrentUserId() !== userId) {
-        throw new Error('تغير الحساب أثناء حذف الرسائل؛ أوقفنا بقية العملية.');
-      }
+      assertDeleteContext();
 
       const batch = ids.slice(offset, offset + batchSize);
       const { data, error } = await sb.from('messages')
         .delete()
+        .eq('conversation_id', conversationId)
         .in('id', batch)
         .select('id');
 
+      assertDeleteContext();
       if (error) throw error;
 
       const confirmed = (data || []).map(row => row.id).filter(Boolean);
