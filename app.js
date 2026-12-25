@@ -8618,16 +8618,26 @@ function renderDeveloperPage() {
   const historicalLaneStats = {};
   completedDeveloperSearchRuns.forEach(run => {
     const lanes = Array.isArray(run.metrics?.searchLanes) ? run.metrics.searchLanes : [];
+    const perRunLaneStats = {};
     lanes.forEach(lane => {
       const key = String(lane.lane || 'general');
-      const stat = historicalLaneStats[key] || (historicalLaneStats[key] = { runs: 0, timedRuns: 0, durationTotal: 0, selectedTotal: 0, validatedTotal: 0 });
-      stat.runs += 1;
-      stat.selectedTotal += Number(lane.selected || 0);
-      stat.validatedTotal += Number(lane.validated || 0);
+      const stat = perRunLaneStats[key] || (perRunLaneStats[key] = { durationTotal: 0, timedEntries: 0, selected: 0, validated: 0 });
+      stat.selected += Number(lane.selected || 0);
+      stat.validated += Number(lane.validated || 0);
       const laneDuration = Number(lane.duration_ms ?? lane.durationMs);
       if (Number.isFinite(laneDuration) && laneDuration >= 0) {
-        stat.timedRuns += 1;
         stat.durationTotal += laneDuration;
+        stat.timedEntries += 1;
+      }
+    });
+    Object.entries(perRunLaneStats).forEach(([key, runStat]) => {
+      const total = historicalLaneStats[key] || (historicalLaneStats[key] = { runs: 0, timedRuns: 0, durationTotal: 0, selectedTotal: 0, validatedTotal: 0 });
+      total.runs += 1;
+      total.selectedTotal += runStat.selected;
+      total.validatedTotal += runStat.validated;
+      if (runStat.timedEntries) {
+        total.timedRuns += 1;
+        total.durationTotal += runStat.durationTotal;
       }
     });
   });
