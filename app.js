@@ -84,7 +84,7 @@ async function refreshDeveloperAccess(options = {}) {
   }
 }
 
-async async function runDeveloperCodeScan() {
+async function runDeveloperCodeScan() {
   if (!isDeveloperAdmin || developerCodeScanLoading) return;
   developerCodeScanLoading = true;
   developerCodeScanError = '';
