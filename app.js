@@ -3951,22 +3951,30 @@ async function deleteSavedConversation(id) {
       console.warn('Skipped storage cleanup because the active account changed.');
     }
 
+    // Never mutate the visible chat after the account/session has changed.
+    if (getCurrentUserId() !== userId) {
+      console.warn('Skipped conversation UI refresh because the active account changed.');
+      return;
+    }
+
     if (currentConversationId === id) {
       currentConversationId = null;
       messages = [];
       conversationHistory = [];
     }
 
-    if (getCurrentUserId() === userId) {
-      await loadSavedConversations(false);
-    }
+    await loadSavedConversations(false);
+    if (getCurrentUserId() !== userId) return;
+
     render();
     showNotice(cleanupFailed
       ? 'حُذفت المحادثة من قاعدة البيانات، لكن لم يكتمل تنظيف بعض الملفات. لم نحذف الملفات التي ما زالت مستخدمة.'
       : 'تم حذف المحادثة ومرفقاتها غير المستخدمة.');
   } catch (error) {
     console.error('Delete conversation failed:', error);
-    showNotice('تعذر تأكيد حذف المحادثة: ' + (error.message || 'خطأ غير معروف'));
+    if (getCurrentUserId() === userId) {
+      showNotice('تعذر تأكيد حذف المحادثة: ' + (error.message || 'خطأ غير معروف'));
+    }
   }
 }
 
@@ -4212,12 +4220,16 @@ async function deleteAllConversations() {
       cleanupErrors.push(new Error('تم تبديل الحساب؛ تم إيقاف تنظيف التخزين.'));
     }
 
-    if (getCurrentUserId() === userId) {
-      currentConversationId = null;
-      messages = [];
-      conversationHistory = [];
-      await loadSavedConversations(false);
+    if (getCurrentUserId() !== userId) {
+      console.warn('Skipped bulk deletion UI refresh because the active account changed.');
+      return;
     }
+
+    currentConversationId = null;
+    messages = [];
+    conversationHistory = [];
+    await loadSavedConversations(false);
+    if (getCurrentUserId() !== userId) return;
     render();
 
     if (incomplete.length || deletionErrors.length) {
@@ -4232,7 +4244,9 @@ async function deleteAllConversations() {
     }
   } catch (error) {
     console.error('Delete all conversations failed:', error);
-    showNotice('تعذر إكمال حذف المحادثات: ' + (error.message || 'خطأ غير معروف'));
+    if (getCurrentUserId() === userId) {
+      showNotice('تعذر إكمال حذف المحادثات: ' + (error.message || 'خطأ غير معروف'));
+    }
   }
 }
 
