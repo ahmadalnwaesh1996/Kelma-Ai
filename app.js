@@ -2257,7 +2257,18 @@ async function initAuth() {
           messages = [];
           conversationHistory = [];
           currentConversationId = null;
+
+          // Do not briefly expose the previous account's projects or library
+          // while the new account's data is loading.
+          kelmaProjects = [];
+          activeProjectId = null;
+          projectsLoading = false;
           libraryItems = [];
+          libraryItemsLoading = false;
+          librarySearch = '';
+          libraryFilter = 'all';
+          isTemporaryChat = false;
+
           conversationSearch = '';
           conversationSearchMatchIds = null;
           sidebarSearchOpen = false;
