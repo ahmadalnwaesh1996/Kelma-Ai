@@ -117,3 +117,79 @@ test("reference lookup failure prevents Storage deletion", async () => {
   );
   assert.deepEqual(setup.state.removed, []);
 });
+
+
+test("Storage deletion is split into batches of at most 1000 paths", async () => {
+  const { removeInBatches } = require("../attachment-cleanup-runner");
+  const setup = dependencies();
+  const calls = [];
+
+  const result = await removeInBatches(
+    Array.from({ length: 2501 }, (_, index) => "user-a/chat/file-" + index),
+    "user-a",
+    {
+      getUserId: setup.deps.getUserId,
+      removeBatch: async batch => { calls.push(batch.length); },
+      batchSize: 1000
+    }
+  );
+
+  assert.deepEqual(calls, [1000, 1000, 501]);
+  assert.equal(result.removed.length, 2501);
+});
+
+test("Storage deletion stops before the next batch if the active account changes", async () => {
+  const { removeInBatches } = require("../attachment-cleanup-runner");
+  const setup = dependencies();
+  const calls = [];
+
+  await assert.rejects(
+    removeInBatches(
+      Array.from({ length: 1501 }, (_, index) => "user-a/chat/file-" + index),
+      "user-a",
+      {
+        getUserId: setup.deps.getUserId,
+        removeBatch: async batch => {
+          calls.push(batch.length);
+          setup.state.userId = "user-b";
+        },
+        batchSize: 1000
+      }
+    ),
+    /changed during Storage deletion/
+  );
+
+  assert.deepEqual(calls, [1000]);
+});
+
+test("Storage deletion rejects batch sizes above the Supabase limit", async () => {
+  const { removeInBatches } = require("../attachment-cleanup-runner");
+  const setup = dependencies();
+
+  await assert.rejects(
+    removeInBatches(["user-a/chat/file.pdf"], "user-a", {
+      getUserId: setup.deps.getUserId,
+      removeBatch: async () => {},
+      batchSize: 1001
+    }),
+    /batch size/
+  );
+});
+
+test("Storage deletion deduplicates paths and accepts an empty list", async () => {
+  const { removeInBatches } = require("../attachment-cleanup-runner");
+  const setup = dependencies();
+  const calls = [];
+
+  const result = await removeInBatches(
+    ["user-a/chat/a.pdf", "user-a/chat/a.pdf", "", null],
+    "user-a",
+    {
+      getUserId: setup.deps.getUserId,
+      removeBatch: async batch => { calls.push(batch); }
+    }
+  );
+
+  assert.deepEqual(calls, [["user-a/chat/a.pdf"]]);
+  assert.deepEqual(result.removed, ["user-a/chat/a.pdf"]);
+});

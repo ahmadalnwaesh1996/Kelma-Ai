@@ -3404,17 +3404,28 @@ async function insertMessageRow(row) {
   return data;
 }
 
-async function removeStoragePaths(paths) {
-  const list = [...new Set((paths || []).filter(Boolean))];
-  if (!list.length || !sb) return;
+async function removeStoragePaths(paths, expectedUserId = getCurrentUserId()) {
+  const list = [...new Set((paths || []).filter(path => typeof path === 'string' && path))];
+  if (!list.length || !sb) return [];
 
-  const { error } = await sb.storage
-    .from(ATTACHMENTS_BUCKET)
-    .remove(list);
-  if (error) {
-    console.warn('Storage cleanup error:', error);
-    throw error;
+  const runner = window.KelmaAttachmentCleanupRunner;
+  if (typeof runner?.removeInBatches !== 'function') {
+    throw new Error('Batched Storage deletion is unavailable; cleanup was stopped safely.');
   }
+
+  return runner.removeInBatches(list, expectedUserId, {
+    getUserId: getCurrentUserId,
+    removeBatch: async batch => {
+      const { error } = await sb.storage
+        .from(ATTACHMENTS_BUCKET)
+        .remove(batch);
+      if (error) {
+        console.warn('Storage cleanup error:', error);
+        throw error;
+      }
+    },
+    batchSize: 1000
+  });
 }
 
 async function getMessageAttachmentPaths(conversationId = null) {

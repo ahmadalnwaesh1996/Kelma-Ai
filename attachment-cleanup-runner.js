@@ -41,5 +41,35 @@
     return { removed: selection.removable, retained: selection.retained };
   }
 
-  return Object.freeze({ removeUnreferenced });
+  async function removeInBatches(paths, expectedUserId, dependencies) {
+    const deps = dependencies || {};
+    const getUserId = deps.getUserId;
+    const removeBatch = deps.removeBatch;
+    const batchSize = deps.batchSize === undefined ? 1000 : deps.batchSize;
+
+    if (typeof expectedUserId !== "string" || !expectedUserId ||
+        typeof getUserId !== "function" || typeof removeBatch !== "function" ||
+        !Number.isInteger(batchSize) || batchSize < 1 || batchSize > 1000) {
+      throw new TypeError("A valid owner, batch remover, and batch size (1-1000) are required.");
+    }
+
+    const list = [...new Set(
+      (Array.isArray(paths) ? paths : [])
+        .filter(path => typeof path === "string" && path)
+    )];
+    const assertOwner = message => {
+      if (getUserId() !== expectedUserId) throw new Error(message);
+    };
+
+    for (let offset = 0; offset < list.length; offset += batchSize) {
+      assertOwner("The active account changed before the next Storage deletion batch.");
+      const batch = list.slice(offset, offset + batchSize);
+      await removeBatch(batch);
+      assertOwner("The active account changed during Storage deletion.");
+    }
+
+    return { removed: list };
+  }
+
+  return Object.freeze({ removeUnreferenced, removeInBatches });
 });
