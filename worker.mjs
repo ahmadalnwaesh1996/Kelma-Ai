@@ -74,12 +74,12 @@ async function resolveVisitor(request, cookieKey) {
     const visitorId = cookie.slice(0, separator);
     const signature = cookie.slice(separator + 1);
     if (/^[A-Za-z0-9_-]{40,50}$/.test(visitorId) &&
-        await verify(key, "guest-cookie\n" + visitorId, signature)) {
+        await verify(cookieKey, "guest-cookie\n" + visitorId, signature)) {
       return { visitorId, cookieValue: cookie, isNew: false };
     }
   }
   const visitorId = createVisitorId();
-  const signature = await sign(key, "guest-cookie\n" + visitorId);
+  const signature = await sign(cookieKey, "guest-cookie\n" + visitorId);
   return { visitorId, cookieValue: visitorId + "." + signature, isNew: true };
 }
 
