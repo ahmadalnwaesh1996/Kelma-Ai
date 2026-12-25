@@ -1206,15 +1206,17 @@ function saveGuestDailyUsage() {
 
 // مزامنة العداد المحلي مع الحصة التي أكدها الخادم.
 // في SSE تُرسل الترويسات قبل تثبيت الحجز؛ نضيف الرسالة بعد حدث done فقط.
-function syncGuestQuotaFromResponse(response, completedViaStream = false) {
+function syncGuestQuotaFromResponse(response) {
   if (!response?.headers || currentSession) return false;
   const serverDate = String(response.headers.get('X-Kelma-Guest-Quota-Date') || '');
   const usedHeader = response.headers.get('X-Kelma-Guest-Quota-Used');
   if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(serverDate) ||
       !/^\\d{1,2}$/.test(String(usedHeader ?? ''))) return false;
   if (serverDate !== getLocalDateKey()) return false;
+  // الخادم يرسل الترويسات عند حجز الرسالة، وUsed لا يشمل الحجز الجاري.
+  // وصلنا هنا بعد اكتمال الرد بنجاح، لذا نضيف الحجز الذي أصبح رسالة مثبتة.
   const serverUsed = Math.min(GUEST_MESSAGE_LIMIT, Math.max(0, Number(usedHeader)));
-  guestMessages = Math.min(GUEST_MESSAGE_LIMIT, serverUsed + (completedViaStream ? 1 : 0));
+  guestMessages = Math.min(GUEST_MESSAGE_LIMIT, serverUsed + 1);
   saveGuestDailyUsage();
   return true;
 }
@@ -7129,7 +7131,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         }
       }
     } else if (!currentSession) {
-      if (!syncGuestQuotaFromResponse(response, Boolean(streamingMessage))) {
+      if (!syncGuestQuotaFromResponse(response)) {
         guestMessages++;
         saveGuestDailyUsage();
       }
