@@ -3614,7 +3614,10 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
   }
 }
 
-async function updatePersistedUserAttachments(userMessage) {
+async function updatePersistedUserAttachments(
+  userMessage,
+  expectedAttachmentCount = userMessage?.attachments?.length || 0
+) {
   if (!currentSession || !sb || !userMessage?.id) return;
   const ownerUserId = getCurrentUserId();
   const conversationId = userMessage._conversationId || currentConversationId;
@@ -3623,6 +3626,13 @@ async function updatePersistedUserAttachments(userMessage) {
   }
   const metadata = Array.isArray(userMessage._uploadedAttachmentMetadata)
     ? userMessage._uploadedAttachmentMetadata : [];
+
+  // Never replace durable attachment references with an empty/partial list
+  // if in-memory upload metadata is unexpectedly missing during a save retry.
+  if (metadata.length !== expectedAttachmentCount) {
+    throw new Error('تعذر التحقق من بيانات جميع المرفقات؛ أبقينا المرفقات المحفوظة دون تغيير. أعد فتح المحادثة وحاول مجدداً.');
+  }
+
   const dbAttachments = metadata.map((item, index) => {
     const extractedText = String(userMessage.attachments?.[index]?.extractedText || '').slice(0, 50000);
     return {
@@ -3668,7 +3678,7 @@ async function saveConversation(
     if (!userMessage?.id) {
       await persistPendingUserMessage(userText, files, userMessage);
     } else if (files.length) {
-      await updatePersistedUserAttachments(userMessage);
+      await updatePersistedUserAttachments(userMessage, files.length);
     }
 
     if (!userMessage?.id) throw new Error('لم يتم حفظ رسالة المستخدم بشكل مؤكد.');
