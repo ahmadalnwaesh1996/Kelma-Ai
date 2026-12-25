@@ -961,6 +961,36 @@ app.post("/api/developer/alerts/sync", developerFeedbackLimiter, async (req, res
 
   const secret = process.env.SUPABASE_SERVICE_ROLE_KEY;
   try {
+    // Read existing statuses before refreshing active flags so recurring alerts can reopen.
+    let existingAlerts = [];
+    if (alerts.length) {
+      const keys = alerts.map(item => item.alert_key);
+      const lookupUrl = SUPABASE_URL + "/rest/v1/developer_alerts?select=alert_key,status,is_active&alert_key=in." + encodeURIComponent("(" + keys.join(",") + ")");
+      const lookupResponse = await fetch(lookupUrl, {
+        headers: { apikey: secret }, signal: AbortSignal.timeout(8000)
+      });
+      if (!lookupResponse.ok) throw new Error("ALERT_EXISTING_STATUS_READ_FAILED");
+      existingAlerts = await lookupResponse.json();
+    }
+    const existingByKey = new Map((Array.isArray(existingAlerts) ? existingAlerts : []).map(item => [item.alert_key, item]));
+    const reopenedAt = new Date().toISOString();
+    const reopenedHistory = [];
+    for (const alert of alerts) {
+      const previous = existingByKey.get(alert.alert_key);
+      if (previous?.status === "resolved") {
+        alert.status = "new";
+        alert.resolved_at = null;
+        alert.updated_by = null;
+        reopenedHistory.push({
+          alert_key: alert.alert_key,
+          previous_status: "resolved",
+          new_status: "new",
+          changed_at: reopenedAt,
+          changed_by: "system"
+        });
+      }
+    }
+
     const deactivateResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alerts?is_active=eq.true", {
       method: "PATCH",
       headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
@@ -977,6 +1007,17 @@ app.post("/api/developer/alerts/sync", developerFeedbackLimiter, async (req, res
         signal: AbortSignal.timeout(10000)
       });
       if (!upsertResponse.ok) throw new Error("ALERT_SYNC_FAILED");
+    }
+    if (reopenedHistory.length) {
+      const historyResponse = await fetch(SUPABASE_URL + "/rest/v1/developer_alert_status_history", {
+        method: "POST",
+        headers: { apikey: secret, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify(reopenedHistory),
+        signal: AbortSignal.timeout(8000)
+      });
+      if (!historyResponse.ok) {
+        console.error("Developer alert reopen history write failed:", { requestId: req.requestId, status: historyResponse.status, count: reopenedHistory.length });
+      }
     }
     return res.json(await readDeveloperAlertData());
   } catch (error) {
