@@ -3680,34 +3680,43 @@ async function deleteSavedConversation(id) {
   if (currentConversationId === id) openConversationRequest++;
 
   try {
+    const { data: messageRows, error: messageReadError } = await sb.from('messages')
+      .select('attachments')
+      .eq('conversation_id', id);
+    if (messageReadError) throw messageReadError;
+    const attachmentPaths = (messageRows || []).flatMap(row =>
+      normalizeAttachments(row?.attachments).map(item => item.path).filter(Boolean)
+    );
+
     const { error } = await sb
       .from('conversations')
       .delete()
       .eq('id', id)
       .eq('user_id', getCurrentUserId());
-
     if (error) throw error;
 
-    // تنظيف الملفات دون تعطيل الواجهة إذا فشل
-    await removeConversationFiles(id);
+    let cleanupFailed = false;
+    try {
+      await removeUnreferencedStoragePaths(attachmentPaths);
+      await removeConversationFiles(id);
+    } catch (cleanupError) {
+      cleanupFailed = true;
+      console.warn('Conversation deleted but attachment cleanup failed:', cleanupError);
+    }
 
     if (currentConversationId === id) {
       currentConversationId = null;
-
       messages = [];
       conversationHistory = [];
     }
 
     await loadSavedConversations(false);
-
     render();
-
-    showNotice('تم حذف المحادثة.');
-
+    showNotice(cleanupFailed
+      ? 'حُذفت المحادثة، لكن تعذر تنظيف بعض الملفات. لم نحذف أي ملف ما زالت محادثة أخرى تستخدمه.'
+      : 'تم حذف المحادثة ومرفقاتها غير المستخدمة.');
   } catch (error) {
-    showNotice(
-      'تعذر حذف المحادثة: ' + error.message
-    );
+    showNotice('تعذر حذف المحادثة: ' + error.message);
   }
 }
 
@@ -3855,11 +3864,6 @@ async function deleteAllConversations() {
     return;
   }
 
-  if (!savedConversations.length) {
-    showNotice('لا توجد محادثات لحذفها.');
-    return;
-  }
-
   const confirmed = await showKelmaDeleteConfirm({
     title: 'حذف جميع المحادثات؟',
     description: 'سيتم حذف جميع محادثاتك المحفوظة ورسائلها ومرفقاتها نهائياً. لا يمكن التراجع عن هذا الإجراء.',
@@ -3870,35 +3874,58 @@ async function deleteAllConversations() {
   openConversationRequest++;
 
   try {
-    const ids = savedConversations.map(item => item.id);
+    const userId = getCurrentUserId();
+    const { data: conversationRows, error: conversationReadError } = await sb
+      .from('conversations')
+      .select('id')
+      .eq('user_id', userId);
+    if (conversationReadError) throw conversationReadError;
+    const ids = (conversationRows || []).map(item => item.id).filter(Boolean);
+
+    if (!ids.length) {
+      showNotice('لا توجد محادثات محفوظة لحذفها.');
+      return;
+    }
+
+    const { data: messageRows, error: messageReadError } = await sb
+      .from('messages')
+      .select('attachments');
+    if (messageReadError) throw messageReadError;
+    const attachmentPaths = (messageRows || []).flatMap(row =>
+      normalizeAttachments(row?.attachments).map(item => item.path).filter(Boolean)
+    );
 
     const { error } = await sb
       .from('conversations')
       .delete()
-      .eq('user_id', getCurrentUserId());
-
+      .eq('user_id', userId);
     if (error) throw error;
 
-    // تنظيف ملفات كل محادثة دون تعطيل الواجهة إذا فشل بعضها
+    const cleanupErrors = [];
+    try {
+      await removeUnreferencedStoragePaths(attachmentPaths);
+    } catch (cleanupError) {
+      cleanupErrors.push(cleanupError);
+    }
     for (const id of ids) {
-      await removeConversationFiles(id);
+      try {
+        await removeConversationFiles(id);
+      } catch (cleanupError) {
+        cleanupErrors.push(cleanupError);
+      }
     }
 
     currentConversationId = null;
-
     messages = [];
     conversationHistory = [];
-
     await loadSavedConversations(false);
-
     render();
 
-    showNotice('تم حذف المحادثات المحفوظة.');
-
+    showNotice(cleanupErrors.length
+      ? 'حُذفت المحادثات من حسابك، لكن تعذر تنظيف بعض الملفات. يمكن إعادة محاولة تنظيفها لاحقاً.'
+      : 'تم حذف جميع المحادثات ومرفقاتها غير المستخدمة.');
   } catch (error) {
-    showNotice(
-      'تعذر حذف المحادثات: ' + error.message
-    );
+    showNotice('تعذر حذف المحادثات: ' + error.message);
   }
 }
 
