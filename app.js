@@ -1890,48 +1890,57 @@ async function updateConversationFlag(id, field, enabled) {
     showNotice('تعذر تنفيذ العملية: تحقق من تسجيل الدخول ثم حاول مجدداً.');
     return false;
   }
-  const requestKey = `${id}:${field}`;
+  const userId = getCurrentUserId();
+  if (!userId) {
+    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+    return false;
+  }
+  const requestKey = `${userId}:${id}:${field}`;
   if (conversationFlagRequests.has(requestKey)) return false;
+  const previous = savedConversations.find(item => item.id === id);
+  if (!previous) {
+    showNotice('تعذر العثور على المحادثة. حدّث القائمة وحاول مجدداً.');
+    return false;
+  }
   conversationFlagRequests.add(requestKey);
 
-  const userId = getCurrentUserId();
-  const previous = savedConversations.find(item => item.id === id);
-  const previousSnapshot = previous ? { ...previous } : null;
+  const previousSnapshot = { ...previous };
   const optimisticUpdatedAt = new Date().toISOString();
 
   // اعرض النتيجة فوراً، مع منع تكرار الطلب لنفس المحادثة حتى ينتهي الحفظ.
-  if (previousSnapshot) {
-    savedConversations = savedConversations.map(item => item.id === id
-      ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
-      : item);
-    render();
-  }
+  savedConversations = savedConversations.map(item => item.id === id
+    ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
+    : item);
+  render();
 
   try {
-    // احفظ كل محادثة فوراً وبشكل مستقل؛ القفل المحلي يمنع تكرار
-    // العملية على المحادثة نفسها دون تعطيل أرشفة محادثات أخرى.
     const { data, error } = await sb.from('conversations')
       .update({ [field]: enabled, updated_at: optimisticUpdatedAt })
       .eq('id', id).eq('user_id', userId)
       .select(`id,${field}`)
       .maybeSingle();
+
+    if (getCurrentUserId() !== userId) return false;
     if (error) throw error;
     if (!data || data[field] !== enabled) {
       throw new Error('لم يؤكد الخادم حفظ التغيير. حدّث القائمة وحاول مرة أخرى.');
     }
-    if (getCurrentUserId() !== userId) return false;
 
+    const currentIndex = savedConversations.findIndex(item => item.id === id);
+    if (currentIndex < 0) {
+      throw new Error('لم تعد المحادثة موجودة في القائمة الحالية؛ حدّث القائمة للتحقق من النتيجة.');
+    }
     savedConversations = savedConversations.map(item => item.id === id
       ? { ...item, [field]: enabled, updated_at: optimisticUpdatedAt }
       : item);
     return true;
   } catch (error) {
     console.error('Update conversation flag:', error);
-    if (getCurrentUserId() === userId && previousSnapshot) {
+    if (getCurrentUserId() === userId) {
       savedConversations = savedConversations.map(item => item.id === id ? previousSnapshot : item);
       render();
+      showNotice('تعذر تحديث المحادثة: ' + (error.message || 'خطأ غير معروف'));
     }
-    showNotice('تعذر تحديث المحادثة: ' + (error.message || 'خطأ غير معروف'));
     return false;
   } finally {
     conversationFlagRequests.delete(requestKey);
@@ -3164,6 +3173,11 @@ async function assignConversationToProject(conversationId, projectId) {
     showNotice('تعذر تنفيذ النقل: تأكد من تسجيل الدخول.');
     return;
   }
+  const userId = getCurrentUserId();
+  if (!userId) {
+    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+    return;
+  }
   const conversation = savedConversations.find(item => item.id === conversationId);
   if (!conversation) {
     showNotice('لم نعثر على المحادثة المطلوبة. حدّث قائمة المحادثات وحاول مجدداً.');
@@ -3179,23 +3193,36 @@ async function assignConversationToProject(conversationId, projectId) {
   const metadata = { ...currentMetadata };
   if (projectId) metadata.project_id = projectId;
   else delete metadata.project_id;
+
   try {
     const { data, error } = await sb.from('conversations')
       .update({ metadata })
       .eq('id', conversationId)
-      .eq('user_id', getCurrentUserId())
+      .eq('user_id', userId)
       .select('id,metadata')
       .maybeSingle();
+
+    if (getCurrentUserId() !== userId) return;
     if (error) throw error;
     if (!data) {
       throw new Error('لم يتم تحديث سجل المحادثة؛ تحقق من صلاحية التعديل أو ملكية السجل.');
     }
-    conversation.metadata = data.metadata || metadata;
+
+    const currentConversation = savedConversations.find(item => item.id === conversationId);
+    if (!currentConversation) {
+      throw new Error('لم تعد المحادثة موجودة في القائمة الحالية؛ حدّث القائمة للتحقق من النتيجة.');
+    }
+    if (projectId && !kelmaProjects.some(project => project.id === projectId)) {
+      throw new Error('تغير المشروع المحدد أثناء النقل؛ حدّث قائمة المشاريع للتحقق من النتيجة.');
+    }
+    currentConversation.metadata = data.metadata || metadata;
     render();
     showNotice(projectId ? 'تم نقل المحادثة إلى المشروع بنجاح.' : 'تم إخراج المحادثة من المشروع.');
   } catch (error) {
     console.error('Assign conversation to project:', error);
-    showNotice('تعذر نقل المحادثة: ' + (error.message || 'حدث خطأ غير معروف'));
+    if (getCurrentUserId() === userId) {
+      showNotice('تعذر نقل المحادثة: ' + (error.message || 'حدث خطأ غير معروف'));
+    }
   }
 }
 
@@ -3986,6 +4013,12 @@ async function renameConversation(id) {
     submit.disabled = true;
     submit.textContent = 'جارٍ الحفظ…';
     const userId = getCurrentUserId();
+    if (!userId) {
+      submit.disabled = false;
+      submit.textContent = 'حفظ الاسم';
+      showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+      return;
+    }
     try {
       const { data, error } = await sb
         .from('conversations')
@@ -4004,9 +4037,13 @@ async function renameConversation(id) {
       showNotice('تم تغيير اسم المحادثة.');
     } catch (error) {
       console.error('Rename conversation:', error);
-      submit.disabled = false;
-      submit.textContent = 'حفظ الاسم';
-      showNotice('تعذرت إعادة التسمية: ' + (error.message || 'خطأ غير معروف'));
+      if (getCurrentUserId() === userId && modal.isConnected) {
+        submit.disabled = false;
+        submit.textContent = 'حفظ الاسم';
+        showNotice('تعذرت إعادة التسمية: ' + (error.message || 'خطأ غير معروف'));
+      } else {
+        modal.remove();
+      }
     }
   });
 
