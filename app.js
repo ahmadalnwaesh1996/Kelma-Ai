@@ -2821,7 +2821,23 @@ async function signOut() {
     messages = [];
     conversationHistory = [];
     currentConversationId = null;
+
+    // Keep the explicit sign-out path consistent with auth identity changes.
+    kelmaProjects = [];
+    activeProjectId = null;
+    projectsLoading = false;
     libraryItems = [];
+    libraryItemsLoading = false;
+    librarySearch = '';
+    libraryFilter = 'all';
+    isTemporaryChat = false;
+
+    chatScrollPositions = {};
+    safeRemoveSessionItem(CHAT_SCROLL_POSITIONS_KEY);
+    pendingConversationScrollRestore = null;
+    pendingConversationSearchJump = null;
+    activeConversationSearch = null;
+
     conversationSearch = '';
     conversationSearchMatchIds = null;
     sidebarSearchOpen = false;
