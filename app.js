@@ -7157,13 +7157,15 @@ async function branchConversationFromMessage(index) {
             newPath,
             mime
           );
-          assertSourceContext();
           if (uploadFailure) {
             throw new Error('تعذر حفظ نسخة المرفق «' + copied.name + '»: ' +
               (uploadFailure.message || 'فشل الرفع.'));
           }
 
+          // Track the uploaded object before checking context so an abort
+          // immediately after upload can still clean up this exact new path.
           copiedStoragePaths.push(newPath);
+          assertSourceContext();
           copied.path = newPath;
         }
 
