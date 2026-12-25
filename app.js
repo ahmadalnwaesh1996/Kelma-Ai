@@ -9176,12 +9176,13 @@ function renderDeveloperPage() {
       : item.action;
     const repairPlan = item.level === 'high' || item.level === 'medium' ? getCopilotRepairPlan(item) : null;
     const repairPlanMarkup = repairPlan
-      ? '<div class="developer-copilot-repair"><div class="developer-copilot-repair-heading"><strong>خطة الإصلاح المقترحة</strong><span>مراجعة قبل التنفيذ</span></div>'
+      ? '<div class="developer-copilot-repair"><div class="developer-copilot-repair-heading"><strong>خطة الإصلاح المقترحة</strong><span>اقتراح أولي · لا تنفيذ</span></div>'
         + '<div class="developer-copilot-repair-row"><b>الملفات المرشحة:</b> ' + escapeHtml(repairPlan.files.length ? repairPlan.files.join('، ') : 'لم يُحدّد ملف بعد؛ يلزم جمع تفاصيل إضافية') + '</div>'
         + (repairPlan.settings.length ? '<div class="developer-copilot-repair-row"><b>الإعدادات ذات الصلة:</b> ' + escapeHtml(repairPlan.settings.join('، ')) + '</div>' : '')
         + '<div class="developer-copilot-repair-row"><b>التعديل المقترح:</b> ' + escapeHtml(repairPlan.change) + '</div>'
         + '<div class="developer-copilot-repair-row"><b>التحقق بعد الإصلاح:</b> ' + escapeHtml(repairPlan.verify) + '</div>'
-        + '<p>' + escapeHtml(repairPlan.caution) + '</p><small>هذه خطة أولية مبنية على نوع المؤشر، وليست فحصاً مباشراً لملفات المصدر ولا تحديداً مؤكداً للسطر المتسبب.</small></div>'
+        + '<div class="developer-copilot-repair-row"><b>مستوى المخاطر:</b> متوسط مبدئياً؛ قد يتأثر الجزء المرتبط بالخدمة إذا طُبّق تعديل غير مناسب. لا يُنفّذ قبل مراجعة الكود واختباره.</div>'
+        + '<p>' + escapeHtml(repairPlan.caution) + '</p><small>الملفات المذكورة مرشّحة وليست مؤكدة. لم يُفحص محتوى ملفات المصدر أو أرقام الأسطر في هذه المرحلة؛ يلزم فحصها قبل اعتماد أي تعديل.</small></div>'
       : '';
     return '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div class="developer-copilot-content"><div class="developer-copilot-insight-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-copilot-priority">' + levelLabel + '</span></div><p>' + escapeHtml(item.evidence) + '</p>' + goodStateMarkup + '<small><b>الخطوة المقترحة:</b> ' + escapeHtml(nextStep) + '</small>' + repairPlanMarkup + reviewLinkMarkup + '</div></article>';
   }).join('');
