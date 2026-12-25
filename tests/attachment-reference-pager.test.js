@@ -120,3 +120,21 @@ test("Storage object path mapping rejects an invalid prefix", () => {
   const { getStorageObjectPaths } = require("../attachment-reference-pager");
   assert.throws(() => getStorageObjectPaths([], ""), /safe folder prefix/);
 });
+
+test("Storage cursor pagination rejects a cursor cycle instead of looping", async () => {
+  const pages = [
+    { objects: [{ id: "a" }], hasNext: true, nextCursor: "cursor-a" },
+    { objects: [{ id: "b" }], hasNext: true, nextCursor: "cursor-b" },
+    { objects: [{ id: "c" }], hasNext: true, nextCursor: "cursor-a" }
+  ];
+  let calls = 0;
+
+  await assert.rejects(
+    require("../attachment-reference-pager").collectStorageObjectsByCursor(
+      async () => pages[calls++],
+      1
+    ),
+    /did not advance/
+  );
+  assert.equal(calls, 3);
+});
