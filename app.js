@@ -2271,6 +2271,13 @@ async function initAuth() {
 
           conversationSearch = '';
           conversationSearchMatchIds = null;
+          conversationSearchExcerpts = new Map();
+          conversationSearchScores = new Map();
+          conversationSearchMessageCount = 0;
+          conversationSearchLoading = false;
+          conversationSearchError = false;
+          if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
+          conversationSearchDebounceTimer = null;
           sidebarSearchOpen = false;
           sidebarOpen = false;
           sidebarShowAll = false;
@@ -2840,6 +2847,13 @@ async function signOut() {
 
     conversationSearch = '';
     conversationSearchMatchIds = null;
+    conversationSearchExcerpts = new Map();
+    conversationSearchScores = new Map();
+    conversationSearchMessageCount = 0;
+    conversationSearchLoading = false;
+    conversationSearchError = false;
+    if (conversationSearchDebounceTimer) clearTimeout(conversationSearchDebounceTimer);
+    conversationSearchDebounceTimer = null;
     sidebarSearchOpen = false;
     sidebarOpen = false;
     sidebarShowAll = false;
