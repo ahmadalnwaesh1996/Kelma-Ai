@@ -57,7 +57,8 @@ const developerProviderFailureCategories = new Set([
   "فشل اختبار مزود الذكاء الاصطناعي",
   "فشل مزود الذكاء الاصطناعي",
   "فشل اختبار اتصال Groq",
-  "فشل اختبار سلسلة Groq الاحتياطية"
+  "فشل اختبار سلسلة Groq الاحتياطية",
+  "فشل اختبار استعادة Gemini بعد Groq"
 ]);
 let developerErrorTotal = 0;
 let lastSearchDiagnostics = null;
