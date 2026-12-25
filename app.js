@@ -6777,27 +6777,77 @@ async function switchAnswerVersion(index, direction) {
 }
 
 async function branchConversationFromMessage(index) {
-  if (isSending || isTemporaryChat || !currentSession || !sb || !currentConversationId) { showNotice('تفريع المحادثة متاح للمحادثات المحفوظة بعد تسجيل الدخول.'); return; }
-  const sourceId = currentConversationId, prefix = messages.slice(0, index + 1);
-  if (!prefix.length) return;
+  if (isSending || isTemporaryChat || !currentSession || !sb || !currentConversationId) {
+    showNotice('تفريع المحادثة متاح للمحادثات المحفوظة بعد تسجيل الدخول.');
+    return;
+  }
+
+  const sourceId = currentConversationId;
+  const sourceUserId = getCurrentUserId();
+  const prefix = messages.slice(0, index + 1);
+  if (!prefix.length || !sourceUserId) return;
+
   let createdId = null;
+  const copiedStoragePaths = [];
+
   try {
     showConversationLoading('جارٍ إنشاء محادثة متفرعة...');
     const titleBase = savedConversations.find(item => item.id === sourceId)?.title || 'محادثة';
-    const { data: created, error: createError } = await sb.from('conversations').insert({ user_id: getCurrentUserId(), title: ('فرع: ' + titleBase).slice(0, 80), metadata: { branchOf: sourceId, branchMessageIndex: index, containsSharedAttachments: prefix.some(item => normalizeAttachments(item.attachments).length > 0) } }).select('id').single();
+    const { data: created, error: createError } = await sb.from('conversations')
+      .insert({
+        user_id: sourceUserId,
+        title: ('فرع: ' + titleBase).slice(0, 80),
+        metadata: { branchOf: sourceId, branchMessageIndex: index }
+      })
+      .select('id')
+      .single();
     if (createError) throw createError;
     createdId = created.id;
+
     const newRows = [];
     for (const item of prefix) {
-      const copiedAttachments = normalizeAttachments(item.attachments).map(file => ({
-        name: file.name || 'ملف مرفق',
-        type: file.type || '',
-        size: Number(file.size) || 0,
-        icon: file.icon || '',
-        ...(file.path ? { path: file.path } : {}),
-        ...(file.extractedText ? { extractedText: file.extractedText } : {}),
-        ...(file.uploadError ? { uploadError: file.uploadError } : {})
-      }));
+      const copiedAttachments = [];
+
+      for (const file of normalizeAttachments(item.attachments)) {
+        const copied = {
+          name: file.name || 'ملف مرفق',
+          type: file.type || '',
+          size: Number(file.size) || 0,
+          icon: file.icon || '',
+          ...(file.extractedText ? { extractedText: file.extractedText } : {}),
+          ...(file.uploadError ? { uploadError: file.uploadError } : {})
+        };
+
+        if (file.path) {
+          // كل فرع يحصل على نسخة مستقلة؛ حذف الأصل لا يؤثر في مرفقات الفرع.
+          const { data: blob, error: downloadError } = await sb.storage
+            .from(ATTACHMENTS_BUCKET)
+            .download(file.path);
+          if (downloadError || !blob) {
+            throw new Error('تعذر نسخ المرفق «' + copied.name + '»: ' +
+              (downloadError?.message || 'الملف الأصلي غير متاح.'));
+          }
+
+          const mime = String(file.type || blob.type || 'application/octet-stream');
+          const extension = getFileExtension(copied.name) || 'bin';
+          const newPath = `${sourceUserId}/${createdId}/${makeUniqueId()}.${extension}`;
+          const uploadFailure = await uploadSingleAttachment(
+            new File([blob], copied.name, { type: mime, lastModified: Date.now() }),
+            newPath,
+            mime
+          );
+          if (uploadFailure) {
+            throw new Error('تعذر حفظ نسخة المرفق «' + copied.name + '»: ' +
+              (uploadFailure.message || 'فشل الرفع.'));
+          }
+
+          copiedStoragePaths.push(newPath);
+          copied.path = newPath;
+        }
+
+        copiedAttachments.push(copied);
+      }
+
       const { data, error } = await sb.from('messages').insert({
         conversation_id: createdId,
         role: item.role,
@@ -6808,18 +6858,58 @@ async function branchConversationFromMessage(index) {
       if (error) throw error;
       newRows.push(data);
     }
-    const { error: updateError } = await sb.from('conversations').update({ updated_at: new Date().toISOString() }).eq('id', createdId).eq('user_id', getCurrentUserId());
+
+    const { error: updateError } = await sb.from('conversations')
+      .update({ updated_at: new Date().toISOString() })
+      .eq('id', createdId)
+      .eq('user_id', sourceUserId);
     if (updateError) throw updateError;
+
     rememberCurrentConversationScroll();
     currentConversationId = createdId;
-    messages = newRows.map(row => ({ id: row.id, role: row.role, content: row.content || '', attachments: normalizeAttachments(row.attachments), metadata: row.metadata || {} }));
-    rebuildConversationHistory(); activeConversationSearch = null; pendingConversationSearchJump = null; chatMenuOpen = false;
-    await loadSavedConversations(false); hideConversationLoading(); page = 'chat'; sidebarOpen = false; render();
-    showNotice('تم إنشاء محادثة متفرعة مع الاحتفاظ بالسياق والمرفقات حتى الرسالة المحددة. الملفات الأصلية لم تُنسخ أو تُحذف.');
+    messages = newRows.map(row => ({
+      id: row.id,
+      role: row.role,
+      content: row.content || '',
+      attachments: normalizeAttachments(row.attachments),
+      metadata: row.metadata || {}
+    }));
+    rebuildConversationHistory();
+    activeConversationSearch = null;
+    pendingConversationSearchJump = null;
+    chatMenuOpen = false;
+    await loadSavedConversations(false);
+    hideConversationLoading();
+    page = 'chat';
+    sidebarOpen = false;
+    render();
+    showNotice('تم إنشاء محادثة متفرعة بنسخ مستقلة من المرفقات؛ يمكنك حذف الأصل أو الفرع دون التأثير في الآخر.');
   } catch (error) {
     hideConversationLoading();
-    if (createdId) { try { await sb.from('conversations').delete().eq('id', createdId).eq('user_id', getCurrentUserId()); } catch {} }
-    console.error('Branch conversation failed:', error); showNotice('تعذر إنشاء المحادثة المتفرعة: ' + (error.message || 'خطأ غير معروف'));
+    let branchDeleted = !createdId;
+    if (createdId) {
+      try {
+        const { error: deleteError } = await sb.from('conversations')
+          .delete()
+          .eq('id', createdId)
+          .eq('user_id', sourceUserId);
+        if (deleteError) throw deleteError;
+        branchDeleted = true;
+      } catch (deleteError) {
+        console.error('Could not remove incomplete branch:', deleteError);
+      }
+    }
+
+    if (branchDeleted && copiedStoragePaths.length) {
+      try {
+        await removeUnreferencedStoragePaths(copiedStoragePaths);
+      } catch (cleanupError) {
+        console.warn('Could not clean copied branch attachments:', cleanupError);
+      }
+    }
+
+    console.error('Branch conversation failed:', error);
+    showNotice('تعذر إنشاء المحادثة المتفرعة: ' + (error.message || 'خطأ غير معروف'));
   }
 }
 
