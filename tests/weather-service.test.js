@@ -73,15 +73,15 @@ test("falls back to MET Norway forecast when Open-Meteo is unavailable", async (
   const originalFetch = global.fetch;
   const requested = [];
   global.fetch = async (input, options = {}) => {
-    const url = String(input);
-    requested.push(url);
-    if (url.includes("geocoding-api.open-meteo.com")) {
+    const url = new URL(String(input));
+    requested.push(url.toString());
+    if (url.hostname === "geocoding-api.open-meteo.com") {
       return new Response(JSON.stringify({ results: [{ name: "Fallback Test City", country: "Test", latitude: 31.0, longitude: 35.0, timezone: "Asia/Amman" }] }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (url.includes("api.open-meteo.com/v1/forecast")) {
+    if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/forecast") {
       return new Response("temporarily unavailable", { status: 503 });
     }
-    if (url.includes("wttr.in/")) {
+    if (url.hostname === "wttr.in" && url.pathname.length > 1) {
       return new Response(JSON.stringify({
         current_condition: [{
           lang_ar: [{ value: "سماء صافية" }],
@@ -90,7 +90,7 @@ test("falls back to MET Norway forecast when Open-Meteo is unavailable", async (
         }]
       }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (url.includes("api.met.no/weatherapi/locationforecast")) {
+    if (url.hostname === "api.met.no" && url.pathname.startsWith("/weatherapi/locationforecast")) {
       return new Response(JSON.stringify({ properties: { timeseries: [
         { time: "2026-12-22T20:00:00Z", data: { instant: { details: { air_temperature: 14 } }, next_6_hours: { summary: { symbol_code: "partlycloudy_day" }, details: { precipitation_amount: 0 } } } },
         { time: "2026-12-22T22:30:00Z", data: { instant: { details: { air_temperature: 22 } }, next_1_hours: { summary: { symbol_code: "cloudy_day" }, details: { precipitation_amount: 0.5 } } } },
@@ -106,7 +106,7 @@ test("falls back to MET Norway forecast when Open-Meteo is unavailable", async (
     assert.match(result.answer, /wttr\.in للحالة الحالية وMET Norway للتوقعات/);
     assert.match(result.answer, /2026-12-22/);
     assert.match(result.answer, /22°C/);
-    assert.ok(requested.some(url => url.includes("api.met.no/weatherapi/locationforecast")));
+    assert.ok(requested.some(value => { const url = new URL(value); return url.hostname === "api.met.no" && url.pathname.startsWith("/weatherapi/locationforecast"); }));
   } finally {
     global.fetch = originalFetch;
   }
@@ -116,15 +116,15 @@ test("keeps wttr.in daily forecasts when MET Norway is unavailable", async () =>
   const originalFetch = global.fetch;
   const requested = [];
   global.fetch = async (input) => {
-    const url = String(input);
-    requested.push(url);
-    if (url.includes("geocoding-api.open-meteo.com")) {
+    const url = new URL(String(input));
+    requested.push(url.toString());
+    if (url.hostname === "geocoding-api.open-meteo.com") {
       return new Response(JSON.stringify({ results: [{ name: "Wttr Backup Only City", country: "Test", latitude: 31.0, longitude: 35.0, timezone: "Asia/Amman" }] }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (url.includes("api.open-meteo.com/v1/forecast")) {
+    if (url.hostname === "api.open-meteo.com" && url.pathname === "/v1/forecast") {
       return new Response("temporarily unavailable", { status: 503 });
     }
-    if (url.includes("wttr.in/")) {
+    if (url.hostname === "wttr.in" && url.pathname.length > 1) {
       return new Response(JSON.stringify({
         current_condition: [{ lang_ar: [{ value: "سماء صافية" }], temp_C: "16", FeelsLikeC: "14", humidity: "45", windspeedKmph: "8", precipMM: "0", localObsDateTime: "2026-12-22 09:30 AM" }],
         weather: [
@@ -134,7 +134,7 @@ test("keeps wttr.in daily forecasts when MET Norway is unavailable", async () =>
         ]
       }), { status: 200, headers: { "content-type": "application/json" } });
     }
-    if (url.includes("api.met.no/weatherapi/locationforecast")) {
+    if (url.hostname === "api.met.no" && url.pathname.startsWith("/weatherapi/locationforecast")) {
       return new Response("temporarily unavailable", { status: 503 });
     }
     throw new Error("Unexpected weather request: " + url);
@@ -147,7 +147,7 @@ test("keeps wttr.in daily forecasts when MET Norway is unavailable", async () =>
     assert.match(result.answer, /توقعات الأيام القادمة \(3 أيام متاحة\)/);
     assert.match(result.answer, /احتمال الهطول/);
     assert.match(result.answer, /30%/);
-    assert.ok(requested.some(url => url.includes("api.met.no/weatherapi/locationforecast")));
+    assert.ok(requested.some(value => { const url = new URL(value); return url.hostname === "api.met.no" && url.pathname.startsWith("/weatherapi/locationforecast"); }));
   } finally {
     global.fetch = originalFetch;
   }
