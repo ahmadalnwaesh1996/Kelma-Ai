@@ -298,6 +298,23 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(corruptDocx.status, 400);
   assert.match((await corruptDocx.json()).error, /ملف Office المضغوط غير صالح/);
 
+  // A ZIP signature alone must not make a corrupt XLSX archive acceptable.
+  const corruptXlsxForm = new FormData();
+  corruptXlsxForm.append(
+    "files",
+    new Blob([Buffer.from([0x50, 0x4b, 0x03, 0x04, 0x00, 0x00, 0x00, 0x00])], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }),
+    "corrupt.xlsx"
+  );
+  const corruptXlsx = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: corruptXlsxForm
+  });
+  assert.equal(corruptXlsx.status, 400);
+  assert.match((await corruptXlsx.json()).error, /ملف Office المضغوط غير صالح/);
+
   // Reject more than five files in one request.
   const tooManyFilesForm = new FormData();
   for (let index = 0; index < 6; index++) {
