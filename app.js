@@ -9121,7 +9121,7 @@ function renderDeveloperPage() {
     const targetSection = getCopilotTargetSection(item);
     const targetLabel = copilotTargetLabels[targetSection] || 'القسم المرتبط';
     const reviewLinkMarkup = item.level === 'high' || item.level === 'medium'
-      ? '<button type="button" class="developer-copilot-review" onclick="setDeveloperSection(\\'' + targetSection + '\\')">فتح ' + escapeHtml(targetLabel) + ' <span aria-hidden="true">←</span></button>'
+      ? '<button type="button" class="developer-copilot-review" onclick="setDeveloperSection(' + "'" + targetSection + "'" + ')">فتح ' + escapeHtml(targetLabel) + ' <span aria-hidden="true">←</span></button>'
       : '';
     const goodStateMarkup = item.level === 'good'
       ? '<div class="developer-copilot-facts"><span><b>نطاق الفحص:</b> المؤشرات والسجلات المتاحة في آخر تحديث.</span><span><b>الخدمات التي اجتازت الفحص:</b> ' + escapeHtml(healthyServices.length ? healthyServices.join('، ') : 'لم تتوفر خدمة مؤكدة الحالة في هذا التحديث') + '</span>' + (pendingServices.length ? '<span><b>خدمات لم يكتمل اختبارها:</b> ' + escapeHtml(pendingServices.join('، ')) + '</span>' : '') + '<span><b>النتيجة:</b> لم ترصد قواعد التنبيه المحلية مشكلة بارزة ضمن البيانات المتاحة.</span></div>'
