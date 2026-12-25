@@ -36,6 +36,20 @@ test("progress updates preserve the original owner and hide internal metadata", 
   assert.equal(store.getForOwner("search-update-123456", "user-b"), null);
 });
 
+test("an existing search ID cannot be reassigned to another owner", () => {
+  const store = new SearchProgressStore();
+  store.set("search-reassign-123456", { stage: "searching" }, "user-a");
+
+  assert.equal(store.set("search-reassign-123456", { stage: "hijacked" }, "user-b"), false);
+  assert.equal(store.set("search-reassign-123456", { stage: "guest" }, null), false);
+  assert.deepEqual(
+    store.getForOwner("search-reassign-123456", "user-a"),
+    { stage: "searching" }
+  );
+  assert.equal(store.getForOwner("search-reassign-123456", "user-b"), null);
+  assert.equal(store.getForOwner("search-reassign-123456", null), null);
+});
+
 test("expired entries are removed and capacity remains bounded", () => {
   let now = 1000;
   const store = new SearchProgressStore({ ttlMs: 100, maxEntries: 2, now: () => now });
