@@ -421,6 +421,11 @@ function exportDeveloperAlertRecords() {
   showNotice('تم تصدير ' + records.length + ' تنبيه بصيغة JSON.');
 }
 
+function getEffectiveDeveloperAlertStatus(record) {
+  const status = ['new', 'reviewing', 'resolved'].includes(record?.status) ? record.status : 'new';
+  return record?.is_active === true && status === 'resolved' ? 'new' : status;
+}
+
 function getDeveloperAlertService(item) {
   const title = String(item?.title || '');
   return /ذكاء اصطناعي|المزوّد/i.test(title) ? 'مزوّد الذكاء الاصطناعي'
@@ -9171,7 +9176,7 @@ function renderDeveloperPage() {
     else if (memoryState === 'moderate') addDeveloperAlert('medium', 'استهلاك الذاكرة أعلى من المعتاد', 'استخدام الذاكرة عند ' + heapPercent + '% من الحد التقريبي.', 'تابع المؤشر في الفحوصات القادمة للتأكد من عدم استمرار الارتفاع.', heapPercent + '%');
     if (performanceState === 'slow') addDeveloperAlert('high', 'مدة تنفيذ الفحوصات مرتفعة', 'متوسط مدة تنفيذ الفحوصات المسجلة ' + performanceAverage + ' مللي ثانية.', 'قارن الفحوصات الأخيرة بسجل الأداء وافحص حالة الخادم والمزوّد.', performanceAverage + ' ms');
     else if (performanceState === 'moderate') addDeveloperAlert('medium', 'مدة تنفيذ الفحوصات متوسطة', 'متوسط مدة تنفيذ الفحوصات المسجلة ' + performanceAverage + ' مللي ثانية.', 'تابع متوسط الاستجابة في الفحوصات التالية.', performanceAverage + ' ms');
-    if (performanceTrendState === 'slower') addDeveloperAlert('high', 'ارتفاع حديث في مدة التنفيذ', 'ارتفع متوسط مدة آخر الفحوصات بنسبة ' + performanceTrendPercent + '% مقارنة بالمجموعة السابقة.', 'راجع سجل مدد التنفيذ لمعرفة ما إذا كان الارتفاع مستمراً أو مرتبطاً بفحص منفرد.', '+' + performanceTrendPercent + '%');
+    if (performanceTrendState === 'slower') addDeveloperAlert('high', 'ارتفاع حديث في مدة التنفيذ', 'ارتفع متوسط آخر ' + latestPerformanceTimes.length + ' فحوصات إلى ' + latestPerformanceAverage + ' ms مقابل ' + previousPerformanceAverage + ' ms في ' + previousPerformanceTimes.length + ' فحوصات سابقة (' + performanceTrendPercent + '%).', 'قارن العينتين؛ حجم كل عينة محدود ولا يكفي وحده لإثبات عطل أو تحديد سببه.', '+' + performanceTrendPercent + '%');
     if (performanceSuccessState === 'slow') addDeveloperAlert('high', 'انخفاض نجاح الفحوصات', 'نسبة نجاح الفحوصات المسجلة ' + performanceSuccessRate + '%.', 'افحص نتائج الفحوصات الفاشلة وسجل الأخطاء لتحديد نطاق المشكلة.', performanceSuccessRate + '% نجاح');
     else if (performanceSuccessState === 'moderate') addDeveloperAlert('medium', 'بعض الفحوصات لم تنجح', 'نسبة النجاح المسجلة ' + performanceSuccessRate + '%.', 'راجع الفحوصات غير الناجحة وتابع النسبة بعد الفحص التالي.', performanceSuccessRate + '% نجاح');
     if (providerErrorCount > 0) addDeveloperAlert(providerErrorCount >= 3 ? 'high' : 'medium', 'إخفاقات مزوّد الذكاء الاصطناعي', 'سُجلت إخفاقات للمزوّد خلال آخر 15 دقيقة.', 'راجع سجل المزود واختبر الاتصال من أدوات التشخيص عند الحاجة.', providerErrorCount + ' إخفاق');
@@ -9249,7 +9254,7 @@ function renderDeveloperPage() {
       level: 'medium',
       title: 'فحوصات خدمات تحتاج إلى تحديث',
       evidence: staleServicesForCopilot.map(item => item.title + ' (' + item.age + ')').join('؛ ') + '. نجاح الاختبار السابق لا يؤكد الحالة الحالية.',
-      action: 'أعد اختبار الخدمات القديمة، وخصوصاً مزود الذكاء الاصطناعي والبحث المباشر، قبل وصفها بأنها اجتازت الفحص الحالي.'
+      action: 'أعد اختبار الخدمات التي تحتاج إلى تحديث فقط: ' + staleServicesForCopilot.map(item => item.title).join('، ') + '. لا تُعد الخدمات ذات الفحص الحديث ضمن هذه التوصية.'
     });
     if (unknownServicesForCopilot.length) copilotInsights.push({
       level: 'info',
@@ -9394,13 +9399,13 @@ function renderDeveloperPage() {
     return '<article class="developer-alert-item is-' + item.priority + '"><span class="developer-alert-symbol" aria-hidden="true">' + (item.priority === 'high' ? '!' : item.priority === 'medium' ? '•' : 'i') + '</span><div class="developer-alert-copy"><div class="developer-alert-title"><strong>' + escapeHtml(item.title) + '</strong><span>' + priorityLabel + '</span></div><p>' + escapeHtml(item.detail) + '</p><div class="developer-alert-meta"><span>الخدمة: ' + escapeHtml(service) + '</span><span>وقت الرصد: ' + escapeHtml(checked || 'وقت الفحص غير متاح') + '</span></div><small class="developer-alert-recommendation"><b>التوصية:</b> ' + escapeHtml(item.recommendation) + '</small><button type="button" class="developer-alert-review" onclick="setDeveloperSection(\'' + targetSection + '\')">مراجعة التفاصيل والسجلات <span aria-hidden="true">←</span></button></div>' + (item.metric ? '<span class="developer-alert-metric">' + escapeHtml(item.metric) + '</span>' : '') + '</article>';
   }).join('');
   syncDeveloperAlertRecords(developerAlerts);
-  const activeNewAlertCount = developerAlertRecords.filter(item => item.is_active && item.status === 'new').length;
+  const activeNewAlertCount = developerAlertRecords.filter(item => item.is_active && getEffectiveDeveloperAlertStatus(item) === 'new').length;
   const alertStatusLabels = { new: 'جديد', reviewing: 'قيد المتابعة', resolved: 'تمت المعالجة' };
   const alertStats = {
     total: developerAlertRecords.length,
-    new: developerAlertRecords.filter(item => item.status === 'new').length,
-    reviewing: developerAlertRecords.filter(item => item.status === 'reviewing').length,
-    resolved: developerAlertRecords.filter(item => item.status === 'resolved').length
+    new: developerAlertRecords.filter(item => getEffectiveDeveloperAlertStatus(item) === 'new').length,
+    reviewing: developerAlertRecords.filter(item => getEffectiveDeveloperAlertStatus(item) === 'reviewing').length,
+    resolved: developerAlertRecords.filter(item => getEffectiveDeveloperAlertStatus(item) === 'resolved').length
   };
   const alertResolutionRate = alertStats.total ? Math.round(alertStats.resolved / alertStats.total * 100) : 0;
   const alertTrendDays = Array.from({ length: 7 }, (_, index) => {
@@ -9419,7 +9424,7 @@ function renderDeveloperPage() {
   });
   const alertTrendMax = Math.max(1, ...alertTrendDays.map(day => day.count));
   const activeAlertAnalysisRecords = developerAlertRecords
-    .filter(item => item.is_active === true && item.status !== 'resolved')
+    .filter(item => item.is_active === true)
     .sort((left, right) => {
       const rank = { high: 0, medium: 1, info: 2 };
       return (rank[left.priority] ?? 3) - (rank[right.priority] ?? 3)
@@ -9480,12 +9485,13 @@ function renderDeveloperPage() {
     : '<div class="developer-alert-insights"><div class="developer-alert-insights-heading"><div><strong>تحليلات التنبيهات</strong><span>ملخص مباشر للسجلات المحفوظة</span></div><span class="developer-alert-insights-period">آخر 7 أيام</span></div><div class="developer-alert-stat-grid"><article><span>إجمالي التنبيهات</span><strong>' + alertStats.total + '</strong></article><article class="is-new"><span>جديدة</span><strong>' + alertStats.new + '</strong></article><article class="is-reviewing"><span>قيد المعالجة</span><strong>' + alertStats.reviewing + '</strong></article><article class="is-resolved"><span>تمت معالجتها</span><strong>' + alertStats.resolved + '</strong></article></div><div class="developer-alert-resolution"><div><span>نسبة المعالجة</span><strong>' + alertResolutionRate + '%</strong></div><div class="developer-alert-resolution-track"><span style="width:' + alertResolutionRate + '%"></span></div></div><div class="developer-alert-trend"><div class="developer-alert-trend-heading"><strong>التنبيهات المرصودة يومياً</strong><span>حسب تاريخ أول رصد</span></div><div class="developer-alert-trend-bars">' + alertTrendDays.map(day => '<div class="developer-alert-trend-day"><strong>' + day.count + '</strong><span class="developer-alert-trend-bar" style="height:' + Math.max(day.count ? 10 : 3, Math.round(day.count / alertTrendMax * 72)) + 'px"></span><small>' + escapeHtml(day.label) + '</small></div>').join('') + '</div></div><p class="developer-alert-stats-note">تعتمد الأرقام على السجلات المحفوظة المحمّلة حالياً. يوضح المخطط تاريخ أول رصد لكل تنبيه، وليس عدد مرات تكراره.</p>' + developerAlertAnalysisMarkup + '</div>';
   const developerAlertManagementMarkup = developerAlertRecords.length
     ? developerAlertRecords.slice(0, 30).map(record => {
-        const status = alertStatusLabels[record.status] ? record.status : 'new';
+        const status = getEffectiveDeveloperAlertStatus(record);
+        const wasReopenedInView = record.is_active === true && record.status === 'resolved';
         const relatedHistory = developerAlertHistory.filter(entry => entry.alert_key === record.alert_key).slice(0, 8);
         const historyMarkup = relatedHistory.length
           ? '<ol class="developer-alert-history-list">' + relatedHistory.map(entry => '<li><span>' + escapeHtml(alertStatusLabels[entry.previous_status] || 'بداية المتابعة') + ' ← ' + escapeHtml(alertStatusLabels[entry.new_status] || entry.new_status) + '</span><time>' + escapeHtml(new Date(entry.changed_at).toLocaleString('ar-JO')) + '</time></li>').join('') + '</ol>'
           : '<p class="developer-alert-history-empty">لا توجد تغييرات مسجلة بعد.</p>';
-        return '<article class="developer-alert-record is-' + escapeHtml(record.priority) + '" data-developer-alert-record data-alert-key="' + escapeHtml(record.alert_key) + '" data-status="' + escapeHtml(status) + '" data-priority="' + escapeHtml(record.priority || 'info') + '" data-last-seen="' + escapeHtml(record.last_seen || record.first_seen || '') + '" data-search="' + escapeHtml((String(record.title || '') + ' ' + String(record.service || '') + ' ' + String(record.detail || '')).toLocaleLowerCase('ar')) + '"><div class="developer-alert-record-main"><div><strong>' + escapeHtml(record.title) + '</strong><p>' + escapeHtml(record.service) + ' · أول رصد: ' + escapeHtml(new Date(record.first_seen).toLocaleString('ar-JO')) + ' · آخر رصد: ' + escapeHtml(new Date(record.last_seen).toLocaleString('ar-JO')) + (record.resolved_at ? ' · تمت المعالجة: ' + escapeHtml(new Date(record.resolved_at).toLocaleString('ar-JO')) : '') + '</p></div><div class="developer-alert-record-tags"><span class="developer-alert-status is-' + status + '">' + alertStatusLabels[status] + '</span><span class="developer-alert-activity ' + (record.is_active ? 'is-active' : '') + '">' + (record.is_active ? 'نشط في آخر فحص' : 'لم يظهر في آخر فحص') + '</span></div></div><p class="developer-alert-record-detail">' + escapeHtml(record.detail || '') + '</p><label class="developer-alert-status-control"><span>حالة المعالجة</span><select aria-label="تحديث حالة التنبيه" onchange="updateDeveloperAlertStatus(\'' + escapeHtml(record.alert_key) + '\',this.value)" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '><option value="new" ' + (status === 'new' ? 'selected' : '') + '>جديد</option><option value="reviewing" ' + (status === 'reviewing' ? 'selected' : '') + '>قيد المتابعة</option><option value="resolved" ' + (status === 'resolved' ? 'selected' : '') + '>تمت المعالجة</option></select></label><details class="developer-alert-history"><summary>سجل تغيّر الحالة (' + relatedHistory.length + ')</summary>' + historyMarkup + '</details>' + (record.service === 'اختبار نظام التنبيهات' && record.title === 'اختبار نظام التنبيهات' ? '<button type="button" class="developer-alert-test-delete" onclick="deleteDeveloperTestAlert(\'' + escapeHtml(record.alert_key) + '\')" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '>حذف التنبيه التجريبي</button>' : '') + '</article>';
+        return '<article class="developer-alert-record is-' + escapeHtml(record.priority) + '" data-developer-alert-record data-alert-key="' + escapeHtml(record.alert_key) + '" data-status="' + escapeHtml(status) + '" data-priority="' + escapeHtml(record.priority || 'info') + '" data-last-seen="' + escapeHtml(record.last_seen || record.first_seen || '') + '" data-search="' + escapeHtml((String(record.title || '') + ' ' + String(record.service || '') + ' ' + String(record.detail || '')).toLocaleLowerCase('ar')) + '"><div class="developer-alert-record-main"><div><strong>' + escapeHtml(record.title) + '</strong><p>' + escapeHtml(record.service) + ' · أول رصد: ' + escapeHtml(new Date(record.first_seen).toLocaleString('ar-JO')) + ' · آخر رصد: ' + escapeHtml(new Date(record.last_seen).toLocaleString('ar-JO')) + (record.resolved_at ? ' · تمت المعالجة: ' + escapeHtml(new Date(record.resolved_at).toLocaleString('ar-JO')) : '') + '</p></div><div class="developer-alert-record-tags"><span class="developer-alert-status is-' + status + '">' + alertStatusLabels[status] + '</span><span class="developer-alert-activity ' + (record.is_active ? 'is-active' : '') + '">' + (record.is_active ? (wasReopenedInView ? 'عاد للظهور · يحتاج معالجة' : 'نشط في آخر فحص') : 'لم يظهر في آخر فحص') + '</span></div></div><p class="developer-alert-record-detail">' + escapeHtml(record.detail || '') + '</p><label class="developer-alert-status-control"><span>حالة المعالجة</span><select aria-label="تحديث حالة التنبيه" onchange="updateDeveloperAlertStatus(\'' + escapeHtml(record.alert_key) + '\',this.value)" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '><option value="new" ' + (status === 'new' ? 'selected' : '') + '>جديد</option><option value="reviewing" ' + (status === 'reviewing' ? 'selected' : '') + '>قيد المتابعة</option><option value="resolved" ' + (status === 'resolved' ? 'selected' : '') + '>تمت المعالجة</option></select></label><details class="developer-alert-history"><summary>سجل تغيّر الحالة (' + relatedHistory.length + ')</summary>' + historyMarkup + '</details>' + (record.service === 'اختبار نظام التنبيهات' && record.title === 'اختبار نظام التنبيهات' ? '<button type="button" class="developer-alert-test-delete" onclick="deleteDeveloperTestAlert(\'' + escapeHtml(record.alert_key) + '\')" ' + (developerAlertUpdatingKey ? 'disabled' : '') + '>حذف التنبيه التجريبي</button>' : '') + '</article>';
       }).join('')
     : '<div class="developer-alerts-empty"><strong>لا توجد تنبيهات محفوظة بعد</strong><p>ستُحفظ التنبيهات تلقائياً بعد اكتمال أول مزامنة للتشخيص.</p></div>';
   return `
