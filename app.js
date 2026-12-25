@@ -6615,11 +6615,21 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
     const isTablePrompt = /(?:^|\s)(?:جدول|جداول|جدولاً|جداولاً|table|tables)(?:$|\s|[،,.!?؟؛:])/i.test(messageText);
     const useStreamingChat = !webSearchEnabled && !files.length && !images.length &&
       !attachmentsText.trim() && !isOpenRouterDiagnostic && !isTablePrompt;
+    const requestHeaders = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
+    if (
+      requestConversationVersion !== openConversationRequest ||
+      requestConversationId !== currentConversationId ||
+      requestUserId !== getCurrentUserId() ||
+      page !== 'chat' ||
+      controller.signal.aborted
+    ) {
+      throw new DOMException('تغير سياق الحساب أو المحادثة قبل إرسال الطلب؛ أوقفنا الإرسال لحماية بياناتك.', 'AbortError');
+    }
     let response = await fetch(
       API_URL + (webSearchEnabled ? '/api/search' : (useStreamingChat ? '/api/chat/stream' : '/api/chat')),
       {
         method: 'POST',
-        headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
+        headers: requestHeaders,
         signal: controller.signal,
         body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, userPrompt: messageText, history: previousHistory, images, attachmentsText, ...(searchId ? { searchId } : {}) })
       }
@@ -6744,9 +6754,19 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
       stopSearchProgressPolling();
       searchProgress = null;
       render();
+      const fallbackHeaders = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
+      if (
+        requestConversationVersion !== openConversationRequest ||
+        requestConversationId !== currentConversationId ||
+        requestUserId !== getCurrentUserId() ||
+        page !== 'chat' ||
+        controller.signal.aborted
+      ) {
+        throw new DOMException('تغير سياق الحساب أو المحادثة قبل إرسال الطلب الاحتياطي؛ أوقفناه لحماية بياناتك.', 'AbortError');
+      }
       response = await fetch(API_URL + '/api/chat', {
         method: 'POST',
-        headers: await getApiAuthHeaders({ 'Content-Type': 'application/json' }),
+        headers: fallbackHeaders,
         signal: controller.signal,
         body: JSON.stringify({ message: isOpenRouterDiagnostic ? messageText.trim() : enhancedMessageText, userPrompt: messageText, history: previousHistory, images, attachmentsText })
       });
