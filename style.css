@@ -31650,3 +31650,43 @@ html[data-app-theme="light"] #view .developer-page > .developer-page-heading .de
 #view .developer-copilot-content{min-width:0}
 @media(max-width:560px){#view .developer-copilot-summary{grid-template-columns:repeat(2,minmax(0,1fr))}#view .developer-copilot-insight-top{align-items:flex-start;flex-direction:column;gap:5px}}
 html[data-theme="light"] #view .developer-copilot-facts{background:rgba(15,23,42,.035)}
+
+
+/* 2.8.208 — actionable links from Copilot findings to the relevant developer section. */
+#view .developer-page .developer-copilot-review{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  width:max-content;
+  max-width:100%;
+  min-height:36px;
+  margin-top:10px;
+  padding:7px 13px;
+  border:1px solid rgba(196,245,43,.28);
+  border-radius:10px;
+  background:rgba(196,245,43,.08);
+  color:var(--accent,#c4f52b);
+  font:inherit;
+  font-size:12px;
+  font-weight:700;
+  cursor:pointer;
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+#view .developer-page .developer-copilot-review:hover{
+  background:rgba(196,245,43,.14);
+  border-color:rgba(196,245,43,.48);
+}
+#view .developer-page .developer-copilot-review:active{transform:translateY(1px)}
+#view .developer-page .developer-copilot-review:focus-visible{
+  outline:2px solid var(--accent,#c4f52b);
+  outline-offset:3px;
+}
+html[data-theme="light"] #view .developer-page .developer-copilot-review{
+  color:#536d00;
+  background:rgba(120,150,0,.07);
+  border-color:rgba(100,125,0,.22);
+}
+@media(max-width:560px){
+  #view .developer-page .developer-copilot-review{min-height:38px;padding:8px 12px}
+}
