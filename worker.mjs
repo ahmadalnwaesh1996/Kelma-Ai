@@ -153,12 +153,12 @@ export async function handleRequest(request, env) {
     if (clientIp) headers.set("X-Kelma-Client-IP", clientIp);
     headers.set("Cache-Control", "no-store");
 
-    const upstreamRequest = new Request(target.toString(), {
-      method: request.method,
-      headers,
-      body: request.body,
-      redirect: "manual",
-      signal: request.signal
+    const upstreamBase = new Request(target.toString(), request);
+    const upstreamHeaders = new Headers(upstreamBase.headers);
+    for (const [name, value] of headers) upstreamHeaders.set(name, value);
+    const upstreamRequest = new Request(upstreamBase, {
+      headers: upstreamHeaders,
+      redirect: "manual"
     });
     const upstream = await fetch(upstreamRequest);
     return appendCookie(upstream, visitor.cookieValue);
