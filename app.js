@@ -3905,10 +3905,11 @@ async function openSavedConversation(id) {
 }
 
 /* حذف ملفات المحادثة من Storage (بعد حذفها من قاعدة البيانات) */
-async function removeConversationFiles(conversationId) {
-  const userId = getCurrentUserId();
+async function removeConversationFiles(conversationId, expectedUserId = getCurrentUserId()) {
+  const userId = expectedUserId;
 
   if (!sb || !userId || !conversationId) return;
+  KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
 
   try {
     const folder = `${userId}/${conversationId}`;
@@ -3918,17 +3919,13 @@ async function removeConversationFiles(conversationId) {
 
     // Storage يعيد النتائج على صفحات؛ تابع حتى الوصول إلى آخر صفحة.
     while (true) {
-      if (getCurrentUserId() !== userId) {
-        throw new Error('تغير الحساب أثناء فحص مرفقات المحادثة؛ أوقفنا التنظيف.');
-      }
+      KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
       const { data, error } = await sb.storage
         .from(ATTACHMENTS_BUCKET)
         .list(folder, { limit: pageSize, offset });
 
       if (error) throw error;
-      if (getCurrentUserId() !== userId) {
-        throw new Error('تغير الحساب أثناء فحص مرفقات المحادثة؛ أوقفنا التنظيف.');
-      }
+      KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
 
       const page = (data || [])
         .filter(item => item?.name && item.id)
@@ -3941,6 +3938,7 @@ async function removeConversationFiles(conversationId) {
     }
 
     // احذف الملفات غير المشار إليها برسائل أخرى، بما فيها فروع المحادثة.
+    KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
     await removeUnreferencedStoragePaths(paths, userId);
 
   } catch (error) {
@@ -4001,8 +3999,9 @@ async function deleteSavedConversation(id) {
     let cleanupFailed = false;
     if (getCurrentUserId() === userId) {
       try {
-        await removeUnreferencedStoragePaths(attachmentPaths);
-        await removeConversationFiles(id);
+        await removeUnreferencedStoragePaths(attachmentPaths, userId);
+        KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
+        await removeConversationFiles(id, userId);
       } catch (cleanupError) {
         cleanupFailed = true;
         console.warn('Conversation deleted but attachment cleanup failed:', cleanupError);
@@ -4272,7 +4271,8 @@ async function deleteAllConversations() {
 
       for (const id of deletedIds) {
         try {
-          await removeConversationFiles(id);
+          KelmaAttachmentCleanupGuard.assertCurrentUser(userId, getCurrentUserId);
+          await removeConversationFiles(id, userId);
         } catch (cleanupError) {
           cleanupErrors.push(cleanupError);
         }
