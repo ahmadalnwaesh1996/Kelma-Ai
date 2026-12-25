@@ -322,7 +322,8 @@ app.use((req, res, next) => {
 const guestQuotaMiddleware = createGuestQuotaMiddleware();
 
 // Reject requests that bypass the Cloudflare Worker before parsing request bodies.
-// GUEST_QUOTA_SECRET must be configured on Render before deploying this guard.
+// Once GUEST_PROXY_REQUIRED=true, missing secrets fail closed. With a valid secret,
+// every API request must carry a fresh, one-time signed Worker proof.
 app.use("/api", requireGuestProxy(() => process.env.GUEST_QUOTA_SECRET));
 
 app.use(express.json({
