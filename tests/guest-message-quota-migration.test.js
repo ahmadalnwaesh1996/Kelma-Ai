@@ -53,5 +53,7 @@ test("proxy nonce storage enables RLS in the initial migration", () => {
 });
 
 test("idempotent reservation returns immediately without expiring the active reservation", () => {
-  assert.match(migration, /return query select true, v_used, v_reserved, v_date;\\s*return;/);
+  const start = migration.indexOf("return query select true, v_used, v_reserved, v_date;");
+  assert.notEqual(start, -1);
+  assert.match(migration.slice(start), /^return query select true, v_used, v_reserved, v_date;\n\s+return;/);
 });
