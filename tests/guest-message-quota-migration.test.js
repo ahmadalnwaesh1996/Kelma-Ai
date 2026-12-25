@@ -43,3 +43,11 @@ test("quota cleanup is restricted to service_role and does not install a schedul
   assert.match(migration, /grant execute on function public\.kelma_cleanup_guest_message_quota\(integer\) to service_role/);
   assert.doesNotMatch(migration, /create extension[^;]*pg_cron|cron\.schedule/i);
 });
+
+test("guest quota reservation uses an unambiguous primary-key conflict target", () => {
+  assert.match(migration, /on conflict on constraint guest_daily_usage_pkey do nothing/i);
+});
+
+test("proxy nonce storage enables RLS in the initial migration", () => {
+  assert.match(migration, /alter table private\.guest_proxy_nonces enable row level security/i);
+});
