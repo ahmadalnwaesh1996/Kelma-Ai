@@ -92,14 +92,8 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.match(requestId || "", /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i);
   assert.equal(healthResponse.headers.get("cache-control"), "no-store");
   const health = await healthResponse.json();
-  assert.equal(health.status, "ok");
-  assert.equal(health.version, SERVER_VERSION);
-  assert.equal(health.aiConfigured, true);
-  assert.equal(health.limits.guestMessagesPerDay, 10);
-  assert.equal(health.limits.filesPerRequest, 5);
-  assert.equal(health.limits.maxFileSizeMB, 15);
-  assert.ok(Number.isFinite(health.uptimeSeconds));
-  assert.ok(!JSON.stringify(health).includes("kelma-ci-placeholder"));
+  assert.deepEqual(health, { status: "ok" });
+  assert.equal(Object.keys(health).length, 1);
 
   const ready = await fetch(configured.baseUrl + "/ready");
   assert.equal(ready.status, 200);
