@@ -8444,8 +8444,9 @@ function renderDeveloperPage() {
     .sort((left, right) => Date.parse(right.at) - Date.parse(left.at)).slice(0, 40);
   const timelineMarkup = timelineItems.length ? timelineItems.map(item => {
     const level = ['info','warning','error'].includes(item.level) ? item.level : 'info';
-    const label = item.kind === 'check' ? 'فحص' : item.kind === 'error' ? 'خطأ' : level === 'warning' ? 'تحذير' : level === 'error' ? 'خطأ' : 'حدث';
-    const icon = item.kind === 'check' ? '✓' : item.kind === 'error' ? '!' : '◈';
+    const isHealthTransition = item.title === 'تغيّر صحة النظام';
+    const label = isHealthTransition ? 'تغيّر حالة' : item.kind === 'check' ? 'فحص' : item.kind === 'error' ? 'خطأ' : level === 'warning' ? 'تحذير' : level === 'error' ? 'خطأ' : 'حدث';
+    const icon = isHealthTransition ? '↻' : item.kind === 'check' ? '✓' : item.kind === 'error' ? '!' : '◈';
     const searchable = [item.title, item.detail, label, item.at].join(' ');
     return '<article class="developer-timeline-item is-' + level + '" data-dev-history-row data-dev-history-kind="' + escapeHtml(item.kind) + '" data-dev-history-day="' + escapeHtml(String(item.at).slice(0, 10)) + '" data-dev-history-search="' + escapeHtml(searchable) + '"><span class="developer-timeline-marker" aria-hidden="true">' + icon + '</span><div class="developer-timeline-content"><div class="developer-timeline-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-timeline-type">' + label + '</span></div><p>' + escapeHtml(item.detail) + '</p><time datetime="' + escapeHtml(item.at) + '">' + escapeHtml(new Date(item.at).toLocaleString('ar-JO')) + '</time></div></article>';
   }).join('') : '<p class="settings-note">لا توجد أحداث زمنية مسجلة حالياً. ستظهر هنا الفحوصات والأحداث والأخطاء بعد تسجيلها.</p>';
