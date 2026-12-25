@@ -1215,17 +1215,28 @@ window.addEventListener('storage', event => {
 
 // مزامنة العداد المحلي مع الحصة التي أكدها الخادم.
 // في SSE تُرسل الترويسات قبل تثبيت الحجز؛ نضيف الرسالة بعد حدث done فقط.
-function syncGuestQuotaFromResponse(response) {
-  if (!response?.headers || currentSession) return false;
+function syncGuestQuotaFromResponse(response, completedQuota = null) {
+  if (currentSession) return false;
+  const quotaDate = String(completedQuota?.usageDate || '');
+  const quotaUsed = completedQuota?.usedCount;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(quotaDate) &&
+      Number.isInteger(Number(quotaUsed)) &&
+      Number(quotaUsed) >= 0 && Number(quotaUsed) <= GUEST_MESSAGE_LIMIT &&
+      quotaDate === getLocalDateKey()) {
+    guestMessages = Number(quotaUsed);
+    saveGuestDailyUsage();
+    return true;
+  }
+  if (!response?.headers) return false;
   const serverDate = String(response.headers.get('X-Kelma-Guest-Quota-Date') || '');
   const usedHeader = response.headers.get('X-Kelma-Guest-Quota-Used');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(serverDate) ||
       !/^\d{1,2}$/.test(String(usedHeader ?? ''))) return false;
   if (serverDate !== getLocalDateKey()) return false;
-  // الخادم يرسل الترويسات عند حجز الرسالة، وUsed لا يشمل الحجز الجاري.
-  // وصلنا هنا بعد اكتمال الرد بنجاح، لذا نضيف الحجز الذي أصبح رسالة مثبتة.
-  const serverUsed = Math.min(GUEST_MESSAGE_LIMIT, Math.max(0, Number(usedHeader)));
-  guestMessages = Math.min(GUEST_MESSAGE_LIMIT, serverUsed + 1);
+  // JSON responses contain the final count after reservation completion.
+  const serverUsed = Number(usedHeader);
+  if (serverUsed > GUEST_MESSAGE_LIMIT) return false;
+  guestMessages = serverUsed;
   saveGuestDailyUsage();
   return true;
 }
@@ -6891,6 +6902,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
       let streamedAnswer = '';
       let streamError = '';
       let streamCompleted = false;
+      let streamQuotaStatus = null;
       let streamRenderQueued = false;
       let streamRenderStopped = false;
       const scheduleStreamRender = () => {
@@ -6928,7 +6940,10 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         let event;
         try { event = JSON.parse(payload); } catch { return; }
         if (event.error) streamError = String(event.error);
-        if (event.done === true) streamCompleted = true;
+        if (event.done === true) {
+          streamCompleted = true;
+          if (event.quota && typeof event.quota === 'object') streamQuotaStatus = event.quota;
+        }
         if (typeof event.text === 'string' && event.text) {
           streamedAnswer += event.text;
           const messageNode = document.querySelector('[data-message-index="' + streamingIndex + '"] .message-content');
@@ -6981,7 +6996,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         }
       }
       delete streamingMessage.isStreaming;
-      result = { answer: streamedAnswer };
+      result = { answer: streamedAnswer, guestQuota: streamQuotaStatus };
     } else {
       result = await response.json().catch(() => ({}));
     }
@@ -7140,7 +7155,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         }
       }
     } else if (!currentSession) {
-      if (!syncGuestQuotaFromResponse(response)) {
+      if (!syncGuestQuotaFromResponse(response, result.guestQuota)) {
         guestMessages++;
         saveGuestDailyUsage();
       }
