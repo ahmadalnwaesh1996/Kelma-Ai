@@ -3310,13 +3310,17 @@ async function loadSavedConversations(shouldRender = true) {
 
 /* إدراج رسالة مع بديل احتياطي إذا كان عمود attachments نصياً */
 async function insertMessageRow(row) {
-  const { data, error } = await sb.from('messages').insert(row).select('id').single();
-  if (!error) return data;
-  if (Array.isArray(row.attachments) && row.attachments.length) {
-    const retry = await sb.from('messages').insert({ ...row, attachments: JSON.stringify(row.attachments) }).select('id').single();
-    if (!retry.error) return retry.data;
-  }
-  throw error;
+  // messages.attachments is JSONB in the active Supabase schema. Sending a
+  // second INSERT with JSON.stringify after an arbitrary error is unsafe:
+  // the first INSERT may already have committed while its response was lost,
+  // and JSON.stringify would store a JSON string rather than a JSON array.
+  const { data, error } = await sb
+    .from('messages')
+    .insert(row)
+    .select('id')
+    .single();
+  if (error) throw error;
+  return data;
 }
 
 async function removeStoragePaths(paths) {
