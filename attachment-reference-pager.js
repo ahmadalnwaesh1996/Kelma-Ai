@@ -65,24 +65,32 @@
   }
 
   function getStorageObjectPaths(objects, prefix) {
-    if (!Array.isArray(objects) || typeof prefix !== "string" || !prefix) {
-      throw new TypeError("Storage objects and a non-empty prefix are required.");
+    if (!Array.isArray(objects) || typeof prefix !== "string" ||
+        !prefix || !prefix.endsWith("/") || prefix.startsWith("/") ||
+        prefix.includes("\\") ||
+        prefix.split("/").some(segment => segment === "." || segment === "..")) {
+      throw new TypeError("Storage objects and a safe folder prefix are required.");
     }
+
+    const userPrefix = prefix.split("/")[0] + "/";
 
     return objects.flatMap(item => {
       if (!item || !item.id || typeof item.name !== "string" || !item.name) return [];
 
       const name = item.name;
-      if (name.startsWith(prefix)) return [name];
+      const isFullKey = name.startsWith(prefix);
+      // Do not reinterpret another conversation's full key as a relative name.
+      if (!isFullKey && name.startsWith(userPrefix)) return [];
 
-      // A relative Storage key may contain safe subdirectories, but it must
-      // never be absolute or escape the conversation folder.
-      if (name.startsWith("/") || name.includes("\\\\") ||
-          name.split("/").some(segment => !segment || segment === "." || segment === "..")) {
+      const relativeName = isFullKey ? name.slice(prefix.length) : name;
+      if (!relativeName || relativeName.startsWith("/") ||
+          relativeName.includes("\\") ||
+          relativeName.split("/").some(segment =>
+            !segment || segment === "." || segment === "..")) {
         return [];
       }
 
-      return [`${prefix}${name}`];
+      return [isFullKey ? name : prefix + relativeName];
     });
   }
 
