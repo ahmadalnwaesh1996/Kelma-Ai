@@ -31560,3 +31560,35 @@ html[data-app-theme="light"] #view .developer-page > .developer-page-heading .de
     font-size:11px;
   }
 }
+
+
+/* 2.8.204 — keep the system-health refresh action compact and consistent with dashboard buttons. */
+#view .developer-page .developer-health-actions{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:10px 14px;
+}
+#view .developer-page .developer-health-refresh{
+  width:auto;
+  min-width:124px;
+  min-height:42px;
+  padding:9px 16px;
+  border-radius:12px;
+  font-size:13px;
+  line-height:1.3;
+  flex:0 0 auto;
+}
+@media(max-width:620px){
+  #view .developer-page .developer-health-actions{
+    align-items:flex-start;
+    flex-direction:column;
+  }
+  #view .developer-page .developer-health-refresh{
+    width:auto;
+    min-width:124px;
+    min-height:40px;
+    align-self:flex-start;
+  }
+}
