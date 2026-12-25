@@ -10,8 +10,8 @@ function buildNewsCitationCoverageNotice({ availableDomains, citedDomains } = {}
   if (available < 2 || cited >= required) return "";
   const safeCited = Math.min(cited, available);
   return "\n\n**تنبيه حول تنوع المصادر:** تستند الإحالات الظاهرة في هذه الإجابة إلى " +
-    safeCited + " من الناشرين المستقلين، رغم توفر نتائج اجتازت التحقق من " +
-    available + " ناشرين. لم تُستخدم بقية النتائج لإسناد هذه الإجابة؛ لذلك لا تعتبر " +
+    safeCited + " من نطاقات نشر مختلفة، رغم توفر نتائج اجتازت التحقق من " +
+    available + " نطاقات نشر. لم تُستخدم بقية النتائج لإسناد هذه الإجابة؛ لذلك لا تعتبر " +
     "الأخبار المذكورة مؤكدة من مصادر متعددة.";
 }
 
