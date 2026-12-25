@@ -7231,7 +7231,8 @@ async function restoreMessageAttachmentFiles(message) {
 
   const operationUserId = getCurrentUserId();
   const assertRestoreOwner = () => {
-    if (!operationUserId || getCurrentUserId() !== operationUserId || !currentSession || !sb) {
+    if (getCurrentUserId() !== operationUserId ||
+        (operationUserId && (!currentSession || !sb))) {
       throw new Error('تغير الحساب أثناء استرجاع المرفقات؛ أوقفنا العملية لحماية الملفات.');
     }
   };
@@ -7241,6 +7242,10 @@ async function restoreMessageAttachmentFiles(message) {
   if (Array.isArray(message.retryFiles) && message.retryFiles.length === attachments.length) {
     assertRestoreOwner();
     return [...message.retryFiles];
+  }
+
+  if (!operationUserId || !currentSession || !sb) {
+    throw new Error('يجب تسجيل الدخول لاسترجاع المرفقات المحفوظة.');
   }
 
   const restored = [];
