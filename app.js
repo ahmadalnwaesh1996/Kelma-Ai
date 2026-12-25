@@ -5971,7 +5971,7 @@ async function loadCrossConversationMemory(currentMessage) {
   }
 }
 
-async function sendPrompt(customPrompt) {
+async function sendPrompt(customPrompt, retryUserMessage = null) {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     showNotice('لا يوجد اتصال بالإنترنت حالياً. أعد الاتصال ثم أرسل رسالتك.');
     return;
@@ -6030,13 +6030,28 @@ async function sendPrompt(customPrompt) {
     ? []
     : [...conversationHistory];
 
-  const userMessage = {
+  const userMessage = retryUserMessage ? {
+    ...retryUserMessage,
+    role: 'user',
+    content: promptText,
+    retryFiles: [...files],
+    attachments: Array.isArray(retryUserMessage.attachments) && retryUserMessage.attachments.length
+      ? retryUserMessage.attachments
+      : files.map(file => ({
+          name: file.name,
+          type: getFileMime(file),
+          size: file.size,
+          icon: getAttachmentIcon(file),
+          previewUrl: isImageFile(file)
+            ? (attachmentPreviewUrls.get(file) || createAttachmentPreview(file))
+            : null
+        }))
+  } : {
     role: 'user',
     // لا تعرض النص الافتراضي أسفل الصورة إذا أرسل المستخدم مرفقاً فقط.
     content: promptText,
     // الاحتفاظ بملفات الرسالة في الذاكرة لإتاحة إعادة المحاولة دون إعادة إرفاقها.
     retryFiles: [...files],
-
     attachments: files.map(file => ({
       name: file.name,
       type: getFileMime(file),
@@ -6622,14 +6637,45 @@ async function regenerateMessage(assistantIndex) {
   }
 }
 
-function switchAnswerVersion(index, direction) {
-  const message = messages[index], versions = Array.isArray(message?.metadata?.versions) ? message.metadata.versions : [];
-  if (!versions.length) return;
+async function switchAnswerVersion(index, direction) {
+  const message = messages[index];
+  const versions = Array.isArray(message?.metadata?.versions) ? message.metadata.versions : [];
+  if (!versions.length || message?._versionSavePending) return;
+
   const current = Math.max(0, Math.min(versions.length - 1, Number(message.metadata.activeVersion ?? versions.length - 1)));
-  const next = Math.max(0, Math.min(versions.length - 1, current + direction)); if (next === current) return;
-  message.metadata.activeVersion = next; message.content = String(versions[next]?.content || '');
-  if (currentSession && message.id) sb.from('messages').update({ content: message.content, metadata: message.metadata }).eq('id', message.id).then(({ error }) => { if (error) console.warn('Could not persist answer version:', error); });
-  rebuildConversationHistory(); render();
+  const next = Math.max(0, Math.min(versions.length - 1, current + direction));
+  if (next === current) return;
+
+  const previousContent = message.content;
+  const previousMetadata = { ...(message.metadata || {}) };
+  const nextContent = String(versions[next]?.content || '');
+  const nextMetadata = { ...previousMetadata, activeVersion: next };
+
+  message._versionSavePending = true;
+  message.metadata = nextMetadata;
+  message.content = nextContent;
+  rebuildConversationHistory();
+  render();
+
+  try {
+    if (currentSession && message.id) {
+      if (!sb || !currentConversationId) throw new Error('جلسة المحادثة غير متاحة.');
+      const { error } = await sb.from('messages')
+        .update({ content: nextContent, metadata: nextMetadata })
+        .eq('id', message.id)
+        .eq('conversation_id', currentConversationId);
+      if (error) throw error;
+    }
+  } catch (error) {
+    message.content = previousContent;
+    message.metadata = previousMetadata;
+    rebuildConversationHistory();
+    showNotice('تعذر حفظ نسخة الإجابة؛ أعدنا العرض إلى النسخة المحفوظة.');
+    console.warn('Could not persist answer version:', error);
+  } finally {
+    delete message._versionSavePending;
+    render();
+  }
 }
 
 async function branchConversationFromMessage(index) {
@@ -6724,9 +6770,10 @@ function retryMessage(assistantIndex) {
   }
 
   const prompt = userMessage.content || '';
+  // أعد استخدام صف سؤال المستخدم المحفوظ بدلاً من إنشاء صف جديد في قاعدة البيانات.
   messages.splice(userIndex, 2);
   selectedFiles = retryFiles;
-  sendPrompt(prompt);
+  sendPrompt(prompt, userMessage);
 }
 
 function handleComposerKeydown(event) {
