@@ -8,3 +8,4 @@ worker.mjs
 tests/
 supabase/
 wrangler.json
+guest-proxy-proof.js
