@@ -87,3 +87,22 @@ test("Storage cursor pagination rejects malformed page responses", async () => {
     /invalid response shape/
   );
 });
+
+
+test("Storage object paths accept full keys and prefix relative names", () => {
+  const { getStorageObjectPaths } = require("../attachment-reference-pager");
+  assert.deepEqual(
+    getStorageObjectPaths([
+      { id: "1", name: "user/conversation/a.pdf" },
+      { id: "2", name: "b.pdf" },
+      { id: null, name: "folder" },
+      { id: "3", name: "" }
+    ], "user/conversation/"),
+    ["user/conversation/a.pdf", "user/conversation/b.pdf"]
+  );
+});
+
+test("Storage object path mapping rejects an invalid prefix", () => {
+  const { getStorageObjectPaths } = require("../attachment-reference-pager");
+  assert.throws(() => getStorageObjectPaths([], ""), /non-empty prefix/);
+});

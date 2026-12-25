@@ -64,5 +64,15 @@
     return objects;
   }
 
-  return Object.freeze({ collectByCursor, collectStorageObjectsByCursor });
+  function getStorageObjectPaths(objects, prefix) {
+    if (!Array.isArray(objects) || typeof prefix !== "string" || !prefix) {
+      throw new TypeError("Storage objects and a non-empty prefix are required.");
+    }
+
+    return objects
+      .filter(item => item && item.id && typeof item.name === "string" && item.name.length > 0)
+      .map(item => item.name.startsWith(prefix) ? item.name : `${prefix}${item.name}`);
+  }
+
+  return Object.freeze({ collectByCursor, collectStorageObjectsByCursor, getStorageObjectPaths });
 });
