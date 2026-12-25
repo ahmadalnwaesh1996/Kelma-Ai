@@ -8372,6 +8372,17 @@ function downloadDeveloperDiagnostics() {
 
 let developerActiveSection = 'overview';
 
+function toggleCopilotRepairReview(button) {
+  const card = button?.closest?.('.developer-copilot-repair');
+  const panel = card?.querySelector?.('.developer-copilot-repair-review');
+  if (!panel) return;
+  const opening = panel.hidden;
+  panel.hidden = !opening;
+  button.setAttribute('aria-expanded', opening ? 'true' : 'false');
+  const label = button.querySelector('span');
+  if (label) label.textContent = opening ? '⌃' : '⌄';
+}
+
 function setDeveloperSection(section) {
   const sections = {
     overview: ['developer-command-overview', 'developer-copilot', 'developer-early-warning', 'developer-alerts', 'developer-patterns'],
@@ -9182,7 +9193,13 @@ function renderDeveloperPage() {
         + '<div class="developer-copilot-repair-row"><b>التعديل المقترح:</b> ' + escapeHtml(repairPlan.change) + '</div>'
         + '<div class="developer-copilot-repair-row"><b>التحقق بعد الإصلاح:</b> ' + escapeHtml(repairPlan.verify) + '</div>'
         + '<div class="developer-copilot-repair-row"><b>مستوى المخاطر:</b> متوسط مبدئياً؛ قد يتأثر الجزء المرتبط بالخدمة إذا طُبّق تعديل غير مناسب. لا يُنفّذ قبل مراجعة الكود واختباره.</div>'
-        + '<p>' + escapeHtml(repairPlan.caution) + '</p><small>الملفات المذكورة مرشّحة وليست مؤكدة. لم يُفحص محتوى ملفات المصدر أو أرقام الأسطر في هذه المرحلة؛ يلزم فحصها قبل اعتماد أي تعديل.</small></div>'
+        + '<p>' + escapeHtml(repairPlan.caution) + '</p><small>الملفات المذكورة مرشّحة وليست مؤكدة. لم يُفحص محتوى ملفات المصدر أو أرقام الأسطر في هذه المرحلة؛ يلزم فحصها قبل اعتماد أي تعديل.</small>'
+        + '<button type="button" class="developer-copilot-repair-open" aria-expanded="false" onclick="toggleCopilotRepairReview(this)">مراجعة الإصلاح <span aria-hidden="true">⌄</span></button>'
+        + '<div class="developer-copilot-repair-review" hidden><div class="developer-copilot-repair-row"><b>ماذا سيحدث؟</b> ستتم مراجعة الكود الفعلي ومقارنة التعديل المقترح بالنسخة الحالية قبل أي كتابة.</div>'
+        + '<div class="developer-copilot-repair-row"><b>نطاق العمل:</b> فرع auth-integration فقط، مع الاحتفاظ بنسخة سابقة وإجراء فحص بعد التعديل.</div>'
+        + '<div class="developer-copilot-repair-row"><b>حالة التنفيذ:</b> متوقف حتى اكتمال فحص المصدر وتجهيز تعديل محدد قابل للمراجعة.</div>'
+        + '<button type="button" class="developer-copilot-repair-approve" disabled title="يتطلب فحص المصدر وتجهيز فرق محدد أولاً">اعتماد الإصلاح — غير متاح حالياً</button>'
+        + '<small>لن يتغير أي ملف عند فتح هذه المراجعة. سيُتاح الاعتماد فقط عندما يكون هناك تعديل محدد ونتيجة فحص يمكن التحقق منها.</small></div></div>'
       : '';
     return '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div class="developer-copilot-content"><div class="developer-copilot-insight-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-copilot-priority">' + levelLabel + '</span></div><p>' + escapeHtml(item.evidence) + '</p>' + goodStateMarkup + '<small><b>الخطوة المقترحة:</b> ' + escapeHtml(nextStep) + '</small>' + repairPlanMarkup + reviewLinkMarkup + '</div></article>';
   }).join('');
