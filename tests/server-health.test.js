@@ -221,6 +221,52 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(invalidPdf.status, 400);
   assert.match((await invalidPdf.json()).error, /لا يطابق نوعه المعلن/);
 
+  // Reject a MIME type that does not match the file extension.
+  const mismatchedMimeForm = new FormData();
+  mismatchedMimeForm.append(
+    "files",
+    new Blob(["plain text"], { type: "application/pdf" }),
+    "mismatched.txt"
+  );
+  const mismatchedMime = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: mismatchedMimeForm
+  });
+  assert.equal(mismatchedMime.status, 400);
+  assert.match((await mismatchedMime.json()).error, /نوع الملف غير مدعوم/);
+
+  // Reject more than five files in one request.
+  const tooManyFilesForm = new FormData();
+  for (let index = 0; index < 6; index++) {
+    tooManyFilesForm.append(
+      "files",
+      new Blob(["file " + index], { type: "text/plain" }),
+      "file-" + index + ".txt"
+    );
+  }
+  const tooManyFiles = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: tooManyFilesForm
+  });
+  assert.equal(tooManyFiles.status, 400);
+
+  // Enforce the 15 MB per-file limit before parsing the file.
+  const oversizedForm = new FormData();
+  oversizedForm.append(
+    "files",
+    new Blob([Buffer.alloc(15 * 1024 * 1024 + 1, 0x61)], { type: "text/plain" }),
+    "oversized.txt"
+  );
+  const oversized = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: oversizedForm
+  });
+  assert.equal(oversized.status, 413);
+  assert.match((await oversized.json()).error, /حجم الملفات|حجم الملف/);
+
   // Validate the generated Excel report as a real ZIP-based XLSX workbook.
   const reportResponse = await fetch(configured.baseUrl + "/api/files/report", {
     method: "POST",
