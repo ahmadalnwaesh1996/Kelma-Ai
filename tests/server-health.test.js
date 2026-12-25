@@ -359,6 +359,34 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(tooManySheets.status, 413);
   assert.match((await tooManySheets.json()).error, /عدد أوراق يتجاوز الحد المسموح/);
 
+  // Detect row truncation instead of silently analyzing only the first 5000 rows.
+  const tooManyRowsWorkbook = XLSX.utils.book_new();
+  const rowsOverLimit = Array.from({ length: 5001 }, (_, index) => [index + 1, "قيمة"]);
+  XLSX.utils.book_append_sheet(
+    tooManyRowsWorkbook,
+    XLSX.utils.aoa_to_sheet([["رقم", "البيان"], ...rowsOverLimit]),
+    "بيانات كبيرة"
+  );
+  const tooManyRowsBuffer = XLSX.write(tooManyRowsWorkbook, {
+    type: "buffer",
+    bookType: "xlsx"
+  });
+  const tooManyRowsForm = new FormData();
+  tooManyRowsForm.append(
+    "files",
+    new Blob([tooManyRowsBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    }),
+    "over-5000-rows.xlsx"
+  );
+  const tooManyRows = await fetch(configured.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: configured.authHeaders,
+    body: tooManyRowsForm
+  });
+  assert.equal(tooManyRows.status, 413);
+  assert.match((await tooManyRows.json()).error, /أكثر من 5000 صف/);
+
   // Reject more than five files in one request.
   const tooManyFilesForm = new FormData();
   for (let index = 0; index < 6; index++) {
