@@ -1,8 +1,9 @@
-const { createHmac, timingSafeEqual } = require("node:crypto");
+const { createHmac, createHash, timingSafeEqual } = require("node:crypto");
 
 const MAX_PROOF_AGE_SECONDS = 30;
 const VISITOR_ID_PATTERN = /^[A-Za-z0-9_-]{40,50}$/;
 const SIGNATURE_PATTERN = /^[A-Za-z0-9_-]{40,50}$/;
+const NONCE_PATTERN = /^[A-Za-z0-9_-]{32,50}$/;
 
 function safeEqual(left, right) {
   const leftBuffer = Buffer.from(String(left || ""));
@@ -10,17 +11,18 @@ function safeEqual(left, right) {
   return leftBuffer.length === rightBuffer.length && timingSafeEqual(leftBuffer, rightBuffer);
 }
 
-function createGuestProxyProof(secret, timestamp, method, requestPath, visitorId, clientIp = "") {
+function createGuestProxyProof(secret, timestamp, method, requestPath, visitorId, clientIp = "", nonce = "") {
   if (typeof secret !== "string" || secret.length < 32) {
     throw new Error("A guest proxy secret of at least 32 characters is required.");
   }
   const payload = [
-    "kelma-proxy-v1",
+    "kelma-proxy-v2",
     String(timestamp),
     String(method || "").toUpperCase(),
     String(requestPath || ""),
     String(visitorId || ""),
-    String(clientIp || "")
+    String(clientIp || ""),
+    String(nonce || "")
   ].join("\n");
   return createHmac("sha256", secret).update(payload).digest("base64url");
 }
@@ -36,10 +38,12 @@ function verifyGuestProxyProof(headers, method, requestPath, secret, nowSeconds 
   const timestampText = String(normalized["x-kelma-proxy-timestamp"] || "");
   const signature = String(normalized["x-kelma-proxy-proof"] || "");
   const clientIp = String(normalized["x-kelma-client-ip"] || "");
+  const nonce = String(normalized["x-kelma-proxy-nonce"] || "");
 
   if (!VISITOR_ID_PATTERN.test(visitorId) ||
       !/^\d{10}$/.test(timestampText) ||
       !SIGNATURE_PATTERN.test(signature) ||
+      !NONCE_PATTERN.test(nonce) ||
       clientIp.length > 64) {
     return null;
   }
@@ -56,20 +60,26 @@ function verifyGuestProxyProof(headers, method, requestPath, secret, nowSeconds 
     method,
     requestPath,
     visitorId,
-    clientIp
+    clientIp,
+    nonce
   );
   if (!safeEqual(signature, expected)) return null;
 
-  return { visitorId, clientIp, timestamp };
+  return { visitorId, clientIp, timestamp, nonce };
 }
 
 
-function requireGuestProxy(secretProvider) {
-  return function guestProxyGuard(req, res, next) {
+function requireGuestProxy(secretProvider, options = {}) {
+  const fetchImpl = options.fetchImpl || ((...args) => fetch(...args));
+  const getEnv = options.getEnv || (() => process.env);
+  return async function guestProxyGuard(req, res, next) {
+    const env = getEnv();
     const secret = typeof secretProvider === "function" ? secretProvider() : secretProvider;
-    // Keep the existing origin operational until the shared secret is provisioned
-    // on both Render and Cloudflare. Once present, every API call must be signed.
-    if (typeof secret !== "string" || secret.length < 32) return next();
+    const strictRequired = env.GUEST_PROXY_REQUIRED === "true";
+    if (typeof secret !== "string" || secret.length < 32) {
+      if (!strictRequired) return next();
+      return res.status(503).json({ error: "بوابة الاتصال الآمن غير مهيأة على الخادم." });
+    }
     const verified = verifyGuestProxyProof(
       req.headers,
       req.method,
@@ -81,11 +91,50 @@ function requireGuestProxy(secretProvider) {
         error: "يجب الاتصال بالخدمة عبر بوابة Kelma AI المعتمدة."
       });
     }
+
+    const supabaseUrl = String(env.SUPABASE_URL || "").trim();
+    const serviceKey = String(env.SUPABASE_SERVICE_ROLE_KEY || "").trim();
+    let endpoint;
+    try {
+      const parsed = new URL(supabaseUrl);
+      if (parsed.protocol !== "https:" || !serviceKey) throw new Error("Invalid nonce store configuration.");
+      endpoint = parsed.origin + "/rest/v1/rpc/kelma_consume_guest_proxy_nonce";
+    } catch {
+      return res.status(503).json({ error: "تعذر التحقق من سلامة طلب الاتصال." });
+    }
+
+    try {
+      const nonceHash = createHash("sha256").update(verified.nonce).digest("hex");
+      const consumed = await fetchImpl(endpoint, {
+        method: "POST",
+        headers: {
+          apikey: serviceKey,
+          Authorization: "Bearer " + serviceKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          p_nonce_hash: nonceHash,
+          p_expires_at: new Date((verified.timestamp + MAX_PROOF_AGE_SECONDS) * 1000).toISOString()
+        }),
+        signal: AbortSignal.timeout(5000)
+      });
+      if (!consumed.ok) throw new Error("Nonce store rejected the request.");
+      const result = await consumed.json();
+      const accepted = Array.isArray(result) ? result[0] : result;
+      if (accepted !== true) {
+        return res.status(403).json({ error: "تم رفض طلب مكرر أو منتهي الصلاحية." });
+      }
+    } catch {
+      return res.status(503).json({ error: "تعذر التحقق من سلامة طلب الاتصال حالياً." });
+    }
+
     req.guestVisitorId = verified.visitorId;
     req.guestClientIp = verified.clientIp || null;
+    req.guestProxyNonce = verified.nonce;
     return next();
   };
 }
+
 
 module.exports = {
   createGuestProxyProof,
