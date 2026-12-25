@@ -2211,6 +2211,11 @@ async function initAuth() {
         libraryItemsRequest++;
 
         if (previousUserId !== nextUserId) {
+          // Stop any in-flight generation before clearing the previous
+          // account's transcript so late callbacks cannot repopulate it.
+          if (requestController) requestController.abort();
+          isSending = false;
+          searchProgress = null;
           clearAttachmentUrlCaches();
           savedConversations = [];
           messages = [];
@@ -6828,6 +6833,14 @@ async function restoreMessageAttachmentFiles(message) {
 
 async function editUserMessage(index) {
   if (isSending) return;
+  const operationUserId = getCurrentUserId();
+  const operationConversationId = currentConversationId;
+  const operationConversationVersion = openConversationRequest;
+  const isSameEditContext = () =>
+    operationUserId === getCurrentUserId() &&
+    operationConversationId === currentConversationId &&
+    operationConversationVersion === openConversationRequest &&
+    page === 'chat';
   const target = messages[index];
   if (!target || target.role !== 'user') return;
   if (selectedFiles.length) {
@@ -6846,11 +6859,13 @@ async function editUserMessage(index) {
   try {
     // لا نحذف الرسائل أو ملفاتها قبل نجاح إعادة الإرسال والحفظ.
     const files = await restoreMessageAttachmentFiles(target);
+    if (!isSameEditContext()) return;
     messages = messages.slice(0, index);
     rebuildConversationHistory();
     selectedFiles = files;
     render();
     await sendPrompt(nextText);
+    if (!isSameEditContext()) return;
 
     const generated = messages.slice(index);
     const generatedAnswer = [...generated].reverse().find(item =>
@@ -6876,6 +6891,7 @@ async function editUserMessage(index) {
     }
   } catch (error) {
     console.error('Edit message failed:', error);
+    if (!isSameEditContext()) return;
     messages = [...messages.slice(0, index), ...originalTail];
     conversationHistory = originalHistory;
     selectedFiles = [];
@@ -6886,6 +6902,14 @@ async function editUserMessage(index) {
 
 async function regenerateMessage(assistantIndex) {
   if (isSending) return;
+  const operationUserId = getCurrentUserId();
+  const operationConversationId = currentConversationId;
+  const operationConversationVersion = openConversationRequest;
+  const isSameRegenerateContext = () =>
+    operationUserId === getCurrentUserId() &&
+    operationConversationId === currentConversationId &&
+    operationConversationVersion === openConversationRequest &&
+    page === 'chat';
   let generatedAnswerId = null;
   const answer = messages[assistantIndex], userIndex = assistantIndex - 1, question = messages[userIndex];
   if (!answer || answer.role !== 'assistant' || !question || question.role !== 'user') {
@@ -6906,12 +6930,14 @@ async function regenerateMessage(assistantIndex) {
   const originalHistory = [...conversationHistory];
   try {
     const files = await restoreMessageAttachmentFiles(question);
+    if (!isSameRegenerateContext()) return;
     // احتفظ بالرسائل القديمة حتى يكتمل الرد الجديد وحفظه بنجاح.
     messages = messages.slice(0, userIndex);
     rebuildConversationHistory();
     selectedFiles = files;
     render();
     await sendPrompt(prompt);
+    if (!isSameRegenerateContext()) return;
 
     const generated = messages.slice(userIndex);
     const newAnswer = [...generated].reverse().find(item =>
@@ -6948,6 +6974,7 @@ async function regenerateMessage(assistantIndex) {
     showNotice('تم إنشاء نسخة جديدة من الإجابة، ويمكنك التنقل بين النسخ.');
   } catch (error) {
     console.error('Regenerate answer failed:', error);
+    if (!isSameRegenerateContext()) return;
     // إذا أُدرجت الإجابة الجديدة لكن تعذر حفظ بيانات نسخها، أزل السجل اليتيم.
     if (currentSession && generatedAnswerId && sb) {
       try {
@@ -6971,6 +6998,9 @@ async function regenerateMessage(assistantIndex) {
 
 async function switchAnswerVersion(index, direction) {
   const message = messages[index];
+  const operationUserId = getCurrentUserId();
+  const operationConversationId = currentConversationId;
+  const operationConversationVersion = openConversationRequest;
   const versions = Array.isArray(message?.metadata?.versions) ? message.metadata.versions : [];
   if (!versions.length || message?._versionSavePending) return;
 
@@ -6991,14 +7021,24 @@ async function switchAnswerVersion(index, direction) {
 
   try {
     if (currentSession && message.id) {
-      if (!sb || !currentConversationId) throw new Error('جلسة المحادثة غير متاحة.');
+      if (!sb || !operationConversationId || !operationUserId) throw new Error('جلسة المحادثة غير متاحة.');
       const { error } = await sb.from('messages')
         .update({ content: nextContent, metadata: nextMetadata })
         .eq('id', message.id)
-        .eq('conversation_id', currentConversationId);
+        .eq('conversation_id', operationConversationId);
       if (error) throw error;
+      if (
+        operationUserId !== getCurrentUserId() ||
+        operationConversationId !== currentConversationId ||
+        operationConversationVersion !== openConversationRequest
+      ) return;
     }
   } catch (error) {
+    if (
+      operationUserId !== getCurrentUserId() ||
+      operationConversationId !== currentConversationId ||
+      operationConversationVersion !== openConversationRequest
+    ) return;
     message.content = previousContent;
     message.metadata = previousMetadata;
     rebuildConversationHistory();
