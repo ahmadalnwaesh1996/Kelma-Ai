@@ -115,6 +115,33 @@ async function runDeveloperCodeScan() {
   }
 }
 
+
+function prepareDeveloperRepairReport() {
+  if (!isDeveloperAdmin || !developerCodeScanResult?.success) return;
+  developerRepairReportOpen = true;
+  renderDeveloperPreservingScroll();
+}
+
+function renderDeveloperRepairReportMarkup() {
+  if (!developerRepairReportOpen) return '';
+  const findings = Array.isArray(developerCodeScanResult?.findings) ? developerCodeScanResult.findings : [];
+  const syntaxChecks = Array.isArray(developerCodeScanResult?.syntaxChecks) ? developerCodeScanResult.syntaxChecks : [];
+  const manualItems = findings.filter(item => item.severity === 'high' || item.severity === 'review');
+  const informationalItems = findings.filter(item => item.severity !== 'high' && item.severity !== 'review');
+  const failedSyntax = syntaxChecks.filter(item => item.passed === false);
+  const rows = [
+    ...failedSyntax.map(item => ({ title: 'فشل فحص الصياغة: ' + String(item.file || 'ملف غير محدد'), reason: 'يلزم فحص رسالة الخطأ والسياق قبل اختيار تعديل آمن.' })),
+    ...manualItems.map(item => ({ title: String(item.title || 'نتيجة تحتاج مراجعة'), reason: String(item.recommendation || 'لا يوجد إصلاح آلي موثوق محدد لهذه النتيجة.') }))
+  ];
+  return '<section class="developer-code-scan-result developer-repair-report" aria-label="تقرير قابلية الإصلاح">'
+    + '<div class="developer-code-scan-meta"><strong>تقرير الإصلاح داخل المساعد الذكي</strong><span>الحالة: تحليل وتجهيز فقط</span></div>'
+    + '<div class="developer-code-scan-summary"><div><b>0</b><span>إصلاحات آلية منفذة</span></div><div><b>' + rows.length + '</b><span>نتائج تحتاج مراجعة</span></div><div><b>' + informationalItems.length + '</b><span>ملاحظات معلوماتية</span></div><div><b>' + failedSyntax.length + '</b><span>فحوصات صياغة فاشلة</span></div></div>'
+    + (rows.length ? '<div class="developer-code-scan-findings">' + rows.map(item => '<article class="developer-code-scan-finding is-review"><div class="developer-code-scan-finding-top"><strong>' + escapeHtml(item.title) + '</strong><span>مراجعة مطلوبة</span></div><p>' + escapeHtml(item.reason) + '</p></article>').join('') + '</div>' : '<div class="developer-code-scan-clear"><strong>لا توجد نتائج مصنفة حالياً كإصلاحات عاجلة.</strong><p>هذا لا يثبت خلو المشروع من المشكلات أو الثغرات.</p></div>')
+    + '<p class="developer-code-scan-note">لم تُعدّل أي ملفات. لا تُنفّذ التحذيرات الأمنية أو مواضع HTML تلقائياً دون إثبات مصدر البيانات وسياق الإخراج. تفعيل الكتابة الآلية يتطلب صلاحية GitHub محدودة وآلية تحقق مستقلة.</p>'
+    + '<button type="button" class="developer-copilot-repair-open" onclick="developerRepairReportOpen = false; renderDeveloperPreservingScroll()">إغلاق تقرير الإصلاح</button>'
+    + '</section>';
+}
+
 function renderDeveloperCodeScanMarkup() {
   if (developerCodeScanLoading) {
     return '<div class="developer-code-scan-result"><p>جارٍ قراءة لقطة فرع التطوير وفحص الملفات المحددة…</p></div>';
@@ -800,6 +827,7 @@ let developerDiagnosticsLoading = false;
 let developerCodeScanLoading = false;
 let developerCodeScanResult = null;
 let developerCodeScanError = '';
+let developerRepairReportOpen = false;
 let developerPanelToken = null;
 let developerUnlockLoading = false;
 let developerUnlockError = '';
@@ -9459,7 +9487,7 @@ function renderDeveloperPage() {
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>فحص محدود لملفات فرع التطوير · قراءة فقط · لا تغييرات تلقائية ولا إرسال لمزود ذكاء اصطناعي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperCodeScanMarkup()}
+        <div class="developer-copilot-footer"><span>تحليل نتائج المصدر وتجهيز تقرير الإصلاح · لا كتابة على GitHub في الوضع الحالي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="prepareDeveloperRepairReport()" ${!developerCodeScanResult?.success ? "disabled" : ""}>تحليل الإصلاحات</button><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperCodeScanMarkup()}${renderDeveloperRepairReportMarkup()}
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
