@@ -2985,70 +2985,125 @@ function showKelmaDeleteConfirm({ title, description, confirmText = 'حذف' }) 
 async function deleteKelmaProject(projectId) {
   const project = kelmaProjects.find(item => item.id === projectId);
   if (!project || !currentSession || !sb) return;
+
   const confirmed = await showKelmaDeleteConfirm({
     title: 'حذف المشروع؟',
     description: 'هل تريد حذف مشروع «' + escapeHtml(project.name || '') + '»؟ ستبقى جميع محادثاته محفوظة في «كل المحادثات» ولن تُحذف.',
     confirmText: 'حذف المشروع'
   });
   if (!confirmed) return;
+
   const userId = getCurrentUserId();
+  if (!userId) {
+    showNotice('تعذر التحقق من حسابك الحالي. سجّل الدخول مجدداً وحاول.');
+    return;
+  }
+
   const updatedRows = [];
-  try {
-    const { data: rows, error: readError } = await sb.from('conversations')
-      .select('id,metadata')
-      .eq('user_id', userId);
-    if (readError) throw readError;
-    const linked = (rows || []).filter(item => {
-      const meta = typeof item.metadata === 'string'
-        ? (() => { try { return JSON.parse(item.metadata) || {}; } catch { return {}; } })()
-        : (item.metadata || {});
-      return meta.project_id === projectId;
-    });
-    for (const item of linked) {
-      const originalMetadata = item.metadata && typeof item.metadata === 'object'
-        ? { ...item.metadata }
-        : (() => { try { return JSON.parse(item.metadata || '{}') || {}; } catch { return {}; } })();
-      const meta = { ...originalMetadata };
-      delete meta.project_id;
-      const { error } = await sb.from('conversations')
-        .update({ metadata: meta })
-        .eq('id', item.id)
-        .eq('user_id', userId);
-      if (error) throw error;
-      updatedRows.push({ id: item.id, metadata: originalMetadata });
+  const pageSize = 500;
+  let offset = 0;
+  let deletedProject = false;
+
+  const parseMetadata = value => {
+    if (value && typeof value === 'object' && !Array.isArray(value)) return value;
+    if (typeof value === 'string') {
+      try {
+        const parsed = JSON.parse(value);
+        return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+      } catch {
+        return {};
+      }
     }
-    const { error: deleteError } = await sb.from('projects')
+    return {};
+  };
+
+  try {
+    // Supabase may cap a normal select response; paginate to avoid leaving
+    // conversations linked to a project merely because the user has many rows.
+    while (true) {
+      const { data: rows, error: readError } = await sb.from('conversations')
+        .select('id,metadata')
+        .eq('user_id', userId)
+        .order('id', { ascending: true })
+        .range(offset, offset + pageSize - 1);
+      if (readError) throw readError;
+
+      const pageRows = rows || [];
+      for (const item of pageRows) {
+        const originalMetadata = parseMetadata(item.metadata);
+        if (originalMetadata.project_id !== projectId) continue;
+
+        const nextMetadata = { ...originalMetadata };
+        delete nextMetadata.project_id;
+
+        const { data: updated, error: updateError } = await sb.from('conversations')
+          .update({ metadata: nextMetadata })
+          .eq('id', item.id)
+          .eq('user_id', userId)
+          .select('id')
+          .maybeSingle();
+
+        if (updateError) throw updateError;
+        if (!updated) {
+          throw new Error('تعذر تأكيد تحديث إحدى المحادثات المرتبطة بالمشروع.');
+        }
+
+        // Keep a rollback record only after the database confirms the update.
+        updatedRows.push({ id: item.id, metadata: originalMetadata });
+      }
+
+      if (pageRows.length < pageSize) break;
+      offset += pageRows.length;
+    }
+
+    const { data: deleted, error: deleteError } = await sb.from('projects')
       .delete()
       .eq('id', projectId)
-      .eq('user_id', userId);
+      .eq('user_id', userId)
+      .select('id')
+      .maybeSingle();
+
     if (deleteError) throw deleteError;
+    if (!deleted) {
+      throw new Error('لم يتم العثور على المشروع أو لم يتم تأكيد حذفه.');
+    }
+    deletedProject = true;
+
     kelmaProjects = kelmaProjects.filter(item => item.id !== projectId);
     if (activeProjectId === projectId) activeProjectId = null;
     savedConversations = savedConversations.map(item => {
-      if (item.metadata?.project_id !== projectId) return item;
-      const metadata = { ...(item.metadata || {}) };
-      delete metadata.project_id;
-      return { ...item, metadata };
+      const metadata = parseMetadata(item.metadata);
+      if (metadata.project_id !== projectId) return item;
+      const nextMetadata = { ...metadata };
+      delete nextMetadata.project_id;
+      return { ...item, metadata: nextMetadata };
     });
     render();
     showNotice('تم حذف المشروع، وبقيت محادثاته محفوظة في «كل المحادثات».');
   } catch (error) {
     const rollbackErrors = [];
-    for (const row of [...updatedRows].reverse()) {
-      try {
-        const { error: rollbackError } = await sb.from('conversations')
-          .update({ metadata: row.metadata })
-          .eq('id', row.id)
-          .eq('user_id', userId);
-        if (rollbackError) throw rollbackError;
-      } catch (rollbackError) {
-        rollbackErrors.push(rollbackError);
+
+    if (!deletedProject) {
+      for (const row of [...updatedRows].reverse()) {
+        try {
+          const { data: restored, error: rollbackError } = await sb.from('conversations')
+            .update({ metadata: row.metadata })
+            .eq('id', row.id)
+            .eq('user_id', userId)
+            .select('id')
+            .maybeSingle();
+          if (rollbackError) throw rollbackError;
+          if (!restored) throw new Error('لم يتم تأكيد استرجاع المحادثة ' + row.id);
+        } catch (rollbackError) {
+          rollbackErrors.push({ id: row.id, error: rollbackError });
+        }
       }
     }
-    console.error('Delete project:', error);
+
+    console.error('Delete project:', error, rollbackErrors);
     showNotice(rollbackErrors.length
-      ? 'تعذر حذف المشروع، وفشل التراجع عن بعض تحديثات المحادثات. يلزم فحص ارتباطات المشروع.'
-      : 'تعذر حذف المشروع؛ أعدنا ارتباطات المحادثات التي سبق تحديثها.');
+      ? 'تعذر حذف المشروع، وفشل استرجاع بعض ارتباطات المحادثات. لم نعلن نجاح العملية؛ يلزم فحص هذه الارتباطات.'
+      : 'تعذر حذف المشروع؛ أُعيدت ارتباطات المحادثات التي تم تحديثها.');
   }
 }
 
