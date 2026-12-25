@@ -9173,7 +9173,7 @@ function renderDeveloperPage() {
         </div>
       </section>
       <section class="settings-group" id="developer-system">
-        <div class="settings-group-heading"><strong>حالة النظام</strong><small>آخر فحص: ${escapeHtml(checked)}</small></div>
+        <div class="settings-group-heading developer-system-heading"><div><strong>حالة النظام</strong><small>آخر فحص: ${escapeHtml(checked)}</small></div><button type="button" class="primary-button developer-health-refresh" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث الفحص…' : '<span aria-hidden="true">↻</span> تحديث الفحص'}</button></div>
         <div class="settings-card">
           <div class="settings-preference-row"><div><strong>خادم التطبيق</strong><p>${escapeHtml(server.status === 'running' ? 'الخادم يعمل ويستجيب' : (server.status ? 'الخادم غير متاح' : 'لم يتم اختباره بعد'))}</p></div>${statusPill(server.status === 'running','يعمل',server.status ? 'متعطل' : 'غير مختبر')}</div>
           <div class="settings-preference-row"><div><strong>خدمة الذكاء الاصطناعي</strong><p>${escapeHtml(ai.status === 'configured' ? 'تم إعداد مزود ذكاء اصطناعي؛ الإعداد لا يثبت نجاح الاستجابة' : (ai.status === 'not_configured' ? 'لم يتم إعداد مزود ذكاء اصطناعي' : 'لم يتم التحقق بعد'))}</p></div>${statusPill(ai.status === 'configured', 'الإعداد مكتمل', ai.status === 'not_configured' ? 'غير مهيأة' : 'غير مختبرة')}</div>
