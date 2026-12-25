@@ -7471,7 +7471,7 @@ async function branchConversationFromMessage(index) {
 
     if (branchDeleted && copiedStoragePaths.length && getCurrentUserId() === sourceUserId) {
       try {
-        await removeUnreferencedStoragePaths(copiedStoragePaths);
+        await removeUnreferencedStoragePaths(copiedStoragePaths, sourceUserId);
       } catch (cleanupError) {
         console.warn('Could not clean copied branch attachments:', cleanupError);
       }
