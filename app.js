@@ -3501,13 +3501,46 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
       ...(item.path ? { path: item.path } : {})
     }));
 
-    const savedUserRow = await insertMessageRow({
-      conversation_id: conversationId,
-      role: 'user',
-      content: userText,
-      attachments: dbAttachments,
-      metadata: userMessage.metadata || {}
-    });
+    // Keep one UUID on the in-memory message across retries. If Postgres
+    // committed the INSERT but its response was lost, the next attempt uses
+    // the same primary key and can safely discover the already-saved row.
+    const persistenceId = userMessage._persistenceId ||
+      (window.crypto?.randomUUID
+        ? window.crypto.randomUUID()
+        : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+            const random = Math.random() * 16 | 0;
+            return (char === 'x' ? random : (random & 0x3 | 0x8)).toString(16);
+          }));
+    userMessage._persistenceId = persistenceId;
+
+    let savedUserRow;
+    try {
+      savedUserRow = await insertMessageRow({
+        id: persistenceId,
+        conversation_id: conversationId,
+        role: 'user',
+        content: userText,
+        attachments: dbAttachments,
+        metadata: userMessage.metadata || {}
+      });
+    } catch (insertError) {
+      // A failed response does not prove that the INSERT was rolled back.
+      // Only treat it as saved when the exact stable ID resolves to the same
+      // user message in the intended conversation.
+      const { data: existingRow, error: lookupError } = await sb
+        .from('messages')
+        .select('id, conversation_id, role, content')
+        .eq('id', persistenceId)
+        .eq('conversation_id', conversationId)
+        .eq('role', 'user')
+        .maybeSingle();
+
+      if (lookupError || !existingRow || existingRow.content !== userText) {
+        throw insertError;
+      }
+      savedUserRow = existingRow;
+      console.warn('Recovered an ambiguous user-message INSERT using its stable ID.');
+    }
     if (!savedUserRow?.id) throw new Error('لم يتم تأكيد حفظ رسالة المستخدم.');
     userMessage.id = savedUserRow.id;
     userMessage._conversationId = conversationId;
