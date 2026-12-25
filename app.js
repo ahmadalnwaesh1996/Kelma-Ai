@@ -3610,7 +3610,7 @@ async function saveConversation(
     }
 
     if (!userMessage?.id) throw new Error('لم يتم حفظ رسالة المستخدم بشكل مؤكد.');
-    if (getCurrentUserId() !== ownerUserId) return true;
+    if (!isSameSaveContext()) return true;
     const conversationId = userMessage?._conversationId || targetConversationId;
     if (!conversationId) throw new Error('تعذر تحديد المحادثة الأصلية لحفظ الإجابة.');
     if (userMessage?._conversationId && targetConversationId &&
@@ -3626,7 +3626,7 @@ async function saveConversation(
       metadata: assistantMessage?.metadata || {}
     });
     if (assistantMessage && savedAssistantRow?.id) assistantMessage.id = savedAssistantRow.id;
-    if (getCurrentUserId() !== ownerUserId) return true;
+    if (!isSameSaveContext()) return true;
 
     if (userMessage && Array.isArray(userMessage._uploadedAttachmentMetadata)) {
       const attachmentMetadata = userMessage._uploadedAttachmentMetadata;
@@ -3634,7 +3634,7 @@ async function saveConversation(
         const urlMap = await createSignedAttachmentUrls(
           attachmentMetadata.map(item => item.path)
         );
-        if (getCurrentUserId() !== ownerUserId) return true;
+        if (!isSameSaveContext()) return true;
         userMessage.attachments = attachmentMetadata.map((item, index) => ({
           ...item,
           url: item.path ? (urlMap[item.path] || null) : null,
@@ -3662,7 +3662,7 @@ async function saveConversation(
       console.warn('Messages saved; conversation timestamp refresh failed:', refreshError);
     }
 
-    if (getCurrentUserId() === ownerUserId) {
+    if (isSameSaveContext()) {
       try {
         await loadSavedConversations(false);
       } catch (refreshError) {
@@ -3672,7 +3672,7 @@ async function saveConversation(
     return true;
   } catch (error) {
     console.error('Save assistant response error:', error);
-    if (getCurrentUserId() === ownerUserId) {
+    if (isSameSaveContext()) {
       showNotice('تم حفظ سؤالك ومرفقاته، لكن تعذر حفظ إجابة المساعد: ' + (error.message || 'خطأ غير معروف'));
     }
     return false;
