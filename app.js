@@ -3363,10 +3363,10 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
   if (!currentSession || !sb || isTemporaryChat || !userMessage || userMessage.id) return userMessage?.id || null;
 
   const ownerUserId = getCurrentUserId();
-  const startingConversationId = currentConversationId;
+  let persistenceConversationId = currentConversationId;
   const isOriginalPersistenceContext = () =>
     getCurrentUserId() === ownerUserId &&
-    currentConversationId === startingConversationId;
+    currentConversationId === persistenceConversationId;
 
   let createdConversationId = null;
   let uploadedPaths = [];
@@ -3390,6 +3390,7 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
       if (!isOriginalPersistenceContext()) {
         throw new Error('تغير الحساب أو المحادثة أثناء إنشاء المحادثة؛ أوقفنا الحفظ لحماية بياناتك.');
       }
+      persistenceConversationId = data.id;
       currentConversationId = data.id;
       persistNavigationState();
     }
