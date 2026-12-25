@@ -4885,7 +4885,7 @@ async function setConversationSearch(value) {
       const count = getFilteredConversations().length;
       if (more) {
         more.hidden = conversationSearchLoading || conversationSearchError || count <= 8 || sidebarShowAll;
-        more.textContent = 'عرض الكل';
+        more.textContent = 'عرض المزيد';
         more.setAttribute('aria-expanded', String(sidebarShowAll));
       }
     }
@@ -8200,7 +8200,7 @@ function renderSidebar() {
       </section>
       <div class="sidebar-divider" role="separator"></div>
       <div class="sidebar-conversations" aria-label="المحادثات المحفوظة">${items}</div>
-      ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">عرض الكل</button>` : ''}
+      ${regular.length > visibleRegular.length ? `<button class="sidebar-more-button" onclick="toggleSidebarShowAll()" aria-expanded="${sidebarShowAll}">عرض المزيد</button>` : ''}
       <div class="sidebar-account-area">
         <button class="sidebar-account-card" type="button" onclick="openSettingsSection('main')" aria-label="فتح الإعدادات">
           <span class="sidebar-account-avatar" aria-hidden="true">${currentSession ? escapeHtml((currentSession.user?.email || 'ك').trim().charAt(0).toUpperCase()) : '👤'}</span>
