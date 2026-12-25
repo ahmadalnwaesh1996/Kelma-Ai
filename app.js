@@ -3348,14 +3348,29 @@ async function getUserConversationIds(userId) {
   return ids;
 }
 
-async function removeUnreferencedStoragePaths(paths) {
-  const candidates = [...new Set((paths || []).filter(Boolean))];
+async function removeUnreferencedStoragePaths(paths, expectedUserId = getCurrentUserId()) {
+  const candidates = [...new Set((paths || []).filter(path => typeof path === 'string' && path))];
   if (!candidates.length || !sb) return { removed: [], retained: [] };
+  if (!expectedUserId || getCurrentUserId() !== expectedUserId) {
+    throw new Error('تعذر التحقق من الحساب قبل تنظيف المرفقات.');
+  }
+
+  // Never pass paths outside the captured user's Storage namespace to delete.
+  const ownerPrefix = `${expectedUserId}/`;
+  const ownedCandidates = candidates.filter(path => path.startsWith(ownerPrefix));
+  const retained = candidates.filter(path => !path.startsWith(ownerPrefix));
 
   // RLS limits this paginated reference scan to the signed-in user's messages.
   const referenced = new Set(await getMessageAttachmentPaths());
-  const safeToRemove = candidates.filter(path => !referenced.has(path));
-  const retained = candidates.filter(path => referenced.has(path));
+  if (getCurrentUserId() !== expectedUserId) {
+    throw new Error('تغير الحساب أثناء فحص مراجع المرفقات؛ أوقفنا التنظيف.');
+  }
+
+  const safeToRemove = ownedCandidates.filter(path => !referenced.has(path));
+  retained.push(...ownedCandidates.filter(path => referenced.has(path)));
+  if (getCurrentUserId() !== expectedUserId) {
+    throw new Error('تغير الحساب قبل حذف المرفقات؛ أوقفنا التنظيف.');
+  }
   await removeStoragePaths(safeToRemove);
   return { removed: safeToRemove, retained };
 }
@@ -3842,11 +3857,17 @@ async function removeConversationFiles(conversationId) {
 
     // Storage يعيد النتائج على صفحات؛ تابع حتى الوصول إلى آخر صفحة.
     while (true) {
+      if (getCurrentUserId() !== userId) {
+        throw new Error('تغير الحساب أثناء فحص مرفقات المحادثة؛ أوقفنا التنظيف.');
+      }
       const { data, error } = await sb.storage
         .from(ATTACHMENTS_BUCKET)
         .list(folder, { limit: pageSize, offset });
 
       if (error) throw error;
+      if (getCurrentUserId() !== userId) {
+        throw new Error('تغير الحساب أثناء فحص مرفقات المحادثة؛ أوقفنا التنظيف.');
+      }
 
       const page = (data || [])
         .filter(item => item?.name && item.id)
@@ -3859,7 +3880,7 @@ async function removeConversationFiles(conversationId) {
     }
 
     // احذف الملفات غير المشار إليها برسائل أخرى، بما فيها فروع المحادثة.
-    await removeUnreferencedStoragePaths(paths);
+    await removeUnreferencedStoragePaths(paths, userId);
 
   } catch (error) {
     console.warn('Conversation files cleanup error:', error);
