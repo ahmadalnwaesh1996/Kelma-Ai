@@ -5695,7 +5695,6 @@ function renderMessages() {
       `).join('')}
 
 
-      ${searchProgress ? renderSearchProgressMarkup() : ''}
 
       ${isSending ? `
         <div class="generation-status">
@@ -7438,6 +7437,7 @@ function renderChatPage() {
             </div>
 
             <div class="composer-send-actions">
+              ${searchProgress && isSending && !['complete', 'failed'].includes(searchProgress.stage) ? '<span class="composer-search-indicator" role="status" aria-label="البحث المباشر جارٍ" title="البحث المباشر جارٍ"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.7"></circle><path d="m16 16 5 5"></path></svg></span>' : ''}
               <button
                 type="button"
                 class="composer-live-voice ${liveVoiceChatActive ? 'is-active' : ''}"
