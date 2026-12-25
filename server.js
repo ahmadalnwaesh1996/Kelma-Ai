@@ -15,6 +15,7 @@ const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQu
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
+const { SearchProgressStore } = require("./search-progress-store");
 const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, extractCompanyPublicationDate } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
@@ -3353,36 +3354,11 @@ const searchLimiter = rateLimit({
   message: { error: "وصلت إلى حد البحث المؤقت. حاول بعد قليل." }
 });
 
-const activeSearchProgress = new Map();
-const SEARCH_PROGRESS_TTL_MS = 3 * 60 * 1000;
-const MAX_SEARCH_PROGRESS_ENTRIES = 1000;
+const activeSearchProgress = new SearchProgressStore();
 
-function setSearchProgress(searchId, progress) {
-  if (!searchId || !/^[a-zA-Z0-9_-]{8,100}$/.test(searchId)) return;
+function setSearchProgress(searchId, progress, ownerUserId) {
+  if (!activeSearchProgress.set(searchId, progress, ownerUserId)) return;
   const now = Date.now();
-
-  // Expire old entries first so abandoned searches cannot accumulate indefinitely.
-  for (const [id, value] of activeSearchProgress) {
-    if (now - value.updatedAt > SEARCH_PROGRESS_TTL_MS) {
-      activeSearchProgress.delete(id);
-    }
-  }
-
-  // Bound memory usage even if many clients start searches concurrently.
-  if (!activeSearchProgress.has(searchId) &&
-      activeSearchProgress.size >= MAX_SEARCH_PROGRESS_ENTRIES) {
-    let oldestId = null;
-    let oldestTimestamp = Infinity;
-    for (const [id, value] of activeSearchProgress) {
-      if (value.updatedAt < oldestTimestamp) {
-        oldestId = id;
-        oldestTimestamp = value.updatedAt;
-      }
-    }
-    if (oldestId) activeSearchProgress.delete(oldestId);
-  }
-
-  activeSearchProgress.set(searchId, { ...progress, updatedAt: now });
 
   // Keep the developer snapshot aligned with the live progress endpoint.
   // Store aggregate counters only; never persist queries, URLs, or page content.
@@ -3526,7 +3502,7 @@ app.get("/api/search/progress/:searchId", searchProgressLimiter, (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const id = String(req.params.searchId || "");
   if (!/^[a-zA-Z0-9_-]{8,100}$/.test(id)) return res.status(400).json({ error: "معرّف البحث غير صالح." });
-  const progress = activeSearchProgress.get(id);
+  const progress = activeSearchProgress.getForOwner(id, req.authenticatedUser?.id || null);
   if (!progress) return res.status(404).json({ error: "لا تتوفر حالة لهذا البحث." });
   return res.json({ progress });
 });
@@ -3552,7 +3528,7 @@ app.post("/api/search", searchLimiter, async (req, res) => {
     startedAt: searchStartedAt,
     recordedAt: searchStartedAt
   };
-  setSearchProgress(searchId, { stage: "searching", received: 0, validated: 0 });
+  setSearchProgress(searchId, { stage: "searching", received: 0, validated: 0 }, req.authenticatedUser?.id || null);
   try {
     const rawMessage = typeof req.body?.message === "string" ? req.body.message.trim() : "";
     // The frontend wraps the user's text with assistant instructions. Search only
