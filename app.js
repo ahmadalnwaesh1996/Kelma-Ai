@@ -6280,9 +6280,14 @@ function startSearchProgressPolling(searchId, signal) {
   const poll = async () => {
     if (signal.aborted || !isSending || !searchProgress) return;
     try {
+      const pollHeaders = await getApiAuthHeaders();
+      // Authentication headers may resolve after the search was cancelled,
+      // cleared, or switched to its normal-chat fallback. Do not issue a stale
+      // progress request once that context is no longer active.
+      if (signal.aborted || !isSending || !searchProgress) return;
       const response = await fetch(
         API_URL + '/api/search/progress/' + encodeURIComponent(searchId),
-        { method: 'GET', headers: await getApiAuthHeaders(), cache: 'no-store', signal }
+        { method: 'GET', headers: pollHeaders, cache: 'no-store', signal }
       );
       // Ignore an in-flight poll after the search UI has been cleared or
       // the request has moved to its normal-chat fallback.
