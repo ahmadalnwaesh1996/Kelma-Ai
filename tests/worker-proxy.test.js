@@ -4,7 +4,10 @@ const { webcrypto } = require("node:crypto");
 
 globalThis.crypto = webcrypto;
 
-const { handleRequest } = await import("../worker.mjs");
+let handleRequest;
+test.before(async () => {
+  ({ handleRequest } = await import("../worker.mjs"));
+});
 
 const SECRET = "test-secret-that-is-long-enough-for-hmac-256";
 const ORIGINAL_FETCH = globalThis.fetch;
