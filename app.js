@@ -1285,14 +1285,22 @@ async function importPendingGuestConversation() {
     : [];
   if (!transcript.length) return false;
 
+  const ownerUserId = getCurrentUserId();
+  if (!ownerUserId) return false;
   let conversationId = null;
+  const assertImportContext = () => {
+    if (getCurrentUserId() !== ownerUserId) {
+      throw new DOMException('تغير الحساب أثناء استيراد محادثة الزائر؛ أوقفنا العملية.', 'AbortError');
+    }
+  };
   try {
     const firstPrompt = transcript.find(item => item.role === 'user')?.content || 'محادثة زائر';
     const { data, error } = await sb.from('conversations')
-      .insert({ user_id: getCurrentUserId(), title: makeConversationTitle(firstPrompt, []) || 'محادثة سابقة' })
+      .insert({ user_id: ownerUserId, title: makeConversationTitle(firstPrompt, []) || 'محادثة سابقة' })
       .select('id').single();
     if (error) throw error;
     conversationId = data.id;
+    assertImportContext();
 
     for (const item of transcript) {
       await insertMessageRow({
@@ -1301,8 +1309,10 @@ async function importPendingGuestConversation() {
         content: String(item.content || ''),
         attachments: []
       });
+      assertImportContext();
     }
 
+    assertImportContext();
     currentConversationId = conversationId;
     messages = transcript.map(item => ({ role: item.role, content: String(item.content || ''), attachments: [] }));
     conversationHistory = transcript.map(item => ({
@@ -1311,16 +1321,19 @@ async function importPendingGuestConversation() {
     }));
     safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
     await loadSavedConversations(false);
+    assertImportContext();
     showNotice('تم حفظ محادثتك السابقة في حسابك بنجاح.');
     return true;
   } catch (error) {
     console.error('Guest conversation import error:', error);
-    if (conversationId) {
+    if (conversationId && getCurrentUserId() === ownerUserId) {
       try {
-        await sb.from('conversations').delete().eq('id', conversationId).eq('user_id', getCurrentUserId());
+        await sb.from('conversations').delete().eq('id', conversationId).eq('user_id', ownerUserId);
       } catch { /* اترك النسخة المحلية للمحاولة لاحقاً */ }
     }
-    showNotice('تم تسجيل الدخول، لكن تعذر حفظ محادثة الزائر حالياً. يمكنك إعادة المحاولة لاحقاً.');
+    if (getCurrentUserId() === ownerUserId) {
+      showNotice('تم تسجيل الدخول، لكن تعذر حفظ محادثة الزائر حالياً. يمكنك إعادة المحاولة لاحقاً.');
+    }
     return false;
   }
 }
@@ -2226,6 +2239,7 @@ async function initAuth() {
           isSending = false;
           searchProgress = null;
           clearAttachmentUrlCaches();
+          hideConversationLoading();
           savedConversations = [];
           messages = [];
           conversationHistory = [];
@@ -3755,6 +3769,7 @@ async function openSavedConversation(id) {
       .maybeSingle();
 
     if (ownerError) throw ownerError;
+    if (requestId !== openConversationRequest || getCurrentUserId() !== userId) return;
     if (!ownedConversation) {
       if (requestId === openConversationRequest) {
         hideConversationLoading();
