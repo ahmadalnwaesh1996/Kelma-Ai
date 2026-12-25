@@ -7814,13 +7814,6 @@ async function retryMessage(assistantIndex) {
   sendPrompt(prompt, userMessage);
 }
 
-function handleComposerKeydown(event) {
-  // Enter and Shift+Enter both keep their native textarea behavior:
-  // insert a new line. Sending is reserved for the explicit send button.
-  if (event.key !== 'Enter') return;
-  if (event.isComposing || event.keyCode === 229) return;
-}
-
 /* ==========================================
    15. المشاركة
 ========================================== */
