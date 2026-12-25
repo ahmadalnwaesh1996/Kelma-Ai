@@ -4005,8 +4005,6 @@ async function deleteAllConversations() {
   openConversationRequest++;
 
   try {
-    // Snapshot the exact set first; delete only those IDs rather than issuing
-    // an unbounded account-wide delete that could include later conversations.
     const ids = await getUserConversationIds(userId);
     if (!ids.length) {
       showNotice('لا توجد محادثات محفوظة لحذفها.');
@@ -4018,19 +4016,46 @@ async function deleteAllConversations() {
       throw new Error('تغير الحساب أثناء تجهيز الحذف؛ أوقفنا العملية لحماية بياناتك.');
     }
 
-    const { data: deletedRows, error: deleteError } = await sb.from('conversations')
-      .delete()
-      .eq('user_id', userId)
-      .in('id', ids)
-      .select('id');
+    // Small batches avoid oversized PostgREST IN filters and keep RETURNING
+    // responses below the project's row-return limit.
+    const batchSize = 200;
+    const deletedIds = [];
+    const deletionErrors = [];
 
-    if (deleteError) throw deleteError;
+    for (let offset = 0; offset < ids.length; offset += batchSize) {
+      if (getCurrentUserId() !== userId) {
+        deletionErrors.push(new Error('تغير الحساب أثناء الحذف؛ أوقفنا بقية الدفعات.'));
+        break;
+      }
 
-    const deletedIds = (deletedRows || []).map(row => row.id).filter(Boolean);
+      const batch = ids.slice(offset, offset + batchSize);
+      try {
+        const { data, error } = await sb.from('conversations')
+          .delete()
+          .eq('user_id', userId)
+          .in('id', batch)
+          .select('id');
+
+        if (error) throw error;
+        const confirmedIds = (data || []).map(row => row.id).filter(Boolean);
+        deletedIds.push(...confirmedIds);
+
+        const confirmedSet = new Set(confirmedIds);
+        const missing = batch.filter(id => !confirmedSet.has(id));
+        if (missing.length) {
+          deletionErrors.push(new Error('لم يتم تأكيد حذف ' + missing.length + ' محادثة في إحدى الدفعات.'));
+          break;
+        }
+      } catch (batchError) {
+        deletionErrors.push(batchError);
+        break;
+      }
+    }
+
     const deletedSet = new Set(deletedIds);
     const incomplete = ids.filter(id => !deletedSet.has(id));
-
     const cleanupErrors = [];
+
     if (getCurrentUserId() === userId) {
       try {
         await removeUnreferencedStoragePaths(attachmentPaths);
@@ -4057,9 +4082,10 @@ async function deleteAllConversations() {
     }
     render();
 
-    if (incomplete.length) {
+    if (incomplete.length || deletionErrors.length) {
+      console.warn('Bulk conversation deletion was partial:', deletionErrors);
       showNotice('حُذف ' + deletedIds.length + ' من أصل ' + ids.length +
-        ' محادثة. لم نعتبر العملية مكتملة؛ حدّث القائمة وأعد المحاولة للمحادثات المتبقية.');
+        ' محادثة. لم تكتمل العملية؛ حدّث القائمة وأعد المحاولة للمحادثات المتبقية.');
     } else if (cleanupErrors.length) {
       console.warn('Bulk conversation storage cleanup errors:', cleanupErrors);
       showNotice('حُذفت جميع المحادثات من قاعدة البيانات، لكن تعذر تنظيف بعض الملفات من التخزين.');
