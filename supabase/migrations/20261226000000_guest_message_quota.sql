@@ -54,7 +54,7 @@ returns table (
   usage_date date
 )
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, private
 as $$
 declare
@@ -137,7 +137,7 @@ create or replace function public.kelma_complete_guest_message(
 )
 returns table (completed boolean, used_count integer, reserved_count integer)
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, private
 as $$
 declare
@@ -196,7 +196,7 @@ create or replace function public.kelma_release_guest_message(
 )
 returns boolean
 language plpgsql
-security definer
+security invoker
 set search_path = pg_catalog, private
 as $$
 declare
