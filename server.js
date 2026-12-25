@@ -5995,9 +5995,12 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
       return res.status(400).json({ error: "بيانات التقرير غير صالحة." });
     }
-    if (typeof req.body.summary !== "string" || req.body.summary.length > 30000 ||
-        (req.body.attachmentsText != null &&
-         (typeof req.body.attachmentsText !== "string" || req.body.attachmentsText.length > 50000))) {
+    if (typeof req.body.summary !== "string" ||
+        (req.body.attachmentsText != null && typeof req.body.attachmentsText !== "string")) {
+      return res.status(400).json({ error: "حقول التقرير غير صالحة." });
+    }
+    if (req.body.summary.length > 30000 ||
+        (req.body.attachmentsText != null && req.body.attachmentsText.length > 50000)) {
       return res.status(413).json({ error: "حجم بيانات التقرير أكبر من الحد المسموح." });
     }
     const summary = req.body.summary;
