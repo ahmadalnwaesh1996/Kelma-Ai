@@ -3334,27 +3334,30 @@ async function removeStoragePaths(paths) {
 
 async function getMessageAttachmentPaths(conversationId = null) {
   if (!sb) return [];
-  const paths = [];
-  const pageSize = 1000;
-  let offset = 0;
+  const pager = window.KelmaAttachmentReferencePager;
+  if (typeof pager?.collectByCursor !== 'function') {
+    throw new Error('Attachment reference pagination is unavailable; cleanup was stopped safely.');
+  }
 
-  while (true) {
+  const rows = await pager.collectByCursor(async (cursor, pageSize) => {
     let query = sb.from('messages')
-      .select('attachments')
+      .select('id,attachments')
       .order('id', { ascending: true })
-      .range(offset, offset + pageSize - 1);
+      .limit(pageSize);
     if (conversationId) query = query.eq('conversation_id', conversationId);
+    if (cursor) query = query.gt('id', cursor);
 
     const { data, error } = await query;
     if (error) throw error;
-    (data || []).forEach(row => {
-      normalizeAttachments(row?.attachments).forEach(attachment => {
-        if (attachment?.path) paths.push(attachment.path);
-      });
+    return data || [];
+  }, 1000);
+
+  const paths = [];
+  rows.forEach(row => {
+    normalizeAttachments(row?.attachments).forEach(attachment => {
+      if (attachment?.path) paths.push(attachment.path);
     });
-    if (!data || data.length < pageSize) break;
-    offset += data.length;
-  }
+  });
   return paths;
 }
 
