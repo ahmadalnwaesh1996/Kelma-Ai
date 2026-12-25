@@ -7189,9 +7189,8 @@ async function branchConversationFromMessage(index) {
     assertSourceContext();
     if (updateError) throw updateError;
 
-    const { error: loadError } = await loadSavedConversations(false);
+    await loadSavedConversations(false);
     assertSourceContext();
-    if (loadError) throw loadError;
 
     rememberCurrentConversationScroll();
     currentConversationId = createdId;
