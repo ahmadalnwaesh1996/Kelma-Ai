@@ -9108,10 +9108,18 @@ function renderDeveloperPage() {
   const copilotInsightsMarkup = copilotInsights.map(item => {
     const context = getCopilotContext(item);
     const levelLabel = item.level === 'high' ? 'أولوية عالية' : item.level === 'medium' ? 'تحتاج متابعة' : item.level === 'good' ? 'مطمئن' : 'معلومات محدودة';
-    return '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div class="developer-copilot-content"><div class="developer-copilot-insight-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-copilot-priority">' + levelLabel + '</span></div><p>' + escapeHtml(item.evidence) + '</p><div class="developer-copilot-facts"><span><b>الخدمة:</b> ' + escapeHtml(context.service) + '</span><span><b>السبب المحتمل:</b> ' + escapeHtml(context.cause) + '</span><span><b>الأثر المحتمل:</b> ' + escapeHtml(context.impact) + '</span><span><b>قوة الاستدلال:</b> ' + escapeHtml(context.confidence) + '</span></div><small><b>الخطوة المقترحة:</b> ' + escapeHtml(item.action) + '</small></div></article>';
+    const healthyServices = serviceHealthItems.filter(service => service.state === 'good').map(service => service.title);
+    const pendingServices = serviceHealthItems.filter(service => service.state === 'unknown').map(service => service.title);
+    const goodStateMarkup = item.level === 'good'
+      ? '<div class="developer-copilot-facts"><span><b>نطاق الفحص:</b> المؤشرات والسجلات المتاحة في آخر تحديث.</span><span><b>الخدمات التي اجتازت الفحص:</b> ' + escapeHtml(healthyServices.length ? healthyServices.join('، ') : 'لم تتوفر خدمة مؤكدة الحالة في هذا التحديث') + '</span>' + (pendingServices.length ? '<span><b>خدمات لم يكتمل اختبارها:</b> ' + escapeHtml(pendingServices.join('، ')) + '</span>' : '') + '<span><b>النتيجة:</b> لم ترصد قواعد التنبيه المحلية مشكلة بارزة ضمن البيانات المتاحة.</span></div>'
+      : '<div class="developer-copilot-facts"><span><b>الخدمة:</b> ' + escapeHtml(context.service) + '</span><span><b>السبب المحتمل:</b> ' + escapeHtml(context.cause) + '</span><span><b>الأثر المحتمل:</b> ' + escapeHtml(context.impact) + '</span><span><b>قوة الاستدلال:</b> ' + escapeHtml(context.confidence) + '</span></div>';
+    const nextStep = item.level === 'good'
+      ? 'استمر في تحديث الفحص دورياً، وأعد اختبار الخدمات التي لم يكتمل فحصها إن وجدت.'
+      : item.action;
+    return '<article class="developer-copilot-insight is-' + item.level + '"><span class="developer-copilot-dot" aria-hidden="true"></span><div class="developer-copilot-content"><div class="developer-copilot-insight-top"><strong>' + escapeHtml(item.title) + '</strong><span class="developer-copilot-priority">' + levelLabel + '</span></div><p>' + escapeHtml(item.evidence) + '</p>' + goodStateMarkup + '<small><b>الخطوة المقترحة:</b> ' + escapeHtml(nextStep) + '</small></div></article>';
   }).join('');
   const copilotSummaryMarkup = developerDiagnostics?.ok
-    ? '<div class="developer-copilot-summary"><div><strong>' + copilotInsights.length + '</strong><span>مؤشر محلل</span></div><div class="is-high"><strong>' + copilotInsightCounts.high + '</strong><span>أولوية عالية</span></div><div class="is-medium"><strong>' + copilotInsightCounts.medium + '</strong><span>للمتابعة</span></div><div class="is-good"><strong>' + (copilotInsightCounts.good + copilotInsightCounts.info) + '</strong><span>مطمئن / معلومات</span></div></div>'
+    ? '<div class="developer-copilot-summary"><div><strong>' + copilotInsights.length + '</strong><span>مؤشر محلل</span></div><div class="is-high"><strong>' + copilotInsightCounts.high + '</strong><span>أولوية عالية</span></div><div class="is-medium"><strong>' + copilotInsightCounts.medium + '</strong><span>للمتابعة</span></div><div class="is-good"><strong>' + (copilotInsightCounts.good + copilotInsightCounts.info) + '</strong><span>مطمئن</span></div></div>'
     : '';
   const developerAlertsMarkup = developerAlerts.map(item => {
     const title = String(item.title || '');
