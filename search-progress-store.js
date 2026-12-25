@@ -27,6 +27,9 @@ class SearchProgressStore {
       ? (existing ? existing.ownerUserId : null)
       : (typeof ownerUserId === "string" && ownerUserId ? ownerUserId : null);
 
+    // A known search ID cannot be reassigned to a different account or guest.
+    if (existing && existing.ownerUserId !== owner) return false;
+
     if (!existing && this.entries.size >= this.maxEntries) {
       let oldestId = null;
       let oldestTimestamp = Infinity;
