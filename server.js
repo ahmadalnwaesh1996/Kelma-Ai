@@ -1383,13 +1383,56 @@ app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) 
     "User-Agent": "Kelma-AI-Developer-ReadOnly-Scanner"
   };
   try {
-    const branchResponse = await fetch("https://api.github.com/repos/" + repository + "/branches/" + branch, {
-      headers, signal: AbortSignal.timeout(10000)
-    });
-    if (!branchResponse.ok) throw new Error("GITHUB_BRANCH_READ_FAILED");
-    const branchInfo = await branchResponse.json();
-    const commitSha = String(branchInfo?.commit?.sha || "");
-    if (!/^[a-f0-9]{40}$/i.test(commitSha)) throw new Error("GITHUB_COMMIT_INVALID");
+    let commitSha = "";
+    let branchApiStatus = null;
+    try {
+      const branchResponse = await fetch("https://api.github.com/repos/" + repository + "/branches/" + branch, {
+        headers, signal: AbortSignal.timeout(10000)
+      });
+      branchApiStatus = branchResponse.status;
+      if (branchResponse.ok) {
+        const branchInfo = await branchResponse.json();
+        commitSha = String(branchInfo?.commit?.sha || "");
+      }
+    } catch (branchError) {
+      console.warn("Developer source scan: GitHub branch API unavailable; trying public commit feed.", {
+        requestId: req.requestId,
+        reason: String(branchError?.name || branchError?.message || "request_failed").slice(0, 100)
+      });
+    }
+
+    // GitHub's public Atom feed is a fallback when the REST API is rate-limited
+    // or temporarily unavailable. It is read-only and yields the branch's latest commit.
+    if (!/^[a-f0-9]{40}$/i.test(commitSha)) {
+      try {
+        const feedResponse = await fetch("https://github.com/" + repository + "/commits/" + branch + ".atom", {
+          headers: { Accept: "application/atom+xml", "User-Agent": headers["User-Agent"] },
+          signal: AbortSignal.timeout(12000)
+        });
+        if (feedResponse.ok) {
+          const feed = await feedResponse.text();
+          const commitMatch = feed.match(/(?:commit\/|Commit\/)([a-f0-9]{40})(?:[/?#<"]|$)/i)
+            || feed.match(/<id>[^<]*?([a-f0-9]{40})[^<]*<\/id>/i);
+          if (commitMatch) commitSha = commitMatch[1];
+        } else {
+          console.warn("Developer source scan: GitHub commit feed returned a non-success status.", {
+            requestId: req.requestId, status: feedResponse.status, branchApiStatus
+          });
+        }
+      } catch (feedError) {
+        console.warn("Developer source scan: GitHub commit feed fallback failed.", {
+          requestId: req.requestId,
+          reason: String(feedError?.name || feedError?.message || "request_failed").slice(0, 100),
+          branchApiStatus
+        });
+      }
+    }
+
+    if (!/^[a-f0-9]{40}$/i.test(commitSha)) {
+      const error = new Error("GITHUB_BRANCH_READ_FAILED");
+      error.githubStatus = branchApiStatus;
+      throw error;
+    }
 
     const sourcePaths = ["app.js", "server.js", "package.json", "index.html", "style.css"];
     const lockPaths = ["package-lock.json", "pnpm-lock.yaml", "yarn.lock"];
@@ -1509,7 +1552,11 @@ app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) 
   } catch (error) {
     const code = String(error?.message || "");
     const status = code === "SOURCE_FILES_UNAVAILABLE" ? 502 : 503;
-    console.error("Developer source scan failed:", { requestId: req.requestId, code: code.slice(0, 80) || "unknown" });
+    console.error("Developer source scan failed:", {
+      requestId: req.requestId,
+      code: code.slice(0, 80) || "unknown",
+      githubStatus: Number(error?.githubStatus) || null
+    });
     return res.status(status).json({
       error: code === "GITHUB_BRANCH_READ_FAILED" ? "تعذر قراءة فرع التطوير من GitHub."
         : code === "SOURCE_FILES_UNAVAILABLE" ? "تعذر قراءة بعض ملفات المصدر المطلوبة."
