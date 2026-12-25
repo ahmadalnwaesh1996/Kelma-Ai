@@ -8735,9 +8735,20 @@ function renderDeveloperPage() {
   };
   const serviceHealthState = serviceHealthCounts.warning ? 'warning' : serviceHealthCounts.unknown ? 'unknown' : 'good';
   const serviceHealthTitle = serviceHealthState === 'good' ? 'جميع الخدمات المختبرة سليمة' : serviceHealthState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'توجد خدمات لم يكتمل اختبارها';
-  const overviewHealthy = overviewReady && server.status === 'running' && data.supabase?.authStatus === 'connected' && ai.status === 'configured';
-  const overviewState = !overviewReady ? 'unknown' : overviewHealthy ? 'good' : 'warning';
-  const overviewLabel = overviewState === 'good' ? 'إعداد الخدمات الأساسية مكتمل' : overviewState === 'warning' ? 'توجد خدمة تحتاج إلى مراجعة' : 'بانتظار بيانات التشخيص';
+  const overviewWarningCount = serviceHealthItems.filter(item => item.state === 'warning').length;
+  const overviewUnknownCount = serviceHealthItems.filter(item => item.state === 'unknown').length;
+  const overviewStaleCount = serviceHealthItems.filter(item => item.freshnessState === 'stale').length;
+  const overviewHealthy = overviewReady && serviceHealthItems.length === 4 &&
+    serviceHealthItems.every(item => item.state === 'good' && item.freshnessState === 'fresh');
+  const overviewState = !overviewReady || overviewUnknownCount > 0 && overviewWarningCount === 0
+    ? 'unknown'
+    : overviewWarningCount > 0 || overviewStaleCount > 0 ? 'warning' : overviewHealthy ? 'good' : 'unknown';
+  const overviewLabel = !overviewReady ? 'بانتظار بيانات التشخيص'
+    : overviewWarningCount > 0 ? 'توجد خدمة تحتاج إلى مراجعة'
+    : overviewUnknownCount > 0 ? 'توجد خدمات لم تُختبر بعد'
+    : overviewStaleCount > 0 ? 'الفحوصات متاحة لكنها تحتاج إلى تحديث'
+    : overviewHealthy ? 'جميع الخدمات الأربع سليمة وفحوصاتها حديثة'
+    : 'بانتظار اكتمال التحقق من الخدمات';
   const recentErrorCount = Array.isArray(data.errors?.recent) ? data.errors.recent.length : 0;
   const totalChecksCount = Array.isArray(data.checks) ? data.checks.length : 0;
   const heapUsedMb = Number(stabilityMemory.heapUsedMb || 0);
@@ -9032,7 +9043,7 @@ function renderDeveloperPage() {
           <span class="developer-overview-indicator" aria-hidden="true"></span>
           <div><strong>${overviewLabel}</strong><small>${overviewReady ? 'آخر تحديث: ' + escapeHtml(checked) : 'اضغط تحديث الفحص لجلب الحالة الفعلية للخدمات.'}</small></div>
         </div>
-        <p class="settings-note">هذا المؤشر يتحقق من جاهزية الخادم واتصال المصادقة ووجود إعدادات مزود الذكاء الاصطناعي؛ ولا يُعد إثباتاً لنجاح استجابة المزود. استخدم اختبار استجابة الذكاء الاصطناعي للتحقق الفعلي.</p>
+        <p class="settings-note">هذا الملخص يعتمد على نتائج الخدمات الأربع: الخادم والمصادقة ومزود الذكاء الاصطناعي والبحث المباشر. لا تُعد الخدمة سليمة دون دليل فحص فعلي، وتظهر الفحوصات الأقدم من خمس دقائق على أنها تحتاج إلى تحديث. لا تُشغّل هذه اللوحة اختبارات تلقائياً.</p>
         <div class="developer-overview-grid">
           <a class="developer-overview-metric" href="#developer-system"><small>الخدمات الأساسية</small><strong>${overviewReady ? (overviewHealthy ? '3 / 3' : ((server.status === 'running' ? 1 : 0) + (data.supabase?.authStatus === 'connected' ? 1 : 0) + (ai.status === 'configured' ? 1 : 0)) + ' / 3') : '—'}</strong></a>
           <a class="developer-overview-metric" href="#developer-errors"><small>الأخطاء المعروضة</small><strong>${overviewReady ? recentErrorCount : '—'}</strong></a>
