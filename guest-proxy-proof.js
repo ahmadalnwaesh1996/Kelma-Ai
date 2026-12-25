@@ -63,8 +63,30 @@ function verifyGuestProxyProof(headers, method, requestPath, secret, nowSeconds 
   return { visitorId, clientIp, timestamp };
 }
 
+
+function requireGuestProxy(secretProvider) {
+  return function guestProxyGuard(req, res, next) {
+    const secret = typeof secretProvider === "function" ? secretProvider() : secretProvider;
+    const verified = verifyGuestProxyProof(
+      req.headers,
+      req.method,
+      req.originalUrl || req.url,
+      secret
+    );
+    if (!verified) {
+      return res.status(403).json({
+        error: "يجب الاتصال بالخدمة عبر بوابة Kelma AI المعتمدة."
+      });
+    }
+    req.guestVisitorId = verified.visitorId;
+    req.guestClientIp = verified.clientIp || null;
+    return next();
+  };
+}
+
 module.exports = {
   createGuestProxyProof,
   verifyGuestProxyProof,
+  requireGuestProxy,
   MAX_PROOF_AGE_SECONDS
 };
