@@ -3004,7 +3004,6 @@ async function deleteKelmaProject(projectId) {
     return;
   }
 
-  const operationConversationVersion = openConversationRequest;
   const isSameDeleteContext = () =>
     getCurrentUserId() === userId &&
     currentSession &&
