@@ -1,5 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
+const { createHmac } = require("node:crypto");
+function createHmacForTest(secret, value) {
+  return createHmac("sha256", secret).update(value).digest("base64url");
+}
 const {
   createGuestProxyProof,
   verifyGuestProxyProof,
@@ -39,6 +43,12 @@ test("accepts a valid signed proxy identity for the exact request", () => {
     timestamp: NOW,
     nonce: NONCE
   });
+});
+
+test("uses a domain-separated key for proxy proofs", () => {
+  const proof = createGuestProxyProof(SECRET, NOW, "POST", "/api/chat", VISITOR, "", NONCE);
+  const cookieSignature = createHmacForTest(SECRET, "guest-cookie\\n" + VISITOR);
+  assert.notEqual(proof, cookieSignature);
 });
 
 test("rejects missing or weak shared secrets", () => {
