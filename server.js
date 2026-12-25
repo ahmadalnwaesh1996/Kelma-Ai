@@ -1765,7 +1765,12 @@ const aggregateLimitedMemoryStorage = {
     const finish = (error, info) => {
       if (settled) return;
       settled = true;
-      if (error) chunks = [];
+      if (error) {
+        for (const chunk of chunks) {
+          if (Buffer.isBuffer(chunk)) chunk.fill(0);
+        }
+        chunks = [];
+      }
       cb(error, info);
     };
 
@@ -1786,11 +1791,15 @@ const aggregateLimitedMemoryStorage = {
     file.stream.on("end", () => {
       if (settled) return;
       const buffer = Buffer.concat(chunks);
+      for (const chunk of chunks) {
+        if (Buffer.isBuffer(chunk)) chunk.fill(0);
+      }
       chunks = [];
       finish(null, { buffer, size });
     });
   },
   _removeFile(req, file, cb) {
+    if (Buffer.isBuffer(file.buffer)) file.buffer.fill(0);
     delete file.buffer;
     cb(null);
   }
@@ -6956,6 +6965,9 @@ app.post("/api/files/report", reportLimiter, async (req, res) => {
 // ================================
 
 app.use((error, req, res, next) => {
+  // Multer may reject a request before the extraction route runs.
+  cleanupUploadedBuffers(req);
+
   if (error instanceof multer.MulterError) {
     console.error("File upload error:", {
       requestId: req.requestId,
