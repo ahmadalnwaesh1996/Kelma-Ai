@@ -8615,6 +8615,33 @@ function renderDeveloperPage() {
   const searchEvolutionMarkup = evolutionRuns.length < 4
     ? '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>تحليل تطوّر جودة البحث</strong><span>قيد جمع البيانات</span></div><p>نحتاج إلى 4 عمليات بحث مكتملة على الأقل لبدء مقارنة عادلة بين الفترتين. المتاح حالياً: ' + evolutionRuns.length + '.</p></section>'
     : '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>تحليل تطوّر جودة البحث</strong><span>مقارنة أحدث ' + evolutionRuns.length + ' عمليات</span></div><div class="developer-search-evolution-grid"><article><small>زمن التنفيذ</small><b>' + (newerDurationAvg / 1000).toFixed(1) + ' ث</b><span class="' + (durationChangePct >= 10 ? 'is-worse' : durationChangePct <= -10 ? 'is-better' : '') + '">' + evolutionTrendLabel(durationChangePct) + (durationChangePct === null ? '' : ' · ' + (durationChangePct > 0 ? '+' : '') + durationChangePct + '%') + '</span></article><article><small>النتائج النهائية</small><b>' + newerResultsAvg.toFixed(1) + '</b><span class="' + (resultsChangePct <= -15 ? 'is-worse' : resultsChangePct >= 15 ? 'is-better' : '') + '">' + evolutionTrendLabel(resultsChangePct) + (resultsChangePct === null ? '' : ' · ' + (resultsChangePct > 0 ? '+' : '') + resultsChangePct + '%') + '</span></article></div><p class="developer-search-evolution-lane">المسار الأكثر مساهمة: <b>' + escapeHtml(searchLaneLabels[newerEvolutionLane] || newerEvolutionLane || 'غير محدد') + '</b>' + (olderEvolutionLane && newerEvolutionLane && olderEvolutionLane !== newerEvolutionLane ? ' · تغيّر عن الفترة الأقدم من ' + escapeHtml(searchLaneLabels[olderEvolutionLane] || olderEvolutionLane) : '') + '</p>' + (evolutionAlerts.length ? '<div class="developer-search-evolution-alert"><b>مؤشرات تستحق المراجعة</b><ul>' + evolutionAlerts.map(item => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul></div>' : '<p class="developer-search-evolution-ok">لم يظهر تراجع واضح وفق حدود المقارنة الحالية.</p>') + '<small class="developer-search-evolution-note">المقارنة بين نصف أحدث ونصف أقدم من العمليات المكتملة المتاحة؛ المؤشرات وصفية ولا تثبت سبب التغيّر.</small></section>';
+  const historicalLaneStats = {};
+  completedDeveloperSearchRuns.forEach(run => {
+    const lanes = Array.isArray(run.metrics?.searchLanes) ? run.metrics.searchLanes : [];
+    lanes.forEach(lane => {
+      const key = String(lane.lane || 'general');
+      const stat = historicalLaneStats[key] || (historicalLaneStats[key] = { runs: 0, timedRuns: 0, durationTotal: 0, selectedTotal: 0, validatedTotal: 0 });
+      stat.runs += 1;
+      stat.selectedTotal += Number(lane.selected || 0);
+      stat.validatedTotal += Number(lane.validated || 0);
+      const laneDuration = Number(lane.duration_ms ?? lane.durationMs);
+      if (Number.isFinite(laneDuration) && laneDuration >= 0) {
+        stat.timedRuns += 1;
+        stat.durationTotal += laneDuration;
+      }
+    });
+  });
+  const historicalLaneRows = Object.entries(historicalLaneStats)
+    .sort((a, b) => b[1].selectedTotal - a[1].selectedTotal || b[1].runs - a[1].runs)
+    .map(([key, stat]) => {
+      const label = searchLaneLabels[key] || key;
+      const averageDuration = stat.timedRuns ? (stat.durationTotal / stat.timedRuns / 1000).toFixed(1) + ' ث' : 'غير متاحة';
+      const sampleLabel = stat.runs < 3 ? 'عينة محدودة؛ نحتاج 3 عمليات أو أكثر للمقارنة بثقة' : stat.runs + ' عمليات';
+      return '<article class="developer-search-run-row"><div class="developer-search-run-main"><strong>' + escapeHtml(label) + '</strong><small>' + sampleLabel + ' · متوسط المدة في العمليات المقاسة: ' + averageDuration + '</small></div><span>' + stat.selectedTotal + ' نتائج مختارة</span><span>' + stat.validatedTotal + ' متحققة</span><span>' + stat.runs + ' ظهور</span></article>';
+    }).join('');
+  const historicalLaneComparisonMarkup = completedDeveloperSearchRuns.length < 2
+    ? '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>مقارنة كفاءة المسارات عبر آخر 10 عمليات</strong><span>قيد جمع البيانات</span></div><p>نحتاج إلى عمليتي بحث مكتملتين على الأقل لبدء مقارنة المسارات. المتاح حالياً: ' + completedDeveloperSearchRuns.length + '.</p></section>'
+    : '<section class="developer-search-evolution"><div class="developer-search-evolution-heading"><strong>مقارنة كفاءة المسارات عبر آخر 10 عمليات</strong><span>' + completedDeveloperSearchRuns.length + ' عمليات مكتملة</span></div><p>لكل مسار: متوسط مدة التنفيذ، مجموع النتائج المختارة والمتحققة، وعدد العمليات التي ظهر فيها. لا تُعدّ العينة كافية للحكم على مسار إلا بعد 3 عمليات على الأقل.</p>' + (historicalLaneRows ? '<div class="developer-search-run-list">' + historicalLaneRows + '</div>' : '<p>لا تتوفر تفاصيل مسارات محفوظة في هذه العمليات.</p>') + '<small class="developer-search-evolution-note">المقارنة وصفية؛ قد تختلف المسارات بحسب موضوع البحث، ولا تعني قلة المساهمة أن المسار غير مفيد.</small></section>';
   const searchHistoryMarkup = data.searchHistoryAvailable !== true
     ? '<div class="developer-copilot-insight is-info"><span class="developer-copilot-dot" aria-hidden="true"></span><div><strong>السجل الدائم غير متاح حالياً</strong><p>تحقق من اتصال قاعدة البيانات وصلاحيات سجل عمليات البحث.</p></div></div>'
     : !recentDeveloperSearchRuns.length
@@ -8626,6 +8653,7 @@ function renderDeveloperPage() {
         '<div><span>المسار الأكثر مساهمة</span><strong>' + (bestHistoricalLane ? escapeHtml(searchLaneLabels[bestHistoricalLane[0]] || bestHistoricalLane[0]) : '—') + '</strong></div>' +
         '</div>' +
         searchEvolutionMarkup +
+        historicalLaneComparisonMarkup +
         '<div class="developer-search-run-list">' + recentDeveloperSearchRuns.map(run => {
           const runDate = run.completed_at ? new Date(run.completed_at) : null;
           const dateLabel = runDate && Number.isFinite(runDate.getTime()) ? runDate.toLocaleString('ar-JO') : 'وقت غير محدد';
