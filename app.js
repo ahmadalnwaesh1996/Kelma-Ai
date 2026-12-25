@@ -8530,6 +8530,8 @@ function renderDeveloperPage() {
   const analyzableSearchLanes = searchMetricsAvailable ? searchLanes.filter(item => item && typeof item === 'object') : [];
   const selectedSearchLanes = analyzableSearchLanes.filter(item => Number(item.selected || 0) > 0).sort((left, right) => Number(right.selected || 0) - Number(left.selected || 0));
   const validatedOnlySearchLanes = analyzableSearchLanes.filter(item => !item.failed && Number(item.validated || 0) > 0 && Number(item.selected || 0) === 0).sort((left, right) => Number(right.validated || 0) - Number(left.validated || 0));
+  const timedSearchLanes = analyzableSearchLanes.filter(item => Number.isFinite(Number(item.duration_ms ?? item.durationMs)) && Number(item.duration_ms ?? item.durationMs) >= 0);
+  const slowestSearchLane = timedSearchLanes.slice().sort((left, right) => Number(right.duration_ms ?? right.durationMs) - Number(left.duration_ms ?? left.durationMs))[0] || null;
   const searchRouteInsights = [];
   if (searchMetricsAvailable && search.status === 'completed' && analyzableSearchLanes.length) {
     if (selectedSearchLanes.length) {
@@ -8542,6 +8544,17 @@ function renderDeveloperPage() {
     if (validatedOnlySearchLanes.length) {
       const names = validatedOnlySearchLanes.slice(0, 3).map(item => searchLaneLabels[String(item.lane || 'general')] || String(item.lane || 'مسار غير محدد')).join('، ');
       searchRouteInsights.push({ level: 'medium', title: 'نتائج اجتازت التحقق ولم تدخل الاختيار النهائي', evidence: validatedOnlySearchLanes.length + ' مسارات لديها نتائج متحققة دون نتائج مختارة. أبرزها: ' + names + '.', action: 'قارن درجات الصلة والتكرار وحدود عدد المصادر النهائية؛ عدم الاختيار لا يعني أن المسار معطّل.' });
+    }
+    if (slowestSearchLane) {
+      const slowLaneName = searchLaneLabels[String(slowestSearchLane.lane || 'general')] || String(slowestSearchLane.lane || 'مسار غير محدد');
+      const slowLaneDuration = Number(slowestSearchLane.duration_ms ?? slowestSearchLane.durationMs);
+      const slowLaneContribution = Number(slowestSearchLane.selected || 0);
+      searchRouteInsights.push({
+        level: slowLaneContribution > 0 ? 'info' : 'medium',
+        title: 'أطول مسار تنفيذاً: ' + slowLaneName,
+        evidence: 'استغرق ' + (slowLaneDuration / 1000).toFixed(1) + ' ثانية' + (slowLaneContribution > 0 ? ' وساهم بـ ' + slowLaneContribution + ' نتائج نهائية.' : ' ولم يساهم بنتائج نهائية في هذه العملية.'),
+        action: 'هذه مدة الطلب كاملة للمسار وليست زمناً صافياً لمزود واحد؛ قارنها بنتائج عمليات متعددة قبل اعتبارها هدراً أو تعطيل المسار.'
+      });
     }
     const failedLanes = analyzableSearchLanes.filter(item => item.failed === true);
     if (failedLanes.length) {
@@ -9233,7 +9246,7 @@ function renderDeveloperPage() {
           ${searchMetricsAvailable && searchLanes.length ? '<div class="developer-error-categories">' + searchLanes.map(item => {
             const laneName = String(item.lane || 'general');
             const laneStatus = item.failed ? 'تعذّر' : Number(item.returned || 0) === 0 ? 'اكتمل دون نتائج' : 'اكتمل';
-            const stageCounts = 'مرتبة ' + formatSearchCount(item.ranked) + ' · متحققة ' + formatSearchCount(item.validated) + ' · مختارة ' + formatSearchCount(item.selected);
+            const stageCounts = 'مرتبة ' + formatSearchCount(item.ranked) + ' · متحققة ' + formatSearchCount(item.validated) + ' · مختارة ' + formatSearchCount(item.selected) + ' · المدة ' + (Number.isFinite(Number(item.duration_ms ?? item.durationMs)) ? (Number(item.duration_ms ?? item.durationMs) / 1000).toFixed(1) + ' ث' : 'غير متاحة');
             const dropStage = item.failed ? 'تعذّر تنفيذ المسار' : Number(item.returned || 0) === 0 ? 'لم يستلم نتائج' : typeof item.ranked !== 'number' || typeof item.validated !== 'number' || typeof item.selected !== 'number' ? 'تفاصيل المراحل غير متاحة' : Number(item.selected) > 0 ? 'ساهم في النتائج النهائية' : Number(item.ranked) === 0 ? 'توقّف قبل الترتيب' : Number(item.validated) === 0 ? 'لم يجتز التحقق' : 'اجتاز التحقق ولم يدخل الاختيار النهائي';
             return '<div><span>' + escapeHtml(searchLaneLabels[laneName] || laneName) + ' · ' + laneStatus + '<small class="settings-help-text">' + stageCounts + '</small><small class="settings-help-text">' + dropStage + '</small></span><strong>' + Number(item.returned || 0) + '</strong></div>';
           }).join('') + '</div>' : ''}
