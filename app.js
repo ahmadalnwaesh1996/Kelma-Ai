@@ -6916,7 +6916,7 @@ document.addEventListener('pointerdown', event => {
 }, true);
 
 function renderTopbar() {
-  const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images', 'developer', 'developer-lock'].includes(page);
+  const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images', 'developer-lock'].includes(page);
   return `
     <header class="topbar">
       <div class="topbar-right">
@@ -9155,7 +9155,7 @@ function renderDeveloperPage() {
     : '<div class="developer-alerts-empty"><strong>لا توجد تنبيهات محفوظة بعد</strong><p>ستُحفظ التنبيهات تلقائياً بعد اكتمال أول مزامنة للتشخيص.</p></div>';
   return `
     <main class="standard-page developer-page">
-      <div class="page-heading developer-page-heading"><h1>لوحة المطوّر</h1><p>مركز مراقبة وتشخيص النسخة التجريبية من كلمة AI.</p><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير JSON</button></div>
+      <div class="page-heading developer-page-heading"><button type="button" class="developer-page-back menu-toggle menu-toggle-back" onclick="goBack()" aria-label="العودة إلى الصفحة السابقة" title="رجوع"><svg class="menu-toggle-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="developer-page-heading-copy"><h1>لوحة المطوّر</h1><p>مركز مراقبة صحة الخدمات، وتشخيص الأعطال، وتحليل أداء النسخة التجريبية من كلمة AI.</p></div><button type="button" class="primary-button" onclick="downloadDeveloperDiagnostics()" ${developerDiagnostics?.ok ? "" : "disabled"}>تصدير تقرير</button></div>
       <section class="settings-card developer-identity">
         <div class="developer-mark" aria-hidden="true"><svg class="developer-mark-icon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg"><rect x="3.5" y="4.5" width="41" height="29" rx="4.5" fill="none" stroke="currentColor" stroke-width="3.2"/><path d="M17 42h14M24 33.5V42" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><circle cx="31.5" cy="20" r="6.2" fill="#1b2b20" stroke="currentColor" stroke-width="2.8"/><path d="M31.5 10.5v3M31.5 26.5v3M22 20h3M38 20h3M24.8 13.3l2.1 2.1M36.1 24.6l2.1 2.1M38.2 13.3l-2.1 2.1M26.9 24.6l-2.1 2.1" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg></div>
         <div><strong>مرحباً، مسؤول التطبيق</strong><p>هذه اللوحة خاصة بحساب المسؤول، ولا تعرض مفاتيح الخدمات أو بيانات المستخدمين.</p></div>
