@@ -5849,13 +5849,26 @@ app.post(
             XLSX.read(file.buffer, {
               type: "buffer",
               cellDates: true,
-              sheetRows: MAX_EXCEL_ROWS_PER_SHEET
+              // Read one extra row so truncation at the configured limit can be detected.
+              sheetRows: MAX_EXCEL_ROWS_PER_SHEET + 1
             })
           );
 
           if (workbook.SheetNames.length > MAX_EXCEL_SHEETS) {
             return res.status(413).json({
               error: "يحتوي ملف Excel على عدد أوراق يتجاوز الحد المسموح (10)."
+            });
+          }
+
+          const hasTooManyRows = workbook.SheetNames.some(sheetName => {
+            const worksheet = workbook.Sheets[sheetName];
+            const originalRange = worksheet["!fullref"] || worksheet["!ref"];
+            if (!originalRange) return false;
+            return XLSX.utils.decode_range(originalRange).e.r >= MAX_EXCEL_ROWS_PER_SHEET;
+          });
+          if (hasTooManyRows) {
+            return res.status(413).json({
+              error: "تحتوي ورقة Excel على أكثر من 5000 صف؛ قسّم البيانات إلى ملفات أصغر."
             });
           }
 
