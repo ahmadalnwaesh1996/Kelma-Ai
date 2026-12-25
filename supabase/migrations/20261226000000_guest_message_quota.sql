@@ -281,7 +281,7 @@ returns integer
 language plpgsql
 security invoker
 set search_path = pg_catalog, private
-as $
+as $$
 declare
   v_deleted integer := 0;
   v_batch_size integer := least(greatest(coalesce(p_batch_size, 500), 1), 1000);
@@ -302,7 +302,7 @@ begin
   get diagnostics v_deleted = row_count;
   return v_deleted;
 end;
-$;
+$$;
 
 revoke all on function public.kelma_cleanup_guest_message_quota(integer) from public, anon, authenticated;
 grant execute on function public.kelma_cleanup_guest_message_quota(integer) to service_role;
