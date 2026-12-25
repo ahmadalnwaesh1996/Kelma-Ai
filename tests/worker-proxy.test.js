@@ -57,6 +57,7 @@ test("API requests are proxied with signed visitor identity and a protected cook
   assert.notEqual(upstreamRequest.headers.get("X-Kelma-Visitor-Id"), "attacker-value");
   assert.notEqual(upstreamRequest.headers.get("X-Kelma-Proxy-Proof"), "attacker-proof");
   assert.match(upstreamRequest.headers.get("X-Kelma-Proxy-Nonce"), /^[A-Za-z0-9_-]{32}$/);
+  assert.match(upstreamRequest.headers.get("X-Kelma-Proxy-Proof"), /^[A-Za-z0-9_-]{43}$/);
   assert.equal(await upstreamRequest.text(), JSON.stringify({ message: "hello" }));
   assert.equal(response.status, 201);
   assert.equal(response.headers.get("X-Upstream"), "preserved");
