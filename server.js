@@ -3,6 +3,7 @@ const { randomUUID, createHash, createHmac, timingSafeEqual } = require("node:cr
 const v8 = require("node:v8");
 const vm = require("node:vm");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
+const { shouldSkipGeneralApiRateLimit } = require("./api-rate-limit-policy");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
 const helmet = require("helmet");
@@ -325,8 +326,7 @@ const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   // تقدم البحث له حد مستقل، ومحادثات الحسابات المسجلة لا تخضع لحد API العام.
-  skip: req => (req.authenticatedUser && req.method === "POST" && req.path === "/chat") ||
-    (req.method === "GET" && /^\/search\/progress\/[a-zA-Z0-9_-]{8,100}$/.test(req.path)),
+  skip: shouldSkipGeneralApiRateLimit,
   message: { error: "طلبات كثيرة جداً، يرجى الانتظار قليلاً." }
 });
 
