@@ -1219,8 +1219,8 @@ function syncGuestQuotaFromResponse(response) {
   if (!response?.headers || currentSession) return false;
   const serverDate = String(response.headers.get('X-Kelma-Guest-Quota-Date') || '');
   const usedHeader = response.headers.get('X-Kelma-Guest-Quota-Used');
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(serverDate) ||
-      !/^\\d{1,2}$/.test(String(usedHeader ?? ''))) return false;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(serverDate) ||
+      !/^\d{1,2}$/.test(String(usedHeader ?? ''))) return false;
   if (serverDate !== getLocalDateKey()) return false;
   // الخادم يرسل الترويسات عند حجز الرسالة، وUsed لا يشمل الحجز الجاري.
   // وصلنا هنا بعد اكتمال الرد بنجاح، لذا نضيف الحجز الذي أصبح رسالة مثبتة.
