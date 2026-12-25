@@ -2,6 +2,15 @@ const { createHmac, randomUUID } = require("node:crypto");
 
 const QUOTA_LIMIT_MESSAGE = "وصلت إلى حد رسائل الزائر اليومي. سجّل الدخول للمتابعة.";
 
+function setQuotaHeaders(res, usedCount, reservedCount, usageDate) {
+  const used = Math.max(0, Number(usedCount) || 0);
+  const reserved = Math.max(0, Number(reservedCount) || 0);
+  res.setHeader("X-Kelma-Guest-Quota-Limit", "10");
+  res.setHeader("X-Kelma-Guest-Quota-Used", String(used));
+  res.setHeader("X-Kelma-Guest-Quota-Remaining", String(Math.max(0, 10 - used - reserved)));
+  if (usageDate) res.setHeader("X-Kelma-Guest-Quota-Date", String(usageDate));
+}
+
 function firstRow(value) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -69,7 +78,18 @@ function createGuestQuotaMiddleware(options = {}) {
     }
 
     if (!reservation || reservation.allowed !== true) {
-      return res.status(429).json({ error: QUOTA_LIMIT_MESSAGE });
+      const deniedUsed = Number(reservation?.used_count) || 0;
+      const deniedReserved = Number(reservation?.reserved_count) || 0;
+      setQuotaHeaders(res, deniedUsed, deniedReserved, reservation?.usage_date);
+      return res.status(429).json({
+        error: QUOTA_LIMIT_MESSAGE,
+        quota: {
+          limit: 10,
+          used: deniedUsed,
+          remaining: Math.max(0, 10 - deniedUsed - deniedReserved),
+          date: reservation?.usage_date || null
+        }
+      });
     }
 
     req.guestQuotaStatus = {
@@ -77,6 +97,7 @@ function createGuestQuotaMiddleware(options = {}) {
       reservedCount: Number(reservation.reserved_count) || 0,
       usageDate: reservation.usage_date || null
     };
+    setQuotaHeaders(res, req.guestQuotaStatus.usedCount, req.guestQuotaStatus.reservedCount, req.guestQuotaStatus.usageDate);
 
     let settled = false;
     let settlePromise = null;
@@ -92,6 +113,12 @@ function createGuestQuotaMiddleware(options = {}) {
         if (!result || result.completed !== true) {
           throw new Error("Guest quota reservation could not be completed.");
         }
+        req.guestQuotaStatus = {
+          usedCount: Number(result.used_count) || 0,
+          reservedCount: Number(result.reserved_count) || 0,
+          usageDate: req.guestQuotaStatus.usageDate
+        };
+        setQuotaHeaders(res, req.guestQuotaStatus.usedCount, req.guestQuotaStatus.reservedCount, req.guestQuotaStatus.usageDate);
         settled = true;
         return true;
       })();
