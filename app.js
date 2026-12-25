@@ -5748,7 +5748,7 @@ function startSearchProgressPolling(searchId, signal) {
     try {
       const response = await fetch(
         API_URL + '/api/search/progress/' + encodeURIComponent(searchId),
-        { method: 'GET', cache: 'no-store', signal }
+        { method: 'GET', headers: await getApiAuthHeaders(), cache: 'no-store', signal }
       );
       // Ignore an in-flight poll after the search UI has been cleared or
       // the request has moved to its normal-chat fallback.
