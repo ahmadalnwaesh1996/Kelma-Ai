@@ -1204,6 +1204,21 @@ function saveGuestDailyUsage() {
   safeSetItem('kelma_guest_messages', String(guestMessages));
 }
 
+// مزامنة العداد المحلي مع الحصة التي أكدها الخادم.
+// في SSE تُرسل الترويسات قبل تثبيت الحجز؛ نضيف الرسالة بعد حدث done فقط.
+function syncGuestQuotaFromResponse(response, completedViaStream = false) {
+  if (!response?.headers || currentSession) return false;
+  const serverDate = String(response.headers.get('X-Kelma-Guest-Quota-Date') || '');
+  const usedHeader = response.headers.get('X-Kelma-Guest-Quota-Used');
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(serverDate) ||
+      !/^\\d{1,2}$/.test(String(usedHeader ?? ''))) return false;
+  if (serverDate !== getLocalDateKey()) return false;
+  const serverUsed = Math.min(GUEST_MESSAGE_LIMIT, Math.max(0, Number(usedHeader)));
+  guestMessages = Math.min(GUEST_MESSAGE_LIMIT, serverUsed + (completedViaStream ? 1 : 0));
+  saveGuestDailyUsage();
+  return true;
+}
+
 function renderGuestUsagePanel() {
   if (currentSession) return '';
   const used = Math.min(GUEST_MESSAGE_LIMIT, Math.max(0, Number(guestMessages) || 0));
@@ -7114,8 +7129,10 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         }
       }
     } else if (!currentSession) {
-      guestMessages++;
-      saveGuestDailyUsage();
+      if (!syncGuestQuotaFromResponse(response, Boolean(streamingMessage))) {
+        guestMessages++;
+        saveGuestDailyUsage();
+      }
     }
 
   } catch (error) {
