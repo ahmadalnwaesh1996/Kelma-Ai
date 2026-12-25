@@ -8129,7 +8129,7 @@ function renderDeveloperUnlockPage() {
     <main class="standard-page developer-page is-immersive">
       <div class="page-heading developer-lock-heading">
         <button type="button" class="developer-page-back menu-toggle menu-toggle-back" onclick="returnFromDeveloperAccess()" aria-label="العودة إلى الصفحة السابقة" title="رجوع"><svg class="menu-toggle-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <div class="developer-lock-heading-copy"><h1>حماية لوحة المطوّر</h1><p>أدخل الرقم السري الخاص بك للمتابعة</p></div>
+        <div class="developer-lock-heading-copy developer-page-heading-copy"><h1>حماية لوحة المطوّر</h1><p>أدخل الرقم السري الخاص بك للمتابعة</p></div>
       </div>
       <section class="settings-card" style="max-width:460px;margin:24px auto;text-align:center">
         <div class="developer-mark" aria-hidden="true" style="margin-left:auto;margin-right:auto">🔒</div>
