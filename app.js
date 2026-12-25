@@ -3363,21 +3363,25 @@ async function getMessageAttachmentPaths(conversationId = null) {
 
 async function getUserConversationIds(userId) {
   if (!sb || !userId) return [];
-  const ids = [];
-  const pageSize = 1000;
-  let offset = 0;
-  while (true) {
-    const { data, error } = await sb.from('conversations')
+  const pager = window.KelmaAttachmentReferencePager;
+  if (typeof pager?.collectByCursor !== 'function') {
+    throw new Error('Conversation pagination is unavailable; bulk cleanup was stopped safely.');
+  }
+
+  const rows = await pager.collectByCursor(async (cursor, pageSize) => {
+    let query = sb.from('conversations')
       .select('id')
       .eq('user_id', userId)
       .order('id', { ascending: true })
-      .range(offset, offset + pageSize - 1);
+      .limit(pageSize);
+    if (cursor) query = query.gt('id', cursor);
+
+    const { data, error } = await query;
     if (error) throw error;
-    ids.push(...(data || []).map(item => item.id).filter(Boolean));
-    if (!data || data.length < pageSize) break;
-    offset += data.length;
-  }
-  return ids;
+    return data || [];
+  }, 1000);
+
+  return rows.map(item => item?.id).filter(Boolean);
 }
 
 async function removeUnreferencedStoragePaths(paths, expectedUserId = getCurrentUserId()) {
