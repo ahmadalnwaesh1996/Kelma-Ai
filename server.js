@@ -3278,6 +3278,7 @@ app.post("/api/chat", requireAuthenticationForImages, guestQuotaMiddleware, chat
       }).format(now);
       const [time, period] = clock.split(" ");
       const arabicPeriod = period === "AM" ? "صباحاً" : "مساءً";
+      await completeGuestQuota(req);
       return res.json({
         answer: "الساعة الآن هي " + time + " " + arabicPeriod + " بتوقيت عمّان، الأردن."
       });
@@ -3293,7 +3294,10 @@ app.post("/api/chat", requireAuthenticationForImages, guestQuotaMiddleware, chat
 
     if (!images.length && !attachmentsText.trim()) {
       const weatherResult = await getWeatherAnswer(userPrompt || message, requestAbortController.signal);
-      if (weatherResult?.handled) return res.json({ answer: weatherResult.answer });
+      if (weatherResult?.handled) {
+        await completeGuestQuota(req);
+        return res.json({ answer: weatherResult.answer });
+      }
     }
 
     // The normal chat endpoint is independent of web-search progress state.
@@ -3332,6 +3336,7 @@ app.post("/api/chat", requireAuthenticationForImages, guestQuotaMiddleware, chat
       }
     }
 
+    await completeGuestQuota(req);
     return res.json({
       answer
     });
@@ -3423,6 +3428,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
     }
     const weatherResult = await getWeatherAnswer(userPrompt || message, controller.signal);
     if (weatherResult?.handled) {
+      await completeGuestQuota(req);
       res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
       res.setHeader("Cache-Control", "no-cache, no-transform");
       res.setHeader("Connection", "keep-alive");
@@ -3436,6 +3442,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
       const clock = new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Amman", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date());
       const [time, period] = clock.split(" ");
       const answer = "الساعة الآن هي " + time + " " + (period === "AM" ? "صباحاً" : "مساءً") + " بتوقيت عمّان، الأردن.";
+      await completeGuestQuota(req);
       res.setHeader("Content-Type", "text/event-stream; charset=utf-8");
       res.setHeader("Cache-Control", "no-cache, no-transform");
       res.setHeader("Connection", "keep-alive");
@@ -3537,6 +3544,7 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
     }
 
     if (!controller.signal.aborted) {
+      await completeGuestQuota(req);
       const completedAt = Date.now();
       console.info("Chat stream timing:", {
         requestId: req.requestId,
@@ -5744,6 +5752,7 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
       void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
     }
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
+    await completeGuestQuota(req);
     return res.json({ answer, sources, ...(companySourceInventory.length ? { discoveredSources: companySourceInventory } : {}), grounded, provider: "Tavily" });
   } catch (error) {
     const searchFailedAt = new Date().toISOString();
