@@ -7229,21 +7229,34 @@ async function restoreMessageAttachmentFiles(message) {
   const attachments = Array.isArray(message?.attachments) ? message.attachments : [];
   if (!attachments.length) return [];
 
+  const operationUserId = getCurrentUserId();
+  const assertRestoreOwner = () => {
+    if (!operationUserId || getCurrentUserId() !== operationUserId || !currentSession || !sb) {
+      throw new Error('تغير الحساب أثناء استرجاع المرفقات؛ أوقفنا العملية لحماية الملفات.');
+    }
+  };
+  assertRestoreOwner();
+
   // الرسالة التي لم تُغلق جلستها بعد قد تحتفظ بالملفات الأصلية في الذاكرة.
   if (Array.isArray(message.retryFiles) && message.retryFiles.length === attachments.length) {
+    assertRestoreOwner();
     return [...message.retryFiles];
-  }
-
-  if (!currentSession || !sb) {
-    throw new Error('يجب تسجيل الدخول لاسترجاع المرفقات المحفوظة.');
   }
 
   const restored = [];
   for (const attachment of attachments) {
-    if (!attachment?.path) {
-      throw new Error('تعذر استرجاع الملف «' + String(attachment?.name || 'المرفق') + '» لأن نسخته الأصلية غير موجودة في التخزين.');
+    assertRestoreOwner();
+    const path = typeof attachment?.path === 'string' ? attachment.path : '';
+    const segments = path.split('/');
+    if (!path || !path.startsWith(operationUserId + '/') ||
+        path.startsWith('/') || path.includes('\\\\') || path.includes('\\0') ||
+        segments.length < 3 ||
+        segments.some(segment => !segment || segment === '.' || segment === '..')) {
+      throw new Error('تعذر استرجاع الملف «' + String(attachment?.name || 'المرفق') + '» لأن مسار التخزين غير صالح أو لا يتبع الحساب الحالي.');
     }
-    const { data, error } = await sb.storage.from(ATTACHMENTS_BUCKET).download(attachment.path);
+
+    const { data, error } = await sb.storage.from(ATTACHMENTS_BUCKET).download(path);
+    assertRestoreOwner();
     if (error || !data) {
       throw new Error('تعذر تنزيل المرفق «' + String(attachment.name || 'ملف') + '»: ' + (error?.message || 'الملف غير متاح.'));
     }
@@ -7254,6 +7267,7 @@ async function restoreMessageAttachmentFiles(message) {
       lastModified: Date.now()
     }));
   }
+  assertRestoreOwner();
   return restored;
 }
 
