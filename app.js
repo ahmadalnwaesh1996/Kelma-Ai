@@ -3362,6 +3362,12 @@ function makeConversationTitle(userText, files = []) {
 async function persistPendingUserMessage(userText, files = [], userMessage = null) {
   if (!currentSession || !sb || isTemporaryChat || !userMessage || userMessage.id) return userMessage?.id || null;
 
+  const ownerUserId = getCurrentUserId();
+  const startingConversationId = currentConversationId;
+  const isOriginalPersistenceContext = () =>
+    getCurrentUserId() === ownerUserId &&
+    currentConversationId === startingConversationId;
+
   let createdConversationId = null;
   let uploadedPaths = [];
   let userMessageSaved = false;
@@ -3381,13 +3387,24 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
       if (error) throw error;
       conversationId = data.id;
       createdConversationId = data.id;
+      if (!isOriginalPersistenceContext()) {
+        throw new Error('تغير الحساب أو المحادثة أثناء إنشاء المحادثة؛ أوقفنا الحفظ لحماية بياناتك.');
+      }
       currentConversationId = data.id;
       persistNavigationState();
+    }
+
+    if (!isOriginalPersistenceContext()) {
+      throw new Error('تغير الحساب أو المحادثة قبل رفع المرفقات؛ أوقفنا الحفظ.');
     }
 
     const attachmentMetadata = files.length
       ? await uploadAttachments(files, conversationId)
       : [];
+    if (!isOriginalPersistenceContext()) {
+      uploadedPaths = attachmentMetadata.map(item => item.path).filter(Boolean);
+      throw new Error('تغير الحساب أو المحادثة أثناء رفع المرفقات؛ أوقفنا حفظ الرسالة.');
+    }
     uploadedPaths = attachmentMetadata.map(item => item.path).filter(Boolean);
 
     const failedUploads = attachmentMetadata.filter(item => item.uploadError);
@@ -3412,9 +3429,12 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
     });
     if (!savedUserRow?.id) throw new Error('لم يتم تأكيد حفظ رسالة المستخدم.');
     userMessage.id = savedUserRow.id;
+    userMessage._conversationId = conversationId;
+    if (!isOriginalPersistenceContext()) {
+      throw new Error('تغير الحساب أو المحادثة بعد حفظ السؤال؛ أوقفنا بقية الطلب دون تغيير الشاشة الحالية.');
+    }
     // Keep the database destination attached to this message. The global
     // currentConversationId may change while network operations are awaiting.
-    userMessage._conversationId = conversationId;
     userMessage._uploadedAttachmentMetadata = attachmentMetadata;
     userMessage._persistedAttachments = dbAttachments;
     userMessageSaved = true;
