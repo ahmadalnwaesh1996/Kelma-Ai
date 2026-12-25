@@ -396,9 +396,13 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
       "file-" + index + ".txt"
     );
   }
-  const tooManyFiles = await fetch(configured.baseUrl + "/api/files/extract", {
+  // Keep the Multer file-count boundary independent from the extraction
+  // rate-limit budget consumed by the preceding parser cases.
+  const fileCountServer = await launchServer(true);
+  t.after(() => fileCountServer.stop());
+  const tooManyFiles = await fetch(fileCountServer.baseUrl + "/api/files/extract", {
     method: "POST",
-    headers: configured.authHeaders,
+    headers: fileCountServer.authHeaders,
     body: tooManyFilesForm
   });
   assert.equal(tooManyFiles.status, 400);
