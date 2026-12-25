@@ -3511,6 +3511,8 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
       console.warn('User message saved; conversation timestamp refresh failed:', refreshError);
     }
 
+    if (getCurrentUserId() !== ownerUserId) return savedUserRow.id;
+
     try {
       await loadSavedConversations(false);
     } catch (refreshError) {
@@ -3519,21 +3521,26 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
     return savedUserRow.id;
   } catch (error) {
     console.error('Pending user message save error:', error);
-    try {
-      await removeStoragePaths(uploadedPaths);
-    } catch (cleanupError) {
-      console.warn('Failed to clean uploaded files after message-save error:', cleanupError);
+    if (getCurrentUserId() === ownerUserId) {
+      try {
+        await removeUnreferencedStoragePaths(uploadedPaths, ownerUserId);
+      } catch (cleanupError) {
+        console.warn('Failed to clean uploaded files after message-save error:', cleanupError);
+      }
+    } else if (uploadedPaths.length) {
+      console.warn('Skipped uploaded-file cleanup because the active account changed.');
     }
 
-    if (createdConversationId && !userMessageSaved) {
+    if (createdConversationId && !userMessageSaved && getCurrentUserId() === ownerUserId) {
       try {
         const { error: cleanupError } = await sb
           .from('conversations')
           .delete()
           .eq('id', createdConversationId)
-          .eq('user_id', getCurrentUserId());
+          .eq('user_id', ownerUserId);
         if (cleanupError) throw cleanupError;
-        if (currentConversationId === createdConversationId) {
+        if (currentConversationId === createdConversationId &&
+            getCurrentUserId() === ownerUserId) {
           currentConversationId = null;
           persistNavigationState();
         }
@@ -3547,6 +3554,11 @@ async function persistPendingUserMessage(userText, files = [], userMessage = nul
 
 async function updatePersistedUserAttachments(userMessage) {
   if (!currentSession || !sb || !userMessage?.id) return;
+  const ownerUserId = getCurrentUserId();
+  const conversationId = userMessage._conversationId || currentConversationId;
+  if (!ownerUserId || !conversationId) {
+    throw new Error('تعذر تحديد الحساب أو المحادثة لحفظ بيانات المرفقات.');
+  }
   const metadata = Array.isArray(userMessage._uploadedAttachmentMetadata)
     ? userMessage._uploadedAttachmentMetadata : [];
   const dbAttachments = metadata.map((item, index) => {
@@ -3560,11 +3572,17 @@ async function updatePersistedUserAttachments(userMessage) {
       ...(extractedText ? { extractedText } : {})
     };
   });
-  const { error } = await sb.from('messages')
+  const { data, error } = await sb.from('messages')
     .update({ attachments: dbAttachments })
     .eq('id', userMessage.id)
-    .eq('conversation_id', currentConversationId);
+    .eq('conversation_id', conversationId)
+    .select('id')
+    .maybeSingle();
   if (error) throw error;
+  if (!data?.id) throw new Error('لم يؤكد الخادم تحديث مرفقات الرسالة.');
+  if (getCurrentUserId() !== ownerUserId) {
+    throw new Error('تغير الحساب أثناء تحديث المرفقات؛ أوقفنا متابعة الطلب.');
+  }
   userMessage._persistedAttachments = dbAttachments;
 }
 
