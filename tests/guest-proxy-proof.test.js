@@ -89,3 +89,12 @@ test("proxy middleware rejects direct origin access and accepts verified Worker 
   assert.equal(verifiedReq.guestVisitorId, VISITOR);
   assert.equal(verifiedReq.guestClientIp, "203.0.113.10");
 });
+
+test("proxy guard remains in compatibility mode until the shared secret is provisioned", () => {
+  const middleware = requireGuestProxy(() => "");
+  const req = { headers: {}, method: "POST", originalUrl: "/api/chat" };
+  let nextCalled = false;
+  middleware(req, {}, () => { nextCalled = true; });
+  assert.equal(nextCalled, true);
+  assert.equal(req.guestVisitorId, undefined);
+});
