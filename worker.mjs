@@ -28,6 +28,11 @@ async function importHmacKey(secret) {
   );
 }
 
+async function deriveHmacKey(masterKey, label) {
+  const material = await crypto.subtle.sign("HMAC", masterKey, new TextEncoder().encode(label));
+  return crypto.subtle.importKey("raw", material, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+
 async function sign(key, value) {
   const signature = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value));
   return bytesToBase64Url(new Uint8Array(signature));
@@ -62,7 +67,7 @@ function createVisitorId() {
   return bytesToBase64Url(crypto.getRandomValues(new Uint8Array(32)));
 }
 
-async function resolveVisitor(request, key) {
+async function resolveVisitor(request, cookieKey) {
   const cookie = getCookie(request, COOKIE_NAME);
   const separator = cookie.lastIndexOf(".");
   if (separator > 0) {
@@ -125,9 +130,11 @@ export async function handleRequest(request, env) {
   }
 
   try {
-    const key = await importHmacKey(env.GUEST_QUOTA_SECRET);
+    const masterKey = await importHmacKey(env.GUEST_QUOTA_SECRET);
+    const cookieKey = await deriveHmacKey(masterKey, "kelma-cookie-signing-v1");
+    const proxyKey = await deriveHmacKey(masterKey, "kelma-proxy-proof-v2");
     const target = backendUrl(env.BACKEND_ORIGIN, request.url);
-    const visitor = await resolveVisitor(request, key);
+    const visitor = await resolveVisitor(request, cookieKey);
     const timestamp = String(Math.floor(Date.now() / 1000));
     const clientIp = request.headers.get("CF-Connecting-IP") || "";
     const nonce = bytesToBase64Url(crypto.getRandomValues(new Uint8Array(24)));
@@ -140,7 +147,7 @@ export async function handleRequest(request, env) {
       clientIp,
       nonce
     ].join("\n");
-    const proof = await sign(key, proofPayload);
+    const proof = await sign(proxyKey, proofPayload);
 
     const headers = new Headers(request.headers);
     headers.delete("Cookie");
