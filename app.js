@@ -775,6 +775,7 @@ let developerAlertSyncError = '';
 
 let page = 'chat';
 let pageHistory = [];
+let developerReturnPage = null;
 let settingsSection = 'main';
 let settingsSectionHistory = [];
 let sidebarAppearanceReturn = null;
@@ -1491,6 +1492,9 @@ function go(target) {
     clearSelectedFiles();
     clearComposer();
   }
+  if (target === 'developer-lock' && page !== 'developer-lock' && page !== 'developer') {
+    developerReturnPage = { page, settingsSection };
+  }
   if (target !== page) pageHistory.push(page);
   sidebarOpen = false;
   chatMenuOpen = false;
@@ -1914,11 +1918,33 @@ function openSidebarAppearance() {
   render();
 }
 
-function goBack() {
-  // إلغاء صلاحية اللوحة على الخادم فور مغادرتها.
+function returnFromDeveloperAccess() {
   if (page === 'developer') {
     revokeDeveloperPanelAccess();
     developerUnlockError = '';
+  }
+  stopVoiceChat();
+  const origin = developerReturnPage;
+  developerReturnPage = null;
+  if (origin && origin.page && origin.page !== 'developer' && origin.page !== 'developer-lock' && origin.page !== 'home') {
+    if (pageHistory[pageHistory.length - 1] === origin.page) pageHistory.pop();
+    page = origin.page;
+    settingsSection = origin.page === 'settings' ? (origin.settingsSection || 'main') : 'main';
+  } else {
+    const previous = pageHistory.pop();
+    page = previous && previous !== page && previous !== 'home' ? previous : 'chat';
+    if (page !== 'settings') settingsSection = 'main';
+  }
+  sidebarOpen = false;
+  chatMenuOpen = false;
+  persistNavigationState();
+  render();
+}
+
+function goBack() {
+  if (page === 'developer' || page === 'developer-lock') {
+    returnFromDeveloperAccess();
+    return;
   }
   stopVoiceChat();
 
@@ -6916,7 +6942,7 @@ document.addEventListener('pointerdown', event => {
 }, true);
 
 function renderTopbar() {
-  const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images', 'developer-lock'].includes(page);
+  const showTopbarBack = ['settings', 'account', 'customize', 'history', 'archived', 'library', 'images'].includes(page);
   return `
     <header class="topbar">
       <div class="topbar-right">
@@ -8084,9 +8110,9 @@ function renderDeveloperFeedbackBox() {
 function renderDeveloperUnlockPage() {
   return `
     <main class="standard-page developer-page is-immersive">
-      <div class="page-heading" style="text-align:center">
-        <h1>حماية لوحة المطوّر</h1>
-        <p>أدخل الرقم السري الخاص بك للمتابعة</p>
+      <div class="page-heading developer-lock-heading">
+        <button type="button" class="developer-page-back menu-toggle menu-toggle-back" onclick="returnFromDeveloperAccess()" aria-label="العودة إلى الصفحة السابقة" title="رجوع"><svg class="menu-toggle-back-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="developer-lock-heading-copy"><h1>حماية لوحة المطوّر</h1><p>أدخل الرقم السري الخاص بك للمتابعة</p></div>
       </div>
       <section class="settings-card" style="max-width:460px;margin:24px auto;text-align:center">
         <div class="developer-mark" aria-hidden="true" style="margin-left:auto;margin-right:auto">🔒</div>
