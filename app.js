@@ -5381,7 +5381,17 @@ function renderMarkdown(content) {
 
   text = text.replace(
     /!\[([^\]]*)\]\((https?:\/\/[^\s)]+)\)/g,
-    (_, alt, url) => '<figure class="answer-image"><img src="' + url + '" alt="' + alt + '" loading="lazy"><figcaption>' + alt + '</figcaption></figure>'
+    (_, alt, url) => {
+      try {
+        const parsedUrl = new URL(unescapeHtml(url));
+        if ((parsedUrl.protocol !== 'https:' && parsedUrl.protocol !== 'http:') ||
+            parsedUrl.username || parsedUrl.password) return alt;
+        const safeUrl = escapeHtml(parsedUrl.href);
+        return '<figure class="answer-image"><img src="' + safeUrl + '" alt="' + alt + '" loading="lazy" referrerpolicy="no-referrer"><figcaption>' + alt + '</figcaption></figure>';
+      } catch {
+        return alt;
+      }
+    }
   );
   // جداول Markdown: دعم المحاذاة والأنابيب المهروبة وتوحيد عدد الخلايا.
   text = text.replace(/(^|\n)(\|[^\n]+\|\n\|[ \t:|\-]+\|(?:\n\|[^\n]+\|?)*)/g, (_, prefix, block) => {
