@@ -10,7 +10,7 @@ async function validateGitHubRepairToken(options = {}) {
   const fetchImpl = options.fetchImpl || globalThis.fetch;
   const timeoutMs = Number.isFinite(options.timeoutMs) ? Math.max(1000, Math.min(20000, options.timeoutMs)) : 10000;
 
-  if (!token || /[\\r\\n]/.test(token)) {
+  if (!token || /[\r\n]/.test(token)) {
     return { ok: false, code: "TOKEN_MISSING", message: "رمز GitHub غير مضبوط في الخادم." };
   }
   if (typeof fetchImpl !== "function") {
