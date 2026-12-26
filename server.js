@@ -5,6 +5,7 @@ const vm = require("node:vm");
 const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { shouldSkipGeneralApiRateLimit } = require("./api-rate-limit-policy");
 const { requireGuestProxy } = require("./guest-proxy-proof");
+const { validateGitHubRepairToken } = require("./github-repair-token");
 const { createGuestQuotaMiddleware, completeGuestQuota } = require("./guest-quota-middleware");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
@@ -1440,6 +1441,58 @@ function requireDeveloperCodeScanAccess(req, res) {
   }
   return true;
 }
+
+const developerRepairTokenCheckLimiter = rateLimit({
+  windowMs: 5 * 60 * 1000,
+  limit: 3,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ حد التحقق من مفتاح GitHub. حاول بعد خمس دقائق." }
+});
+
+// يتحقق من وصول المفتاح إلى مستودع الاختبار دون إرجاعه أو تسجيله أو إجراء أي كتابة.
+app.post("/api/developer/repair-token-check", developerRepairTokenCheckLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!requireDeveloperCodeScanAccess(req, res)) return;
+  const token = String(process.env.GITHUB_REPAIR_TOKEN || "");
+  if (!token.trim()) {
+    return res.status(409).json({
+      success: false,
+      code: "TOKEN_MISSING",
+      error: "لم يُضبط مفتاح GitHub في بيئة الخادم."
+    });
+  }
+  try {
+    const result = await validateGitHubRepairToken({ token });
+    if (!result.ok) {
+      return res.status(502).json({
+        success: false,
+        code: result.code,
+        error: result.message,
+        httpStatus: result.httpStatus || null
+      });
+    }
+    return res.json({
+      success: true,
+      repository: result.repository,
+      branch: result.branch,
+      commitSha: result.commitSha,
+      repositoryPushAccess: result.repositoryPushAccess,
+      checkedAt: new Date().toISOString(),
+      mode: "read_only_validation"
+    });
+  } catch (error) {
+    console.error("Developer GitHub repair-token check failed.", {
+      requestId: req.requestId,
+      reason: String(error?.name || "check_failed").slice(0, 60)
+    });
+    return res.status(502).json({
+      success: false,
+      code: "TOKEN_CHECK_FAILED",
+      error: "تعذر إكمال التحقق من مفتاح GitHub."
+    });
+  }
+});
 
 app.post("/api/developer/code-scan", developerCodeScanLimiter, async (req, res) => {
   if (!requireDeveloperCodeScanAccess(req, res)) return;
