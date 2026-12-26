@@ -5141,33 +5141,41 @@ async function setConversationSearch(value) {
         const scores = new Map();
         let matchedMessages = 0;
         const pageSize = 100;
-        let offset = 0;
+        const conversationBatchSize = 100;
         const patterns = terms.map(term => buildArabicSearchPattern(term));
 
-        while (true) {
-          let request = sb.from('messages')
-            .select('conversation_id,content')
-            .in('conversation_id', ids)
-            .order('id', { ascending: true });
-          patterns.forEach(pattern => { request = request.ilike('content', pattern); });
-          const { data, error } = await request.range(offset, offset + pageSize - 1);
-
-          if (error) throw error;
+        // Keep each IN filter small so large accounts do not exceed URL/query limits.
+        for (let batchStart = 0; batchStart < ids.length; batchStart += conversationBatchSize) {
           if (requestId !== conversationSearchRequest) return;
-          (data || []).forEach(row => {
-            if (!row.conversation_id) return;
-            const matchedTerms = terms.filter(term => findArabicSearchMatch(row.content, term));
-            if (matchedTerms.length !== terms.length) return;
-            matchedMessages++;
-            matches.add(row.conversation_id);
-            scores.set(row.conversation_id, (scores.get(row.conversation_id) || 0) + matchedTerms.length * 2);
-            if (!conversationSearchExcerpts.has(row.conversation_id)) {
-              const excerpt = buildConversationSearchExcerpt(row.content, terms);
-              if (excerpt) conversationSearchExcerpts.set(row.conversation_id, excerpt);
-            }
-          });
-          if (!data || data.length < pageSize) break;
-          offset += data.length;
+          const conversationIds = ids.slice(batchStart, batchStart + conversationBatchSize);
+          let offset = 0;
+
+          while (true) {
+            if (requestId !== conversationSearchRequest) return;
+            let request = sb.from('messages')
+              .select('conversation_id,content')
+              .in('conversation_id', conversationIds)
+              .order('id', { ascending: true });
+            patterns.forEach(pattern => { request = request.ilike('content', pattern); });
+            const { data, error } = await request.range(offset, offset + pageSize - 1);
+
+            if (error) throw error;
+            if (requestId !== conversationSearchRequest) return;
+            (data || []).forEach(row => {
+              if (!row.conversation_id) return;
+              const matchedTerms = terms.filter(term => findArabicSearchMatch(row.content, term));
+              if (matchedTerms.length !== terms.length) return;
+              matchedMessages++;
+              matches.add(row.conversation_id);
+              scores.set(row.conversation_id, (scores.get(row.conversation_id) || 0) + matchedTerms.length * 2);
+              if (!conversationSearchExcerpts.has(row.conversation_id)) {
+                const excerpt = buildConversationSearchExcerpt(row.content, terms);
+                if (excerpt) conversationSearchExcerpts.set(row.conversation_id, excerpt);
+              }
+            });
+            if (!data || data.length < pageSize) break;
+            offset += data.length;
+          }
         }
 
         if (requestId !== conversationSearchRequest) return;
