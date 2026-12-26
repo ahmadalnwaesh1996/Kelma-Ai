@@ -26,7 +26,8 @@ test("checks repository push access and the test branch SHA", async () => {
   assert.equal(result.ok, true);
   assert.equal(result.branch, "auth-integration");
   assert.equal(result.commitSha, sha);
-  assert.equal(result.repositoryPushAccess, true);
+  assert.equal(result.repositoryAccess, true);
+  assert.equal(result.tokenWritePermissionVerified, false);
   assert.equal(calls.length, 2);
   assert.equal(calls[0].options.headers.Authorization, "Bearer ghp_example");
 });
@@ -43,12 +44,19 @@ test("does not expose token or upstream response body on invalid credentials", a
   assert.equal(JSON.stringify(result).includes("bad credentials"), false);
 });
 
-test("refuses when GitHub does not confirm repository push access", async () => {
+test("validates repository access without claiming token write permission", async () => {
+  const sha = "b".repeat(40);
+  let call = 0;
   const result = await validateGitHubRepairToken({
     token: "ghp_example",
-    fetchImpl: async () => response(200, { permissions: { pull: true, push: false } })
+    fetchImpl: async () => (++call === 1
+      ? response(200, { permissions: { pull: true, push: false } })
+      : response(200, { commit: { sha } }))
   });
-  assert.equal(result.code, "WRITE_PERMISSION_NOT_CONFIRMED");
+  assert.equal(result.ok, true);
+  assert.equal(result.repositoryAccess, true);
+  assert.equal(result.repositoryRoleAllowsPush, false);
+  assert.equal(result.tokenWritePermissionVerified, false);
 });
 
 test("handles GitHub network failures without leaking request details", async () => {
