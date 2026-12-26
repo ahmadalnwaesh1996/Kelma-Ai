@@ -50,11 +50,18 @@ async function runGitHubRepairWriteCheck(options = {}) {
     ref: "refs/heads/" + branch, sha: baseSha
   });
   if (!created.ok) {
-    return { ok: false, code: created.status === 401 ? "TOKEN_INVALID" : created.status === 403 ? "WRITE_PERMISSION_DENIED" : "TEMP_BRANCH_CREATE_FAILED" };
+    return {
+      ok: false,
+      code: created.status === 401 ? "TOKEN_INVALID" : created.status === 403 ? "BRANCH_CREATE_PERMISSION_DENIED" : "TEMP_BRANCH_CREATE_FAILED",
+      stage: "create_branch",
+      httpStatus: created.status
+    };
   }
 
   let writeVerified = false;
   let failureCode = null;
+  let failureStage = null;
+  let failureStatus = null;
   try {
     const content = Buffer.from(marker, "utf8").toString("base64");
     const written = await request(api + "/contents/" + path, "PUT", {
@@ -63,13 +70,19 @@ async function runGitHubRepairWriteCheck(options = {}) {
       branch
     });
     if (!written.ok) {
-      failureCode = written.status === 401 ? "TOKEN_INVALID" : written.status === 403 ? "WRITE_PERMISSION_DENIED" : "TEST_FILE_WRITE_FAILED";
+      failureCode = written.status === 401 ? "TOKEN_INVALID" : written.status === 403 ? "FILE_WRITE_PERMISSION_DENIED" : "TEST_FILE_WRITE_FAILED";
+      failureStage = "write_test_file";
+      failureStatus = written.status;
     } else {
       const verified = await request(api + "/contents/" + path + "?ref=" + encodeURIComponent(branch));
       const encoded = String(verified.data?.content || "").replace(/\s/g, "");
       const decoded = encoded ? Buffer.from(encoded, "base64").toString("utf8") : "";
       writeVerified = verified.ok && decoded === marker;
-      if (!writeVerified) failureCode = "WRITE_VERIFICATION_FAILED";
+      if (!writeVerified) {
+        failureCode = "WRITE_VERIFICATION_FAILED";
+        failureStage = "verify_test_file";
+        failureStatus = verified.status;
+      }
     }
   } finally {
     // Deleting the temporary ref removes the test branch and its test file from active refs.
@@ -79,12 +92,21 @@ async function runGitHubRepairWriteCheck(options = {}) {
       return {
         ok: writeVerified,
         code: writeVerified ? "CLEANUP_FAILED" : (failureCode || "CLEANUP_FAILED"),
+        stage: writeVerified ? "cleanup_branch" : failureStage,
+        httpStatus: deleted.status,
         writePermissionVerified: writeVerified,
         cleanupSucceeded: false,
         temporaryBranch: branch
       };
     }
-    if (!writeVerified) return { ok: false, code: failureCode || "WRITE_CHECK_FAILED", writePermissionVerified: false, cleanupSucceeded: true };
+    if (!writeVerified) return {
+      ok: false,
+      code: failureCode || "WRITE_CHECK_FAILED",
+      stage: failureStage,
+      httpStatus: failureStatus,
+      writePermissionVerified: false,
+      cleanupSucceeded: true
+    };
     return { ok: true, code: "WRITE_AND_CLEANUP_VERIFIED", writePermissionVerified: true, cleanupSucceeded: true };
   }
 }
