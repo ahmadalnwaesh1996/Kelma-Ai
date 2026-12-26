@@ -129,11 +129,15 @@ export async function handleRequest(request, env) {
     }});
   }
 
+  let stage = "configuration";
+  let upstreamStatus = null;
   try {
     const masterKey = await importHmacKey(env.GUEST_QUOTA_SECRET);
     const cookieKey = await deriveHmacKey(masterKey, "kelma-cookie-signing-v1");
     const proxyKey = await deriveHmacKey(masterKey, "kelma-proxy-proof-v2");
+    stage = "backend_url";
     const target = backendUrl(env.BACKEND_ORIGIN, request.url);
+    stage = "visitor_cookie";
     const visitor = await resolveVisitor(request, cookieKey);
     const timestamp = String(Math.floor(Date.now() / 1000));
     const clientIp = request.headers.get("CF-Connecting-IP") || "";
@@ -172,9 +176,21 @@ export async function handleRequest(request, env) {
       headers: upstreamHeaders,
       redirect: "manual"
     });
+    stage = "render_fetch";
     const upstream = await fetch(upstreamRequest);
+    upstreamStatus = upstream.status;
+    stage = "append_cookie";
     return appendCookie(upstream, visitor.cookieValue);
   } catch (error) {
+    // Safe diagnostics: never log secrets, cookies, proof values, request bodies, or user content.
+    console.error("Kelma API proxy failed:", {
+      rayId: String(request.headers.get("CF-Ray") || "").slice(0, 40),
+      method: String(request.method || "").slice(0, 10),
+      path: String(incomingUrl.pathname || "").slice(0, 100),
+      stage,
+      upstreamStatus,
+      errorName: String(error?.name || "Error").slice(0, 40)
+    });
     return new Response(JSON.stringify({
       error: "تعذر تأمين الاتصال بالخادم حالياً."
     }), {
