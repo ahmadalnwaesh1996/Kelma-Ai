@@ -3095,8 +3095,9 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
   const controller = new AbortController();
-
+  let timedOut = false;
   const timeout = setTimeout(() => {
+    timedOut = true;
     controller.abort();
   }, 60000);
   const abortFromCaller = () => controller.abort();
@@ -3168,6 +3169,15 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
 
     return answer;
 
+  } catch (error) {
+    if (timedOut && !externalSignal?.aborted) {
+      const timeoutError = new Error("Gemini request timed out.");
+      timeoutError.name = "TimeoutError";
+      timeoutError.status = 504;
+      timeoutError.code = "GEMINI_TIMEOUT";
+      throw timeoutError;
+    }
+    throw error;
   } finally {
     clearTimeout(timeout);
     externalSignal?.removeEventListener("abort", abortFromCaller);
@@ -3189,7 +3199,8 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
   return geminiKeys.run(keys, async apiKey => {
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 60000);
+    let timedOut = false;
+    const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, 60000);
     let firstTokenTimedOut = false;
     let firstTokenTimer = setTimeout(() => {
       firstTokenTimedOut = true;
@@ -3260,10 +3271,19 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
       if (!emitted) throw new Error("Gemini returned an empty streaming response.");
       return emitted;
     } catch (error) {
-      if (firstTokenTimedOut && !externalSignal?.aborted) {
+      if (externalSignal?.aborted) throw error;
+      if (firstTokenTimedOut) {
         const timeoutError = new Error("Gemini did not send the first token within 3500ms.");
+        timeoutError.name = "TimeoutError";
         timeoutError.status = 504;
         timeoutError.code = "GEMINI_FIRST_TOKEN_TIMEOUT";
+        throw timeoutError;
+      }
+      if (timedOut) {
+        const timeoutError = new Error("Gemini streaming request timed out.");
+        timeoutError.name = "TimeoutError";
+        timeoutError.status = 504;
+        timeoutError.code = "GEMINI_STREAM_TIMEOUT";
         throw timeoutError;
       }
       throw error;
