@@ -69,7 +69,7 @@ test("idempotent reservation returns immediately without expiring the active res
 test("completion and release RPCs are defined before privileges are granted", () => {
   const complete = rpcMigration.indexOf("create or replace function public.kelma_complete_guest_message");
   const release = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
-  const grants = rpcMigration.indexOf("revoke all on function public.kelma_complete_guest_message");
+  const grants = rpcMigration.indexOf("grant execute on function public.kelma_complete_guest_message");
   assert.ok(complete >= 0 && release >= 0 && grants > complete && grants > release);
   assert.match(rpcMigration, /grant execute on function public\.kelma_complete_guest_message\(text, uuid\) to service_role/);
   assert.match(rpcMigration, /grant execute on function public\.kelma_release_guest_message\(text, uuid\) to service_role/);
@@ -87,7 +87,7 @@ test("completion consumes a reservation once and is idempotent", () => {
 
 test("release returns an unfinished reservation without consuming a message", () => {
   const start = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
-  const end = rpcMigration.indexOf("revoke all on function public.kelma_reserve_guest_message");
+  const end = rpcMigration.indexOf("revoke all on function public.kelma_release_guest_message");
   const fn = rpcMigration.slice(start, end);
   assert.match(fn, /if not found or v_reservation.status <> 'reserved' then[\s\S]*?return false/);
   assert.match(fn, /set status = 'released'/);
