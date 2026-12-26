@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { searchExa, requestOpenRouter } = require("../provider-adapters");
+const { searchExa, requestOpenRouter, requestGroq } = require("../provider-adapters");
 
 test("Exa results are normalized into Kelma search source shape", async () => {
   const originalKey = process.env.EXA_API_KEY;
@@ -79,5 +79,68 @@ test("OpenRouter accepts structured content parts and alternate output_text resp
   } finally {
     if (originalKey === undefined) delete process.env.OPENROUTER_API_KEY;
     else process.env.OPENROUTER_API_KEY = originalKey;
+  }
+});
+
+
+test("Groq timeout is reported as a provider timeout, not caller cancellation", async () => {
+  const originalKey = process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY = "test-groq-timeout-key";
+  try {
+    await assert.rejects(
+      requestGroq([{ role: "user", parts: [{ text: "hello" }] }], undefined, "", (_url, options) =>
+        new Promise((_resolve, reject) => {
+          options.signal.addEventListener("abort", () => {
+            const error = new Error("aborted fetch");
+            error.name = "AbortError";
+            reject(error);
+          }, { once: true });
+        }), 5),
+      error => error.name === "TimeoutError" && error.status === 504 && error.code === "GROQ_TIMEOUT"
+    );
+  } finally {
+    if (originalKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = originalKey;
+  }
+});
+
+test("OpenRouter timeout is reported as a provider timeout, not caller cancellation", async () => {
+  const originalKey = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = "test-openrouter-timeout-key";
+  try {
+    await assert.rejects(
+      requestOpenRouter([{ role: "user", parts: [{ text: "hello" }] }], undefined, "", (_url, options) =>
+        new Promise((_resolve, reject) => {
+          options.signal.addEventListener("abort", () => {
+            const error = new Error("aborted fetch");
+            error.name = "AbortError";
+            reject(error);
+          }, { once: true });
+        }), 5),
+      error => error.name === "TimeoutError" && error.status === 504 && error.code === "OPENROUTER_TIMEOUT"
+    );
+  } finally {
+    if (originalKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = originalKey;
+  }
+});
+
+test("caller cancellation remains an AbortError for Groq", async () => {
+  const originalKey = process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY = "test-groq-cancel-key";
+  const controller = new AbortController();
+  controller.abort();
+  try {
+    await assert.rejects(
+      requestGroq([{ role: "user", parts: [{ text: "hello" }] }], controller.signal, "", async () => {
+        const error = new Error("caller cancelled");
+        error.name = "AbortError";
+        throw error;
+      }, 5),
+      error => error.name === "AbortError"
+    );
+  } finally {
+    if (originalKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = originalKey;
   }
 });
