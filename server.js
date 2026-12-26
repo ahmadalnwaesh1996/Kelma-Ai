@@ -1477,7 +1477,9 @@ app.post("/api/developer/repair-token-check", developerRepairTokenCheckLimiter, 
       repository: result.repository,
       branch: result.branch,
       commitSha: result.commitSha,
-      repositoryPushAccess: result.repositoryPushAccess,
+      repositoryAccess: result.repositoryAccess,
+      repositoryRoleAllowsPush: result.repositoryRoleAllowsPush,
+      tokenWritePermissionVerified: result.tokenWritePermissionVerified,
       checkedAt: new Date().toISOString(),
       mode: "read_only_validation"
     });
