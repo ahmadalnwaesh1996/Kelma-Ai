@@ -244,6 +244,25 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(malformedIdentity.status, 401);
   assert.match((await malformedIdentity.json()).error, /هوية الحساب/);
 
+  // Streaming endpoint contract checks stop before any provider request.
+  const emptyStreamRequest = await fetch(configured.baseUrl + "/api/chat/stream", {
+    method: "POST",
+    headers: { ...configured.authHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "   ", images: [] })
+  });
+  assert.equal(emptyStreamRequest.status, 400);
+  assert.match((await emptyStreamRequest.json()).error, /اكتب رسالة أولاً/);
+  assert.ok(emptyStreamRequest.headers.get("x-request-id"));
+
+  const unsupportedStreamPayload = await fetch(configured.baseUrl + "/api/chat/stream", {
+    method: "POST",
+    headers: { ...configured.authHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "اختبار منع المرفقات في البث", images: [{ data: "not-used" }] })
+  });
+  assert.equal(unsupportedStreamPayload.status, 400);
+  assert.match((await unsupportedStreamPayload.json()).error, /Streaming is available for text-only messages/);
+  assert.ok(unsupportedStreamPayload.headers.get("x-request-id"));
+
   // Search progress IDs are validated and unknown sessions do not leak state.
   const invalidSearchProgress = await fetch(
     configured.baseUrl + "/api/search/progress/invalid"
