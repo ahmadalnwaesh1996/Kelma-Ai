@@ -52,11 +52,6 @@ async function validateGitHubRepairToken(options = {}) {
     return { ok: false, code, message: "تعذر التحقق من وصول المفتاح إلى مستودع Kelma AI.", httpStatus: repository.status || null };
   }
 
-  const pushAccess = repository.data?.permissions?.push === true;
-  if (!pushAccess) {
-    return { ok: false, code: "WRITE_PERMISSION_NOT_CONFIRMED", message: "المفتاح يصل إلى المستودع، لكن GitHub لم يؤكد صلاحية الدفع المطلوبة." };
-  }
-
   const branch = await request("/branches/" + BRANCH);
   if (!branch.ok) {
     const code = branch.status === 401 ? "TOKEN_INVALID"
@@ -76,7 +71,9 @@ async function validateGitHubRepairToken(options = {}) {
     repository: REPOSITORY,
     branch: BRANCH,
     commitSha,
-    repositoryPushAccess: true
+    repositoryAccess: true,
+    repositoryRoleAllowsPush: repository.data?.permissions?.push === true,
+    tokenWritePermissionVerified: false
   };
 }
 
