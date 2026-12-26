@@ -574,9 +574,16 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.match((await oversized.json()).error, /حجم الملفات|حجم الملف/);
 
   // Validate the generated Excel report as a real ZIP-based XLSX workbook.
-  const reportResponse = await fetch(configured.baseUrl + "/api/files/report", {
+  const unauthenticatedReport = await fetch(configured.baseUrl + "/api/files/report", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ summary: "يجب رفض التقرير دون تسجيل الدخول." })
+  });
+  assert.equal(unauthenticatedReport.status, 401);
+
+  const reportResponse = await fetch(configured.baseUrl + "/api/files/report", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...configured.authHeaders },
     body: JSON.stringify({
       summary: "ملخص اختبار التقرير\nتم تحليل ملفين بنجاح.",
       attachmentsText: "\n\n--- first-test.txt ---\nالقيمة: 42"
@@ -599,28 +606,28 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
 
   const invalidReportSummary = await fetch(configured.baseUrl + "/api/files/report", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...configured.authHeaders },
     body: JSON.stringify({ summary: 42 })
   });
   assert.equal(invalidReportSummary.status, 400);
 
   const invalidReportAttachments = await fetch(configured.baseUrl + "/api/files/report", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...configured.authHeaders },
     body: JSON.stringify({ summary: "ملخص صالح", attachmentsText: [] })
   });
   assert.equal(invalidReportAttachments.status, 400);
 
   const oversizedReport = await fetch(configured.baseUrl + "/api/files/report", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...configured.authHeaders },
     body: JSON.stringify({ summary: "س".repeat(30001) })
   });
   assert.equal(oversizedReport.status, 413);
 
   const emptyReport = await fetch(configured.baseUrl + "/api/files/report", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers: { "Content-Type": "application/json", ...configured.authHeaders },
     body: JSON.stringify({ summary: "   " })
   });
   assert.equal(emptyReport.status, 400);
