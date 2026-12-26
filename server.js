@@ -6174,7 +6174,7 @@ app.post(
 // إنشاء تقرير Excel من نتائج التحليل
 // ================================
 
-app.post("/api/files/report", reportLimiter, async (req, res) => {
+app.post("/api/files/report", requireAuthenticatedUser, reportLimiter, async (req, res) => {
   try {
     if (!req.body || typeof req.body !== "object" || Array.isArray(req.body)) {
       return res.status(400).json({ error: "بيانات التقرير غير صالحة." });
