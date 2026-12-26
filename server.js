@@ -6,6 +6,7 @@ const { buildArchivedConversationMemory } = require("./conversation-memory");
 const { shouldSkipGeneralApiRateLimit } = require("./api-rate-limit-policy");
 const { requireGuestProxy } = require("./guest-proxy-proof");
 const { validateGitHubRepairToken } = require("./github-repair-token");
+const { runGitHubRepairWriteCheck } = require("./github-repair-write-check");
 const { createGuestQuotaMiddleware, completeGuestQuota } = require("./guest-quota-middleware");
 const { getWeatherAnswer } = require("./weather-service");
 const express = require("express");
@@ -1492,6 +1493,65 @@ app.post("/api/developer/repair-token-check", developerRepairTokenCheckLimiter, 
       success: false,
       code: "TOKEN_CHECK_FAILED",
       error: "تعذر إكمال التحقق من مفتاح GitHub."
+    });
+  }
+});
+
+const developerRepairWriteCheckLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 1,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم تنفيذ اختبار كتابة حديثاً. انتظر عشر دقائق قبل إعادته." }
+});
+
+// اختبار كتابة محدود: فرع مؤقت وملف عشوائي، ثم حذف مرجع الفرع في finally.
+app.post("/api/developer/repair-write-check", developerRepairWriteCheckLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (!requireDeveloperCodeScanAccess(req, res)) return;
+  const token = String(process.env.GITHUB_REPAIR_TOKEN || "");
+  if (!token.trim()) {
+    return res.status(409).json({ success: false, code: "TOKEN_MISSING", error: "مفتاح GitHub غير مضبوط في الخادم." });
+  }
+  try {
+    const result = await runGitHubRepairWriteCheck({ token, id: randomUUID() });
+    if (result.code === "CLEANUP_FAILED") {
+      return res.status(207).json({
+        success: true,
+        writePermissionVerified: true,
+        cleanupSucceeded: false,
+        temporaryBranch: result.temporaryBranch,
+        warning: "تم إثبات الكتابة، لكن تعذر حذف الفرع المؤقت تلقائياً. يلزم حذفه يدوياً."
+      });
+    }
+    if (!result.ok) {
+      const denied = result.code === "WRITE_PERMISSION_DENIED";
+      return res.status(denied ? 403 : 502).json({
+        success: false,
+        code: result.code,
+        cleanupSucceeded: result.cleanupSucceeded === true,
+        error: denied
+          ? "المفتاح لا يملك صلاحية الكتابة المطلوبة على المستودع."
+          : "تعذر إكمال اختبار الكتابة المحدود. لم يتم اعتماد صلاحية الكتابة."
+      });
+    }
+    return res.json({
+      success: true,
+      writePermissionVerified: true,
+      cleanupSucceeded: true,
+      repository: "ahmadalnwaesh1996/Kelma-Ai",
+      baseBranch: "auth-integration",
+      mode: "temporary_branch_write_and_cleanup"
+    });
+  } catch (error) {
+    console.error("Developer GitHub repair write check failed.", {
+      requestId: req.requestId,
+      reason: String(error?.name || "write_check_failed").slice(0, 60)
+    });
+    return res.status(502).json({
+      success: false,
+      code: "WRITE_CHECK_FAILED",
+      error: "تعذر إكمال اختبار الكتابة الآمن."
     });
   }
 });
