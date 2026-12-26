@@ -272,6 +272,19 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.match((await unsupportedStreamPayload.json()).error, /Streaming is available for text-only messages/);
   assert.ok(unsupportedStreamPayload.headers.get("x-request-id"));
 
+  // Deterministic time answers exercise the complete SSE response contract
+  // without contacting a live AI provider or consuming provider credits.
+  const completedTimeStream = await fetch(configured.baseUrl + "/api/chat/stream", {
+    method: "POST",
+    headers: { ...configured.authHeaders, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "كم الساعة الآن؟", userPrompt: "كم الساعة الآن؟", history: [], images: [], attachmentsText: "" })
+  });
+  assert.equal(completedTimeStream.status, 200);
+  assert.match(completedTimeStream.headers.get("content-type") || "", /text\/event-stream/i);
+  const completedTimeEvents = await completedTimeStream.text();
+  assert.match(completedTimeEvents, /"text":"الساعة الآن هي/);
+  assert.match(completedTimeEvents, /"done":true/);
+
   // Search progress IDs are validated and unknown sessions do not leak state.
   const invalidSearchProgress = await fetch(
     configured.baseUrl + "/api/search/progress/invalid"
