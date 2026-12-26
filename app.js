@@ -150,6 +150,39 @@ async function runDeveloperRepairTokenCheck() {
 }
 
 
+async function runDeveloperRepairWriteCheck() {
+  if (!isDeveloperAdmin || developerRepairWriteCheckLoading) return;
+  developerRepairWriteCheckLoading = true;
+  developerRepairWriteCheckError = '';
+  developerRepairWriteCheckResult = null;
+  renderDeveloperPreservingScroll();
+  try {
+    const headers = await getApiAuthHeaders({
+      'X-Developer-Panel-Token': developerPanelToken || '',
+      'Content-Type': 'application/json'
+    });
+    const response = await fetch(API_URL + '/api/developer/repair-write-check', {
+      method: 'POST', headers, cache: 'no-store', body: JSON.stringify({})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
+    if (!response.ok && response.status !== 207) throw new Error(result.error || 'لم ينجح اختبار صلاحية الكتابة.');
+    developerRepairWriteCheckResult = result;
+  } catch (error) {
+    developerRepairWriteCheckError = error.message || 'تعذر الاتصال بخدمة اختبار صلاحية الكتابة.';
+  } finally {
+    developerRepairWriteCheckLoading = false;
+    if (page === 'developer') renderDeveloperPreservingScroll();
+  }
+}
+
+
 
 function prepareDeveloperRepairReport() {
   if (!isDeveloperAdmin || !developerCodeScanResult?.success) return;
@@ -249,6 +282,25 @@ function renderDeveloperRepairTokenCheckMarkup() {
     + '<div class="developer-code-scan-checks"><span class="is-good">✓ ' + escapeHtml(result.repository || '') + '</span><span class="is-good">✓ ' + escapeHtml(result.branch || '') + '</span><span>Commit: ' + escapeHtml(String(result.commitSha || '').slice(0, 12)) + '</span></div>'
     + '<p class="developer-code-scan-note">هذا الاختبار يؤكد المصادقة والوصول للقراءة فقط. لا يختبر صلاحية Contents: Read and write، لذلك لن يفعّل زر اعتماد الإصلاح.</p></div>';
 }
+
+function renderDeveloperRepairWriteCheckMarkup() {
+  if (developerRepairWriteCheckLoading) {
+    return '<div class="developer-code-scan-result"><p>جارٍ اختبار الكتابة على فرع مؤقت ثم حذفه…</p></div>';
+  }
+  if (developerRepairWriteCheckError) {
+    return '<div class="developer-code-scan-result is-error"><strong>لم يكتمل اختبار الكتابة</strong><p>' + escapeHtml(developerRepairWriteCheckError) + '</p></div>';
+  }
+  const result = developerRepairWriteCheckResult;
+  if (!result) return '';
+  if (result.cleanupSucceeded === false) {
+    return '<div class="developer-code-scan-result is-error"><strong>تم إثبات صلاحية الكتابة، لكن التنظيف لم يكتمل</strong><p>' + escapeHtml(result.warning || 'يجب حذف الفرع المؤقت يدوياً: ' + (result.temporaryBranch || '')) + '</p></div>';
+  }
+  if (result.success && result.writePermissionVerified && result.cleanupSucceeded) {
+    return '<div class="developer-code-scan-result"><div class="developer-code-scan-meta"><strong>صلاحية الكتابة مؤكدة</strong><span>تم حذف الفرع المؤقت بنجاح</span></div><p>نجح إنشاء ملف اختبار وقراءته على فرع مؤقت، ثم حذف الفرع. لم يتم تعديل auth-integration أو main.</p></div>';
+  }
+  return '<div class="developer-code-scan-result is-error"><strong>صلاحية الكتابة غير مؤكدة</strong><p>لم ينجح الاختبار. بقيت آلية اعتماد الإصلاح معطلة.</p></div>';
+}
+
 
 function renderDeveloperCodeScanMarkup() {
   if (developerCodeScanLoading) {
@@ -946,6 +998,9 @@ let developerCodeScanError = '';
 let developerRepairTokenCheckLoading = false;
 let developerRepairTokenCheckResult = null;
 let developerRepairTokenCheckError = '';
+let developerRepairWriteCheckLoading = false;
+let developerRepairWriteCheckResult = null;
+let developerRepairWriteCheckError = '';
 let developerRepairReportOpen = false;
 let developerPanelToken = null;
 let developerUnlockLoading = false;
@@ -10788,7 +10843,7 @@ function renderDeveloperPage() {
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>تحليل نتائج المصدر وتجهيز تقرير الإصلاح · لا كتابة على GitHub في الوضع الحالي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="runDeveloperRepairTokenCheck()" ${developerRepairTokenCheckLoading ? "disabled aria-busy=\"true\"" : ""}>${developerRepairTokenCheckLoading ? "جارٍ التحقق…" : "التحقق من مفتاح GitHub"}</button><button type="button" class="primary-button" onclick="prepareDeveloperRepairReport()" ${!developerCodeScanResult?.success ? "disabled" : ""}>تحليل الإصلاحات</button><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperRepairTokenCheckMarkup()}${renderDeveloperCodeScanMarkup()}${renderDeveloperRepairReportMarkup()}
+        <div class="developer-copilot-footer"><span>تحليل نتائج المصدر وتجهيز تقرير الإصلاح · لا كتابة على GitHub في الوضع الحالي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="runDeveloperRepairWriteCheck()" ${developerRepairWriteCheckLoading ? "disabled aria-busy=\\"true\\"" : ""}>${developerRepairWriteCheckLoading ? "جارٍ اختبار الكتابة…" : "اختبار صلاحية الكتابة"}</button><button type="button" class="primary-button" onclick="runDeveloperRepairTokenCheck()" ${developerRepairTokenCheckLoading ? "disabled aria-busy=\"true\"" : ""}>${developerRepairTokenCheckLoading ? "جارٍ التحقق…" : "التحقق من مفتاح GitHub"}</button><button type="button" class="primary-button" onclick="prepareDeveloperRepairReport()" ${!developerCodeScanResult?.success ? "disabled" : ""}>تحليل الإصلاحات</button><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperRepairTokenCheckMarkup()}${renderDeveloperRepairWriteCheckMarkup()}${renderDeveloperCodeScanMarkup()}${renderDeveloperRepairReportMarkup()}
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
