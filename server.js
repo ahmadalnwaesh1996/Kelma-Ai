@@ -21,6 +21,7 @@ const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapte
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
 const { SearchProgressStore } = require("./search-progress-store");
+const { createLinkedAbortController } = require("./linked-abort-controller");
 const { buildNewsCitationCoverageNotice } = require("./search-citation-quality");
 const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, extractCompanyPublicationDate } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
@@ -4804,16 +4805,30 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
       } catch { return true; }
     };
     const scrapeMarkdownUrl = async targetUrl => {
-      const pageController = new AbortController();
-      const pageTimeout = setTimeout(() => pageController.abort(), 12000);
+      const linked = createLinkedAbortController(controller.signal, 12000);
       try {
-        const extracted = await extractTavilyPage(targetUrl, pageController.signal);
+        if (controller.signal.aborted) {
+          const abortError = new Error("Search request aborted");
+          abortError.name = "AbortError";
+          throw abortError;
+        }
+        const extracted = await extractTavilyPage(targetUrl, linked.controller.signal);
+        if (controller.signal.aborted) {
+          const abortError = new Error("Search request aborted");
+          abortError.name = "AbortError";
+          throw abortError;
+        }
         if (!extracted) return null;
         return { markdown: extracted, title: "", url: targetUrl };
-      } catch {
+      } catch (error) {
+        if (controller.signal.aborted) {
+          const abortError = new Error("Search request aborted");
+          abortError.name = "AbortError";
+          throw abortError;
+        }
         return null;
       } finally {
-        clearTimeout(pageTimeout);
+        linked.cleanup();
       }
     };
 
