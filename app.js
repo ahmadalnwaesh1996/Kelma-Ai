@@ -116,6 +116,41 @@ async function runDeveloperCodeScan() {
 }
 
 
+
+async function runDeveloperRepairTokenCheck() {
+  if (!isDeveloperAdmin || developerRepairTokenCheckLoading) return;
+  developerRepairTokenCheckLoading = true;
+  developerRepairTokenCheckError = '';
+  developerRepairTokenCheckResult = null;
+  renderDeveloperPreservingScroll();
+  try {
+    const headers = await getApiAuthHeaders({
+      'X-Developer-Panel-Token': developerPanelToken || '',
+      'Content-Type': 'application/json'
+    });
+    const response = await fetch(API_URL + '/api/developer/repair-token-check', {
+      method: 'POST', headers, cache: 'no-store', body: JSON.stringify({})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (response.status === 423) {
+      developerPanelToken = null;
+      developerUnlockError = result.error || 'تم قفل لوحة المطوّر. أدخل الرقم السري مجدداً.';
+      page = 'developer-lock';
+      developerDiagnostics = null;
+      return;
+    }
+    if (!response.ok) throw new Error(result.error || 'تعذر التحقق من مفتاح GitHub.');
+    developerRepairTokenCheckResult = result;
+  } catch (error) {
+    developerRepairTokenCheckError = error.message || 'تعذر الاتصال بخدمة التحقق من مفتاح GitHub.';
+  } finally {
+    developerRepairTokenCheckLoading = false;
+    if (page === 'developer') renderDeveloperPreservingScroll();
+  }
+}
+
+
+
 function prepareDeveloperRepairReport() {
   if (!isDeveloperAdmin || !developerCodeScanResult?.success) return;
   developerRepairReportOpen = true;
@@ -200,6 +235,21 @@ function renderDeveloperRepairReportMarkup() {
     + '<button type="button" class="developer-copilot-repair-open" onclick="developerRepairReportOpen = false; renderDeveloperPreservingScroll()">إغلاق تقرير الإصلاح</button>'
     + '</section>';
 }
+function renderDeveloperRepairTokenCheckMarkup() {
+  if (developerRepairTokenCheckLoading) {
+    return '<div class="developer-code-scan-result"><p>جارٍ التحقق من مفتاح GitHub والوصول إلى فرع الاختبار…</p></div>';
+  }
+  if (developerRepairTokenCheckError) {
+    return '<div class="developer-code-scan-result is-error"><strong>تعذر التحقق من المفتاح</strong><p>' + escapeHtml(developerRepairTokenCheckError) + '</p></div>';
+  }
+  const result = developerRepairTokenCheckResult;
+  if (!result?.success) return '';
+  return '<div class="developer-code-scan-result"><div class="developer-code-scan-meta"><strong>اتصال GitHub مؤكد</strong><span>قراءة فقط · دون أي تعديل</span></div>'
+    + '<p>تم التحقق من وصول المفتاح إلى المستودع وفرع الاختبار.</p>'
+    + '<div class="developer-code-scan-checks"><span class="is-good">✓ ' + escapeHtml(result.repository || '') + '</span><span class="is-good">✓ ' + escapeHtml(result.branch || '') + '</span><span>Commit: ' + escapeHtml(String(result.commitSha || '').slice(0, 12)) + '</span></div>'
+    + '<p class="developer-code-scan-note">هذا الاختبار يؤكد المصادقة والوصول للقراءة فقط. لا يختبر صلاحية Contents: Read and write، لذلك لن يفعّل زر اعتماد الإصلاح.</p></div>';
+}
+
 function renderDeveloperCodeScanMarkup() {
   if (developerCodeScanLoading) {
     return '<div class="developer-code-scan-result"><p>جارٍ قراءة لقطة فرع التطوير وفحص الملفات المحددة…</p></div>';
@@ -893,6 +943,9 @@ let developerDiagnosticsLoading = false;
 let developerCodeScanLoading = false;
 let developerCodeScanResult = null;
 let developerCodeScanError = '';
+let developerRepairTokenCheckLoading = false;
+let developerRepairTokenCheckResult = null;
+let developerRepairTokenCheckError = '';
 let developerRepairReportOpen = false;
 let developerPanelToken = null;
 let developerUnlockLoading = false;
@@ -10735,7 +10788,7 @@ function renderDeveloperPage() {
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>تحليل نتائج المصدر وتجهيز تقرير الإصلاح · لا كتابة على GitHub في الوضع الحالي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="prepareDeveloperRepairReport()" ${!developerCodeScanResult?.success ? "disabled" : ""}>تحليل الإصلاحات</button><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperCodeScanMarkup()}${renderDeveloperRepairReportMarkup()}
+        <div class="developer-copilot-footer"><span>تحليل نتائج المصدر وتجهيز تقرير الإصلاح · لا كتابة على GitHub في الوضع الحالي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="runDeveloperRepairTokenCheck()" ${developerRepairTokenCheckLoading ? "disabled aria-busy=\"true\"" : ""}>${developerRepairTokenCheckLoading ? "جارٍ التحقق…" : "التحقق من مفتاح GitHub"}</button><button type="button" class="primary-button" onclick="prepareDeveloperRepairReport()" ${!developerCodeScanResult?.success ? "disabled" : ""}>تحليل الإصلاحات</button><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperRepairTokenCheckMarkup()}${renderDeveloperCodeScanMarkup()}${renderDeveloperRepairReportMarkup()}
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
