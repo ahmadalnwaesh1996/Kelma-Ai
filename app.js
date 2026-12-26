@@ -3101,7 +3101,8 @@ function closeKelmaProjectModal() {
 }
 
 function createKelmaProject() {
-  if (!currentSession || !sb) {
+  const ownerUserId = getCurrentUserId();
+  if (!currentSession || !sb || !ownerUserId) {
     showNotice('سجّل الدخول لإنشاء مشروع وحفظه.');
     return;
   }
@@ -3144,9 +3145,13 @@ function createKelmaProject() {
     submit.textContent = 'جارٍ الإنشاء…';
     try {
       const { data, error } = await sb.from('projects').insert({
-        user_id: getCurrentUserId(), name: cleanName
+        user_id: ownerUserId, name: cleanName
       }).select('id,name,description,instructions,color,created_at,updated_at').single();
       if (error) throw error;
+      if (getCurrentUserId() !== ownerUserId) {
+        modal.remove();
+        return;
+      }
       kelmaProjects = [data, ...kelmaProjects];
       activeProjectId = data.id;
       close();
@@ -3154,6 +3159,10 @@ function createKelmaProject() {
       showNotice('تم إنشاء المشروع. ستُحفظ المحادثات الجديدة داخله.');
     } catch (error) {
       console.error('Create project:', error);
+      if (getCurrentUserId() !== ownerUserId) {
+        modal.remove();
+        return;
+      }
       submit.disabled = false;
       submit.textContent = 'إنشاء المشروع';
       showNotice('تعذر إنشاء المشروع: ' + (error.message || 'خطأ غير معروف'));
@@ -3166,8 +3175,9 @@ function createKelmaProject() {
 }
 
 function renameKelmaProject(projectId) {
+  const ownerUserId = getCurrentUserId();
   const project = kelmaProjects.find(item => item.id === projectId);
-  if (!project || !currentSession || !sb) return;
+  if (!project || !currentSession || !sb || !ownerUserId) return;
 
   document.getElementById('kelmaProjectRenameModal')?.remove();
 
@@ -3218,10 +3228,14 @@ function renameKelmaProject(projectId) {
       const { data, error } = await sb.from('projects')
         .update({ name, updated_at: new Date().toISOString() })
         .eq('id', projectId)
-        .eq('user_id', getCurrentUserId())
+        .eq('user_id', ownerUserId)
         .select('id,name,description,instructions,color,created_at,updated_at')
         .maybeSingle();
       if (error) throw error;
+      if (getCurrentUserId() !== ownerUserId) {
+        overlay.remove();
+        return;
+      }
       if (!data) throw new Error('لم يتم العثور على المشروع أو لا تملك صلاحية تعديله.');
       kelmaProjects = kelmaProjects.map(item => item.id === projectId ? data : item);
       close();
@@ -3229,6 +3243,10 @@ function renameKelmaProject(projectId) {
       showNotice('تم تغيير اسم المشروع.');
     } catch (error) {
       console.error('Rename project:', error);
+      if (getCurrentUserId() !== ownerUserId) {
+        overlay.remove();
+        return;
+      }
       button.disabled = false;
       button.textContent = 'حفظ التغييرات';
       showNotice('تعذر إعادة تسمية المشروع: ' + (error.message || 'خطأ غير معروف'));
