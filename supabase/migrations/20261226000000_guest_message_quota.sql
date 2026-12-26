@@ -153,24 +153,18 @@ end;
 $$;
 
 
--- Complete a successful guest message exactly once. Lock the daily bucket before
--- the reservation row to keep lock ordering consistent with reservation expiry.
 create or replace function public.kelma_complete_guest_message(
   p_visitor_hash text,
   p_reservation_id uuid
 )
-returns table (
-  completed boolean,
-  used_count integer,
-  reserved_count integer
-)
+returns table(completed boolean, used_count integer, reserved_count integer)
 language plpgsql
 security invoker
 set search_path = pg_catalog, private
-as $
+as $fn$
 declare
+  v_reservation private.guest_message_reservations%rowtype;
   v_usage_date date;
-  v_status text;
   v_used integer;
   v_reserved integer;
 begin
@@ -274,8 +268,7 @@ $$;
 
 revoke all on function public.kelma_consume_guest_proxy_nonce(text, timestamptz) from public, anon, authenticated;
 grant execute on function public.kelma_consume_guest_proxy_nonce(text, timestamptz) to service_role;
-
-     or p_reservation_id is null then
+ or p_reservation_id is null then
     raise exception 'invalid_guest_quota_arguments' using errcode = '22023';
   end if;
 
@@ -283,44 +276,34 @@ grant execute on function public.kelma_consume_guest_proxy_nonce(text, timestamp
     from private.guest_message_reservations r
    where r.reservation_id = p_reservation_id
      and r.visitor_hash = p_visitor_hash;
-
-  if v_usage_date is null then
+  if not found then
     return query select false, 0, 0;
     return;
   end if;
 
-  select g.used_count, g.reserved_count
-    into v_used, v_reserved
-    from private.guest_daily_usage g
-   where g.visitor_hash = p_visitor_hash
-     and g.usage_date = v_usage_date
+  perform 1 from private.guest_daily_usage g
+   where g.visitor_hash = p_visitor_hash and g.usage_date = v_usage_date
    for update;
 
-  select r.status into v_status
+  select r.* into v_reservation
     from private.guest_message_reservations r
-   where r.reservation_id = p_reservation_id
-     and r.visitor_hash = p_visitor_hash
-     and r.usage_date = v_usage_date
+   where r.reservation_id = p_reservation_id and r.visitor_hash = p_visitor_hash
    for update;
 
-  if v_status = 'completed' then
+  select g.used_count, g.reserved_count into v_used, v_reserved
+    from private.guest_daily_usage g
+   where g.visitor_hash = p_visitor_hash and g.usage_date = v_usage_date;
+
+  if not found then
+    return query select false, 0, 0;
+    return;
+  end if;
+
+  if v_reservation.status = 'completed' then
     return query select true, v_used, v_reserved;
     return;
   end if;
-
-  if v_status is distinct from 'reserved' then
-    return query select false, v_used, v_reserved;
-    return;
-  end if;
-
-  update private.guest_message_reservations r
-     set status = 'completed', completed_at = now()
-   where r.reservation_id = p_reservation_id
-     and r.visitor_hash = p_visitor_hash
-     and r.usage_date = v_usage_date
-     and r.status = 'reserved';
-
-  if not found then
+  if v_reservation.status <> 'reserved' then
     return query select false, v_used, v_reserved;
     return;
   end if;
@@ -329,15 +312,19 @@ grant execute on function public.kelma_consume_guest_proxy_nonce(text, timestamp
      set used_count = g.used_count + 1,
          reserved_count = greatest(0, g.reserved_count - 1),
          updated_at = now()
-   where g.visitor_hash = p_visitor_hash
-     and g.usage_date = v_usage_date
-  returning g.used_count, g.reserved_count into v_used, v_reserved;
+   where g.visitor_hash = p_visitor_hash and g.usage_date = v_usage_date
+   returning g.used_count, g.reserved_count into v_used, v_reserved;
+
+  update private.guest_message_reservations r
+     set status = 'completed', completed_at = now()
+   where r.reservation_id = p_reservation_id
+     and r.visitor_hash = p_visitor_hash
+     and r.status = 'reserved';
 
   return query select true, v_used, v_reserved;
 end;
-$;
+$fn$;
 
--- Release an unfinished reservation without consuming a daily message.
 create or replace function public.kelma_release_guest_message(
   p_visitor_hash text,
   p_reservation_id uuid
@@ -346,10 +333,10 @@ returns boolean
 language plpgsql
 security invoker
 set search_path = pg_catalog, private
-as $
+as $fn$
 declare
+  v_reservation private.guest_message_reservations%rowtype;
   v_usage_date date;
-  v_status text;
 begin
   if p_visitor_hash is null or p_visitor_hash !~ '^[0-9a-f]{64}
 revoke all on function public.kelma_complete_guest_message(text, uuid) from public, anon, authenticated;
@@ -451,61 +438,42 @@ $$;
 
 revoke all on function public.kelma_consume_guest_proxy_nonce(text, timestamptz) from public, anon, authenticated;
 grant execute on function public.kelma_consume_guest_proxy_nonce(text, timestamptz) to service_role;
-
-     or p_reservation_id is null then
+ or p_reservation_id is null then
     raise exception 'invalid_guest_quota_arguments' using errcode = '22023';
   end if;
 
   select r.usage_date into v_usage_date
     from private.guest_message_reservations r
-   where r.reservation_id = p_reservation_id
-     and r.visitor_hash = p_visitor_hash;
-
-  if v_usage_date is null then
-    return false;
-  end if;
-
-  perform 1
-    from private.guest_daily_usage g
-   where g.visitor_hash = p_visitor_hash
-     and g.usage_date = v_usage_date
-   for update;
-
-  select r.status into v_status
-    from private.guest_message_reservations r
-   where r.reservation_id = p_reservation_id
-     and r.visitor_hash = p_visitor_hash
-     and r.usage_date = v_usage_date
-   for update;
-
-  if v_status = 'released' then
-    return true;
-  end if;
-
-  if v_status is distinct from 'reserved' then
-    return false;
-  end if;
-
-  update private.guest_message_reservations r
-     set status = 'released'
-   where r.reservation_id = p_reservation_id
-     and r.visitor_hash = p_visitor_hash
-     and r.usage_date = v_usage_date
-     and r.status = 'reserved';
-
+   where r.reservation_id = p_reservation_id and r.visitor_hash = p_visitor_hash;
   if not found then
+    return false;
+  end if;
+
+  perform 1 from private.guest_daily_usage g
+   where g.visitor_hash = p_visitor_hash and g.usage_date = v_usage_date
+   for update;
+
+  select r.* into v_reservation
+    from private.guest_message_reservations r
+   where r.reservation_id = p_reservation_id and r.visitor_hash = p_visitor_hash
+   for update;
+
+  if not found or v_reservation.status <> 'reserved' then
     return false;
   end if;
 
   update private.guest_daily_usage g
      set reserved_count = greatest(0, g.reserved_count - 1),
          updated_at = now()
-   where g.visitor_hash = p_visitor_hash
-     and g.usage_date = v_usage_date;
+   where g.visitor_hash = p_visitor_hash and g.usage_date = v_usage_date;
+
+  update private.guest_message_reservations r
+     set status = 'released'
+   where r.reservation_id = p_reservation_id and r.status = 'reserved';
 
   return true;
 end;
-$;
+$fn$;
 
 revoke all on function public.kelma_reserve_guest_message(text, uuid) from public, anon, authenticated;
 revoke all on function public.kelma_complete_guest_message(text, uuid) from public, anon, authenticated;
