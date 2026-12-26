@@ -11,6 +11,14 @@ const migrationPath = path.join(
   "20261226000000_guest_message_quota.sql"
 );
 const migration = fs.readFileSync(migrationPath, "utf8");
+const rpcMigrationPath = path.join(
+  __dirname,
+  "..",
+  "supabase",
+  "migrations",
+  "20261226040000_repair_guest_quota_completion_release.sql"
+);
+const rpcMigration = fs.readFileSync(rpcMigrationPath, "utf8");
 
 test("guest quota uses the canonical Amman calendar date", () => {
   assert.match(migration, /now\(\) at time zone 'Asia\/Amman'\)\s*::date/);
@@ -59,18 +67,18 @@ test("idempotent reservation returns immediately without expiring the active res
 });
 
 test("completion and release RPCs are defined before privileges are granted", () => {
-  const complete = migration.indexOf("create or replace function public.kelma_complete_guest_message");
-  const release = migration.indexOf("create or replace function public.kelma_release_guest_message");
-  const grants = migration.indexOf("revoke all on function public.kelma_reserve_guest_message");
+  const complete = rpcMigration.indexOf("create or replace function public.kelma_complete_guest_message");
+  const release = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
+  const grants = rpcMigration.indexOf("revoke all on function public.kelma_reserve_guest_message");
   assert.ok(complete >= 0 && release >= 0 && grants > complete && grants > release);
-  assert.match(migration, /grant execute on function public\.kelma_complete_guest_message\(text, uuid\) to service_role/);
-  assert.match(migration, /grant execute on function public\.kelma_release_guest_message\(text, uuid\) to service_role/);
+  assert.match(rpcMigration, /grant execute on function public\.kelma_complete_guest_message\(text, uuid\) to service_role/);
+  assert.match(rpcMigration, /grant execute on function public\.kelma_release_guest_message\(text, uuid\) to service_role/);
 });
 
 test("completion consumes a reservation once and is idempotent", () => {
-  const start = migration.indexOf("create or replace function public.kelma_complete_guest_message");
-  const end = migration.indexOf("create or replace function public.kelma_release_guest_message");
-  const fn = migration.slice(start, end);
+  const start = rpcMigration.indexOf("create or replace function public.kelma_complete_guest_message");
+  const end = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
+  const fn = rpcMigration.slice(start, end);
   assert.match(fn, /if v_status = 'completed' then[\s\S]*?return query select true, v_used, v_reserved/);
   assert.match(fn, /set status = 'completed', completed_at = now\(\)/);
   assert.match(fn, /used_count = g\.used_count \+ 1/);
@@ -78,9 +86,9 @@ test("completion consumes a reservation once and is idempotent", () => {
 });
 
 test("release returns an unfinished reservation without consuming a message", () => {
-  const start = migration.indexOf("create or replace function public.kelma_release_guest_message");
-  const end = migration.indexOf("revoke all on function public.kelma_reserve_guest_message");
-  const fn = migration.slice(start, end);
+  const start = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
+  const end = rpcMigration.indexOf("revoke all on function public.kelma_reserve_guest_message");
+  const fn = rpcMigration.slice(start, end);
   assert.match(fn, /if v_status = 'released' then[\s\S]*?return true/);
   assert.match(fn, /set status = 'released'/);
   assert.doesNotMatch(fn, /used_count = g\.used_count \+/);
