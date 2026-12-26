@@ -1,5 +1,5 @@
 {
-  "name": "kelma-ai",
+  "name": "kelma-ai-api",
   "main": "worker.mjs",
   "compatibility_date": "2026-12-16",
   "assets": {
