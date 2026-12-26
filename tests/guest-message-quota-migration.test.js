@@ -79,7 +79,7 @@ test("completion consumes a reservation once and is idempotent", () => {
   const start = rpcMigration.indexOf("create or replace function public.kelma_complete_guest_message");
   const end = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
   const fn = rpcMigration.slice(start, end);
-  assert.match(fn, /if v_status = 'completed' then[\s\S]*?return query select true, v_used, v_reserved/);
+  assert.match(fn, /if v_reservation.status = 'completed' then[\s\S]*?return query select true, v_used, v_reserved/);
   assert.match(fn, /set status = 'completed', completed_at = now\(\)/);
   assert.match(fn, /used_count = g\.used_count \+ 1/);
   assert.match(fn, /reserved_count = greatest\(0, g\.reserved_count - 1\)/);
@@ -89,7 +89,7 @@ test("release returns an unfinished reservation without consuming a message", ()
   const start = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
   const end = rpcMigration.indexOf("revoke all on function public.kelma_reserve_guest_message");
   const fn = rpcMigration.slice(start, end);
-  assert.match(fn, /if v_status = 'released' then[\s\S]*?return true/);
+  assert.match(fn, /if not found or v_reservation.status <> 'reserved' then[\s\S]*?return false/);
   assert.match(fn, /set status = 'released'/);
   assert.doesNotMatch(fn, /used_count = g\.used_count \+/);
   assert.match(fn, /reserved_count = greatest\(0, g\.reserved_count - 1\)/);
