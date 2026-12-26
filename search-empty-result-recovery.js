@@ -12,7 +12,7 @@ function shouldAttemptRoseColourRecovery(query) {
     .map(token => token.replace(/^(ال|وال|بال|كال|فال)/, ""));
   const normalized = tokens.map(token => ({
     ورود: "ورد", ورده: "ورد", الورد: "ورد", الورود: "ورد",
-    الوان: "لون", وان: "لون", الون: "لون", دلالات: "دلال", دلالة: "دلال"
+    الوان: "لون", وان: "لون", الون: "لون", دلالات: "دلال", دلالة: "دلال", دلاله: "دلال"
   }[token] || token));
   return normalized.includes("ورد") &&
     (normalized.includes("لون") || normalized.includes("دلال"));
