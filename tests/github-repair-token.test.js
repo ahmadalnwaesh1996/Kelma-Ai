@@ -10,7 +10,7 @@ test("rejects missing or newline-containing tokens without making a request", as
   let calls = 0;
   const fetchImpl = async () => { calls += 1; return response(200); };
   assert.equal((await validateGitHubRepairToken({ token: "", fetchImpl })).code, "TOKEN_MISSING");
-  assert.equal((await validateGitHubRepairToken({ token: "abc\\ndef", fetchImpl })).code, "TOKEN_MISSING");
+  assert.equal((await validateGitHubRepairToken({ token: "abc\ndef", fetchImpl })).code, "TOKEN_MISSING");
   assert.equal(calls, 0);
 });
 
