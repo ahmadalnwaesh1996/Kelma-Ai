@@ -1995,20 +1995,54 @@ async function loadLibraryItems() {
     libraryItems = [];
     return;
   }
+
   try {
-    const ids = savedConversations.map(item => item.id);
+    const ids = savedConversations.map(item => item.id).filter(Boolean);
     if (!ids.length) {
-      if (requestId === libraryItemsRequest && getCurrentUserId() === userId) libraryItems = [];
+      if (requestId === libraryItemsRequest && getCurrentUserId() === userId) {
+        libraryItems = [];
+      }
       return;
     }
-    const { data, error } = await sb.from('messages')
-      .select('id,conversation_id,role,content,attachments,created_at')
-      .in('conversation_id', ids)
-      .eq('role', 'user')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
+
+    const pager = window.KelmaAttachmentReferencePager;
+    if (typeof pager?.collectByCursor !== 'function') {
+      throw new Error('Library pagination is unavailable; loading was stopped safely.');
+    }
+
+    const rows = [];
+    const conversationBatchSize = 100;
+    const pageSize = 500;
+
+    // Split large conversation lists into bounded PostgREST IN queries, then
+    // use an id cursor so the library is not silently truncated at the row cap.
+    for ( (let index = 0; index < ids.length; index += conversationBatchSize) {
+      if (requestId !== libraryItemsRequest || getCurrentUserId() !== userId) return;
+      const group = ids.slice(index, index + conversationBatchSize);
+      const batch = await pager.collectByCursor(async (cursor, limit) => {
+        let query = sb.from('messages')
+          .select('id,conversation_id,role,content,attachments,created_at')
+          .in('conversation_id', group)
+          .eq('role', 'user')
+          .order('id', { ascending: true })
+          .limit(limit);
+        if (cursor) query = query.gt('id', cursor);
+        const { data, error } = await query;
+        if (error) throw error;
+        return data || [];
+      }, pageSize);
+      rows.push(...batch);
+    }
+
     if (requestId !== libraryItemsRequest || getCurrentUserId() !== userId) return;
-    const items = (data || []).flatMap(row =>
+
+    rows.sort((a, b) => {
+      const aTime = Date.parse(a.created_at || '') || 0;
+      const bTime = Date.parse(b.created_at || '') || 0;
+      return bTime - aTime || String(b.id).localeCompare(String(a.id));
+    });
+
+    const items = rows.flatMap(row =>
       normalizeAttachments(row.attachments).map(file => ({
         ...file,
         conversationId: row.conversation_id,
