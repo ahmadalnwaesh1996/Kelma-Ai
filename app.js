@@ -1114,6 +1114,14 @@ let webSearchEnabled = false; // يُحدَّد تلقائياً لكل رسال
 let voiceRepliesEnabled = safeGetItem('kelma_voice_replies') === 'true';
 const KELMA_MEMORY_KEY = 'kelma_smart_memory';
 const KELMA_MEMORY_CONSENT_KEY = 'kelma_smart_memory_consent';
+function getSmartMemoryStorageKey() {
+  const userId = getCurrentUserId();
+  return userId ? `${KELMA_MEMORY_KEY}:${userId}` : KELMA_MEMORY_KEY;
+}
+function getSmartMemoryConsentStorageKey() {
+  const userId = getCurrentUserId();
+  return userId ? `${KELMA_MEMORY_CONSENT_KEY}:${userId}` : KELMA_MEMORY_CONSENT_KEY;
+}
 function shouldUseAutomaticSearch(message) {
   const value = String(message || '').toLowerCase();
   // Weather is served by the dedicated live weather endpoint, not the generic web-search pipeline.
@@ -1131,8 +1139,8 @@ function isStandaloneGreeting(message) {
   return /^(?:مرحبا|مرحباً|مرحبًا|اهلا|أهلا|أهلًا|هلا|السلام عليكم(?: ورحمة الله وبركاته)?|صباح الخير|مساء الخير|هاي|هالو|hello|hi|hey|good morning|good evening)$/i.test(value);
 }
 function buildAssistantPrompt(message, includePersonalMemory = true) {
-  const consent = includePersonalMemory && safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
-  const memory = consent ? (safeGetItem(KELMA_MEMORY_KEY) || '').trim().slice(0, 3000) : '';
+  const consent = includePersonalMemory && safeGetItem(getSmartMemoryConsentStorageKey()) === 'true';
+  const memory = consent ? (safeGetItem(getSmartMemoryStorageKey()) || '').trim().slice(0, 3000) : '';
   return [
     'أجب كمساعد ذكي عام، واختر تلقائياً أسلوب الشرح المناسب لطبيعة السؤال.',
     'نسّق الإجابات الموضوعية بعنوان واضح ومقدمة قصيرة وعناوين فرعية. استخدم القوائم المرقمة للتصنيفات والخطوات، والجداول للمقارنات المفيدة، وفقرات قصيرة سهلة القراءة على الهاتف.',
@@ -1146,19 +1154,19 @@ function saveSmartMemory() {
   const consent = document.getElementById('kelmaMemoryConsent')?.checked === true;
   const note = (document.getElementById('kelmaMemoryText')?.value || '').trim();
   if (!consent) {
-    safeSetItem(KELMA_MEMORY_CONSENT_KEY, 'false');
-    safeSetItem(KELMA_MEMORY_KEY, '');
+    safeSetItem(getSmartMemoryConsentStorageKey(), 'false');
+    safeSetItem(getSmartMemoryStorageKey(), '');
     showNotice('تم إيقاف الذاكرة ومسح الملاحظات المحلية.');
   } else {
-    safeSetItem(KELMA_MEMORY_CONSENT_KEY, 'true');
-    safeSetItem(KELMA_MEMORY_KEY, note.slice(0, 3000));
+    safeSetItem(getSmartMemoryConsentStorageKey(), 'true');
+    safeSetItem(getSmartMemoryStorageKey(), note.slice(0, 3000));
     showNotice('تم حفظ الملاحظات محلياً على هذا الجهاز.');
   }
   render();
 }
 function clearSmartMemory() {
-  safeSetItem(KELMA_MEMORY_KEY, '');
-  safeSetItem(KELMA_MEMORY_CONSENT_KEY, 'false');
+  safeSetItem(getSmartMemoryStorageKey(), '');
+  safeSetItem(getSmartMemoryConsentStorageKey(), 'false');
   showNotice('تم مسح الذاكرة وإيقافها.');
   render();
 }
@@ -1439,6 +1447,16 @@ async function performPendingGuestConversationImport() {
 
   const ownerUserId = getCurrentUserId();
   if (!ownerUserId) return false;
+  // Bind a guest transcript to the first account that starts importing it.
+  // A failed or interrupted import must never be silently claimed by another account.
+  if (pending.ownerUserId && pending.ownerUserId !== ownerUserId) {
+    showNotice('هذه محادثة زائر مرتبطة بحساب آخر. سجّل الدخول بالحساب الذي بدأت به عملية الحفظ لإكمال الاستيراد.');
+    return false;
+  }
+  if (!pending.ownerUserId) {
+    pending.ownerUserId = ownerUserId;
+    safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify(pending));
+  }
   let conversationId = null;
   const assertImportContext = () => {
     if (getCurrentUserId() !== ownerUserId) {
@@ -4539,7 +4557,7 @@ async function exportKelmaAccountData(format = 'json') {
     }if(getCurrentUserId()!==userId)throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');}
     if(getCurrentUserId()!==userId)throw new Error('تغير الحساب أثناء تجهيز التصدير. أعد المحاولة.');
     const payload={format:'kelma-ai-account-export',version:1,exportedAt:new Date().toISOString(),account:{email:currentSession?.user?.email||null},projects,conversations,messages,
-      localPreferences:{theme:safeGetItem('kelma_app_theme')||'dark',chatAppearance:safeGetItem('kelma_chat_appearance')||'comfortable',language:safeGetItem('kelma_language')||'ar',memoryConsent:safeGetItem(KELMA_MEMORY_CONSENT_KEY)==='true',smartMemory:safeGetItem(KELMA_MEMORY_CONSENT_KEY)==='true'?(safeGetItem(KELMA_MEMORY_KEY)||''):null},
+      localPreferences:{theme:safeGetItem('kelma_app_theme')||'dark',chatAppearance:safeGetItem('kelma_chat_appearance')||'comfortable',language:safeGetItem('kelma_language')||'ar',memoryConsent:safeGetItem(getSmartMemoryConsentStorageKey())==='true',smartMemory:safeGetItem(getSmartMemoryConsentStorageKey())==='true'?(safeGetItem(getSmartMemoryStorageKey())||''):null},
       notes:['يتضمن هذا التصدير بيانات المحادثات والرسائل والمشاريع وبيانات المرفقات الوصفية.','لا يتضمن كلمات المرور أو رموز الجلسات أو مفاتيح الخدمات أو محتوى الملفات الثنائية المرفقة.']};
     let blob,ext;
     if(kind==='html'){
@@ -9310,8 +9328,8 @@ function renderSettingsPage() {
   }
   if (section === 'account') return renderAccountPage(true);
   if (section === 'memory') {
-    const consent = safeGetItem(KELMA_MEMORY_CONSENT_KEY) === 'true';
-    const memory = escapeHtml(safeGetItem(KELMA_MEMORY_KEY) || '');
+    const consent = safeGetItem(getSmartMemoryConsentStorageKey()) === 'true';
+    const memory = escapeHtml(safeGetItem(getSmartMemoryStorageKey()) || '');
     return '<main class="standard-page settings-page settings-subpage kelma-memory-page">' + back +
       '<div class="page-heading"><h1>الذاكرة الذكية</h1><p>اجعل كلمة AI يتعرّف على تفضيلاتك ويقدّم لك إجابات أقرب إلى أسلوبك في المحادثات القادمة.</p></div>' +
       '<div class="settings-card memory-privacy-card"><strong>' + kelmaActionIcon('privacy') + ' الخصوصية أولاً</strong><p>الذاكرة اختيارية ومحفوظة محلياً على هذا الجهاز حالياً، ولا تتم مزامنتها بين أجهزتك. تجنّب حفظ كلمات المرور أو المعلومات شديدة الحساسية.</p></div>' +
