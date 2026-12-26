@@ -11,6 +11,13 @@ function createHttpError(message, status) {
   return error;
 }
 
+function createProviderTimeoutError(provider) {
+  const error = createHttpError(`${provider} request timed out.`, 504);
+  error.name = "TimeoutError";
+  error.code = `${String(provider).toUpperCase()}_TIMEOUT`;
+  return error;
+}
+
 async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fetch) {
   const keys = parseApiKeys(process.env.EXA_API_KEYS, process.env.EXA_API_KEY);
   if (!keys.length) return [];
@@ -58,7 +65,7 @@ async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fet
   });
 }
 
-async function requestOpenRouter(contents, signal, systemInstruction = "", fetchImpl = fetch) {
+async function requestOpenRouter(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 60000) {
   const keys = parseApiKeys(process.env.OPENROUTER_API_KEYS, process.env.OPENROUTER_API_KEY);
   if (!keys.length) throw createHttpError("OpenRouter is not configured.", 503);
 
@@ -80,7 +87,8 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
   }
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 60000);
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
   const abortFromCaller = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -150,6 +158,9 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
     }
     return answer;
     });
+  } catch (error) {
+    if (timedOut && !signal?.aborted) throw createProviderTimeoutError("OpenRouter");
+    throw error;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", abortFromCaller);
@@ -157,7 +168,7 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
 }
 
 
-async function requestGroq(contents, signal, systemInstruction = "", fetchImpl = fetch) {
+async function requestGroq(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 15000) {
   const keys = parseApiKeys(process.env.GROQ_API_KEYS, process.env.GROQ_API_KEY);
   if (!keys.length) throw createHttpError("Groq is not configured.", 503);
 
@@ -172,7 +183,8 @@ async function requestGroq(contents, signal, systemInstruction = "", fetchImpl =
   if (!messages.length) throw createHttpError("Groq received no text to process.", 400);
 
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
+  let timedOut = false;
+  const timeout = setTimeout(() => { timedOut = true; controller.abort(); }, timeoutMs);
   const abortFromCaller = () => controller.abort();
   if (signal?.aborted) controller.abort();
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
@@ -203,6 +215,9 @@ async function requestGroq(contents, signal, systemInstruction = "", fetchImpl =
       if (!answer) throw createHttpError("Groq returned an empty response.", 502);
       return answer;
     });
+  } catch (error) {
+    if (timedOut && !signal?.aborted) throw createProviderTimeoutError("Groq");
+    throw error;
   } finally {
     clearTimeout(timeout);
     signal?.removeEventListener("abort", abortFromCaller);
