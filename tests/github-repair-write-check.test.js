@@ -41,7 +41,9 @@ test("does not claim write permission when GitHub denies temporary branch creati
       : response(403, { message: "forbidden" }))
   });
   assert.equal(result.ok, false);
-  assert.equal(result.code, "WRITE_PERMISSION_DENIED");
+  assert.equal(result.code, "BRANCH_CREATE_PERMISSION_DENIED");
+  assert.equal(result.stage, "create_branch");
+  assert.equal(result.httpStatus, 403);
   assert.equal(result.writePermissionVerified, undefined);
   assert.equal(calls, 2);
 });
