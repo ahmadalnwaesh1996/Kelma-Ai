@@ -146,3 +146,196 @@
     transition-duration: .01ms !important;
   }
 }
+
+
+/* Screen-specific polish — consistent hierarchy across every existing view. */
+#view :where(.page-heading,.settings-subpage-heading) {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-bottom: 22px;
+}
+#view :where(.page-heading h1,.settings-subpage-heading h1) {
+  margin: 0;
+  font-size: clamp(21px, 3vw, 29px);
+  line-height: 1.35;
+}
+#view :where(.page-heading p,.settings-subpage-heading p) {
+  margin: 0;
+  color: var(--text2);
+  font-size: 13px;
+}
+#view :where(.history-list) {
+  overflow: hidden;
+  border-color: var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+#view :where(.history-card) {
+  min-height: 74px;
+  padding: 12px 16px;
+}
+#view :where(.history-card-main) {
+  min-width: 0;
+  text-align: start;
+}
+#view :where(.history-card-main strong,.library-item strong) {
+  overflow-wrap: anywhere;
+}
+#view :where(.archived-card-actions button,.library-item-actions button) {
+  min-height: 38px;
+  border-radius: 11px;
+}
+#view :where(.library-toolbar) {
+  gap: 12px;
+  margin-block: 18px;
+}
+#view :where(.library-grid) {
+  gap: 15px;
+}
+#view :where(.library-item) {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+#view :where(.library-item-open,.library-item-preview) {
+  width: 100%;
+}
+#view :where(.library-item-preview) {
+  min-height: 118px;
+  background: var(--panel2);
+}
+#view :where(.library-thumb) {
+  width: 100%;
+  height: 100%;
+  min-height: 118px;
+  object-fit: cover;
+}
+#view :where(.library-item-actions) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+}
+#view :where(.customize-section) {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+#view :where(.customize-option) {
+  border-radius: var(--radius);
+}
+#view :where(.settings-control-section,.settings-admin-section) {
+  margin-top: 18px;
+}
+#view :where(.settings-control-heading,.settings-group-heading) {
+  margin-bottom: 11px;
+}
+#view :where(.settings-control-grid) {
+  gap: 11px;
+}
+#view :where(.settings-control-tile,.settings-link-card) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--panel);
+}
+#view :where(.settings-preference-row,.settings-choice-row) {
+  border-color: var(--line);
+}
+#view :where(.settings-about-hero,.settings-about-features,
+  .privacy-center-hub,.help-topics,.help-contact-section) {
+  border-radius: var(--radius-lg);
+}
+#view :where(.help-topic-card) {
+  transition: border-color var(--transition), background var(--transition),
+    transform var(--transition);
+}
+#view :where(.help-topic-card:hover) {
+  border-color: var(--line-hover);
+  background: var(--panel2);
+  transform: translateY(-1px);
+}
+#view :where(.settings-feedback-card,.settings-data-export-card,
+  .settings-danger-card,.memory-editor-card,.memory-consent-card,
+  .memory-privacy-card) {
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+}
+#view :where(.settings-feedback-message,.kelma-memory-input) {
+  line-height: 1.85;
+}
+#view :where(.developer-page .settings-card,
+  .developer-page .developer-performance-card,
+  .developer-page .developer-alert-item,
+  .developer-page .developer-timeline-item) {
+  border-radius: var(--radius);
+}
+#view :where(.auth-brand-header) {
+  justify-content: center;
+}
+#view :where(.auth-card h1) {
+  text-align: center;
+  line-height: 1.45;
+}
+#view :where(.auth-card > p) {
+  text-align: center;
+  line-height: 1.85;
+}
+#view :where(.auth-security-note) {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+  line-height: 1.8;
+}
+@media (max-width: 700px) {
+  #view :where(.page-heading,.settings-subpage-heading) {
+    margin-bottom: 17px;
+  }
+  #view :where(.history-card) {
+    align-items: flex-start;
+    padding: 12px;
+  }
+  #view :where(.archived-card-actions) {
+    flex: 0 0 auto;
+  }
+  #view :where(.library-toolbar) {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  #view :where(.library-filters) {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+  #view :where(.library-grid) {
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    gap: 10px;
+  }
+  #view :where(.library-item) {
+    min-width: 0;
+    padding: 9px;
+  }
+  #view :where(.library-item-preview,.library-thumb) {
+    min-height: 94px;
+  }
+  #view :where(.settings-control-hero) {
+    min-height: 160px;
+    padding: 20px;
+    border-radius: 22px;
+  }
+  #view :where(.settings-control-grid) {
+    grid-template-columns: minmax(0,1fr);
+  }
+  #view :where(.customize-section) {
+    padding: 14px;
+  }
+}
+@media (max-width: 380px) {
+  #view :where(.library-grid) {
+    grid-template-columns: minmax(0,1fr);
+  }
+}
