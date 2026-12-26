@@ -1525,10 +1525,12 @@ app.post("/api/developer/repair-write-check", developerRepairWriteCheckLimiter, 
       });
     }
     if (!result.ok) {
-      const denied = result.code === "WRITE_PERMISSION_DENIED";
+      const denied = ["BRANCH_CREATE_PERMISSION_DENIED", "FILE_WRITE_PERMISSION_DENIED"].includes(result.code);
       return res.status(denied ? 403 : 502).json({
         success: false,
         code: result.code,
+        stage: result.stage || null,
+        githubHttpStatus: Number.isInteger(result.httpStatus) ? result.httpStatus : null,
         cleanupSucceeded: result.cleanupSucceeded === true,
         error: denied
           ? "المفتاح لا يملك صلاحية الكتابة المطلوبة على المستودع."
