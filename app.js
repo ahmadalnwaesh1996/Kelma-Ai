@@ -18,7 +18,8 @@ const SUPABASE_URL =
 const SUPABASE_KEY =
   'sb_publishable_xn8oQxMTBv-KaYA61MlNYg_DfivBfrw';
 
-const API_URL = 'https://kelma-ai-test.onrender.com';
+// Use the same-origin Cloudflare Worker so API requests receive the signed guest proxy proof.
+const API_URL = '';
 
 async function getApiAuthHeaders(extraHeaders = {}) {
   const headers = { ...extraHeaders };
