@@ -1,14 +1,8 @@
 {
-  "name": "kelma-ai-api",
-  "main": "worker.mjs",
+  "name": "kelma-ai",
   "compatibility_date": "2026-12-16",
   "assets": {
-    "directory": ".",
-    "binding": "ASSETS",
-    "run_worker_first": [
-      "/api",
-      "/api/*"
-    ]
+    "directory": "."
   },
   "previews": {}
 }
