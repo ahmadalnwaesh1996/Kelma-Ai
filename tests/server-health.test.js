@@ -244,15 +244,7 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(malformedIdentity.status, 401);
   assert.match((await malformedIdentity.json()).error, /هوية الحساب/);
 
-  // Streaming must enforce the same authenticated identity boundary as chat.
-  const unauthenticatedStream = await fetch(configured.baseUrl + "/api/chat/stream", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ message: "لا يجب تنفيذ بث دون تسجيل دخول", images: [] })
-  });
-  assert.equal(unauthenticatedStream.status, 401);
-  assert.ok(unauthenticatedStream.headers.get("x-request-id"));
-
+  // Invalid bearer tokens must be rejected even though text-only guest chat is allowed.
   const malformedStreamIdentity = await fetch(configured.baseUrl + "/api/chat/stream", {
     method: "POST",
     headers: { ...{ Authorization: "Bearer malformed-user-token" }, "Content-Type": "application/json" },
