@@ -172,7 +172,10 @@ async function runDeveloperRepairWriteCheck() {
       developerDiagnostics = null;
       return;
     }
-    if (!response.ok && response.status !== 207) throw new Error(result.error || 'لم ينجح اختبار صلاحية الكتابة.');
+    if (!response.ok && response.status !== 207) {
+      const diagnosticCode = typeof result.code === 'string' ? ' [' + result.code + ']' : '';
+      throw new Error((result.error || 'لم ينجح اختبار صلاحية الكتابة.') + diagnosticCode);
+    }
     developerRepairWriteCheckResult = result;
   } catch (error) {
     developerRepairWriteCheckError = error.message || 'تعذر الاتصال بخدمة اختبار صلاحية الكتابة.';
