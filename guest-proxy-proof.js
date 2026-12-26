@@ -107,6 +107,8 @@ function requireGuestProxy(secretProvider, options = {}) {
       return res.status(503).json({ error: "تعذر التحقق من سلامة طلب الاتصال." });
     }
 
+    let nonceStage = "supabase_request";
+    let supabaseStatus = null;
     try {
       const nonceHash = createHash("sha256").update(verified.nonce).digest("hex");
       const consumed = await fetchImpl(endpoint, {
@@ -122,13 +124,27 @@ function requireGuestProxy(secretProvider, options = {}) {
         }),
         signal: AbortSignal.timeout(5000)
       });
-      if (!consumed.ok) throw new Error("Nonce store rejected the request.");
+      supabaseStatus = consumed.status;
+      if (!consumed.ok) {
+        nonceStage = "supabase_http_response";
+        throw new Error("Supabase nonce RPC returned a non-success status.");
+      }
+      nonceStage = "supabase_response_json";
       const result = await consumed.json();
       const accepted = Array.isArray(result) ? result[0] : result;
       if (accepted !== true) {
         return res.status(403).json({ error: "تم رفض طلب مكرر أو منتهي الصلاحية." });
       }
-    } catch {
+    } catch (error) {
+      // Safe diagnostics only: never log keys, nonce values, request bodies, or response bodies.
+      console.error("Guest proxy nonce validation failed:", {
+        requestId: String(req.requestId || "").slice(0, 36),
+        method: String(req.method || "").slice(0, 10),
+        path: String(req.path || "").slice(0, 100),
+        stage: nonceStage,
+        supabaseStatus,
+        errorName: String(error?.name || "Error").slice(0, 40)
+      });
       return res.status(503).json({ error: "تعذر التحقق من سلامة طلب الاتصال حالياً." });
     }
 
