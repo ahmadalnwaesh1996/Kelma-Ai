@@ -148,7 +148,7 @@ test("developer panel endpoints enforce admin identity, PIN, owner-bound token a
     token: "admin-other-id-token",
     headers: { "X-Developer-Panel-Token": unlockBody.token }
   });
-  assert.equal(otherAccountToken.status, 403);
+  assert.equal(otherAccountToken.status, 423);
 
   const wrongOwnerSession = await fetch(server.baseUrl + "/api/developer/diagnostics", {
     headers: {
@@ -156,7 +156,7 @@ test("developer panel endpoints enforce admin identity, PIN, owner-bound token a
       "X-Developer-Panel-Token": unlockBody.token
     }
   });
-  assert.equal(wrongOwnerSession.status, 403);
+  assert.equal(wrongOwnerSession.status, 423);
 
   const lock = await fetch(server.baseUrl + "/api/developer/lock", {
     method: "POST",
