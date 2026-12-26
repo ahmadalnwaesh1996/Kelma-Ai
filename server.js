@@ -23,6 +23,7 @@ const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
 const { SearchProgressStore } = require("./search-progress-store");
 const { createLinkedAbortController } = require("./linked-abort-controller");
 const { buildNewsCitationCoverageNotice } = require("./search-citation-quality");
+const { shouldAttemptRoseColourRecovery } = require("./search-empty-result-recovery");
 const { hasCompanyAnnouncementEvent, isCompanyMonthlyRoundup, hasCompanyDatedUpdateHistory, isCompanyUpdatesIndex, isCompanyModelCardPage, cleanCompanyAnnouncementExcerpt, buildCompanyOfficialSearchQuery, isOfficialCompanyDomain, extractCompanyPublicationDate } = require("./company-announcement-evidence");
 const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
@@ -4366,7 +4367,10 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
         combinedUniqueResults: webResults.length
       });
     }
-    if (!webResults.length) {
+    // Rose-colour questions have a dedicated focused discovery stage below.
+    // Do not stop before that recovery stage merely because broad search was empty.
+    const deferEmptySearchForRoseRecovery = shouldAttemptRoseColourRecovery(query);
+    if (!webResults.length && !deferEmptySearchForRoseRecovery) {
       const failedSearch = searchAttempts.find(result => result.status === "rejected");
       throw failedSearch?.reason || new Error("لم تُرجع خدمة البحث أي نتائج.");
     }
@@ -4574,6 +4578,13 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
       }));
       webResults.push(...targetedResults.flat());
       setSearchProgress(searchId, { stage: "reading", received: webResults.length, validated: 0 });
+    }
+
+    // General, focused and targeted discovery have now all had a chance to run.
+    // Only fail a rose-colour request if every recovery lane returned no sources.
+    if (!webResults.length) {
+      const failedSearch = searchAttempts.find(result => result.status === "rejected");
+      throw failedSearch?.reason || new Error("لم تُرجع خدمة البحث أي نتائج.");
     }
 
     // Exclude flower retailers even when they publish editorial-looking blog posts.
