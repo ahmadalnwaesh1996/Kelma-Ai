@@ -240,3 +240,52 @@ test("retries Gemini on the next request after a previous request used Groq", as
   assert.equal(geminiCalls, 2);
   assert.equal(groqCalls, 1);
 });
+
+
+test("continues from a Groq provider timeout to OpenRouter", async () => {
+  let groqCalls = 0;
+  let openRouterCalls = 0;
+  const ask = createAskGemini(base({
+    hasGroq: () => true,
+    requestGemini: async () => {
+      const error = new Error("Gemini unavailable");
+      error.status = 401;
+      throw error;
+    },
+    requestGroq: async () => {
+      groqCalls++;
+      const error = new Error("Groq timed out");
+      error.name = "TimeoutError";
+      error.status = 504;
+      error.code = "GROQ_TIMEOUT";
+      throw error;
+    },
+    requestOpenRouter: async () => {
+      openRouterCalls++;
+      return "OpenRouter answer";
+    }
+  }));
+
+  assert.equal(await ask([{ role: "user", parts: [{ text: "hello" }] }]), "OpenRouter answer");
+  assert.equal(groqCalls, 1);
+  assert.equal(openRouterCalls, 1);
+});
+
+test("does not treat provider timeout as caller cancellation", async () => {
+  let openRouterCalls = 0;
+  const ask = createAskGemini(base({
+    requestGemini: async () => {
+      const error = new Error("Gemini timed out");
+      error.name = "TimeoutError";
+      error.status = 504;
+      throw error;
+    },
+    requestOpenRouter: async () => {
+      openRouterCalls++;
+      return "OpenRouter answer";
+    }
+  }));
+
+  assert.equal(await ask([]), "OpenRouter answer");
+  assert.equal(openRouterCalls, 1);
+});
