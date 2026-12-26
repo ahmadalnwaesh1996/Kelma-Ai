@@ -10528,12 +10528,6 @@ function renderDeveloperPage() {
     if (authUnavailableForCopilot) copilotInsights.push({ level: 'high', title: 'خدمة المصادقة غير متاحة في آخر فحص', evidence: 'لم يتمكن فحص التشخيص من تأكيد اتصال Supabase Auth.', action: 'أعد فحص النظام، ثم تحقق من حالة مشروع Supabase والاتصال قبل تعديل إعدادات المصادقة.' });
     if (aiUnavailableForCopilot) copilotInsights.push({ level: 'high', title: 'مزود الذكاء الاصطناعي غير مهيأ', evidence: 'لم يرصد الخادم مفاتيح مزود ذكاء اصطناعي متاحة.', action: 'راجع إعدادات متغيرات البيئة على خادم الاختبار دون مشاركة المفاتيح أو عرضها في الواجهة.' });
     if (latestSearchFailed) copilotInsights.push({ level: 'medium', title: 'آخر عملية بحث مباشر فشلت', evidence: searchFailureLabel || 'سجل البحث يحدد آخر عملية على أنها فاشلة.', action: 'راجع مرحلة البحث ونوع الإخفاق ومسارات البحث قبل تعديل إعدادات البحث.' });
-    if (staleServicesForCopilot.length) copilotInsights.push({
-      level: 'medium',
-      title: 'فحوصات خدمات تحتاج إلى تحديث',
-      evidence: staleServicesForCopilot.map(item => item.title + ' (' + item.age + ')').join('؛ ') + '. نجاح الاختبار السابق لا يؤكد الحالة الحالية.',
-      action: 'أعد اختبار الخدمات التي تحتاج إلى تحديث فقط: ' + staleServicesForCopilot.map(item => item.title).join('، ') + '. لا تُعد الخدمات ذات الفحص الحديث ضمن هذه التوصية.'
-    });
     if (unknownServicesForCopilot.length) copilotInsights.push({
       level: 'info',
       title: 'خدمات لم يكتمل اختبارها',
@@ -10846,7 +10840,7 @@ function renderDeveloperPage() {
         <div class="developer-copilot-body">
           ${!developerDiagnostics?.ok ? '<div class="developer-copilot-empty"><strong>بانتظار بيانات التشخيص</strong><p>حدّث فحص النظام أولاً حتى يتمكن المساعد من تحليل المؤشرات.</p></div>' : copilotInsightsMarkup || '<div class="developer-copilot-empty"><strong>لا توجد مؤشرات كافية للتحليل</strong><p>لم تتوفر بيانات تسمح باستخلاص توصيات موثوقة حالياً.</p></div>'}
         </div>
-        <div class="developer-copilot-footer"><span>تحليل نتائج المصدر وتجهيز تقرير الإصلاح · لا كتابة على GitHub في الوضع الحالي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="runDeveloperRepairWriteCheck()" ${developerRepairWriteCheckLoading ? 'disabled aria-busy="true"' : ''}>${developerRepairWriteCheckLoading ? "جارٍ اختبار الكتابة…" : "اختبار صلاحية الكتابة"}</button><button type="button" class="primary-button" onclick="runDeveloperRepairTokenCheck()" ${developerRepairTokenCheckLoading ? "disabled aria-busy=\"true\"" : ""}>${developerRepairTokenCheckLoading ? "جارٍ التحقق…" : "التحقق من مفتاح GitHub"}</button><button type="button" class="primary-button" onclick="prepareDeveloperRepairReport()" ${!developerCodeScanResult?.success ? "disabled" : ""}>تحليل الإصلاحات</button><button type="button" class="primary-button" onclick="runDeveloperCodeScan()" ${developerCodeScanLoading ? 'disabled aria-busy="true"' : ''}>${developerCodeScanLoading ? 'جارٍ فحص الملفات…' : 'فحص ملفات المشروع'}</button><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperRepairTokenCheckMarkup()}${renderDeveloperRepairWriteCheckMarkup()}${renderDeveloperCodeScanMarkup()}${renderDeveloperRepairReportMarkup()}
+        <div class="developer-copilot-footer"><span>تحليل نتائج المصدر وتجهيز تقرير الإصلاح · لا كتابة على GitHub في الوضع الحالي.</span><div class="developer-copilot-actions"><button type="button" class="primary-button" onclick="loadDeveloperDiagnostics()" ${developerDiagnosticsLoading ? 'disabled aria-busy="true"' : ''}>${developerDiagnosticsLoading ? 'جارٍ تحديث التحليل…' : 'تحديث التحليل'}</button></div></div>${renderDeveloperRepairTokenCheckMarkup()}${renderDeveloperRepairWriteCheckMarkup()}${renderDeveloperCodeScanMarkup()}${renderDeveloperRepairReportMarkup()}
       </section>
       ${renderDeveloperFeedbackBox()}
       <section class="settings-group developer-early-group" id="developer-early-warning">
