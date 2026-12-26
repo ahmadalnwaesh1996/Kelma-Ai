@@ -63,8 +63,8 @@ test("completion and release RPCs are defined before privileges are granted", ()
   const release = migration.indexOf("create or replace function public.kelma_release_guest_message");
   const grants = migration.indexOf("revoke all on function public.kelma_reserve_guest_message");
   assert.ok(complete >= 0 && release >= 0 && grants > complete && grants > release);
-  assert.match(migration, /grant execute on function public\.kelma_complete_guest_message\\(text, uuid\) to service_role/);
-  assert.match(migration, /grant execute on function public\.kelma_release_guest_message\\(text, uuid\) to service_role/);
+  assert.match(migration, /grant execute on function public\.kelma_complete_guest_message\(text, uuid\) to service_role/);
+  assert.match(migration, /grant execute on function public\.kelma_release_guest_message\(text, uuid\) to service_role/);
 });
 
 test("completion consumes a reservation once and is idempotent", () => {
@@ -83,6 +83,6 @@ test("release returns an unfinished reservation without consuming a message", ()
   const fn = migration.slice(start, end);
   assert.match(fn, /if v_status = 'released' then[\s\S]*?return true/);
   assert.match(fn, /set status = 'released'/);
-  assert.doesNotMatch(fn, /used_count = g\.used_count \\+/);
+  assert.doesNotMatch(fn, /used_count = g\.used_count \+/);
   assert.match(fn, /reserved_count = greatest\(0, g\.reserved_count - 1\)/);
 });
