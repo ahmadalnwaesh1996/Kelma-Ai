@@ -73,8 +73,8 @@ async function launchDeveloperServer() {
 
   return {
     baseUrl,
-    async request(path, { token, method = "GET", body } = {}) {
-      const headers = {};
+    async request(path, { token, method = "GET", body, headers: extraHeaders = {} } = {}) {
+      const headers = { ...extraHeaders };
       if (token) headers.Authorization = "Bearer " + token;
       if (body !== undefined) headers["Content-Type"] = "application/json";
       return fetch(baseUrl + path, {
