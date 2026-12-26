@@ -69,7 +69,7 @@ test("idempotent reservation returns immediately without expiring the active res
 test("completion and release RPCs are defined before privileges are granted", () => {
   const complete = rpcMigration.indexOf("create or replace function public.kelma_complete_guest_message");
   const release = rpcMigration.indexOf("create or replace function public.kelma_release_guest_message");
-  const grants = rpcMigration.indexOf("revoke all on function public.kelma_reserve_guest_message");
+  const grants = rpcMigration.indexOf("revoke all on function public.kelma_complete_guest_message");
   assert.ok(complete >= 0 && release >= 0 && grants > complete && grants > release);
   assert.match(rpcMigration, /grant execute on function public\.kelma_complete_guest_message\(text, uuid\) to service_role/);
   assert.match(rpcMigration, /grant execute on function public\.kelma_release_guest_message\(text, uuid\) to service_role/);
