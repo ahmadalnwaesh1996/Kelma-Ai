@@ -2016,7 +2016,7 @@ async function loadLibraryItems() {
 
     // Split large conversation lists into bounded PostgREST IN queries, then
     // use an id cursor so the library is not silently truncated at the row cap.
-    for ( (let index = 0; index < ids.length; index += conversationBatchSize) {
+    for (let index = 0; index < ids.length; index += conversationBatchSize) {
       if (requestId !== libraryItemsRequest || getCurrentUserId() !== userId) return;
       const group = ids.slice(index, index + conversationBatchSize);
       const batch = await pager.collectByCursor(async (cursor, limit) => {
