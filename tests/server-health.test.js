@@ -244,6 +244,23 @@ test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
   assert.equal(malformedIdentity.status, 401);
   assert.match((await malformedIdentity.json()).error, /هوية الحساب/);
 
+  // Streaming must enforce the same authenticated identity boundary as chat.
+  const unauthenticatedStream = await fetch(configured.baseUrl + "/api/chat/stream", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "لا يجب تنفيذ بث دون تسجيل دخول", images: [] })
+  });
+  assert.equal(unauthenticatedStream.status, 401);
+  assert.ok(unauthenticatedStream.headers.get("x-request-id"));
+
+  const malformedStreamIdentity = await fetch(configured.baseUrl + "/api/chat/stream", {
+    method: "POST",
+    headers: { ...{ Authorization: "Bearer malformed-user-token" }, "Content-Type": "application/json" },
+    body: JSON.stringify({ message: "يجب رفض هوية بث بلا معرّف", images: [] })
+  });
+  assert.equal(malformedStreamIdentity.status, 401);
+  assert.match((await malformedStreamIdentity.json()).error, /هوية الحساب/);
+
   // Streaming endpoint contract checks stop before any provider request.
   const emptyStreamRequest = await fetch(configured.baseUrl + "/api/chat/stream", {
     method: "POST",
