@@ -65,11 +65,11 @@ test("starting a retry reuses the active operation while rotating its capability
 });
 
 test("deletion status exposes no user id or capability hash", () => {
-  const start = migration.indexOf("create or replace function public.kelma_get_account_deletion");
-  const end = migration.indexOf("create or replace function public.kelma_record_account_deletion_failure");
-  const fn = migration.slice(start,end);
-  assert.match(fn,/returns table\(operation_id uuid, stage text, attempt_count integer/);
-  assert.doesNotMatch(fn,/returns table\([^)]*user_id|returns table\([^)]*capability_hash/i);
+  const start = migration.indexOf("create or replace function public.kelma_get_account_deletion(");
+  const end = migration.indexOf("create or replace function public.kelma_get_account_deletion_worker(");
+  const fn = migration.slice(start, end);
+  assert.match(fn, /returns table\([\s\S]*operation_id uuid, stage text, attempt_count integer/);
+  assert.doesNotMatch(fn, /returns table\([^)]*user_id|returns table\([^)]*capability_hash/i);
 });
 
 test("worker-only lookup returns the account owner only through a capability-bound service-role RPC", () => {
