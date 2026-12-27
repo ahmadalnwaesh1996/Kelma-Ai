@@ -3144,10 +3144,10 @@ async function requestAccountDeletion(confirmation, email) {
       }
     }
 
-    const resumeHeaders = await getApiAuthHeaders({
+    const resumeHeaders = {
       'Content-Type': 'application/json',
       'X-Account-Deletion-Capability': pending.capability
-    });
+    };
     const response = await fetch(API_URL + '/api/account/delete/resume', {
       method: 'POST',
       headers: resumeHeaders,
