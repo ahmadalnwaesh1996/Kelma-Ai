@@ -87,6 +87,9 @@ select set_config('request.jwt.claim.sub', '123e4567-e89b-42d3-a456-426614174000
 set role authenticated;
 insert into public.conversations(id, user_id)
 values ('323e4567-e89b-42d3-a456-426614174000', '123e4567-e89b-42d3-a456-426614174000');
+insert into storage.objects(id, bucket_id, name)
+values ('723e4567-e89b-42d3-a456-426614174000', 'kelma-attachments',
+        '123e4567-e89b-42d3-a456-426614174000/before-delete.png');
 reset role;
 
 -- Start deletion as the privileged server role.
@@ -102,6 +105,7 @@ reset role;
 do $assert$
 declare
   v_denied boolean := false;
+  v_storage_denied boolean := false;
 begin
   perform set_config('request.jwt.claim.sub', '123e4567-e89b-42d3-a456-426614174000', true);
   perform set_config('role', 'authenticated', true);
@@ -112,12 +116,23 @@ begin
     v_denied := true;
   end;
   if not v_denied then raise exception 'active deletion did not block authenticated insert'; end if;
+  begin
+    insert into storage.objects(id, bucket_id, name)
+    values ('823e4567-e89b-42d3-a456-426614174000', 'kelma-attachments',
+            '123e4567-e89b-42d3-a456-426614174000/during-delete.png');
+  exception when insufficient_privilege then
+    v_storage_denied := true;
+  end;
+  if not v_storage_denied then raise exception 'active deletion did not block attachment insert'; end if;
 
   perform set_config('role', 'none', true);
   perform set_config('request.jwt.claim.sub', '223e4567-e89b-42d3-a456-426614174000', true);
   perform set_config('role', 'authenticated', true);
   insert into public.conversations(id, user_id)
   values ('623e4567-e89b-42d3-a456-426614174000', '223e4567-e89b-42d3-a456-426614174000');
+  insert into storage.objects(id, bucket_id, name)
+  values ('923e4567-e89b-42d3-a456-426614174000', 'kelma-attachments',
+          '223e4567-e89b-42d3-a456-426614174000/other-user.png');
   perform set_config('role', 'none', true);
 end
 $assert$;
