@@ -1,0 +1,85 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { createAccountDeletionWorkflow } = require("../account-deletion-workflow");
+
+const operationId = "223e4567-e89b-42d3-a456-426614174000";
+const userId = "123e4567-e89b-42d3-a456-426614174000";
+const capability = "F".repeat(43);
+
+function harness(initialStage = "requested", failAt = null) {
+  let stage = initialStage;
+  const calls = [];
+  const journal = {
+    async getWorker(id, token) {
+      assert.equal(id, operationId);
+      assert.equal(token, capability);
+      calls.push("get:" + stage);
+      return { operation_id: id, user_id: userId, stage };
+    },
+    async advance(id, token, expected, next) {
+      calls.push("advance:" + expected + ">" + next);
+      if (stage !== expected) return false;
+      stage = next;
+      return true;
+    },
+    async recordFailure(id, token, errorStage) {
+      calls.push("failure:" + errorStage);
+      return true;
+    }
+  };
+  const deletionService = {
+    async cleanupStorage(id) {
+      calls.push("storage");
+      assert.equal(id, userId);
+      if (failAt === "storage") { const e = new Error("storage failed"); e.stage = "STORAGE_DELETE"; throw e; }
+      return { deletedStorageObjects: 3 };
+    },
+    async cleanupData(id) {
+      calls.push("data");
+      assert.equal(id, userId);
+      if (failAt === "data") { const e = new Error("data failed"); e.stage = "FEEDBACK_DELETE"; throw e; }
+    },
+    async deleteAuthUser(id) {
+      calls.push("auth");
+      assert.equal(id, userId);
+      if (failAt === "auth") { const e = new Error("auth failed"); e.stage = "AUTH_DELETE"; throw e; }
+    }
+  };
+  return { workflow: createAccountDeletionWorkflow({ journal, deletionService }), calls, getStage: () => stage };
+}
+
+test("resume processes each deletion stage in order and marks completion last", async () => {
+  const h = harness();
+  const result = await h.workflow.resume(operationId, capability);
+  assert.equal(result.completed, true);
+  assert.equal(result.stage, "completed");
+  assert.equal(h.getStage(), "completed");
+  assert.deepEqual(h.calls.filter(x => ["storage", "data", "auth"].includes(x)), ["storage", "data", "auth"]);
+  assert.ok(h.calls.indexOf("storage") < h.calls.indexOf("data"));
+  assert.ok(h.calls.indexOf("data") < h.calls.indexOf("auth"));
+  assert.equal(h.calls.at(-1), "get:completed");
+});
+
+test("resume continues from the persisted stage without repeating earlier stages", async () => {
+  const h = harness("data_cleanup");
+  const result = await h.workflow.resume(operationId, capability);
+  assert.equal(result.completed, true);
+  assert.equal(h.calls.includes("storage"), false);
+  assert.deepEqual(h.calls.filter(x => ["data", "auth"].includes(x)), ["data", "auth"]);
+});
+
+test("a failed stage is recorded and later stages are not attempted", async () => {
+  const h = harness("storage_cleanup", "storage");
+  await assert.rejects(h.workflow.resume(operationId, capability), /storage failed/);
+  assert.equal(h.calls.includes("data"), false);
+  assert.equal(h.calls.includes("auth"), false);
+  assert.ok(h.calls.includes("failure:STORAGE_DELETE"));
+});
+
+test("completed operations are idempotent and do not rerun destructive actions", async () => {
+  const h = harness("completed");
+  const result = await h.workflow.resume(operationId, capability);
+  assert.equal(result.completed, true);
+  assert.deepEqual(h.calls, ["get:completed"]);
+});
