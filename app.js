@@ -3124,10 +3124,12 @@ async function requestAccountDeletion(confirmation, email) {
     let sessionStorageRef = null;
     try { localStorageRef = window.localStorage; } catch {}
     try { sessionStorageRef = window.sessionStorage; } catch {}
+    const stillDeletingAccountIsActive = currentSession?.user?.id === userId;
     const cleanup = window.KelmaAccountLocalCleanup?.clearAccountLocalData?.({
       userId,
       localStorage: localStorageRef,
-      sessionStorage: sessionStorageRef
+      sessionStorage: sessionStorageRef,
+      clearCurrentTabState: stillDeletingAccountIsActive
     });
     if (!cleanup?.cleared) {
       throw new Error('تم حذف الحساب من الخادم، لكن تعذر تأكيد تنظيف البيانات المحلية. امسح بيانات الموقع من إعدادات المتصفح.');
