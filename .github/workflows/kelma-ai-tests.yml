@@ -57,6 +57,18 @@ jobs:
         run: |
           node --check app.js
           node --check server.js
+          node --check worker.mjs
+          node --check attachment-url-guard.js
+          node --check attachment-cleanup-guard.js
+          node --check attachment-cleanup-policy.js
+          node --check attachment-cleanup-runner.js
+          node --check attachment-reference-pager.js
+          node --check attachment-extraction-response.js
+          node --check attachment-upload-recovery.js
+          node --check pull-to-refresh.js
+          node --check guest-conversation-import.js
+          node --check account-local-cleanup.js
+          node --check conversation-memory.js
       - name: Run automated tests
         run: npm test
       - name: Upload dependency audit files
