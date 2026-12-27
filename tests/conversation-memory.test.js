@@ -103,11 +103,14 @@ test("keeps archived user/assistant pairs inside their own conversation", () => 
   ];
   const { buildArchivedConversationMemoryFromRows } = require("../conversation-memory");
   const memory = buildArchivedConversationMemoryFromRows(rows);
-  const joined = memory.map(item => item.parts[0].text).join(" ");
-  assert.match(joined, /ألف/);
-  assert.match(joined, /باء/);
-  assert.doesNotMatch(joined, /ألف.*202|202.*ألف/);
-  assert.doesNotMatch(joined, /باء.*101|101.*باء/);
+  assert.equal(memory.length, 4);
+  const texts = memory.map(item => item.parts[0].text);
+  assert.match(texts[0], /ألف/);
+  assert.match(texts[1], /ألف/);
+  assert.doesNotMatch(texts[0] + texts[1], /202/);
+  assert.match(texts[2], /باء/);
+  assert.match(texts[3], /باء/);
+  assert.doesNotMatch(texts[2] + texts[3], /101/);
 });
 
 test("filters credential-like content when memory is built from database rows", () => {
