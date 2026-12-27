@@ -163,4 +163,69 @@ test("concurrent resumes may repeat idempotent storage cleanup but only one work
   assert.equal(authCalls, 1);
   assert.equal(stage, "completed");
 });
+test("data cleanup failure remains resumable at data_cleanup", async () => {
+  const h = harness("data_cleanup", "data");
+  await assert.rejects(h.workflow.resume(operationId, capability), /data failed/);
+  assert.equal(h.getStage(), "data_cleanup");
+  assert.equal(h.calls.includes("storage"), false);
+  assert.equal(h.calls.includes("auth"), false);
+  assert.ok(h.calls.includes("failure:data_cleanup:FEEDBACK_DELETE"));
+});
+
+test("Auth deletion failure remains resumable at auth_deletion", async () => {
+  const h = harness("auth_deletion", "auth");
+  await assert.rejects(h.workflow.resume(operationId, capability), /auth failed/);
+  assert.equal(h.getStage(), "auth_deletion");
+  assert.equal(h.calls.includes("storage"), false);
+  assert.equal(h.calls.includes("data"), false);
+  assert.ok(h.calls.includes("failure:auth_deletion:AUTH_DELETE"));
+});
+
+test("capability rotation invalidates an in-flight worker and permits a fresh resume", async () => {
+  const oldCapability = "H".repeat(43);
+  const newCapability = "J".repeat(43);
+  let activeCapability = oldCapability;
+  let stage = "storage_cleanup";
+  let storageCalls = 0;
+  let releaseFirstStorage;
+  const firstStorageGate = new Promise(resolve => { releaseFirstStorage = resolve; });
+  const journal = {
+    async getWorker(id, token) {
+      if (token !== activeCapability) throw new Error("invalid capability");
+      return { operation_id: id, user_id: userId, stage };
+    },
+    async advance(id, token, expected, next) {
+      if (token !== activeCapability || stage !== expected) return false;
+      stage = next;
+      return true;
+    },
+    async recordFailure(id, token, expected) {
+      return token === activeCapability && stage === expected && stage !== "completed";
+    }
+  };
+  const deletionService = {
+    async cleanupStorage(id) {
+      assert.equal(id, userId);
+      storageCalls++;
+      if (storageCalls === 1) await firstStorageGate;
+      return { deletedStorageObjects: 1 };
+    },
+    async cleanupData() {},
+    async deleteAuthUser() {}
+  };
+  const workflow = createAccountDeletionWorkflow({ journal, deletionService });
+  const staleWorker = workflow.resume(operationId, oldCapability);
+  while (storageCalls === 0) await new Promise(resolve => setImmediate(resolve));
+
+  // Simulate a second begin() rotating the durable capability hash.
+  activeCapability = newCapability;
+  releaseFirstStorage();
+  await assert.rejects(staleWorker, /transition was not confirmed/);
+  assert.equal(stage, "storage_cleanup");
+
+  const resumed = await workflow.resume(operationId, newCapability);
+  assert.equal(resumed.completed, true);
+  assert.equal(stage, "completed");
+  assert.equal(storageCalls, 2);
+});
 
