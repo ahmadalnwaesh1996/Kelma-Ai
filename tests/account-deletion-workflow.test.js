@@ -116,3 +116,51 @@ test("stale failure records are rejected after a concurrent stage advance", asyn
   await assert.rejects(workflow.resume(operationId, capability), /transition was not confirmed/);
   assert.equal(stage, "data_cleanup");
 });
+
+test("concurrent resumes may repeat idempotent storage cleanup but only one worker advances", async () => {
+  let stage = "storage_cleanup";
+  let storageCalls = 0;
+  let dataCalls = 0;
+  let authCalls = 0;
+  let releaseStorage;
+  const storageGate = new Promise(resolve => { releaseStorage = resolve; });
+  const journal = {
+    async getWorker(id, token) {
+      assert.equal(id, operationId);
+      assert.equal(token, capability);
+      return { operation_id: id, user_id: userId, stage };
+    },
+    async advance(id, token, expected, next) {
+      if (stage !== expected) return false;
+      stage = next;
+      return true;
+    },
+    async recordFailure(id, token, expected) {
+      // A stale worker must not overwrite the stage advanced by its peer.
+      return stage === expected && stage !== "completed";
+    }
+  };
+  const deletionService = {
+    async cleanupStorage(id) {
+      assert.equal(id, userId);
+      storageCalls++;
+      if (storageCalls === 2) releaseStorage();
+      await storageGate;
+      return { deletedStorageObjects: 2 };
+    },
+    async cleanupData(id) { assert.equal(id, userId); dataCalls++; },
+    async deleteAuthUser(id) { assert.equal(id, userId); authCalls++; }
+  };
+  const workflow = createAccountDeletionWorkflow({ journal, deletionService });
+  const results = await Promise.allSettled([
+    workflow.resume(operationId, capability),
+    workflow.resume(operationId, capability)
+  ]);
+  assert.equal(storageCalls, 2);
+  assert.equal(results.filter(result => result.status === "fulfilled").length, 1);
+  assert.equal(results.filter(result => result.status === "rejected").length, 1);
+  assert.equal(dataCalls, 1);
+  assert.equal(authCalls, 1);
+  assert.equal(stage, "completed");
+});
+
