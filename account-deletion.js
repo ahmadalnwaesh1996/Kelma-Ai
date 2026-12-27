@@ -148,6 +148,8 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
       return;
     }
     if (!response.ok) throw new AccountDeletionError("AUTH_DELETE", "Auth deletion returned an unsuccessful response.");
+    // A successful HTTP response is not the final proof: confirm Auth no longer returns the user.
+    await verifyAuthUserAbsent(userId);
   }
 
   async function cleanupStorage(userId) {
