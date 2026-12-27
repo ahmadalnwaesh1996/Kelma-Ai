@@ -80,3 +80,25 @@ test("does not claim success when a sensitive key cannot be removed", () => {
   assert.equal(result.cleared, false);
   assert.ok(result.failedKeys.includes("kelma_smart_memory:" + userId));
 });
+
+test("does not clear active tab state when deleting a previous account after an identity switch", () => {
+  const local = memoryStorage({
+    ["kelma_smart_memory:" + userId]: "old account note",
+    kelma_last_conversation: "new-account-conversation"
+  });
+  const session = memoryStorage({
+    kelma_composer_draft_v1: "new account draft",
+    kelma_chat_scroll_positions_v2: "{}"
+  });
+  const result = clearAccountLocalData({
+    userId,
+    localStorage: local,
+    sessionStorage: session,
+    clearCurrentTabState: false
+  });
+  assert.equal(result.cleared, true);
+  assert.equal(local.has("kelma_smart_memory:" + userId), false);
+  assert.equal(local.has("kelma_last_conversation"), true);
+  assert.equal(session.has("kelma_composer_draft_v1"), true);
+  assert.equal(session.has("kelma_chat_scroll_positions_v2"), true);
+});
