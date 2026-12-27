@@ -218,3 +218,108 @@ test("detects an object registered after the initial Storage listing and blocks 
   assert.equal(calls.some(call => call.url.includes("/rest/v1/")), false);
   assert.equal(calls.some(call => call.url.includes("/auth/v1/admin/users/")), false);
 });
+
+test("Storage cleanup is safely retryable when DELETE commits but its response is lost", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  let objectExists = true;
+  let loseDeleteResponse = true;
+  let deleteCalls = 0;
+  const fetchImpl = async (url, options = {}) => {
+    if (url.includes("/storage/v1/object/list/")) {
+      const prefix = JSON.parse(options.body).prefix;
+      if (prefix === userId + "/") {
+        return response(200, objectExists
+          ? [{ name: "attachment.pdf", id: "object-id", metadata: { size: 10 } }]
+          : []);
+      }
+      return response(200, []);
+    }
+    if (url.includes("/storage/v1/object/") && options.method === "DELETE") {
+      deleteCalls++;
+      objectExists = false; // server committed the deletion
+      if (loseDeleteResponse) {
+        loseDeleteResponse = false;
+        throw new Error("connection lost after Storage DELETE commit");
+      }
+      return response(200, {});
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only-secret",
+    fetchImpl
+  });
+
+  await assert.rejects(service.cleanupStorage(userId), error => error.stage === "STORAGE_DELETE");
+  const result = await service.cleanupStorage(userId);
+  assert.deepEqual(result, { deletedStorageObjects: 0 });
+  assert.equal(deleteCalls, 1);
+});
+
+test("Storage cleanup retries removal when the first DELETE fails before committing", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  let objectExists = true;
+  let failBeforeCommit = true;
+  let deleteCalls = 0;
+  const fetchImpl = async (url, options = {}) => {
+    if (url.includes("/storage/v1/object/list/")) {
+      const prefix = JSON.parse(options.body).prefix;
+      return response(200, prefix === userId + "/" && objectExists
+        ? [{ name: "attachment.pdf", id: "object-id", metadata: { size: 10 } }]
+        : []);
+    }
+    if (url.includes("/storage/v1/object/") && options.method === "DELETE") {
+      deleteCalls++;
+      if (failBeforeCommit) {
+        failBeforeCommit = false;
+        throw new Error("connection lost before Storage DELETE commit");
+      }
+      objectExists = false;
+      return response(200, {});
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only-secret",
+    fetchImpl
+  });
+
+  await assert.rejects(service.cleanupStorage(userId), error => error.stage === "STORAGE_DELETE");
+  const result = await service.cleanupStorage(userId);
+  assert.deepEqual(result, { deletedStorageObjects: 1 });
+  assert.equal(deleteCalls, 2);
+});
+
+test("database cleanup retries idempotently when DELETE commits but its response is lost", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  let rowExists = true;
+  let loseDeleteResponse = true;
+  let deleteCalls = 0;
+  const fetchImpl = async (url, options = {}) => {
+    if (url.includes("/rest/v1/conversations?user_id=") && options.method === "DELETE") {
+      deleteCalls++;
+      rowExists = false; // Postgres committed; only the HTTP response was lost.
+      if (loseDeleteResponse) {
+        loseDeleteResponse = false;
+        throw new Error("connection lost after database DELETE commit");
+      }
+      return response(204);
+    }
+    if (url.includes("/rest/v1/conversations?select=id")) {
+      return response(200, rowExists ? [{ id: "conversation-1" }] : []);
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only-secret",
+    fetchImpl
+  });
+
+  await assert.rejects(service.cleanupData(userId), error => error.stage === "DATA_DELETE");
+  await service.cleanupData(userId);
+  assert.equal(rowExists, false);
+  assert.equal(deleteCalls, 4); // two attempts for conversations, then projects/feedback on retry
+});
