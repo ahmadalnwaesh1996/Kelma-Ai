@@ -32,7 +32,7 @@ test("recursively removes owned Storage objects before feedback and Auth records
     calls.push({ url, method: options.method || "GET", body });
     if (url.includes("/storage/v1/object/list/")) {
       if (deleted) return response(200, []);
-      return response(200, body.prefix === userId
+      return response(200, body.prefix === userId + "/"
         ? [{ name: "conversation-1", id: null, metadata: null }]
         : [{ name: "attachment.pdf", id: "object-id", metadata: { size: 12 } }]);
     }
