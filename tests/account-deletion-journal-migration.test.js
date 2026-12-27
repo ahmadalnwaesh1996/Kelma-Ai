@@ -94,7 +94,7 @@ test("migration contains one complete definition for each journal RPC and no esc
     "kelma_get_account_deletion_worker",
     "kelma_record_account_deletion_failure"
   ]) {
-    const matches = migration.match(new RegExp("create\s+or\s+replace\s+function\s+public\." + name + "\s*\(", "g")) || [];
+    const matches = migration.split("create or replace function public." + name + "(").length - 1;
     assert.equal(matches.length, 1, name + " must be defined exactly once");
   }
   assert.doesNotMatch(migration, /\\\\n/);
