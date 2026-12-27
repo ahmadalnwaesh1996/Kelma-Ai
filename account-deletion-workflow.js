@@ -15,10 +15,12 @@ function createAccountDeletionWorkflow({ journal, deletionService }) {
 
   async function resume(operationId, capability) {
     let deletedStorageObjects = null;
+    let activeStage = null;
     try {
       for (let step = 0; step < STAGES.length + 1; step++) {
         const operation = await journal.getWorker(operationId, capability);
         const stage = operation.stage;
+        activeStage = stage;
         const userId = operation.user_id;
 
         if (stage === "completed") {
@@ -62,7 +64,9 @@ function createAccountDeletionWorkflow({ journal, deletionService }) {
       throw new Error("Account deletion did not reach a terminal stage.");
     } catch (error) {
       try {
-        await journal.recordFailure(operationId, capability, error?.stage || error?.name || "UNKNOWN");
+        if (activeStage && activeStage !== "completed") {
+          await journal.recordFailure(operationId, capability, activeStage, error?.stage || error?.name || "UNKNOWN");
+        }
       } catch {
         // Preserve the original failure; the capability holder can retry later.
       }
