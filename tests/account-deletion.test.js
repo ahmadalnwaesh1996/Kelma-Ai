@@ -66,3 +66,43 @@ test("stops before feedback and Auth deletion when Storage removal fails", async
   assert.equal(calls.some(url => url.includes("/rest/v1/kelma_feedback_submissions")), false);
   assert.equal(calls.some(url => url.includes("/auth/v1/admin/users/")), false);
 });
+
+test("a repeated Auth deletion verifies user absence after a 404", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    calls.push({url,method:options.method || "GET"});
+    if (url.includes("/auth/v1/admin/users/")) {
+      return options.method === "DELETE" ? response(404) : response(404);
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({supabaseUrl:"https://example.supabase.co",serviceRoleKey:"server-only-secret",fetchImpl});
+  await service.deleteAuthUser(userId);
+  assert.deepEqual(calls.map(x=>x.method),["DELETE","GET"]);
+});
+
+test("a 404 deletion response is not accepted while the Auth user still exists", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const fetchImpl = async (url, options = {}) => {
+    if (url.includes("/auth/v1/admin/users/")) {
+      return options.method === "DELETE" ? response(404) : response(200,{id:userId});
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({supabaseUrl:"https://example.supabase.co",serviceRoleKey:"server-only-secret",fetchImpl});
+  await assert.rejects(service.deleteAuthUser(userId), error => error.stage === "AUTH_VERIFY");
+});
+
+test("Auth state verification failures do not report successful deletion", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const fetchImpl = async (url, options = {}) => {
+    if (url.includes("/auth/v1/admin/users/")) {
+      if (options.method === "DELETE") return response(404);
+      throw new Error("network unavailable");
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({supabaseUrl:"https://example.supabase.co",serviceRoleKey:"server-only-secret",fetchImpl});
+  await assert.rejects(service.deleteAuthUser(userId), error => error.stage === "AUTH_VERIFY");
+});
