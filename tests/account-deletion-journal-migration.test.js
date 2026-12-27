@@ -44,7 +44,7 @@ test("deletion journal exposes only service-role RPCs for lifecycle mutations an
     "kelma_begin_account_deletion(uuid, uuid, text)",
     "kelma_advance_account_deletion(uuid, text, text, text)",
     "kelma_get_account_deletion(uuid, text)",
-    "kelma_record_account_deletion_failure(uuid, text, text)",
+    "kelma_record_account_deletion_failure(uuid, text, text, text)",
     "kelma_get_account_deletion_worker(uuid, text)"
   ]) {
     const escaped = fn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
