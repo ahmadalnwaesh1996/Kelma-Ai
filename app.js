@@ -3208,10 +3208,24 @@ async function requestAccountDeletion(confirmation, email) {
 
 
 function openAccountDeletionDialog() {
+  const pendingKey = "kelma.accountDeletion.pending.v1";
   const ownerUserId = currentSession?.user?.id || null;
   const ownerEmail = String(currentSession?.user?.email || "").trim();
-  if (!ownerUserId || !ownerEmail) {
-    showNotice("سجّل الدخول وتأكد من بريد الحساب قبل طلب الحذف.");
+  let pendingResume = null;
+  try {
+    const stored = window.sessionStorage?.getItem(pendingKey);
+    const parsed = stored ? JSON.parse(stored) : null;
+    if (parsed && typeof parsed.operationId === "string" &&
+        typeof parsed.capability === "string" && typeof parsed.userId === "string") {
+      pendingResume = parsed;
+    }
+  } catch {}
+  if (!ownerUserId && !pendingResume) {
+    showNotice("سجّل الدخول أولاً لطلب حذف الحساب.");
+    return;
+  }
+  if (pendingResume && ownerUserId && pendingResume.userId !== ownerUserId) {
+    showNotice("توجد عملية حذف محفوظة لحساب آخر. سجّل الدخول إلى الحساب المرتبط بها لاستئنافها.");
     return;
   }
   if (document.getElementById("kelmaAccountDeletionModal")) return;
@@ -3222,12 +3236,12 @@ function openAccountDeletionDialog() {
   overlay.innerHTML = `
     <section class="kelma-project-dialog kelma-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="kelmaAccountDeletionTitle" aria-describedby="kelmaAccountDeletionDescription">
       <div class="kelma-project-modal-icon kelma-delete-icon" aria-hidden="true">!</div>
-      <h2 id="kelmaAccountDeletionTitle">حذف الحساب نهائياً؟</h2>
-      <p id="kelmaAccountDeletionDescription">سيؤدي ذلك إلى حذف حسابك وبياناته ومرفقاته. لا يمكن التراجع عن العملية بعد اكتمالها. اكتب DELETE وأدخل بريد حسابك للتأكيد.</p>
+      <h2 id="kelmaAccountDeletionTitle">${pendingResume ? "استئناف حذف الحساب" : "حذف الحساب نهائياً؟"}</h2>
+      <p id="kelmaAccountDeletionDescription">${pendingResume ? "توجد عملية حذف بدأت سابقاً ولم تصل إلى الاكتمال. سيُستخدم رمز الاستئناف المحفوظ في هذه الجلسة لمتابعتها بأمان." : "سيؤدي ذلك إلى حذف حسابك وبياناته ومرفقاته. لا يمكن التراجع عن العملية بعد اكتمالها. اكتب DELETE وأدخل بريد حسابك للتأكيد."}</p>
       <form id="kelmaAccountDeletionForm">
-        <label for="kelmaAccountDeletionWord">اكتب DELETE للتأكيد</label>
+        <label for="kelmaAccountDeletionWord" id="kelmaAccountDeletionWordLabel">اكتب DELETE للتأكيد</label>
         <input id="kelmaAccountDeletionWord" name="confirmation" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" required>
-        <label for="kelmaAccountDeletionEmail">بريد الحساب</label>
+        <label for="kelmaAccountDeletionEmail" id="kelmaAccountDeletionEmailLabel">بريد الحساب</label>
         <input id="kelmaAccountDeletionEmail" name="email" type="email" autocomplete="email" required>
         <p id="kelmaAccountDeletionStatus" role="status" aria-live="polite"></p>
         <div class="kelma-project-modal-actions kelma-delete-actions">
@@ -3246,6 +3260,15 @@ function openAccountDeletionDialog() {
   const close = () => overlay.remove();
 
   emailInput.value = ownerEmail;
+  if (pendingResume) {
+    confirmationInput.required = false;
+    emailInput.required = false;
+    confirmationInput.hidden = true;
+    emailInput.hidden = true;
+    overlay.querySelector("#kelmaAccountDeletionWordLabel").hidden = true;
+    overlay.querySelector("#kelmaAccountDeletionEmailLabel").hidden = true;
+    submit.textContent = "استئناف عملية الحذف";
+  }
   overlay.querySelector(".kelma-delete-cancel").addEventListener("click", close);
   overlay.addEventListener("click", event => {
     if (event.target === overlay) close();
@@ -3257,18 +3280,22 @@ function openAccountDeletionDialog() {
   form.addEventListener("submit", async event => {
     event.preventDefault();
     if (submit.disabled) return;
-    if (currentSession?.user?.id !== ownerUserId) {
+    if (pendingResume && currentSession?.user?.id && currentSession.user.id !== pendingResume.userId) {
+      status.textContent = "تغير الحساب؛ أُوقف الاستئناف لحماية الحساب الآخر.";
+      return;
+    }
+    if (!pendingResume && currentSession?.user?.id !== ownerUserId) {
       status.textContent = "تغير الحساب؛ أُوقف الطلب لحماية بياناتك.";
       return;
     }
     const confirmation = String(confirmationInput.value || "").trim();
     const email = String(emailInput.value || "").trim();
-    if (confirmation !== "DELETE") {
+    if (!pendingResume && confirmation !== "DELETE") {
       status.textContent = "اكتب DELETE كما هي تماماً.";
       confirmationInput.focus();
       return;
     }
-    if (email.toLowerCase() !== ownerEmail.toLowerCase()) {
+    if (!pendingResume && email.toLowerCase() !== ownerEmail.toLowerCase()) {
       status.textContent = "أدخل بريد الحساب الحالي كما هو.";
       emailInput.focus();
       return;
