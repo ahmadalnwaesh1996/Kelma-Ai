@@ -42,7 +42,7 @@ test("deletion journal exposes only service-role RPCs for lifecycle mutations an
     "kelma_begin_account_deletion(uuid, uuid, text)",
     "kelma_advance_account_deletion(uuid, text, text, text)",
     "kelma_get_account_deletion(uuid, text)",
-    "kelma_record_account_deletion_failure(uuid, text, text)"
+    "kelma_record_account_deletion_failure(uuid, text, text)",\n    "kelma_get_account_deletion_worker(uuid, text)"
   ]) {
     assert.match(migration, new RegExp("revoke all on function public\\." + fn.replace(/[()]/g, "\\$&") + " from public, anon, authenticated"));
     assert.match(migration, new RegExp("grant execute on function public\\." + fn.replace(/[()]/g, "\\$&") + " to service_role"));
@@ -68,4 +68,18 @@ test("deletion status exposes no user id or capability hash", () => {
   const fn = migration.slice(start,end);
   assert.match(fn,/returns table\(operation_id uuid, stage text, attempt_count integer/);
   assert.doesNotMatch(fn,/returns table\([^)]*user_id|returns table\([^)]*capability_hash/i);
+});
+
+test("worker-only lookup returns the account owner only through a capability-bound service-role RPC", () => {
+  const start = migration.indexOf("create or replace function public.kelma_get_account_deletion_worker");
+  const end = migration.indexOf("create or replace function public.kelma_record_account_deletion_failure");
+  const fn = migration.slice(start, end);
+  assert.match(fn, /returns table\\(operation_id uuid, user_id uuid, stage text, attempt_count integer\\)/);
+  assert.match(fn, /d\\.capability_hash = p_capability_hash/);
+  assert.match(migration, /revoke all on function public\\.kelma_get_account_deletion_worker\\(uuid, text\\) from public, anon, authenticated/);
+  assert.match(migration, /grant execute on function public\\.kelma_get_account_deletion_worker\\(uuid, text\\) to service_role/);
+});
+
+test("begin RPC rejects a null capability hash explicitly", () => {
+  assert.match(migration, /p_operation_id is null or p_user_id is null or p_capability_hash is null/);
 });
