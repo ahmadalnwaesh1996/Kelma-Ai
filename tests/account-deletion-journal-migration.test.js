@@ -36,3 +36,36 @@ test("upload barrier function exposes no journal data and is callable only by au
   assert.match(migration, /revoke all on function public\.kelma_account_uploads_allowed\(\) from public, anon/);
   assert.match(migration, /grant execute on function public\.kelma_account_uploads_allowed\(\) to authenticated, service_role/);
 });
+
+test("deletion journal exposes only service-role RPCs for lifecycle mutations and status", () => {
+  for (const fn of [
+    "kelma_begin_account_deletion(uuid, uuid, text)",
+    "kelma_advance_account_deletion(uuid, text, text, text)",
+    "kelma_get_account_deletion(uuid, text)",
+    "kelma_record_account_deletion_failure(uuid, text, text)"
+  ]) {
+    assert.match(migration, new RegExp("revoke all on function public\\." + fn.replace(/[()]/g, "\\$&") + " from public, anon, authenticated"));
+    assert.match(migration, new RegExp("grant execute on function public\\." + fn.replace(/[()]/g, "\\$&") + " to service_role"));
+  }
+});
+
+test("deletion stage transitions are strictly ordered and capability-bound", () => {
+  assert.match(migration, /p_expected_stage = 'requested' and p_next_stage = 'storage_cleanup'/);
+  assert.match(migration, /p_expected_stage = 'storage_cleanup' and p_next_stage = 'data_cleanup'/);
+  assert.match(migration, /p_expected_stage = 'data_cleanup' and p_next_stage = 'auth_deletion'/);
+  assert.match(migration, /p_expected_stage = 'auth_deletion' and p_next_stage = 'completed'/);
+  assert.match(migration, /d\.capability_hash = p_capability_hash[\s\S]*?d\.stage = p_expected_stage/);
+});
+
+test("starting a retry reuses the active operation while rotating its capability hash", () => {
+  assert.match(migration, /where d\.user_id = p_user_id and d\.stage <> 'completed'[\s\S]*?for update/);
+  assert.match(migration, /set capability_hash = p_capability_hash[\s\S]*?attempt_count = d\.attempt_count \+ 1/);
+});
+
+test("deletion status exposes no user id or capability hash", () => {
+  const start = migration.indexOf("create or replace function public.kelma_get_account_deletion");
+  const end = migration.indexOf("create or replace function public.kelma_record_account_deletion_failure");
+  const fn = migration.slice(start,end);
+  assert.match(fn,/returns table\(operation_id uuid, stage text, attempt_count integer/);
+  assert.doesNotMatch(fn,/returns table\([^)]*user_id|returns table\([^)]*capability_hash/i);
+});
