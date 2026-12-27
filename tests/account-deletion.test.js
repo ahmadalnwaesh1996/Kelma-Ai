@@ -37,14 +37,22 @@ test("recursively removes owned Storage objects before feedback and Auth records
         : [{ name: "attachment.pdf", id: "object-id", metadata: { size: 12 } }]);
     }
     if (url.includes("/storage/v1/object/") && options.method === "DELETE") { deleted = true; return response(200, {}); }
-    if (url.includes("/rest/v1/kelma_feedback_submissions")) return response(204);
+    if (url.includes("/rest/v1/")) {
+      return options.method === "GET" ? response(200, []) : response(204);
+    }
     if (url.includes("/auth/v1/admin/users/")) return response(200, {});
     throw new Error("Unexpected request");
   };
   const service = createAccountDeletionService({ supabaseUrl: "https://example.supabase.co", serviceRoleKey: "server-only-secret", fetchImpl });
   const result = await service.deleteAccount(userId);
   assert.deepEqual(result, { deletedStorageObjects: 1 });
-  assert.deepEqual(calls.map(call => call.method), ["POST", "POST", "DELETE", "POST", "DELETE", "DELETE"]);
+  assert.deepEqual(calls.map(call => call.method), [
+    "POST", "POST", "DELETE", "POST",
+    "DELETE", "GET", "DELETE", "GET", "DELETE", "GET", "DELETE"
+  ]);
+  assert.ok(calls.some(call => call.url.includes("/rest/v1/conversations?user_id=eq." + userId) && call.method === "DELETE"));
+  assert.ok(calls.some(call => call.url.includes("/rest/v1/projects?user_id=eq." + userId) && call.method === "DELETE"));
+  assert.ok(calls.some(call => call.url.includes("/rest/v1/kelma_feedback_submissions?user_id=eq." + userId) && call.method === "DELETE"));
   assert.ok(calls.at(-1).url.includes("/auth/v1/admin/users/" + userId));
 });
 test("bounds recursive traversal across excessive empty Storage folders", async () => {
@@ -91,8 +99,27 @@ test("stops before feedback and Auth deletion when Storage removal fails", async
   };
   const service = createAccountDeletionService({ supabaseUrl: "https://example.supabase.co", serviceRoleKey: "server-only-secret", fetchImpl });
   await assert.rejects(service.deleteAccount(userId), /Storage deletion returned/);
-  assert.equal(calls.some(url => url.includes("/rest/v1/kelma_feedback_submissions")), false);
+  assert.equal(calls.some(url => url.includes("/rest/v1/")), false);
   assert.equal(calls.some(url => url.includes("/auth/v1/admin/users/")), false);
+});
+
+test("does not delete Auth when owner-scoped database cleanup cannot be verified", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    calls.push({ url, method: options.method || "GET" });
+    if (url.includes("/storage/v1/object/list/")) return response(200, []);
+    if (url.includes("/rest/v1/conversations?user_id=") && options.method === "DELETE") return response(204);
+    if (url.includes("/rest/v1/conversations?select=id")) return response(200, [{ id: "remaining-row" }]);
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only-secret",
+    fetchImpl
+  });
+  await assert.rejects(service.deleteAccount(userId), error => error.stage === "DATA_VERIFY");
+  assert.equal(calls.some(call => call.url.includes("/auth/v1/admin/users/")), false);
 });
 
 test("a repeated Auth deletion verifies user absence after a 404", async () => {
