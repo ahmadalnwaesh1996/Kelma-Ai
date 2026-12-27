@@ -94,14 +94,34 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
     }
   }
 
-  async function deleteFeedbackRows(userId) {
+  async function deleteOwnedRowsAndVerify(table, userId) {
+    const allowedTables = new Set(["conversations", "projects", "kelma_feedback_submissions"]);
+    if (!allowedTables.has(table)) throw new AccountDeletionError("DATA_DELETE", "Unsupported account data table.");
+
+    const filter = "?user_id=eq." + encodeURIComponent(userId);
     let response;
     try {
-      response = await fetchImpl(base + "/rest/v1/kelma_feedback_submissions?user_id=eq." + encodeURIComponent(userId), {
-        method: "DELETE", headers: authHeaders({ Prefer: "return=minimal" }), signal: AbortSignal.timeout(15000)
+      response = await fetchImpl(base + "/rest/v1/" + table + filter, {
+        method: "DELETE", headers: authHeaders({ Prefer: "return=minimal" }), signal: AbortSignal.timeout(20000)
       });
-    } catch { throw new AccountDeletionError("FEEDBACK_DELETE", "Feedback cleanup request failed."); }
-    if (!response.ok) throw new AccountDeletionError("FEEDBACK_DELETE", "Feedback cleanup returned an unsuccessful response.");
+    } catch { throw new AccountDeletionError("DATA_DELETE", "Account data cleanup request failed."); }
+    if (!response.ok) throw new AccountDeletionError("DATA_DELETE", "Account data cleanup returned an unsuccessful response.");
+
+    try {
+      response = await fetchImpl(base + "/rest/v1/" + table + "?select=id&user_id=eq." +
+        encodeURIComponent(userId) + "&limit=1", {
+        method: "GET", headers: authHeaders(), signal: AbortSignal.timeout(15000)
+      });
+    } catch { throw new AccountDeletionError("DATA_VERIFY", "Account data cleanup could not be verified."); }
+    if (!response.ok) throw new AccountDeletionError("DATA_VERIFY", "Account data verification returned an unsuccessful response.");
+
+    let remaining;
+    try { remaining = await response.json(); } catch {
+      throw new AccountDeletionError("DATA_VERIFY", "Account data verification response was invalid.");
+    }
+    if (!Array.isArray(remaining) || remaining.length) {
+      throw new AccountDeletionError("DATA_VERIFY", "Account-owned database rows remain after cleanup.");
+    }
   }
 
   async function verifyAuthUserAbsent(userId) {
@@ -139,8 +159,11 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
   }
 
   async function cleanupData(userId) {
-    // Feedback rows use ON DELETE SET NULL, so their content must be removed explicitly.
-    await deleteFeedbackRows(userId);
+    // Delete owner-scoped rows explicitly before Auth deletion; messages cascade from conversations.
+    await deleteOwnedRowsAndVerify("conversations", userId);
+    await deleteOwnedRowsAndVerify("projects", userId);
+    // Feedback uses ON DELETE SET NULL, so remove its content rather than retaining an anonymized row.
+    await deleteOwnedRowsAndVerify("kelma_feedback_submissions", userId);
   }
 
   async function deleteAccount(userId) {
