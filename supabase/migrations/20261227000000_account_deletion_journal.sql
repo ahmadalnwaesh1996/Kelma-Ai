@@ -61,8 +61,8 @@ create policy kelma_block_attachment_insert_during_account_deletion
   on storage.objects as restrictive
   for insert to authenticated
   with check (
-    bucket_id = 'kelma-attachments'
-    and public.kelma_account_uploads_allowed()
+    (bucket_id <> 'kelma-attachments'
+      or public.kelma_account_uploads_allowed())
   );
 
 drop policy if exists kelma_block_attachment_update_during_account_deletion on storage.objects;
@@ -70,12 +70,12 @@ create policy kelma_block_attachment_update_during_account_deletion
   on storage.objects as restrictive
   for update to authenticated
   using (
-    bucket_id = 'kelma-attachments'
-    and public.kelma_account_uploads_allowed()
+    (bucket_id <> 'kelma-attachments'
+      or public.kelma_account_uploads_allowed())
   )
   with check (
-    bucket_id = 'kelma-attachments'
-    and public.kelma_account_uploads_allowed()
+    (bucket_id <> 'kelma-attachments'
+      or public.kelma_account_uploads_allowed())
   );
 
 -- Begin or recover one active deletion. The caller must authenticate the user
