@@ -21,6 +21,8 @@ const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapte
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
 const { isRecentAuthToken, isAccountDeletionConfirmationValid, createAccountDeletionService } = require("./account-deletion");
+const { createAccountDeletionJournal, AccountDeletionJournalError } = require("./account-deletion-journal");
+const { createAccountDeletionWorkflow } = require("./account-deletion-workflow");
 const { SearchProgressStore } = require("./search-progress-store");
 const { createLinkedAbortController } = require("./linked-abort-controller");
 const { buildNewsCitationCoverageNotice } = require("./search-citation-quality");
@@ -317,7 +319,7 @@ app.use((req, res, next) => {
   }
 
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Developer-Panel-Token");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Developer-Panel-Token, X-Account-Deletion-Capability");
   res.setHeader("Access-Control-Expose-Headers", "X-Kelma-Guest-Quota-Limit, X-Kelma-Guest-Quota-Used, X-Kelma-Guest-Quota-Remaining, X-Kelma-Guest-Quota-Date");
 
   if (req.method === "OPTIONS") return res.sendStatus(204);
@@ -451,6 +453,83 @@ const accountDeletionLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "محاولات حذف الحساب كثيرة. حاول بعد ساعة." }
+});
+
+// Resumable deletion API. The journal migration must be applied before these endpoints can operate.
+const accountDeletionResumeLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 12,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "طلبات استئناف حذف الحساب كثيرة. حاول لاحقاً." }
+});
+
+function createDeletionWorkflowFromEnvironment() {
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
+  if (!serviceRoleKey) throw new AccountDeletionJournalError("CONFIG", "Deletion service is unavailable.", 503);
+  const journal = createAccountDeletionJournal({ supabaseUrl: SUPABASE_URL, serviceRoleKey });
+  const deletion = createAccountDeletionService({ supabaseUrl: SUPABASE_URL, serviceRoleKey });
+  return { journal, workflow: createAccountDeletionWorkflow({ journal, deletionService: deletion }) };
+}
+
+app.post("/api/account/delete/start", accountDeletionLimiter, requireAuthenticatedUser, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const authToken = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  if (!isRecentAuthToken(authToken)) {
+    return res.status(403).json({ error: "لأمان حسابك، سجّل الدخول من جديد ثم أعد طلب الحذف." });
+  }
+  if (!isAccountDeletionConfirmationValid(req.body, req.authenticatedUser.email)) {
+    return res.status(400).json({ error: "اكتب DELETE وأدخل بريد الحساب نفسه لتأكيد الحذف." });
+  }
+  try {
+    const { journal } = createDeletionWorkflowFromEnvironment();
+    const operation = await journal.begin(req.authenticatedUser.id);
+    return res.status(201).json({
+      operationId: operation.operationId,
+      capability: operation.capability,
+      stage: operation.stage,
+      message: "احتفظ برمز الاستئناف في مكان آمن؛ لن يُعرض مرة أخرى."
+    });
+  } catch (error) {
+    console.error("Account deletion start failed:", {
+      requestId: req.requestId,
+      stage: String(error?.stage || "UNKNOWN").slice(0, 40)
+    });
+    return res.status(error instanceof AccountDeletionJournalError ? error.status : 503).json({
+      error: "تعذر بدء عملية الحذف الآمن حالياً. لم يبدأ حذف بيانات الحساب."
+    });
+  }
+});
+
+app.post("/api/account/delete/resume", accountDeletionResumeLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const operationId = String(req.body?.operationId || "");
+  const capability = String(req.headers["x-account-deletion-capability"] || "");
+  if (!operationId || operationId.length > 64 || !capability || capability.length > 256) {
+    return res.status(400).json({ error: "بيانات استئناف عملية الحذف غير مكتملة." });
+  }
+  try {
+    const { workflow } = createDeletionWorkflowFromEnvironment();
+    const result = await workflow.resume(operationId, capability);
+    return res.status(200).json({
+      success: result.completed,
+      stage: result.stage,
+      deletedStorageObjects: result.deletedStorageObjects
+    });
+  } catch (error) {
+    const status = error instanceof AccountDeletionJournalError ? error.status : 502;
+    console.error("Account deletion resume failed:", {
+      requestId: req.requestId,
+      stage: String(error?.stage || "UNKNOWN").slice(0, 40),
+      errorName: String(error?.name || "Error").slice(0, 40)
+    });
+    return res.status(status).json({
+      error: status === 404 || status === 401
+        ? "تعذر العثور على عملية الحذف أو التحقق من رمز الاستئناف."
+        : "لم تكتمل عملية الحذف. احتفظ برمز الاستئناف وحاول مرة أخرى.",
+      requestId: req.requestId
+    });
+  }
 });
 
 app.post("/api/account/delete", accountDeletionLimiter, requireAuthenticatedUser, async (req, res) => {
