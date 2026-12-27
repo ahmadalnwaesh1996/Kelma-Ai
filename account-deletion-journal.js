@@ -131,6 +131,23 @@ function createAccountDeletionJournal({ supabaseUrl, serviceRoleKey, fetchImpl =
     return rows[0];
   }
 
+  async function getWorker(operationId, capability) {
+    if (!OPERATION_ID_RE.test(String(operationId || ""))) {
+      throw new AccountDeletionJournalError("VALIDATION", "Invalid deletion operation.", 400);
+    }
+    const rows = await rpc("kelma_get_account_deletion_worker", {
+      p_operation_id: operationId,
+      p_capability_hash: hashCapability(capability)
+    });
+    if (!Array.isArray(rows) || rows.length !== 1 ||
+        rows[0]?.operation_id !== operationId ||
+        !USER_ID_RE.test(String(rows[0]?.user_id || "")) ||
+        !STAGES.includes(rows[0]?.stage)) {
+      throw new AccountDeletionJournalError("NOT_FOUND", "Deletion operation was not found.", 404);
+    }
+    return rows[0];
+  }
+
   async function advance(operationId, capability, expectedStage, nextStage) {
     if (NEXT_STAGE[expectedStage] !== nextStage) {
       throw new AccountDeletionJournalError("TRANSITION", "Invalid deletion stage transition.", 400);
