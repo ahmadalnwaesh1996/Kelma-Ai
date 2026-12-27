@@ -4,6 +4,7 @@ const PAGE_SIZE = 1000;
 const DELETE_BATCH_SIZE = 1000;
 const MAX_OBJECTS = 100000;
 const MAX_DEPTH = 6;
+const MAX_FOLDERS = 10000;
 
 class AccountDeletionError extends Error {
   constructor(stage, message) { super(message); this.name = "AccountDeletionError"; this.stage = stage; }
@@ -34,8 +35,10 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
   if (!base || !secret || typeof fetchImpl !== "function") throw new TypeError("Account deletion service configuration is incomplete.");
   const authHeaders = extra => ({ apikey: secret, Authorization: "Bearer " + secret, ...extra });
 
-  async function listFolder(prefix, depth, output) {
+  async function listFolder(prefix, depth, output, folderCounter) {
     if (depth > MAX_DEPTH) throw new AccountDeletionError("STORAGE_LIST", "Storage folder depth exceeded the safe limit.");
+    folderCounter.count++;
+    if (folderCounter.count > MAX_FOLDERS) throw new AccountDeletionError("STORAGE_LIMIT", "Account Storage contains too many folders to delete safely.");
     let offset = 0;
     while (true) {
       let response;
@@ -62,7 +65,7 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
           output.push(path);
           if (output.length > MAX_OBJECTS) throw new AccountDeletionError("STORAGE_LIMIT", "Account storage exceeds the safe deletion limit.");
         } else {
-          await listFolder(path + "/", depth + 1, output);
+          await listFolder(path + "/", depth + 1, output, folderCounter);
         }
       }
       if (entries.length < PAGE_SIZE) break;
@@ -73,7 +76,7 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
   async function listOwnedStoragePaths(userId) {
     if (!USER_ID_RE.test(String(userId || ""))) throw new AccountDeletionError("VALIDATION", "Invalid account identifier.");
     const paths = [];
-    await listFolder(userId + "/", 0, paths);
+    await listFolder(userId + "/", 0, paths, { count: 0 });
     return [...new Set(paths)];
   }
 
