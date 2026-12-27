@@ -142,10 +142,14 @@ function createAccountDeletionJournal({ supabaseUrl, serviceRoleKey, fetchImpl =
     return true;
   }
 
-  async function recordFailure(operationId, capability, errorStage) {
+  async function recordFailure(operationId, capability, expectedStage, errorStage) {
+    if (!STAGES.includes(expectedStage) || expectedStage === "completed") {
+      throw new AccountDeletionJournalError("FAILURE_RECORD", "Invalid deletion stage for failure recording.", 400);
+    }
     const result = await rpc("kelma_record_account_deletion_failure", {
       p_operation_id: operationId,
       p_capability_hash: hashCapability(capability),
+      p_expected_stage: expectedStage,
       p_error_stage: String(errorStage || "UNKNOWN").slice(0, 40)
     });
     if (result !== true) {
