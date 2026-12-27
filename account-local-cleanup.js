@@ -7,35 +7,49 @@
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
       return { cleared: false, reason: "invalid-user-id", removedKeys: [] };
     }
-
-    const removedKeys = [];
-    const remove = (storage, key) => {
-      if (!storage || typeof storage.removeItem !== "function") return;
-      try {
-        storage.removeItem(key);
-        removedKeys.push(key);
-      } catch { /* Storage can be unavailable in private browsing contexts. */ }
-    };
-
-    remove(local, "kelma_smart_memory:" + userId);
-    remove(local, "kelma_smart_memory_consent:" + userId);
-
-    // A pending guest transcript belongs to the deleted account only after
-    // the import flow explicitly associates it with that account ID.
-    if (local && typeof local.getItem === "function") {
-      try {
-        const pending = JSON.parse(local.getItem("kelma_guest_pending_conversation") || "null");
-        if (pending?.ownerUserId === userId) remove(local, "kelma_guest_pending_conversation");
-      } catch { /* Preserve malformed/unassociated guest data for separate recovery. */ }
+    if (!local || typeof local.getItem !== "function" || typeof local.removeItem !== "function" ||
+        !session || typeof session.getItem !== "function" || typeof session.removeItem !== "function") {
+      return { cleared: false, reason: "storage-unavailable", removedKeys: [] };
     }
 
-    // Remove only account navigation pointers and this tab's draft/scroll state.
-    remove(local, "kelma_last_conversation");
-    remove(local, "kelma_last_project");
-    remove(session, "kelma_composer_draft_v1");
-    remove(session, "kelma_chat_scroll_positions_v2");
+    const removedKeys = [];
+    const failedKeys = [];
+    const removeVerified = (storage, key) => {
+      try {
+        storage.removeItem(key);
+        if (storage.getItem(key) !== null) {
+          failedKeys.push(key);
+          return;
+        }
+        removedKeys.push(key);
+      } catch {
+        failedKeys.push(key);
+      }
+    };
 
-    return { cleared: true, removedKeys };
+    // Remove only data namespaced to this account.
+    removeVerified(local, "kelma_smart_memory:" + userId);
+    removeVerified(local, "kelma_smart_memory_consent:" + userId);
+
+    // A pending guest transcript belongs to this account only after the import
+    // flow explicitly associates it with the account ID.
+    try {
+      const pending = JSON.parse(local.getItem("kelma_guest_pending_conversation") || "null");
+      if (pending?.ownerUserId === userId) removeVerified(local, "kelma_guest_pending_conversation");
+    } catch { /* Preserve malformed/unassociated guest data for separate recovery. */ }
+
+    // These pointers can restore the deleted account's last conversation/project.
+    removeVerified(local, "kelma_last_conversation");
+    removeVerified(local, "kelma_last_project");
+    removeVerified(session, "kelma_composer_draft_v1");
+    removeVerified(session, "kelma_chat_scroll_positions_v2");
+
+    return {
+      cleared: failedKeys.length === 0,
+      reason: failedKeys.length ? "storage-removal-unverified" : null,
+      removedKeys,
+      failedKeys
+    };
   }
 
   root.KelmaAccountLocalCleanup = Object.freeze({ clearAccountLocalData });
