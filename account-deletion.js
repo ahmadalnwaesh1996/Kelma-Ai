@@ -56,13 +56,13 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
         if (!name || name === "." || name === ".." || /[\\/]/.test(name)) {
           throw new AccountDeletionError("STORAGE_LIST", "Storage returned an unsafe object name.");
         }
-        const path = prefix + "/" + name;
+        const path = prefix + name;
         const isFile = Boolean(entry?.id) || Boolean(entry?.metadata && typeof entry.metadata === "object");
         if (isFile) {
           output.push(path);
           if (output.length > MAX_OBJECTS) throw new AccountDeletionError("STORAGE_LIMIT", "Account storage exceeds the safe deletion limit.");
         } else {
-          await listFolder(path, depth + 1, output);
+          await listFolder(path + "/", depth + 1, output);
         }
       }
       if (entries.length < PAGE_SIZE) break;
@@ -73,7 +73,7 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
   async function listOwnedStoragePaths(userId) {
     if (!USER_ID_RE.test(String(userId || ""))) throw new AccountDeletionError("VALIDATION", "Invalid account identifier.");
     const paths = [];
-    await listFolder(userId, 0, paths);
+    await listFolder(userId + "/", 0, paths);
     return [...new Set(paths)];
   }
 
