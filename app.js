@@ -3120,10 +3120,14 @@ async function requestAccountDeletion(confirmation, email) {
 
     // The server has confirmed deletion. Purge only this account's local data;
     // preserve global appearance/language preferences and unrelated guest data.
+    let localStorageRef = null;
+    let sessionStorageRef = null;
+    try { localStorageRef = window.localStorage; } catch {}
+    try { sessionStorageRef = window.sessionStorage; } catch {}
     const cleanup = window.KelmaAccountLocalCleanup?.clearAccountLocalData?.({
       userId,
-      localStorage: window.localStorage,
-      sessionStorage: window.sessionStorage
+      localStorage: localStorageRef,
+      sessionStorage: sessionStorageRef
     });
     if (!cleanup?.cleared) {
       throw new Error('تم حذف الحساب من الخادم، لكن تعذر تأكيد تنظيف البيانات المحلية. امسح بيانات الموقع من إعدادات المتصفح.');
