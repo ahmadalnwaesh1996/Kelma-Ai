@@ -188,3 +188,33 @@ test("Auth state verification failures do not report successful deletion", async
   const service = createAccountDeletionService({supabaseUrl:"https://example.supabase.co",serviceRoleKey:"server-only-secret",fetchImpl});
   await assert.rejects(service.deleteAuthUser(userId), error => error.stage === "AUTH_VERIFY");
 });
+
+test("detects an object registered after the initial Storage listing and blocks data/Auth cleanup", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  let listingPass = 0;
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    calls.push({ url, method: options.method || "GET" });
+    if (url.includes("/storage/v1/object/list/")) {
+      listingPass++;
+      // The first full traversal sees no registered object. A delayed upload
+      // commits its Storage metadata before the verification traversal.
+      if (listingPass === 1) return response(200, []);
+      return response(200, [{ name: "late-upload.pdf", id: "late-object", metadata: { size: 64 } }]);
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only-secret",
+    fetchImpl
+  });
+
+  await assert.rejects(
+    service.deleteAccount(userId),
+    error => error.stage === "STORAGE_VERIFY"
+  );
+  assert.equal(listingPass, 2);
+  assert.equal(calls.some(call => call.url.includes("/rest/v1/")), false);
+  assert.equal(calls.some(call => call.url.includes("/auth/v1/admin/users/")), false);
+});
