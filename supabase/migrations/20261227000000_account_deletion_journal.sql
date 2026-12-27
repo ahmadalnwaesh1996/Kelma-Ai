@@ -214,6 +214,7 @@ $$;
 create or replace function public.kelma_record_account_deletion_failure(
   p_operation_id uuid,
   p_capability_hash text,
+  p_expected_stage text,
   p_error_stage text
 )
 returns boolean
@@ -228,19 +229,20 @@ begin
          updated_at = now()
    where d.operation_id = p_operation_id
      and d.capability_hash = p_capability_hash
+     and d.stage = p_expected_stage
      and d.stage <> 'completed';
   return found;
 end;
-$$;
+$;
 
 revoke all on function public.kelma_begin_account_deletion(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function public.kelma_advance_account_deletion(uuid, text, text, text) from public, anon, authenticated;
 revoke all on function public.kelma_get_account_deletion(uuid, text) from public, anon, authenticated;
 revoke all on function public.kelma_get_account_deletion_worker(uuid, text) from public, anon, authenticated;
-revoke all on function public.kelma_record_account_deletion_failure(uuid, text, text) from public, anon, authenticated;
+revoke all on function public.kelma_record_account_deletion_failure(uuid, text, text, text) from public, anon, authenticated;
 
 grant execute on function public.kelma_begin_account_deletion(uuid, uuid, text) to service_role;
 grant execute on function public.kelma_advance_account_deletion(uuid, text, text, text) to service_role;
 grant execute on function public.kelma_get_account_deletion(uuid, text) to service_role;
 grant execute on function public.kelma_get_account_deletion_worker(uuid, text) to service_role;
-grant execute on function public.kelma_record_account_deletion_failure(uuid, text, text) to service_role;
+grant execute on function public.kelma_record_account_deletion_failure(uuid, text, text, text) to service_role;
