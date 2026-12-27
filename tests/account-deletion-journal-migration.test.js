@@ -25,18 +25,38 @@ test("journal is private and direct table access is limited to service_role", ()
   assert.match(migration, /grant select, insert, update on private\.account_deletion_operations to service_role/);
 });
 
-test("Storage upload barrier is restrictive and does not grant upload access", () => {
-  assert.match(migration, /on storage\.objects as restrictive[\s\S]*?for insert to authenticated[\s\S]*?with check \([\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_uploads_allowed\(\)/);
-  assert.match(migration, /on storage\.objects as restrictive[\s\S]*?for update to authenticated[\s\S]*?using \([\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_uploads_allowed\(\)/);
-  assert.match(migration, /for insert to authenticated[\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_uploads_allowed\(\)/);
-  assert.match(migration, /for update to authenticated[\s\S]*?with check \([\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_uploads_allowed\(\)/);
+test("Storage write barrier is restrictive and does not grant upload access", () => {
+  assert.match(migration, /on storage\.objects as restrictive[\s\S]*?for insert to authenticated[\s\S]*?with check \([\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_writes_allowed\(\)/);
+  assert.match(migration, /on storage\.objects as restrictive[\s\S]*?for update to authenticated[\s\S]*?using \([\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_writes_allowed\(\)/);
+  assert.match(migration, /for insert to authenticated[\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_writes_allowed\(\)/);
+  assert.match(migration, /for update to authenticated[\s\S]*?with check \([\s\S]*?bucket_id <> 'kelma-attachments'[\s\S]*?or public\.kelma_account_writes_allowed\(\)/);
   assert.doesNotMatch(migration, /create policy[^;]*as permissive/i);
 });
 
-test("upload barrier function exposes no journal data and is callable only by authenticated users and service_role", () => {
+test("write barrier function exposes no journal data and is callable only by authenticated users and service_role", () => {
   assert.match(migration, /security definer[\s\S]*?set search_path = pg_catalog, private, auth/);
-  assert.match(migration, /revoke all on function public\.kelma_account_uploads_allowed\(\) from public, anon/);
-  assert.match(migration, /grant execute on function public\.kelma_account_uploads_allowed\(\) to authenticated, service_role/);
+  assert.match(migration, /revoke all on function public\.kelma_account_writes_allowed\(\) from public, anon/);
+  assert.match(migration, /grant execute on function public\.kelma_account_writes_allowed\(\) to authenticated, service_role/);
+});
+
+test("pending deletion blocks new authenticated conversation, message, project, and feedback writes", () => {
+  const policies = [
+    ["conversations", "insert", "kelma_block_conversation_insert_during_account_deletion"],
+    ["conversations", "update", "kelma_block_conversation_update_during_account_deletion"],
+    ["messages", "insert", "kelma_block_message_insert_during_account_deletion"],
+    ["messages", "update", "kelma_block_message_update_during_account_deletion"],
+    ["projects", "insert", "kelma_block_project_insert_during_account_deletion"],
+    ["projects", "update", "kelma_block_project_update_during_account_deletion"],
+    ["kelma_feedback_submissions", "insert", "kelma_block_feedback_insert_during_account_deletion"]
+  ];
+  for (const [table, command, policy] of policies) {
+    const expression = command === "insert"
+      ? "with check \\(public\\.kelma_account_writes_allowed\\(\\)\\)"
+      : "using \\(public\\.kelma_account_writes_allowed\\(\\)\\)\\s+with check \\(public\\.kelma_account_writes_allowed\\(\\)\\)";
+    assert.match(migration, new RegExp("create policy " + policy + "\\s+on public\\." + table +
+      "\\s+as restrictive\\s+for " + command + "\\s+to authenticated\\s+" + expression, "i"));
+  }
+  assert.match(migration, /select auth\.uid\(\) is not null[\s\S]*?d\.user_id = auth\.uid\(\)[\s\S]*?d\.stage <> 'completed'/);
 });
 
 test("deletion journal exposes only service-role RPCs for lifecycle mutations and status", () => {
