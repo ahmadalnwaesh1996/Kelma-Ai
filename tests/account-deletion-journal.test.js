@@ -65,6 +65,22 @@ test("worker lookup uses its separate capability-bound RPC and validates its pri
   assert.equal(request.body.p_capability_hash, hashCapability(token));
 });
 
+test("completed worker lookup accepts an anonymized journal without a user id", async () => {
+  const journal = createAccountDeletionJournal({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only",
+    fetchImpl: async () => response(200, [{
+      operation_id: operationId,
+      user_id: null,
+      stage: "completed",
+      attempt_count: 3
+    }])
+  });
+  const worker = await journal.getWorker(operationId, "H".repeat(43));
+  assert.equal(worker.stage, "completed");
+  assert.equal(worker.user_id, null);
+});
+
 test("status and stage changes are bound to the operation capability", async () => {
   const token = "C".repeat(43);
   const calls = [];
