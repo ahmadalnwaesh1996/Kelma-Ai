@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-: "\${PGHOST:=127.0.0.1}"
-: "\${PGPORT:=5432}"
-: "\${PGUSER:=postgres}"
-: "\${PGDATABASE:=kelma_test}"
-export PGPASSWORD="\${PGPASSWORD:-postgres}"
+: "${PGHOST:=127.0.0.1}"
+: "${PGPORT:=5432}"
+: "${PGUSER:=postgres}"
+: "${PGDATABASE:=kelma_test}"
+export PGPASSWORD="${PGPASSWORD:-postgres}"
 
 USER_ID="a23e4567-e89b-42d3-a456-426614174000"
 CONVERSATION_ID="b23e4567-e89b-42d3-a456-426614174000"
@@ -45,7 +45,7 @@ trap - EXIT
 
 elapsed_ms=$((end_ms - start_ms))
 if (( elapsed_ms < 1500 )); then
-  echo "Deletion start did not wait for the in-flight write (waited \${elapsed_ms}ms)." >&2
+  echo "Deletion start did not wait for the in-flight write (waited ${elapsed_ms}ms)." >&2
   cat /tmp/kelma-write-race.log /tmp/kelma-delete-race.log >&2
   exit 1
 fi
@@ -62,4 +62,4 @@ if psql --set ON_ERROR_STOP=1 --command "
   exit 1
 fi
 
-echo "advisory lock race check passed (deletion waited \${elapsed_ms}ms for in-flight write)"
+echo "advisory lock race check passed (deletion waited ${elapsed_ms}ms for in-flight write)"
