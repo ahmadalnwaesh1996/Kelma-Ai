@@ -1,4 +1,5 @@
 "use strict";
+(() => {
 function createGuestImportId() {
   try { if (typeof globalThis.crypto?.randomUUID === "function") return globalThis.crypto.randomUUID(); } catch {}
   return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, char => {
@@ -39,3 +40,4 @@ function isGuestImportExpired(createdAt, now = Date.now()) {
 const api = { createGuestImportId, isGuestImportId, normalizeGuestTranscript, isGuestImportTranscriptComplete, isGuestImportExpired };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.KelmaGuestConversationImport = api;
+})();
