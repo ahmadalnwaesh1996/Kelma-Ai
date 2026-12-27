@@ -72,5 +72,13 @@
   <script src="conversation-memory.js?v=1"></script>
   <script src="app.js?v=2.8.260"></script>
 
+  <script>
+    window.setTimeout(function () {
+      var view = document.getElementById('view');
+      if (view && !view.innerHTML.trim() && window.showKelmaBootError) {
+        window.showKelmaBootError('تم تحميل الصفحة، لكن التطبيق لم ينشئ أي واجهة خلال 5 ثوانٍ. يلزم فحص سبب توقف بدء التشغيل.');
+      }
+    }, 5000);
+  </script>
 </body>
 </html>
