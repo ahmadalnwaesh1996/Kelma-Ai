@@ -34,10 +34,10 @@ test("Storage write barrier is restrictive and does not grant upload access", ()
 });
 
 test("write barrier function serializes writes with deletion and is callable only by authenticated users and service_role", () => {
-  assert.match(migration, /language plpgsql\\s+volatile[\\s\\S]*?security definer[\\s\\S]*?set search_path = pg_catalog, private, auth/);
-  assert.match(migration, /pg_catalog\\.pg_advisory_xact_lock\\([\\s\\S]*?pg_catalog\\.hashtextextended\\(v_user_id::text, 0\\)/);
-  assert.match(migration, /revoke all on function public\\.kelma_account_writes_allowed\\(\\) from public, anon/);
-  assert.match(migration, /grant execute on function public\\.kelma_account_writes_allowed\\(\\) to authenticated, service_role/);
+  assert.match(migration, /language plpgsql\s+volatile[\s\S]*?security definer[\s\S]*?set search_path = pg_catalog, private, auth/);
+  assert.match(migration, /pg_catalog\.pg_advisory_xact_lock\([\s\S]*?pg_catalog\.hashtextextended\(v_user_id::text, 0\)/);
+  assert.match(migration, /revoke all on function public\.kelma_account_writes_allowed\(\) from public, anon/);
+  assert.match(migration, /grant execute on function public\.kelma_account_writes_allowed\(\) to authenticated, service_role/);
 });
 
 test("deletion start shares the per-user transaction lock with RLS writes", () => {
@@ -48,7 +48,7 @@ test("deletion start shares the per-user transaction lock with RLS writes", () =
   const lookupAt = beginFn.indexOf("select * into v_row");
   assert.ok(lockAt >= 0, "begin RPC must acquire the per-user transaction lock");
   assert.ok(lookupAt > lockAt, "deletion state must be changed only after acquiring the lock");
-  assert.match(beginFn, /hashtextextended\\(p_user_id::text, 0\\)/);
+  assert.match(beginFn, /hashtextextended\(p_user_id::text, 0\)/);
 });
 
 test("pending deletion blocks new authenticated conversation, message, project, and feedback writes", () => {
