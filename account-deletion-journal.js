@@ -118,8 +118,9 @@ function createAccountDeletionJournal({ supabaseUrl, serviceRoleKey, fetchImpl =
     });
     if (!Array.isArray(rows) || rows.length !== 1 ||
         rows[0]?.operation_id !== operationId ||
-        !USER_ID_RE.test(String(rows[0]?.user_id || "")) ||
-        !STAGES.includes(rows[0]?.stage)) {
+        !STAGES.includes(rows[0]?.stage) ||
+        (rows[0]?.stage !== "completed" && !USER_ID_RE.test(String(rows[0]?.user_id || ""))) ||
+        (rows[0]?.stage === "completed" && rows[0]?.user_id != null)) {
       throw new AccountDeletionJournalError("NOT_FOUND", "Deletion operation was not found.", 404);
     }
     return rows[0];
