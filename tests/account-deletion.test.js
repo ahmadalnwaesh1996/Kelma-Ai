@@ -321,5 +321,5 @@ test("database cleanup retries idempotently when DELETE commits but its response
   await assert.rejects(service.cleanupData(userId), error => error.stage === "DATA_DELETE");
   await service.cleanupData(userId);
   assert.equal(rowExists, false);
-  assert.equal(deleteCalls, 4); // two attempts for conversations, then projects/feedback on retry
+  assert.equal(deleteCalls, 3); // conversations is retried, then projects and feedback are deleted
 });
