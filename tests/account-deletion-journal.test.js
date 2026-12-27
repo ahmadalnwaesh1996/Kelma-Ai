@@ -43,6 +43,28 @@ test("begin creates a high-entropy capability and sends only its hash to Supabas
   assert.match(request.url, /rpc\/kelma_begin_account_deletion$/);
 });
 
+test("worker lookup uses its separate capability-bound RPC and validates its private owner id", async () => {
+  const token = "G".repeat(43);
+  let request;
+  const journal = createAccountDeletionJournal({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only",
+    fetchImpl: async (url, options) => {
+      request = { url, body: JSON.parse(options.body) };
+      return response(200, [{
+        operation_id: operationId,
+        user_id: userId,
+        stage: "auth_deletion",
+        attempt_count: 2
+      }]);
+    }
+  });
+  const worker = await journal.getWorker(operationId, token);
+  assert.equal(worker.user_id, userId);
+  assert.match(request.url, /rpc\\/kelma_get_account_deletion_worker$/);
+  assert.equal(request.body.p_capability_hash, hashCapability(token));
+});
+
 test("status and stage changes are bound to the operation capability", async () => {
   const token = "C".repeat(43);
   const calls = [];
