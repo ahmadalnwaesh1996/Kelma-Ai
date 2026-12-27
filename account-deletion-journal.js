@@ -5,6 +5,12 @@ const USER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 const OPERATION_ID_RE = USER_ID_RE;
 const CAPABILITY_RE = /^[A-Za-z0-9_-]{40,}$/;
 const STAGES = Object.freeze(["requested", "storage_cleanup", "data_cleanup", "auth_deletion", "completed"]);
+const NEXT_STAGE = Object.freeze({
+  requested: "storage_cleanup",
+  storage_cleanup: "data_cleanup",
+  data_cleanup: "auth_deletion",
+  auth_deletion: "completed"
+});
 
 class AccountDeletionJournalError extends Error {
   constructor(stage, message, status = 502) {
@@ -120,7 +126,7 @@ function createAccountDeletionJournal({ supabaseUrl, serviceRoleKey, fetchImpl =
   }
 
   async function advance(operationId, capability, expectedStage, nextStage) {
-    if (!STAGES.includes(expectedStage) || !STAGES.includes(nextStage)) {
+    if (NEXT_STAGE[expectedStage] !== nextStage) {
       throw new AccountDeletionJournalError("TRANSITION", "Invalid deletion stage transition.", 400);
     }
     const result = await rpc("kelma_advance_account_deletion", {
