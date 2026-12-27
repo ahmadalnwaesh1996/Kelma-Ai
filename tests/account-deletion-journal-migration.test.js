@@ -97,8 +97,6 @@ test("migration contains one complete definition for each journal RPC and no esc
     const matches = migration.split("create or replace function public." + name + "(").length - 1;
     assert.equal(matches, 1, name + " must be defined exactly once");
   }
-  assert.doesNotMatch(migration, /\\\\n/);
-  assert.ok(migration.includes("or p_capability_hash !~ '^[0-9a-f]{64}
-});
- then"));
+  assert.doesNotMatch(migration, /\\n/);
+  assert.ok(migration.includes("or p_capability_hash !~ '^[0-9a-f]{64}$' then"));
 });
