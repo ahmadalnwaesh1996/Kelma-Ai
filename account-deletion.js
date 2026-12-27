@@ -1,0 +1,127 @@
+"use strict";
+const USER_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const PAGE_SIZE = 1000;
+const DELETE_BATCH_SIZE = 1000;
+const MAX_OBJECTS = 100000;
+const MAX_DEPTH = 6;
+
+class AccountDeletionError extends Error {
+  constructor(stage, message) { super(message); this.name = "AccountDeletionError"; this.stage = stage; }
+}
+function readJwtAuthTime(token) {
+  if (typeof token !== "string") return null;
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  try {
+    const value = Number(JSON.parse(Buffer.from(parts[1], "base64url").toString("utf8"))?.auth_time);
+    return Number.isFinite(value) && value > 0 ? value : null;
+  } catch { return null; }
+}
+function isRecentAuthToken(token, nowMs = Date.now(), maxAgeMs = 10 * 60 * 1000) {
+  const seconds = readJwtAuthTime(token), now = Number(nowMs), age = Number(maxAgeMs);
+  if (!seconds || !Number.isFinite(now) || !Number.isFinite(age) || age <= 0) return false;
+  const authenticatedAt = seconds * 1000;
+  return authenticatedAt <= now + 60 * 1000 && now - authenticatedAt <= age;
+}
+function isAccountDeletionConfirmationValid(body, accountEmail) {
+  const submitted = String(body?.email || "").trim().toLowerCase();
+  const expected = String(accountEmail || "").trim().toLowerCase();
+  return body?.confirmation === "DELETE" && Boolean(expected) && submitted === expected;
+}
+function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl = fetch, bucket = "kelma-attachments" }) {
+  const base = String(supabaseUrl || "").replace(/\/+$/, "");
+  const secret = String(serviceRoleKey || "");
+  if (!base || !secret || typeof fetchImpl !== "function") throw new TypeError("Account deletion service configuration is incomplete.");
+  const authHeaders = extra => ({ apikey: secret, Authorization: "Bearer " + secret, ...extra });
+
+  async function listFolder(prefix, depth, output) {
+    if (depth > MAX_DEPTH) throw new AccountDeletionError("STORAGE_LIST", "Storage folder depth exceeded the safe limit.");
+    let offset = 0;
+    while (true) {
+      let response;
+      try {
+        response = await fetchImpl(base + "/storage/v1/object/list/" + encodeURIComponent(bucket), {
+          method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ prefix, limit: PAGE_SIZE, offset, sortBy: { column: "name", order: "asc" } }),
+          signal: AbortSignal.timeout(15000)
+        });
+      } catch { throw new AccountDeletionError("STORAGE_LIST", "Storage listing request failed."); }
+      if (!response.ok) throw new AccountDeletionError("STORAGE_LIST", "Storage listing returned an unsuccessful response.");
+      let entries;
+      try { entries = await response.json(); } catch { throw new AccountDeletionError("STORAGE_LIST", "Storage listing response was invalid."); }
+      if (!Array.isArray(entries)) throw new AccountDeletionError("STORAGE_LIST", "Storage listing response was not a list.");
+
+      for (const entry of entries) {
+        const name = typeof entry?.name === "string" ? entry.name : "";
+        if (!name || name === "." || name === ".." || /[\\/]/.test(name)) {
+          throw new AccountDeletionError("STORAGE_LIST", "Storage returned an unsafe object name.");
+        }
+        const path = prefix + "/" + name;
+        const isFile = Boolean(entry?.id) || Boolean(entry?.metadata && typeof entry.metadata === "object");
+        if (isFile) {
+          output.push(path);
+          if (output.length > MAX_OBJECTS) throw new AccountDeletionError("STORAGE_LIMIT", "Account storage exceeds the safe deletion limit.");
+        } else {
+          await listFolder(path, depth + 1, output);
+        }
+      }
+      if (entries.length < PAGE_SIZE) break;
+      offset += entries.length;
+    }
+  }
+
+  async function listOwnedStoragePaths(userId) {
+    if (!USER_ID_RE.test(String(userId || ""))) throw new AccountDeletionError("VALIDATION", "Invalid account identifier.");
+    const paths = [];
+    await listFolder(userId, 0, paths);
+    return [...new Set(paths)];
+  }
+
+  async function removeStoragePaths(paths) {
+    for (let offset = 0; offset < paths.length; offset += DELETE_BATCH_SIZE) {
+      const batch = paths.slice(offset, offset + DELETE_BATCH_SIZE);
+      let response;
+      try {
+        response = await fetchImpl(base + "/storage/v1/object/" + encodeURIComponent(bucket), {
+          method: "DELETE", headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ prefixes: batch }), signal: AbortSignal.timeout(30000)
+        });
+      } catch { throw new AccountDeletionError("STORAGE_DELETE", "Storage deletion request failed."); }
+      if (!response.ok) throw new AccountDeletionError("STORAGE_DELETE", "Storage deletion returned an unsuccessful response.");
+    }
+  }
+
+  async function deleteFeedbackRows(userId) {
+    let response;
+    try {
+      response = await fetchImpl(base + "/rest/v1/kelma_feedback_submissions?user_id=eq." + encodeURIComponent(userId), {
+        method: "DELETE", headers: authHeaders({ Prefer: "return=minimal" }), signal: AbortSignal.timeout(15000)
+      });
+    } catch { throw new AccountDeletionError("FEEDBACK_DELETE", "Feedback cleanup request failed."); }
+    if (!response.ok) throw new AccountDeletionError("FEEDBACK_DELETE", "Feedback cleanup returned an unsuccessful response.");
+  }
+
+  async function deleteAuthUser(userId) {
+    let response;
+    try {
+      response = await fetchImpl(base + "/auth/v1/admin/users/" + encodeURIComponent(userId), {
+        method: "DELETE", headers: authHeaders(), signal: AbortSignal.timeout(15000)
+      });
+    } catch { throw new AccountDeletionError("AUTH_DELETE", "Auth deletion request failed."); }
+    if (!response.ok && response.status !== 404) throw new AccountDeletionError("AUTH_DELETE", "Auth deletion returned an unsuccessful response.");
+  }
+
+  async function deleteAccount(userId) {
+    const paths = await listOwnedStoragePaths(userId);
+    await removeStoragePaths(paths);
+    const remaining = await listOwnedStoragePaths(userId);
+    if (remaining.length) throw new AccountDeletionError("STORAGE_VERIFY", "Storage still contains account-owned objects.");
+    // Feedback rows use ON DELETE SET NULL, so their content must be removed explicitly.
+    await deleteFeedbackRows(userId);
+    // Conversations, messages, projects, identities, and sessions cascade from auth.users.
+    await deleteAuthUser(userId);
+    return { deletedStorageObjects: paths.length };
+  }
+  return { listOwnedStoragePaths, deleteAccount };
+}
+module.exports = { AccountDeletionError, readJwtAuthTime, isRecentAuthToken, isAccountDeletionConfirmationValid, createAccountDeletionService };
