@@ -35,8 +35,8 @@ alter table private.account_deletion_operations enable row level security;
 revoke all on private.account_deletion_operations from public, anon, authenticated;
 grant select, insert, update on private.account_deletion_operations to service_role;
 
--- Storage RLS helper: deny authenticated uploads while an account deletion is active.
-create or replace function public.kelma_account_uploads_allowed()
+-- RLS helper: deny new authenticated writes while an account deletion is active.
+create or replace function public.kelma_account_writes_allowed()
 returns boolean
 language sql
 stable
@@ -52,8 +52,56 @@ as $$
      );
 $$;
 
-revoke all on function public.kelma_account_uploads_allowed() from public, anon;
-grant execute on function public.kelma_account_uploads_allowed() to authenticated, service_role;
+revoke all on function public.kelma_account_writes_allowed() from public, anon;
+grant execute on function public.kelma_account_writes_allowed() to authenticated, service_role;
+
+-- Stop new account data writes from other tabs/devices while deletion is pending.
+-- Existing permissive ownership policies remain authoritative; these restrictive
+-- policies only add a deletion-state barrier and do not grant table access.
+drop policy if exists kelma_block_conversation_insert_during_account_deletion on public.conversations;
+create policy kelma_block_conversation_insert_during_account_deletion
+  on public.conversations as restrictive
+  for insert to authenticated
+  with check (public.kelma_account_writes_allowed());
+
+drop policy if exists kelma_block_conversation_update_during_account_deletion on public.conversations;
+create policy kelma_block_conversation_update_during_account_deletion
+  on public.conversations as restrictive
+  for update to authenticated
+  using (public.kelma_account_writes_allowed())
+  with check (public.kelma_account_writes_allowed());
+
+drop policy if exists kelma_block_message_insert_during_account_deletion on public.messages;
+create policy kelma_block_message_insert_during_account_deletion
+  on public.messages as restrictive
+  for insert to authenticated
+  with check (public.kelma_account_writes_allowed());
+
+drop policy if exists kelma_block_message_update_during_account_deletion on public.messages;
+create policy kelma_block_message_update_during_account_deletion
+  on public.messages as restrictive
+  for update to authenticated
+  using (public.kelma_account_writes_allowed())
+  with check (public.kelma_account_writes_allowed());
+
+drop policy if exists kelma_block_project_insert_during_account_deletion on public.projects;
+create policy kelma_block_project_insert_during_account_deletion
+  on public.projects as restrictive
+  for insert to authenticated
+  with check (public.kelma_account_writes_allowed());
+
+drop policy if exists kelma_block_project_update_during_account_deletion on public.projects;
+create policy kelma_block_project_update_during_account_deletion
+  on public.projects as restrictive
+  for update to authenticated
+  using (public.kelma_account_writes_allowed())
+  with check (public.kelma_account_writes_allowed());
+
+drop policy if exists kelma_block_feedback_insert_during_account_deletion on public.kelma_feedback_submissions;
+create policy kelma_block_feedback_insert_during_account_deletion
+  on public.kelma_feedback_submissions as restrictive
+  for insert to authenticated
+  with check (public.kelma_account_writes_allowed());
 
 -- Restrictive policies combine with existing bucket-specific permissive policies.
 drop policy if exists kelma_block_attachment_insert_during_account_deletion on storage.objects;
@@ -62,7 +110,7 @@ create policy kelma_block_attachment_insert_during_account_deletion
   for insert to authenticated
   with check (
     (bucket_id <> 'kelma-attachments'
-      or public.kelma_account_uploads_allowed())
+      or public.kelma_account_writes_allowed())
   );
 
 drop policy if exists kelma_block_attachment_update_during_account_deletion on storage.objects;
@@ -71,11 +119,11 @@ create policy kelma_block_attachment_update_during_account_deletion
   for update to authenticated
   using (
     (bucket_id <> 'kelma-attachments'
-      or public.kelma_account_uploads_allowed())
+      or public.kelma_account_writes_allowed())
   )
   with check (
     (bucket_id <> 'kelma-attachments'
-      or public.kelma_account_uploads_allowed())
+      or public.kelma_account_writes_allowed())
   );
 
 -- Begin or recover one active deletion. The caller must authenticate the user
