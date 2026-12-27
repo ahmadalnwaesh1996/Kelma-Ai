@@ -154,6 +154,20 @@ select public.kelma_advance_account_deletion(
 );
 reset role;
 
+set role service_role;
+do $anonymized$
+begin
+  if exists (
+    select 1 from private.account_deletion_operations
+     where operation_id = '423e4567-e89b-42d3-a456-426614174000'
+       and user_id is not null
+  ) then
+    raise exception 'completed deletion journal retained the deleted user id';
+  end if;
+end
+$anonymized$;
+reset role;
+
 do $complete$
 declare
   v_allowed boolean;
