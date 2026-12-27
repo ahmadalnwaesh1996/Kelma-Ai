@@ -63,3 +63,48 @@ if psql --set ON_ERROR_STOP=1 --command "
 fi
 
 echo "advisory lock race check passed (deletion waited ${elapsed_ms}ms for in-flight write)"
+
+# Reverse race: deletion obtains the lock first; a concurrent writer must wait
+# for the journal commit and then be rejected by the restrictive RLS policy.
+DELETE_FIRST_USER_ID="e23e4567-e89b-42d3-a456-426614174000"
+DELETE_FIRST_OPERATION_ID="f23e4567-e89b-42d3-a456-426614174000"
+
+psql --set ON_ERROR_STOP=1 --command "
+  begin;
+  set local role service_role;
+  select * from public.kelma_begin_account_deletion(
+    '$DELETE_FIRST_OPERATION_ID', '$DELETE_FIRST_USER_ID', repeat('c', 64)
+  );
+  select pg_sleep(3);
+  commit;
+" >/tmp/kelma-delete-first.log 2>&1 &
+delete_pid=$!
+
+sleep 0.5
+writer_start_ms=$(date +%s%3N)
+if psql --set ON_ERROR_STOP=1 --command "
+  set role authenticated;
+  set request.jwt.claim.sub = '$DELETE_FIRST_USER_ID';
+  insert into public.conversations(id, user_id)
+  values ('a23e4567-e89b-42d3-a456-426614174001', '$DELETE_FIRST_USER_ID');
+" >/tmp/kelma-writer-after-delete-start.log 2>&1; then
+  writer_status=0
+else
+  writer_status=$?
+fi
+writer_end_ms=$(date +%s%3N)
+wait "$delete_pid"
+writer_wait_ms=$((writer_end_ms - writer_start_ms))
+
+if (( writer_status == 0 )); then
+  echo "Authenticated write unexpectedly succeeded when deletion acquired the lock first." >&2
+  cat /tmp/kelma-delete-first.log /tmp/kelma-writer-after-delete-start.log >&2
+  exit 1
+fi
+if (( writer_wait_ms < 1500 )); then
+  echo "Writer did not wait for the deletion transaction (waited ${writer_wait_ms}ms)." >&2
+  cat /tmp/kelma-delete-first.log /tmp/kelma-writer-after-delete-start.log >&2
+  exit 1
+fi
+
+echo "reverse advisory lock race check passed (writer waited ${writer_wait_ms}ms and was denied)"
