@@ -233,7 +233,7 @@ begin
      and d.stage <> 'completed';
   return found;
 end;
-$;
+$$;
 
 revoke all on function public.kelma_begin_account_deletion(uuid, uuid, text) from public, anon, authenticated;
 revoke all on function public.kelma_advance_account_deletion(uuid, text, text, text) from public, anon, authenticated;
