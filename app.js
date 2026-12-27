@@ -6771,8 +6771,8 @@ async function loadCrossConversationMemory(currentMessage) {
   try {
     const userId = getCurrentUserId();
     if (!userId) return [];
-    const memoryBuilder = window.KelmaConversationMemory?.buildArchivedConversationMemory;
-    if (typeof memoryBuilder !== 'function') {
+    const memoryRowsBuilder = window.KelmaConversationMemory?.buildArchivedConversationMemoryFromRows;
+    if (typeof memoryRowsBuilder !== 'function') {
       console.warn('Cross-conversation memory skipped: shared memory filter unavailable.');
       return [];
     }
@@ -6788,8 +6788,6 @@ async function loadCrossConversationMemory(currentMessage) {
       .in('conversation_id', conversationIds).in('role', ['user', 'assistant'])
       .order('created_at', { ascending: false }).limit(1000);
     if (error) throw error;
-    const memoryRowsBuilder = window.KelmaConversationMemory?.buildArchivedConversationMemoryFromRows;
-    if (typeof memoryRowsBuilder !== 'function') return [];
     const filteredMemory = memoryRowsBuilder(data || [], {
       maxPairs: 4, maxChars: 2600, currentMessage
     });
