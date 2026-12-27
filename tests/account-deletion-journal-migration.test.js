@@ -63,13 +63,12 @@ test("deletion stage transitions are strictly ordered and capability-bound", () 
 
 test("failure recording is guarded by the expected active stage and has a valid SQL terminator", () => {
   const start = migration.indexOf("create or replace function public.kelma_record_account_deletion_failure(");
-  const end = migration.indexOf("\\nrevoke all on function public.kelma_begin_account_deletion", start);
+  const end = migration.indexOf("\nrevoke all on function public.kelma_begin_account_deletion", start);
   const fn = migration.slice(start, end);
-  assert.match(fn, /d\\.stage = p_expected_stage/);
-  assert.match(fn, /d\\.stage <> 'completed'/);
-  assert.match(fn, /end;\\s*\\$\\$;\\s*$/);
+  assert.match(fn, /d\.stage = p_expected_stage/);
+  assert.match(fn, /d\.stage <> 'completed'/);
+  assert.match(fn, /end;\s*\$\$;\s*$/);
 });
-
 test("starting a retry reuses the active operation while rotating its capability hash", () => {
   assert.match(migration, /where d\.user_id = p_user_id and d\.stage <> 'completed'[\s\S]*?for update/);
   assert.match(migration, /set capability_hash = p_capability_hash[\s\S]*?attempt_count = d\.attempt_count \+ 1/);
