@@ -93,3 +93,28 @@ test("uses recent fact priority when query has no meaningful match", () => {
   const joined = memory.map(item => item.parts[0].text).join(" ");
   assert.match(joined, /النسر الأزرق/);
 });
+
+test("keeps archived user/assistant pairs inside their own conversation", () => {
+  const rows = [
+    { conversation_id: "a", role: "user", content: "اسم مشروعي ألف ورقمه 101.", created_at: "2026-12-01T10:00:00Z" },
+    { conversation_id: "b", role: "user", content: "اسم مشروعي باء ورقمه 202.", created_at: "2026-12-01T10:01:00Z" },
+    { conversation_id: "a", role: "assistant", content: "مشروع ألف رقمه 101.", created_at: "2026-12-01T10:02:00Z" },
+    { conversation_id: "b", role: "assistant", content: "مشروع باء رقمه 202.", created_at: "2026-12-01T10:03:00Z" }
+  ];
+  const { buildArchivedConversationMemoryFromRows } = require("../conversation-memory");
+  const memory = buildArchivedConversationMemoryFromRows(rows);
+  const joined = memory.map(item => item.parts[0].text).join(" ");
+  assert.match(joined, /ألف/);
+  assert.match(joined, /باء/);
+  assert.doesNotMatch(joined, /ألف.*202|202.*ألف/);
+  assert.doesNotMatch(joined, /باء.*101|101.*باء/);
+});
+
+test("filters credential-like content when memory is built from database rows", () => {
+  const { buildArchivedConversationMemoryFromRows } = require("../conversation-memory");
+  const memory = buildArchivedConversationMemoryFromRows([
+    { conversation_id: "secret", role: "user", content: "احفظ هذه المعلومة المهمة." , created_at: "2026-12-01T10:00:00Z" },
+    { conversation_id: "secret", role: "assistant", content: "Bearer eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.signature", created_at: "2026-12-01T10:01:00Z" }
+  ]);
+  assert.deepEqual(memory, []);
+});
