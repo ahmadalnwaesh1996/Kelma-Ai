@@ -17,11 +17,15 @@ test("keeps only valid non-empty user and assistant messages", () => {
 test("caps message and aggregate transcript sizes", () => {
   const rows = normalizeGuestTranscript([
     { role: "user", content: "x".repeat(60000) },
-    { role: "assistant", content: "y".repeat(200001) },
-    { role: "user", content: "not included" }
+    { role: "assistant", content: "y".repeat(60000) },
+    { role: "user", content: "z".repeat(60000) },
+    { role: "assistant", content: "a".repeat(60000) },
+    { role: "user", content: "b".repeat(60000) },
+    { role: "assistant", content: "must not be included" }
   ]);
   assert.equal(rows[0].content.length, 50000);
-  assert.equal(rows.length, 1);
+  assert.equal(rows.length, 5);
+  assert.equal(rows.reduce((sum, row) => sum + row.content.length, 0), 250000);
 });
 test("detects exact, partial, and mismatched recovered imports", () => {
   const expected = [{ role: "user", content: "سؤال" }, { role: "assistant", content: "جواب" }];
