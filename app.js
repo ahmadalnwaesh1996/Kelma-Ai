@@ -3119,6 +3119,15 @@ async function requestAccountDeletion(confirmation, email) {
   const userId = pending?.userId || currentSession.user.id;
   try {
     if (!pending) {
+      // Verify sessionStorage is writable before creating a journal operation.
+      try {
+        const storage = window.sessionStorage;
+        const probeKey = pendingKey + '.probe';
+        storage.setItem(probeKey, 'ready');
+        storage.removeItem(probeKey);
+      } catch {
+        throw new Error('يتطلب حذف الحساب مساحة جلسة قابلة للكتابة لحفظ رمز الاستئناف. لم يبدأ الحذف.');
+      }
       const startHeaders = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
       const startResponse = await fetch(API_URL + '/api/account/delete/start', {
         method: 'POST',
@@ -11975,6 +11984,14 @@ async function initApp() {
 
   try {
     await initAuth();
+    // If the page was refreshed or the Auth session expired during deletion,
+    // continue the already-confirmed operation using its session-scoped capability.
+    try {
+      const pendingDeletion = window.sessionStorage?.getItem('kelma.accountDeletion.pending.v1');
+      if (pendingDeletion) await requestAccountDeletion(null, null);
+    } catch (error) {
+      console.warn('Pending account deletion resume could not finish:', error);
+    }
     if (!view?.innerHTML?.trim()) render();
   } catch (error) {
     console.error('Init error:', error);
