@@ -127,17 +127,26 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
     if (!response.ok) throw new AccountDeletionError("AUTH_DELETE", "Auth deletion returned an unsuccessful response.");
   }
 
-  async function deleteAccount(userId) {
+  async function cleanupStorage(userId) {
     const paths = await listOwnedStoragePaths(userId);
     await removeStoragePaths(paths);
     const remaining = await listOwnedStoragePaths(userId);
     if (remaining.length) throw new AccountDeletionError("STORAGE_VERIFY", "Storage still contains account-owned objects.");
-    // Feedback rows use ON DELETE SET NULL, so their content must be removed explicitly.
-    await deleteFeedbackRows(userId);
-    // Conversations, messages, projects, identities, and sessions cascade from auth.users.
-    await deleteAuthUser(userId);
     return { deletedStorageObjects: paths.length };
   }
-  return { listOwnedStoragePaths, deleteAuthUser, verifyAuthUserAbsent, deleteAccount };
+
+  async function cleanupData(userId) {
+    // Feedback rows use ON DELETE SET NULL, so their content must be removed explicitly.
+    await deleteFeedbackRows(userId);
+  }
+
+  async function deleteAccount(userId) {
+    const storage = await cleanupStorage(userId);
+    await cleanupData(userId);
+    // Conversations, messages, projects, identities, and sessions cascade from auth.users.
+    await deleteAuthUser(userId);
+    return storage;
+  }
+  return { listOwnedStoragePaths, cleanupStorage, cleanupData, deleteAuthUser, verifyAuthUserAbsent, deleteAccount };
 }
 module.exports = { AccountDeletionError, readJwtAuthTime, isRecentAuthToken, isAccountDeletionConfirmationValid, createAccountDeletionService };
