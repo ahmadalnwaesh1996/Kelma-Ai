@@ -11,6 +11,12 @@ const NEXT_STAGE = Object.freeze({
   data_cleanup: "auth_deletion",
   auth_deletion: "completed"
 });
+const NEXT_STAGE = Object.freeze({
+  requested: "storage_cleanup",
+  storage_cleanup: "data_cleanup",
+  data_cleanup: "auth_deletion",
+  auth_deletion: "completed"
+});
 
 class AccountDeletionJournalError extends Error {
   constructor(stage, message, status = 502) {
