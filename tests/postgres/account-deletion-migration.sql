@@ -166,4 +166,52 @@ begin
 end
 $complete$;
 
+-- Verify the RPC boundary and SECURITY DEFINER search_path hardening.
+do $security$
+declare
+  fn regprocedure;
+  fn_name text;
+  expected_search_path text;
+begin
+  foreach fn_name in array array[
+    'public.kelma_begin_account_deletion(uuid,uuid,text)',
+    'public.kelma_advance_account_deletion(uuid,text,text,text)',
+    'public.kelma_get_account_deletion(uuid,text)',
+    'public.kelma_get_account_deletion_worker(uuid,text)',
+    'public.kelma_record_account_deletion_failure(uuid,text,text,text)'
+  ] loop
+    fn := fn_name::regprocedure;
+    if not has_function_privilege('service_role', fn, 'EXECUTE') then
+      raise exception 'service_role cannot execute %', fn_name;
+    end if;
+    if has_function_privilege('anon', fn, 'EXECUTE')
+       or has_function_privilege('authenticated', fn, 'EXECUTE') then
+      raise exception 'untrusted role can execute privileged RPC %', fn_name;
+    end if;
+    if not exists (
+      select 1 from pg_proc p
+       where p.oid = fn
+         and p.prosecdef
+         and p.proconfig @> array['search_path=pg_catalog, private']
+    ) then
+      raise exception 'privileged RPC lacks SECURITY DEFINER or pinned search_path: %', fn_name;
+    end if;
+  end loop;
+
+  fn := 'public.kelma_account_writes_allowed()'::regprocedure;
+  if not has_function_privilege('authenticated', fn, 'EXECUTE')
+     or has_function_privilege('anon', fn, 'EXECUTE') then
+    raise exception 'write-barrier helper grants are incorrect';
+  end if;
+  if not exists (
+    select 1 from pg_proc p
+     where p.oid = fn
+       and p.prosecdef
+       and p.proconfig @> array['search_path=pg_catalog, private, auth']
+  ) then
+    raise exception 'write-barrier helper lacks SECURITY DEFINER or pinned search_path';
+  end if;
+end
+$security$;
+
 select 'account deletion migration contract checks passed' as result;
