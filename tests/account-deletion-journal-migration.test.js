@@ -16,7 +16,7 @@ test("deletion journal stores only a capability hash and bounded lifecycle metad
 
 test("unfinished deletions are unique per user and remain active until completion", () => {
   assert.match(migration, /unique index if not exists account_deletion_one_active_per_user_idx[\s\S]*?where stage <> 'completed'/);
-  assert.match(migration, /where d\.user_id = auth\.uid\(\)[\s\S]*?and d\.stage <> 'completed'/);
+  assert.match(migration, /where d\.user_id = v_user_id[\s\S]*?and d\.stage <> 'completed'/);
 });
 
 test("journal is private and direct table access is limited to service_role", () => {
@@ -68,7 +68,12 @@ test("pending deletion blocks new authenticated conversation, message, project, 
     assert.match(migration, new RegExp("create policy " + policy + "\\s+on public\\." + table +
       "\\s+as restrictive\\s+for " + command + "\\s+to authenticated\\s+" + expression, "i"));
   }
-  assert.match(migration, /select auth\.uid\(\) is not null[\s\S]*?d\.user_id = auth\.uid\(\)[\s\S]*?d\.stage <> 'completed'/);
+  const helperStart = migration.indexOf("create or replace function public.kelma_account_writes_allowed()");
+  const helperEnd = migration.indexOf("-- Stop new account data writes", helperStart);
+  const helper = migration.slice(helperStart, helperEnd);
+  assert.match(helper, /v_user_id := auth\.uid\(\)/);
+  assert.match(helper, /if v_user_id is null then[\s\S]*?return false/);
+  assert.match(helper, /where d\.user_id = v_user_id[\s\S]*?and d\.stage <> 'completed'/);
 });
 
 test("deletion journal exposes only service-role RPCs for lifecycle mutations and status", () => {
