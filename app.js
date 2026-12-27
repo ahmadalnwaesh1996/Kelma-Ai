@@ -1420,31 +1420,11 @@ function dismissGuestSignupInvite() {
   render();
 }
 
-function createGuestImportId() {
-  try {
-    if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID();
-  } catch {}
-  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
-    const random = Math.floor(Math.random() * 16);
-    return (char === 'x' ? random : (random & 3) | 8).toString(16);
-  });
-}
-
-function normalizeGuestTranscript(items) {
-  if (!Array.isArray(items)) return [];
-  const transcript = [];
-  let totalChars = 0;
-  for (const item of items) {
-    if (!['user', 'assistant'].includes(item?.role)) continue;
-    const content = String(item.content || '').trim();
-    if (!content) continue;
-    const safeContent = content.slice(0, 50000);
-    if (transcript.length >= 100 || totalChars + safeContent.length > 250000) break;
-    transcript.push({ role: item.role, content: safeContent });
-    totalChars += safeContent.length;
-  }
-  return transcript;
-}
+const guestImportTools = window.KelmaGuestConversationImport;
+const createGuestImportId = guestImportTools?.createGuestImportId || (() => null);
+const normalizeGuestTranscript = guestImportTools?.normalizeGuestTranscript || (() => []);
+const isGuestImportId = guestImportTools?.isGuestImportId || (() => false);
+const isGuestImportTranscriptComplete = guestImportTools?.isGuestImportTranscriptComplete || (() => false);
 
 function beginGuestAccountFlow(target = 'register') {
   if (!currentSession) {
@@ -1454,7 +1434,7 @@ function beginGuestAccountFlow(target = 'register') {
       try { existing = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null'); } catch {}
       safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify({
         createdAt: Number(existing?.createdAt) || Date.now(),
-        importId: /^[0-9a-f-]{36}$/i.test(existing?.importId || '') ? existing.importId : createGuestImportId(),
+        importId: isGuestImportId(existing?.importId) ? existing.importId : createGuestImportId(),
         ownerUserId: existing?.ownerUserId || null,
         messages: transcript
       }));
@@ -1464,6 +1444,10 @@ function beginGuestAccountFlow(target = 'register') {
 }
 
 async function performPendingGuestConversationImport() {
+  if (!guestImportTools) {
+    showNotice('تعذر تحميل وحدة استيراد المحادثة. أعد تحميل الصفحة ثم حاول مجدداً.');
+    return false;
+  }
   if (!currentSession || !sb) return false;
   let pending;
   try {
@@ -1479,7 +1463,7 @@ async function performPendingGuestConversationImport() {
     return false;
   }
 
-  const importId = /^[0-9a-f-]{36}$/i.test(pending.importId || '') ? pending.importId : createGuestImportId();
+  const importId = isGuestImportId(pending.importId) ? pending.importId : createGuestImportId();
   pending = { ...pending, importId, ownerUserId, messages: transcript };
   safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify(pending));
 
@@ -1506,11 +1490,7 @@ async function performPendingGuestConversationImport() {
       const { data: existingMessages, error: messagesError } = await sb.from('messages')
         .select('role,content').eq('conversation_id', conversationId).order('created_at', { ascending: true });
       if (messagesError) throw messagesError;
-      const isComplete = Array.isArray(existingMessages) &&
-        existingMessages.length === transcript.length &&
-        existingMessages.every((row, index) =>
-          row.role === transcript[index].role && row.content === transcript[index].content
-        );
+      const isComplete = isGuestImportTranscriptComplete(existingMessages, transcript);
       if (!isComplete) {
         const { data: deletedRows, error: deleteError } = await sb.from('conversations')
           .delete().eq('id', conversationId).eq('user_id', ownerUserId).select('id');
