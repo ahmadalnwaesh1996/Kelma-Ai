@@ -4,11 +4,12 @@
     const userId = String(options.userId || "").trim();
     const local = options.localStorage;
     const session = options.sessionStorage;
+    const clearCurrentTabState = options.clearCurrentTabState !== false;
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(userId)) {
       return { cleared: false, reason: "invalid-user-id", removedKeys: [] };
     }
     if (!local || typeof local.getItem !== "function" || typeof local.removeItem !== "function" ||
-        !session || typeof session.getItem !== "function" || typeof session.removeItem !== "function") {
+        (clearCurrentTabState && (!session || typeof session.getItem !== "function" || typeof session.removeItem !== "function"))) {
       return { cleared: false, reason: "storage-unavailable", removedKeys: [] };
     }
 
@@ -38,11 +39,14 @@
       if (pending?.ownerUserId === userId) removeVerified(local, "kelma_guest_pending_conversation");
     } catch { /* Preserve malformed/unassociated guest data for separate recovery. */ }
 
-    // These pointers can restore the deleted account's last conversation/project.
-    removeVerified(local, "kelma_last_conversation");
-    removeVerified(local, "kelma_last_project");
-    removeVerified(session, "kelma_composer_draft_v1");
-    removeVerified(session, "kelma_chat_scroll_positions_v2");
+    // Shared tab state is cleared only if the deleted account is still active.
+    // A concurrent sign-in to another account must not lose that account's draft.
+    if (clearCurrentTabState) {
+      removeVerified(local, "kelma_last_conversation");
+      removeVerified(local, "kelma_last_project");
+      removeVerified(session, "kelma_composer_draft_v1");
+      removeVerified(session, "kelma_chat_scroll_positions_v2");
+    }
 
     return {
       cleared: failedKeys.length === 0,
