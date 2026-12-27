@@ -107,6 +107,41 @@ function buildArchivedConversationMemory(messages, options = {}) {
   return output;
 }
 
-const conversationMemoryApi = { buildArchivedConversationMemory, scoreUserMessage, scoreRelevance };
+
+function buildArchivedConversationMemoryFromRows(rows, options = {}) {
+  const grouped = new Map();
+  (Array.isArray(rows) ? rows : []).forEach((row, index) => {
+    if (!row?.conversation_id || !["user", "assistant"].includes(row.role)) return;
+    if (!grouped.has(row.conversation_id)) grouped.set(row.conversation_id, []);
+    grouped.get(row.conversation_id).push({ row, index });
+  });
+
+  const messages = [];
+  for (const entries of grouped.values()) {
+    entries.sort((a, b) => {
+      const left = Date.parse(a.row.created_at || "");
+      const right = Date.parse(b.row.created_at || "");
+      if (Number.isFinite(left) && Number.isFinite(right) && left !== right) return left - right;
+      return a.index - b.index;
+    });
+    const ordered = entries.map(entry => entry.row);
+    for (let index = 0; index < ordered.length - 1;) {
+      const user = ordered[index];
+      const assistant = ordered[index + 1];
+      if (user.role === "user" && assistant.role === "assistant") {
+        messages.push(
+          { role: "user", text: String(user.content || "") },
+          { role: "model", text: String(assistant.content || "") }
+        );
+        index += 2;
+      } else {
+        index += 1;
+      }
+    }
+  }
+  return buildArchivedConversationMemory(messages, options);
+}
+
+const conversationMemoryApi = { buildArchivedConversationMemory, buildArchivedConversationMemoryFromRows, scoreUserMessage, scoreRelevance };
 if (typeof module === "object" && module.exports) module.exports = conversationMemoryApi;
 if (typeof window !== "undefined") window.KelmaConversationMemory = conversationMemoryApi;
