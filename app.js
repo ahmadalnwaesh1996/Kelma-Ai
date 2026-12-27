@@ -11,6 +11,8 @@
 
 const view = document.getElementById('view');
 const picker = document.getElementById('filePicker');
+const galleryPicker = document.getElementById('galleryPicker');
+const cameraPicker = document.getElementById('cameraPicker');
 
 const SUPABASE_URL =
   'https://dpnodnnlxbjjxqmgjwuq.supabase.co';
@@ -12028,19 +12030,19 @@ if (picker) {
   });
 }
 
-galleryPicker.addEventListener('change', event => {
-  addSelectedFiles(event.target.files);
-  galleryPicker.value = '';
-});
-
-cameraPicker.addEventListener(
-  'change',
-  event => {
+if (galleryPicker) {
+  galleryPicker.addEventListener('change', event => {
     addSelectedFiles(event.target.files);
+    galleryPicker.value = '';
+  });
+}
 
+if (cameraPicker) {
+  cameraPicker.addEventListener('change', event => {
+    addSelectedFiles(event.target.files);
     cameraPicker.value = '';
-  }
-);
+  });
+}
 
 // قفل لوحة المطوّر أيضاً عند إغلاق الصفحة أو تحديثها أو مغادرة التبويب.
 window.addEventListener('pagehide', () => {
