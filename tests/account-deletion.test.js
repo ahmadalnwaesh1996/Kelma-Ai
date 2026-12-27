@@ -298,17 +298,22 @@ test("database cleanup retries idempotently when DELETE commits but its response
   let loseDeleteResponse = true;
   let deleteCalls = 0;
   const fetchImpl = async (url, options = {}) => {
-    if (url.includes("/rest/v1/conversations?user_id=") && options.method === "DELETE") {
+    const method = options.method || "GET";
+    if (/\/rest\/v1\/(conversations|projects|kelma_feedback_submissions)\?user_id=/.test(url) && method === "DELETE") {
       deleteCalls++;
-      rowExists = false; // Postgres committed; only the HTTP response was lost.
-      if (loseDeleteResponse) {
-        loseDeleteResponse = false;
-        throw new Error("connection lost after database DELETE commit");
+      if (url.includes("/rest/v1/conversations?")) {
+        rowExists = false; // Postgres committed; only the HTTP response was lost.
+        if (loseDeleteResponse) {
+          loseDeleteResponse = false;
+          throw new Error("connection lost after database DELETE commit");
+        }
       }
       return response(204);
     }
-    if (url.includes("/rest/v1/conversations?select=id")) {
-      return response(200, rowExists ? [{ id: "conversation-1" }] : []);
+    if (/\/rest\/v1\/(conversations|projects|kelma_feedback_submissions)\?select=id/.test(url)) {
+      return response(200, url.includes("/rest/v1/conversations?") && rowExists
+        ? [{ id: "conversation-1" }]
+        : []);
     }
     throw new Error("Unexpected request");
   };
@@ -321,5 +326,5 @@ test("database cleanup retries idempotently when DELETE commits but its response
   await assert.rejects(service.cleanupData(userId), error => error.stage === "DATA_DELETE");
   await service.cleanupData(userId);
   assert.equal(rowExists, false);
-  assert.equal(deleteCalls, 3); // conversations is retried, then projects and feedback are deleted
+  assert.equal(deleteCalls, 4); // conversations is retried, then projects and feedback are deleted
 });
