@@ -68,8 +68,9 @@ test("deletion status exposes no user id or capability hash", () => {
   const start = migration.indexOf("create or replace function public.kelma_get_account_deletion(");
   const end = migration.indexOf("create or replace function public.kelma_get_account_deletion_worker(");
   const fn = migration.slice(start, end);
-  assert.match(fn, /returns table\([\s\S]*?operation_id uuid,\s*stage text,\s*attempt_count integer/);
-  assert.doesNotMatch(fn, /returns table\([^)]*user_id|returns table\([^)]*capability_hash/i);
+  const compact = fn.replace(/\s+/g, " ");
+  assert.match(compact, /returns table\( operation_id uuid, stage text, attempt_count integer,/);
+  assert.doesNotMatch(compact, /returns table\([^)]*user_id|returns table\([^)]*capability_hash/i);
 });
 
 test("worker-only lookup returns the account owner only through a capability-bound service-role RPC", () => {
@@ -83,7 +84,8 @@ test("worker-only lookup returns the account owner only through a capability-bou
 });
 
 test("begin RPC rejects a null capability hash explicitly", () => {
-  assert.match(migration, /p_operation_id is null[\s\S]*?p_user_id is null[\s\S]*?p_capability_hash is null/);
+  const compact = migration.replace(/\s+/g, " ");
+  assert.match(compact, /p_operation_id is null or p_user_id is null or p_capability_hash is null/);
 });
 
 test("migration contains one complete definition for each journal RPC and no escaped newline artifacts", () => {
@@ -94,8 +96,8 @@ test("migration contains one complete definition for each journal RPC and no esc
     "kelma_get_account_deletion_worker",
     "kelma_record_account_deletion_failure"
   ]) {
-    const matches = migration.split("create or replace function public." + name + "(").length - 1;
-    assert.equal(matches, 1, name + " must be defined exactly once");
+    const matches = migration.match(new RegExp("create or replace function public\\." + name + "\\s*\\(", "g")) || [];
+    assert.equal(matches.length, 1, name + " must be defined exactly once");
   }
   assert.doesNotMatch(migration, /\\n/);
   assert.ok(migration.includes("or p_capability_hash !~ '^[0-9a-f]{64}$' then"));
