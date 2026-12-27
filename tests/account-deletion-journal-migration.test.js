@@ -26,9 +26,10 @@ test("journal is private and direct table access is limited to service_role", ()
 });
 
 test("Storage upload barrier is restrictive and does not grant upload access", () => {
-  assert.match(migration, /on storage\.objects as restrictive[\s\S]*?for insert to authenticated[\s\S]*?with check \(public\.kelma_account_uploads_allowed\(\)\)/);
+  assert.match(migration, /on storage\.objects as restrictive[\s\S]*?for insert to authenticated[\s\S]*?with check \([\s\S]*?bucket_id = 'kelma-attachments'[\s\S]*?public\.kelma_account_uploads_allowed\(\)/);
   assert.match(migration, /on storage\.objects as restrictive[\s\S]*?for update to authenticated[\s\S]*?using \([\s\S]*?bucket_id = 'kelma-attachments'[\s\S]*?public\.kelma_account_uploads_allowed\(\)/);
   assert.match(migration, /for insert to authenticated[\s\S]*?bucket_id = 'kelma-attachments'[\s\S]*?public\.kelma_account_uploads_allowed\(\)/);
+  assert.match(migration, /for update to authenticated[\s\S]*?with check \([\s\S]*?bucket_id = 'kelma-attachments'[\s\S]*?public\.kelma_account_uploads_allowed\(\)/);
   assert.doesNotMatch(migration, /create policy[^;]*as permissive/i);
 });
 
