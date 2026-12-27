@@ -42,7 +42,7 @@ language plpgsql
 volatile
 security definer
 set search_path = pg_catalog, private, auth
-as $
+as $fn$
 declare
   v_user_id uuid;
 begin
@@ -64,7 +64,7 @@ begin
        and d.stage <> 'completed'
   );
 end;
-$;
+$fn$;
 
 revoke all on function public.kelma_account_writes_allowed() from public, anon;
 grant execute on function public.kelma_account_writes_allowed() to authenticated, service_role;
