@@ -29,6 +29,13 @@ function isGuestImportTranscriptComplete(existingMessages, transcript) {
     existingMessages.length === transcript.length &&
     existingMessages.every((row, index) => row?.role === transcript[index]?.role && row?.content === transcript[index]?.content);
 }
-const api = { createGuestImportId, isGuestImportId, normalizeGuestTranscript, isGuestImportTranscriptComplete };
+const GUEST_IMPORT_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+function isGuestImportExpired(createdAt, now = Date.now()) {
+  const created = Number(createdAt);
+  const current = Number(now);
+  return !Number.isFinite(created) || created <= 0 || !Number.isFinite(current) ||
+    current < created || current - created >= GUEST_IMPORT_TTL_MS;
+}
+const api = { createGuestImportId, isGuestImportId, normalizeGuestTranscript, isGuestImportTranscriptComplete, isGuestImportExpired };
 if (typeof module !== "undefined" && module.exports) module.exports = api;
 if (typeof window !== "undefined") window.KelmaGuestConversationImport = api;
