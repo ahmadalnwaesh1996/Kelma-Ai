@@ -47,6 +47,34 @@ test("recursively removes owned Storage objects before feedback and Auth records
   assert.deepEqual(calls.map(call => call.method), ["POST", "POST", "DELETE", "POST", "DELETE", "DELETE"]);
   assert.ok(calls.at(-1).url.includes("/auth/v1/admin/users/" + userId));
 });
+test("bounds recursive traversal across excessive empty Storage folders", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  let listCalls = 0;
+  const fetchImpl = async (url, options = {}) => {
+    if (url.includes("/storage/v1/object/list/")) {
+      listCalls++;
+      const prefix = JSON.parse(options.body).prefix;
+      if (prefix === userId + "/") {
+        return response(200, Array.from({ length: 10000 }, (_, index) => ({
+          name: "empty-folder-" + index, id: null, metadata: null
+        })));
+      }
+      return response(200, []);
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({
+    supabaseUrl: "https://example.supabase.co",
+    serviceRoleKey: "server-only-secret",
+    fetchImpl
+  });
+  await assert.rejects(
+    service.listOwnedStoragePaths(userId),
+    error => error.stage === "STORAGE_LIMIT"
+  );
+  assert.equal(listCalls, 10000);
+});
+
 test("stops before feedback and Auth deletion when Storage removal fails", async () => {
   const calls = [];
   const userId = "123e4567-e89b-42d3-a456-426614174000";
