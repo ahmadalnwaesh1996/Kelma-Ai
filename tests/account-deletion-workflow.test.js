@@ -228,4 +228,74 @@ test("capability rotation invalidates an in-flight worker and permits a fresh re
   assert.equal(stage, "completed");
   assert.equal(storageCalls, 2);
 });
+test("retries the same stage when the advance request fails before the journal commits", async () => {
+  let stage = "storage_cleanup";
+  let storageCalls = 0;
+  let failFirstAdvance = true;
+  const journal = {
+    async getWorker() {
+      return { operation_id: operationId, user_id: userId, stage };
+    },
+    async advance(id, token, expected, next) {
+      if (failFirstAdvance && expected === "storage_cleanup") {
+        failFirstAdvance = false;
+        throw new Error("journal network timeout before commit");
+      }
+      if (stage !== expected) return false;
+      stage = next;
+      return true;
+    },
+    async recordFailure(id, token, expected) {
+      return stage === expected;
+    }
+  };
+  const deletionService = {
+    async cleanupStorage() { storageCalls++; return { deletedStorageObjects: 1 }; },
+    async cleanupData() {},
+    async deleteAuthUser() {}
+  };
+  const workflow = createAccountDeletionWorkflow({ journal, deletionService });
+  await assert.rejects(workflow.resume(operationId, capability), /journal network timeout/);
+  assert.equal(stage, "storage_cleanup");
+  const result = await workflow.resume(operationId, capability);
+  assert.equal(result.completed, true);
+  assert.equal(storageCalls, 2);
+  assert.equal(stage, "completed");
+});
+
+test("does not repeat a stage when its journal transition committed but the response was lost", async () => {
+  let stage = "storage_cleanup";
+  let storageCalls = 0;
+  let loseFirstResponse = true;
+  const journal = {
+    async getWorker() {
+      return { operation_id: operationId, user_id: userId, stage };
+    },
+    async advance(id, token, expected, next) {
+      if (stage !== expected) return false;
+      stage = next;
+      if (loseFirstResponse && expected === "storage_cleanup") {
+        loseFirstResponse = false;
+        throw new Error("journal response lost after commit");
+      }
+      return true;
+    },
+    async recordFailure(id, token, expected) {
+      // The durable stage already changed, so a stale failure must not apply.
+      return stage === expected;
+    }
+  };
+  const deletionService = {
+    async cleanupStorage() { storageCalls++; return { deletedStorageObjects: 1 }; },
+    async cleanupData() {},
+    async deleteAuthUser() {}
+  };
+  const workflow = createAccountDeletionWorkflow({ journal, deletionService });
+  await assert.rejects(workflow.resume(operationId, capability), /journal response lost/);
+  assert.equal(stage, "data_cleanup");
+  const result = await workflow.resume(operationId, capability);
+  assert.equal(result.completed, true);
+  assert.equal(storageCalls, 1);
+  assert.equal(stage, "completed");
+});
 
