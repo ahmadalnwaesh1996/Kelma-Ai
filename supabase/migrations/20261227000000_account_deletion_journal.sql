@@ -23,6 +23,10 @@ create table if not exists private.account_deletion_operations (
   )
 );
 
+-- Once deletion completes, detach the journal from the deleted user's identity.
+alter table private.account_deletion_operations
+  alter column user_id drop not null;
+
 create unique index if not exists account_deletion_one_active_per_user_idx
   on private.account_deletion_operations (user_id)
   where stage <> 'completed';
@@ -229,6 +233,7 @@ begin
 
   update private.account_deletion_operations d
      set stage = p_next_stage,
+         user_id = case when p_next_stage = 'completed' then null else d.user_id end,
          updated_at = now(),
          completed_at = case when p_next_stage = 'completed' then now() else null end,
          last_error_stage = null
