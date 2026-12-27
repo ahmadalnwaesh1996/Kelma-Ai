@@ -42,10 +42,12 @@ test("deletion journal exposes only service-role RPCs for lifecycle mutations an
     "kelma_begin_account_deletion(uuid, uuid, text)",
     "kelma_advance_account_deletion(uuid, text, text, text)",
     "kelma_get_account_deletion(uuid, text)",
-    "kelma_record_account_deletion_failure(uuid, text, text)",\n    "kelma_get_account_deletion_worker(uuid, text)"
+    "kelma_record_account_deletion_failure(uuid, text, text)",
+    "kelma_get_account_deletion_worker(uuid, text)"
   ]) {
-    assert.match(migration, new RegExp("revoke all on function public\\." + fn.replace(/[()]/g, "\\$&") + " from public, anon, authenticated"));
-    assert.match(migration, new RegExp("grant execute on function public\\." + fn.replace(/[()]/g, "\\$&") + " to service_role"));
+    const escaped = fn.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    assert.match(migration, new RegExp("revoke all on function public\\." + escaped + " from public, anon, authenticated"));
+    assert.match(migration, new RegExp("grant execute on function public\\." + escaped + " to service_role"));
   }
 });
 
@@ -74,10 +76,10 @@ test("worker-only lookup returns the account owner only through a capability-bou
   const start = migration.indexOf("create or replace function public.kelma_get_account_deletion_worker");
   const end = migration.indexOf("create or replace function public.kelma_record_account_deletion_failure");
   const fn = migration.slice(start, end);
-  assert.match(fn, /returns table\\(operation_id uuid, user_id uuid, stage text, attempt_count integer\\)/);
-  assert.match(fn, /d\\.capability_hash = p_capability_hash/);
-  assert.match(migration, /revoke all on function public\\.kelma_get_account_deletion_worker\\(uuid, text\\) from public, anon, authenticated/);
-  assert.match(migration, /grant execute on function public\\.kelma_get_account_deletion_worker\\(uuid, text\\) to service_role/);
+  assert.match(fn, /returns table\(operation_id uuid, user_id uuid, stage text, attempt_count integer\)/);
+  assert.match(fn, /d\.capability_hash = p_capability_hash/);
+  assert.match(migration, /revoke all on function public\.kelma_get_account_deletion_worker\(uuid, text\) from public, anon, authenticated/);
+  assert.match(migration, /grant execute on function public\.kelma_get_account_deletion_worker\(uuid, text\) to service_role/);
 });
 
 test("begin RPC rejects a null capability hash explicitly", () => {
