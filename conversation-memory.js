@@ -107,4 +107,6 @@ function buildArchivedConversationMemory(messages, options = {}) {
   return output;
 }
 
-module.exports = { buildArchivedConversationMemory, scoreUserMessage, scoreRelevance };
+const conversationMemoryApi = { buildArchivedConversationMemory, scoreUserMessage, scoreRelevance };
+if (typeof module === "object" && module.exports) module.exports = conversationMemoryApi;
+if (typeof window !== "undefined") window.KelmaConversationMemory = conversationMemoryApi;
