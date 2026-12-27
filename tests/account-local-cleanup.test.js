@@ -61,3 +61,22 @@ test("rejects invalid IDs without touching storage", () => {
   assert.equal(result.cleared, false);
   assert.equal(local.has("kelma_smart_memory:not-an-id"), true);
 });
+
+test("reports failure when either browser storage is unavailable", () => {
+  const local = memoryStorage({ ["kelma_smart_memory:" + userId]: "private note" });
+  const result = clearAccountLocalData({ userId, localStorage: local });
+  assert.equal(result.cleared, false);
+  assert.equal(result.reason, "storage-unavailable");
+  assert.equal(local.has("kelma_smart_memory:" + userId), true);
+});
+
+test("does not claim success when a sensitive key cannot be removed", () => {
+  const local = {
+    getItem: key => key === "kelma_smart_memory:" + userId ? "private note" : null,
+    removeItem: () => { throw new Error("blocked"); }
+  };
+  const session = memoryStorage();
+  const result = clearAccountLocalData({ userId, localStorage: local, sessionStorage: session });
+  assert.equal(result.cleared, false);
+  assert.ok(result.failedKeys.includes("kelma_smart_memory:" + userId));
+});
