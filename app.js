@@ -1434,7 +1434,10 @@ function beginGuestAccountFlow(target = 'register') {
       try { existing = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null'); } catch {}
       safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify({
         createdAt: Number(existing?.createdAt) || Date.now(),
-        importId: isGuestImportId(existing?.importId) ? existing.importId : createGuestImportId(),
+        importId: isGuestImportId(existing?.importId) &&
+          isGuestImportTranscriptComplete(normalizeGuestTranscript(existing?.messages), transcript)
+          ? existing.importId
+          : createGuestImportId(),
         ownerUserId: existing?.ownerUserId || null,
         messages: transcript
       }));
