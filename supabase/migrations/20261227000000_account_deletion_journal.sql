@@ -191,12 +191,12 @@ returns table(operation_id uuid, user_id uuid, stage text, attempt_count integer
 language sql
 security definer
 set search_path = pg_catalog, private
-as $
+as $function$
   select d.operation_id, d.user_id, d.stage, d.attempt_count
     from private.account_deletion_operations d
    where d.operation_id = p_operation_id
      and d.capability_hash = p_capability_hash;
-$;
+$function$;
 
 create or replace function public.kelma_record_account_deletion_failure(
   p_operation_id uuid,
