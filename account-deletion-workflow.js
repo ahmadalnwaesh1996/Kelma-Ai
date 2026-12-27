@@ -26,26 +26,34 @@ function createAccountDeletionWorkflow({ journal, deletionService }) {
         }
 
         if (stage === "requested") {
-          await journal.advance(operationId, capability, "requested", "storage_cleanup");
+          if (await journal.advance(operationId, capability, "requested", "storage_cleanup") !== true) {
+            throw new Error("Deletion stage transition was not confirmed.");
+          }
           continue;
         }
 
         if (stage === "storage_cleanup") {
           const result = await deletionService.cleanupStorage(userId);
           deletedStorageObjects = result.deletedStorageObjects;
-          await journal.advance(operationId, capability, "storage_cleanup", "data_cleanup");
+          if (await journal.advance(operationId, capability, "storage_cleanup", "data_cleanup") !== true) {
+            throw new Error("Deletion stage transition was not confirmed.");
+          }
           continue;
         }
 
         if (stage === "data_cleanup") {
           await deletionService.cleanupData(userId);
-          await journal.advance(operationId, capability, "data_cleanup", "auth_deletion");
+          if (await journal.advance(operationId, capability, "data_cleanup", "auth_deletion") !== true) {
+            throw new Error("Deletion stage transition was not confirmed.");
+          }
           continue;
         }
 
         if (stage === "auth_deletion") {
           await deletionService.deleteAuthUser(userId);
-          await journal.advance(operationId, capability, "auth_deletion", "completed");
+          if (await journal.advance(operationId, capability, "auth_deletion", "completed") !== true) {
+            throw new Error("Deletion stage transition was not confirmed.");
+          }
           continue;
         }
 
