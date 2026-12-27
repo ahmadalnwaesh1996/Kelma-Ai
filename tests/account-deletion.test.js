@@ -40,7 +40,7 @@ test("recursively removes owned Storage objects before feedback and Auth records
     if (url.includes("/rest/v1/")) {
       return options.method === "GET" ? response(200, []) : response(204);
     }
-    if (url.includes("/auth/v1/admin/users/")) return response(200, {});
+    if (url.includes("/auth/v1/admin/users/")) return options.method === "DELETE" ? response(200, {}) : response(404, {});
     throw new Error("Unexpected request");
   };
   const service = createAccountDeletionService({ supabaseUrl: "https://example.supabase.co", serviceRoleKey: "server-only-secret", fetchImpl });
@@ -48,7 +48,7 @@ test("recursively removes owned Storage objects before feedback and Auth records
   assert.deepEqual(result, { deletedStorageObjects: 1 });
   assert.deepEqual(calls.map(call => call.method), [
     "POST", "POST", "DELETE", "POST",
-    "DELETE", "GET", "DELETE", "GET", "DELETE", "GET", "DELETE"
+    "DELETE", "GET", "DELETE", "GET", "DELETE", "GET", "DELETE", "GET"
   ]);
   assert.ok(calls.some(call => call.url.includes("/rest/v1/conversations?user_id=eq." + userId) && call.method === "DELETE"));
   assert.ok(calls.some(call => call.url.includes("/rest/v1/projects?user_id=eq." + userId) && call.method === "DELETE"));
@@ -135,6 +135,33 @@ test("a repeated Auth deletion verifies user absence after a 404", async () => {
   const service = createAccountDeletionService({supabaseUrl:"https://example.supabase.co",serviceRoleKey:"server-only-secret",fetchImpl});
   await service.deleteAuthUser(userId);
   assert.deepEqual(calls.map(x=>x.method),["DELETE","GET"]);
+});
+
+test("a successful Auth deletion response is verified by a follow-up absence check", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const calls = [];
+  const fetchImpl = async (url, options = {}) => {
+    calls.push(options.method || "GET");
+    if (url.includes("/auth/v1/admin/users/")) {
+      return options.method === "DELETE" ? response(200, { id: userId }) : response(404);
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({supabaseUrl:"https://example.supabase.co",serviceRoleKey:"server-only-secret",fetchImpl});
+  await service.deleteAuthUser(userId);
+  assert.deepEqual(calls, ["DELETE", "GET"]);
+});
+
+test("a successful Auth deletion response is not accepted while the user still exists", async () => {
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const fetchImpl = async (url, options = {}) => {
+    if (url.includes("/auth/v1/admin/users/")) {
+      return options.method === "DELETE" ? response(200, { id: userId }) : response(200, { id: userId });
+    }
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({supabaseUrl:"https://example.supabase.co",serviceRoleKey:"server-only-secret",fetchImpl});
+  await assert.rejects(service.deleteAuthUser(userId), error => error.stage === "AUTH_VERIFY");
 });
 
 test("a 404 deletion response is not accepted while the Auth user still exists", async () => {
