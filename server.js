@@ -532,36 +532,12 @@ app.post("/api/account/delete/resume", accountDeletionResumeLimiter, async (req,
   }
 });
 
-app.post("/api/account/delete", accountDeletionLimiter, requireAuthenticatedUser, async (req, res) => {
+// The legacy one-shot deletion endpoint is intentionally disabled so callers cannot bypass the durable journal.
+app.post("/api/account/delete", accountDeletionLimiter, requireAuthenticatedUser, (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  const userId = req.authenticatedUser.id;
-  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
-
-  if (!isRecentAuthToken(token)) {
-    return res.status(403).json({ error: "لأمان حسابك، سجّل الدخول من جديد ثم أعد طلب الحذف." });
-  }
-  if (!isAccountDeletionConfirmationValid(req.body, req.authenticatedUser.email)) {
-    return res.status(400).json({ error: "اكتب DELETE وأدخل بريد الحساب نفسه لتأكيد الحذف." });
-  }
-
-  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
-  if (!serviceRoleKey) return res.status(503).json({ error: "خدمة حذف الحساب غير مهيأة حالياً." });
-
-  try {
-    const deletion = createAccountDeletionService({ supabaseUrl: SUPABASE_URL, serviceRoleKey });
-    const result = await deletion.deleteAccount(userId);
-    return res.status(200).json({ success: true, deletedStorageObjects: result.deletedStorageObjects });
-  } catch (error) {
-    console.error("Account deletion failed:", {
-      requestId: req.requestId,
-      stage: String(error?.stage || "UNKNOWN").slice(0, 40),
-      errorName: String(error?.name || "Error").slice(0, 40)
-    });
-    return res.status(502).json({
-      error: "لم يكتمل حذف الحساب. لم نؤكد إزالة الحساب نهائياً؛ يمكنك إعادة المحاولة لاحقاً.",
-      requestId: req.requestId
-    });
-  }
+  return res.status(410).json({
+    error: "مسار حذف الحساب القديم لم يعد مستخدماً. استخدم مسار الحذف الآمن القابل للاستئناف."
+  });
 });
 
 // Public support intake: submissions are rate-limited and stored under database RLS.
