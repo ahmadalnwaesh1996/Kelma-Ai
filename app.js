@@ -6796,10 +6796,14 @@ async function loadCrossConversationMemory(currentMessage) {
     }
     const archivedMessages = [];
     for (const rows of groups.values()) {
-      for (const row of rows) archivedMessages.push({
-        role: row.role === 'assistant' ? 'model' : 'user',
-        text: String(row.content || '')
-      });
+      for (let index = 0; index + 1 < rows.length; index++) {
+        const user = rows[index], assistant = rows[index + 1];
+        if (user.role !== 'user' || assistant.role !== 'assistant') continue;
+        archivedMessages.push(
+          { role: 'user', text: String(user.content || '') },
+          { role: 'model', text: String(assistant.content || '') }
+        );
+      }
     }
     const filteredMemory = memoryBuilder(archivedMessages, {
       maxPairs: 4, maxChars: 2600, currentMessage
