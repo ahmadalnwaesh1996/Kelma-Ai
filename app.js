@@ -1425,6 +1425,7 @@ const createGuestImportId = guestImportTools?.createGuestImportId || (() => null
 const normalizeGuestTranscript = guestImportTools?.normalizeGuestTranscript || (() => []);
 const isGuestImportId = guestImportTools?.isGuestImportId || (() => false);
 const isGuestImportTranscriptComplete = guestImportTools?.isGuestImportTranscriptComplete || (() => false);
+const isGuestImportExpired = guestImportTools?.isGuestImportExpired || (() => true);
 
 function beginGuestAccountFlow(target = 'register') {
   if (!currentSession) {
@@ -1432,13 +1433,13 @@ function beginGuestAccountFlow(target = 'register') {
     if (transcript.length) {
       let existing = null;
       try { existing = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null'); } catch {}
+      const samePendingTranscript = isGuestImportId(existing?.importId) &&
+        !isGuestImportExpired(existing?.createdAt) &&
+        isGuestImportTranscriptComplete(normalizeGuestTranscript(existing?.messages), transcript);
       safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify({
-        createdAt: Number(existing?.createdAt) || Date.now(),
-        importId: isGuestImportId(existing?.importId) &&
-          isGuestImportTranscriptComplete(normalizeGuestTranscript(existing?.messages), transcript)
-          ? existing.importId
-          : createGuestImportId(),
-        ownerUserId: existing?.ownerUserId || null,
+        createdAt: samePendingTranscript ? Number(existing.createdAt) : Date.now(),
+        importId: samePendingTranscript ? existing.importId : createGuestImportId(),
+        ownerUserId: samePendingTranscript ? (existing.ownerUserId || null) : null,
         messages: transcript
       }));
     }
@@ -1456,6 +1457,11 @@ async function performPendingGuestConversationImport() {
   try {
     pending = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null');
   } catch { pending = null; }
+  if (pending && isGuestImportExpired(pending.createdAt)) {
+    safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
+    showNotice('انتهت صلاحية نسخة محادثة الزائر المحلية بعد سبعة أيام، وتم حذف النسخة المؤقتة من هذا الجهاز.');
+    return false;
+  }
   const transcript = normalizeGuestTranscript(pending?.messages);
   if (!transcript.length) return false;
 
