@@ -1484,6 +1484,7 @@ async function performPendingGuestConversationImport() {
   safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify(pending));
 
   let conversationId = null;
+  let createdConversationThisAttempt = false;
   const assertImportContext = () => {
     if (getCurrentUserId() !== ownerUserId) {
       throw new DOMException('تغير الحساب أثناء استيراد محادثة الزائر؛ أوقفنا العملية.', 'AbortError');
@@ -1531,6 +1532,7 @@ async function performPendingGuestConversationImport() {
         .select('id').single();
       if (error) throw error;
       conversationId = data.id;
+      createdConversationThisAttempt = true;
       assertImportContext();
 
       for (const item of transcript) {
@@ -1551,15 +1553,15 @@ async function performPendingGuestConversationImport() {
       role: item.role === 'assistant' ? 'model' : 'user',
       text: item.content
     }));
-    safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
     await loadSavedConversations(false);
     assertImportContext();
+    safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
     showNotice('تم حفظ محادثتك السابقة في حسابك بنجاح.');
     return true;
   } catch (error) {
     console.warn('Guest conversation import failed:', error?.name || 'Error');
     let cleanupFailed = false;
-    if (conversationId && getCurrentUserId() === ownerUserId) {
+    if (createdConversationThisAttempt && conversationId && getCurrentUserId() === ownerUserId) {
       try {
         const { data: deletedRows, error: cleanupError } = await sb.from('conversations')
           .delete().eq('id', conversationId).eq('user_id', ownerUserId)
