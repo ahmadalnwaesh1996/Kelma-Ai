@@ -456,7 +456,7 @@ const accountDeletionLimiter = rateLimit({
 app.post("/api/account/delete", accountDeletionLimiter, requireAuthenticatedUser, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const userId = req.authenticatedUser.id;
-  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  const token = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
 
   if (!isRecentAuthToken(token)) {
     return res.status(403).json({ error: "لأمان حسابك، سجّل الدخول من جديد ثم أعد طلب الحذف." });
