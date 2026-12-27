@@ -61,7 +61,7 @@ test("worker lookup uses its separate capability-bound RPC and validates its pri
   });
   const worker = await journal.getWorker(operationId, token);
   assert.equal(worker.user_id, userId);
-  assert.match(request.url, /rpc\\/kelma_get_account_deletion_worker$/);
+  assert.match(request.url, /rpc\/kelma_get_account_deletion_worker$/);
   assert.equal(request.body.p_capability_hash, hashCapability(token));
 });
 
