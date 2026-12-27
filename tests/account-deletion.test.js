@@ -52,7 +52,12 @@ test("stops before feedback and Auth deletion when Storage removal fails", async
   const userId = "123e4567-e89b-42d3-a456-426614174000";
   const fetchImpl = async (url, options = {}) => {
     calls.push(url);
-    if (url.includes("/storage/v1/object/list/")) return response(200, [{ name: "conversation-1", id: null, metadata: null }]);
+    if (url.includes("/storage/v1/object/list/")) {
+      const prefix = JSON.parse(options.body).prefix;
+      return response(200, prefix === userId + "/"
+        ? [{ name: "conversation-1", id: null, metadata: null }]
+        : [{ name: "attachment.pdf", id: "object-id", metadata: { size: 12 } }]);
+    }
     if (url.includes("/storage/v1/object/") && options.method === "DELETE") return response(500);
     throw new Error("Unexpected request");
   };
