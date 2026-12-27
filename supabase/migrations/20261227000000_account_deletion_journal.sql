@@ -38,19 +38,33 @@ grant select, insert, update on private.account_deletion_operations to service_r
 -- RLS helper: deny new authenticated writes while an account deletion is active.
 create or replace function public.kelma_account_writes_allowed()
 returns boolean
-language sql
-stable
+language plpgsql
+volatile
 security definer
 set search_path = pg_catalog, private, auth
-as $$
-  select auth.uid() is not null
-     and not exists (
-       select 1
-         from private.account_deletion_operations d
-        where d.user_id = auth.uid()
-          and d.stage <> 'completed'
-     );
-$$;
+as $
+declare
+  v_user_id uuid;
+begin
+  v_user_id := auth.uid();
+  if v_user_id is null then
+    return false;
+  end if;
+
+  -- Serialize each authenticated write with the transaction that starts deletion.
+  -- The transaction-level lock is held until the Storage/database write commits.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(v_user_id::text, 0)
+  );
+
+  return not exists (
+    select 1
+      from private.account_deletion_operations d
+     where d.user_id = v_user_id
+       and d.stage <> 'completed'
+  );
+end;
+$;
 
 revoke all on function public.kelma_account_writes_allowed() from public, anon;
 grant execute on function public.kelma_account_writes_allowed() to authenticated, service_role;
@@ -147,6 +161,12 @@ begin
      or p_capability_hash !~ '^[0-9a-f]{64}$' then
     raise exception 'invalid deletion operation parameters';
   end if;
+
+  -- Use the same per-user transaction lock as the RLS write barrier.
+  -- This orders deletion start after any in-flight write, and blocks later writes.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended(p_user_id::text, 0)
+  );
 
   select * into v_row
     from private.account_deletion_operations d
