@@ -6771,82 +6771,44 @@ async function loadCrossConversationMemory(currentMessage) {
   try {
     const userId = getCurrentUserId();
     if (!userId) return [];
-
-    // اقرأ قائمة المحادثات مباشرة من قاعدة البيانات حتى لا تعتمد الذاكرة
-    // على قائمة جانبية قديمة أو لم تكتمل بعد.
+    const memoryBuilder = window.KelmaConversationMemory?.buildArchivedConversationMemory;
+    if (typeof memoryBuilder !== 'function') {
+      console.warn('Cross-conversation memory skipped: shared memory filter unavailable.');
+      return [];
+    }
     const { data: conversations, error: conversationsError } = await sb
-      .from('conversations')
-      .select('id')
-      .eq('user_id', userId)
-      .order('updated_at', { ascending: false })
-      .limit(500);
+      .from('conversations').select('id').eq('user_id', userId)
+      .order('updated_at', { ascending: false }).limit(500);
     if (conversationsError) throw conversationsError;
-
-    const conversationIds = (conversations || [])
-      .map(item => item?.id)
+    const conversationIds = (conversations || []).map(item => item?.id)
       .filter(id => id && id !== currentConversationId);
     if (!conversationIds.length) return [];
-
     const { data, error } = await sb.from('messages')
       .select('conversation_id,role,content,created_at')
-      .in('conversation_id', conversationIds)
-      .in('role', ['user', 'assistant'])
+      .in('conversation_id', conversationIds).in('role', ['user', 'assistant'])
       .order('created_at', { ascending: false }).limit(1000);
     if (error) throw error;
-
     const groups = new Map();
     for (const row of (data || []).slice().reverse()) {
       if (!row?.conversation_id || !['user', 'assistant'].includes(row.role)) continue;
       if (!groups.has(row.conversation_id)) groups.set(row.conversation_id, []);
       groups.get(row.conversation_id).push(row);
     }
-
-    const pairs = [];
+    const archivedMessages = [];
     for (const rows of groups.values()) {
-      for (let i = 0; i + 1 < rows.length; i++) {
-        const user = rows[i], assistant = rows[i + 1];
-        if (user.role !== 'user' || assistant.role !== 'assistant') continue;
-        const question = String(user.content || '').trim();
-        const answer = String(assistant.content || '').trim();
-        if (!question || !answer) continue;
-        if (!/(?:اسمي|سيارتي|مشروعي|مشروع|النسر|رقم\\s+المشروع|عملي|وظيفتي|دراستي|مدينتي|بلدي|شركتي|متجري|أفضل|افضل|أحب|هدفي|خطتي|ميزانيتي|لوني|تذكر|تذكّر|احفظ|احتفظ|my name|my car|my project|remember)/i.test(question)) continue;
-        pairs.push({ createdAt: String(user.created_at || ''), question: question.slice(0, 700), answer: answer.slice(0, 900) });
-      }
+      for (const row of rows) archivedMessages.push({
+        role: row.role === 'assistant' ? 'model' : 'user',
+        text: String(row.content || '')
+      });
     }
-
-    const normalizeMemoryTokens = value => String(value || '').toLowerCase()
-      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي')
-      .replace(/[ًٌٍَُِّْـ]/g, '')
-      .split(/[^\p{L}\p{N}]+/u)
-      .map(word => word.replace(/^[وف]/, '').replace(/^ال(?=.{3,})/, ''))
-      .filter(word => word.length > 1);
-    const queryText = String(currentMessage || '').toLowerCase()
-      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي');
-    const queryWords = [...new Set(normalizeMemoryTokens(queryText))];
-    const asksAboutCar = /(?:سيار|السيارة|سياره|لونها|لون السيارة|الصقر)/i.test(queryText);
-    const asksAboutProject = /(?:مشروع|المشروع|مشروعي|النسر|رقم\\s*المشروع)/i.test(queryText);
-    const asksAboutIdentity = /(?:اسمي|عمري|عملي|وظيفتي|دراستي)/i.test(queryText);
-
-    const ranked = pairs.map(pair => {
-      const combined = pair.question + ' ' + pair.answer;
-      const memoryTokens = new Set(normalizeMemoryTokens(combined));
-      const matches = queryWords.reduce((count, word) => count + (memoryTokens.has(word) ? 1 : 0), 0);
-      const carFact = /(?:سيارتي|سيارتك|السيارة|سيارة)/i.test(combined);
-      const projectFact = /(?:مشروعي|مشروعك|المشروع|مشروع|النسر|رقم\\s*731)/i.test(combined);
-      const identityFact = /(?:اسمي|اسمه|عمري|وظيفتي|عملي)/i.test(combined);
-      const intentBonus = (asksAboutCar && carFact ? 8 : 0) +
-        (asksAboutProject && projectFact ? 12 : 0) +
-        (asksAboutIdentity && identityFact ? 6 : 0);
-      return { ...pair, relevance: matches * 2 + intentBonus };
-    }).sort((a, b) => b.relevance - a.relevance || b.createdAt.localeCompare(a.createdAt))
-      .slice(0, 4).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
-
-    return ranked.flatMap(pair => [
-      { role: 'user', text: 'معلومة محفوظة من محادثة سابقة: ' + pair.question },
-      { role: 'model', text: pair.answer }
-    ]);
+    const filteredMemory = memoryBuilder(archivedMessages, {
+      maxPairs: 4, maxChars: 2600, currentMessage
+    });
+    return filteredMemory.map(item => ({
+      role: item.role, text: String(item.parts?.[0]?.text || '')
+    })).filter(item => item.text);
   } catch (error) {
-    console.warn('Cross-conversation memory retrieval skipped:', error?.message || error);
+    console.warn('Cross-conversation memory retrieval skipped:', error?.name || 'Error');
     return [];
   }
 }
@@ -7222,9 +7184,7 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
         '\n\nتنبيه: تعذّر الوصول إلى مزود البحث، لذا هذه الإجابة من المساعد دون تحقق مباشر من مصادر الإنترنت.';
     } else if (!response.ok) {
       const serverMessage = result.error || ('خطأ في الخادم (' + response.status + ')');
-      const diagnostic = webSearchEnabled && result.diagnostic ?
-        '\nتفاصيل Gemini: ' + String(result.diagnostic).slice(0, 500) : '';
-      throw new Error(serverMessage + diagnostic);
+      throw new Error(serverMessage);
     }
     if (
       requestConversationVersion !== openConversationRequest ||
@@ -7381,25 +7341,13 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
       });
       showNotice('تم إيقاف الطلب.');
     } else {
-      console.error('Chat error:', error);
-
+      console.warn('Chat request failed:', { name: error?.name || 'Error' });
       const isFileValidationError = error.isFileValidationError === true;
-      const errorDetails = String(error.message || 'سبب غير محدد').slice(0, 350);
       const visibleError = isFileValidationError
-        ? 'تعذر معالجة الملف المرفق: ' + errorDetails
-        : 'عذراً، تعذر إكمال الطلب هذه المرة.\n\nالتفاصيل: ' + errorDetails + '\n\nيمكنك الضغط على «إعادة المحاولة».';
-
-      messages.push({
-        role: 'assistant',
-        isError: true,
-        content: visibleError
-      });
-
-      showNotice(
-        isFileValidationError
-          ? visibleError
-          : (error.message || 'تعذر الاتصال بالمساعد.')
-      );
+        ? 'تعذر التحقق من الملف المرفق أو معالجته. تحقق من نوع الملف وحجمه ثم أعد المحاولة.'
+        : 'عذراً، تعذر إكمال الطلب هذه المرة. يمكنك إعادة المحاولة بعد قليل.';
+      messages.push({ role: 'assistant', isError: true, content: visibleError });
+      showNotice(visibleError);
     }
 
   } finally {
