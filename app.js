@@ -3111,6 +3111,14 @@ async function requestAccountDeletion(confirmation, email) {
     showNotice('سجّل الدخول أولاً لطلب حذف الحساب.');
     return false;
   }
+  if (pending && currentSession?.user?.id && pending.userId !== currentSession.user.id) {
+    showNotice('رمز الاستئناف محفوظ لحساب آخر. لن نستخدمه مع الحساب الحالي.');
+    return false;
+  }
+  if (pending && (!/^[0-9a-f-]{36}$/i.test(pending.operationId) || !/^[A-Za-z0-9_-]{40,}$/.test(pending.capability))) {
+    showNotice('بيانات الاستئناف المحفوظة غير صالحة. لم يتم إرسال أي طلب.');
+    return false;
+  }
   if (isSending) {
     showNotice('أوقف الطلب الحالي أولاً.');
     return false;
@@ -3316,7 +3324,7 @@ function openAccountDeletionDialog() {
     }
   });
 
-  requestAnimationFrame(() => confirmationInput.focus());
+  requestAnimationFrame(() => (pendingResume ? submit : confirmationInput).focus());
 }
 
 async function signOut() {
