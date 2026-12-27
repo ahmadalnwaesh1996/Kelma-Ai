@@ -138,6 +138,6 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
     await deleteAuthUser(userId);
     return { deletedStorageObjects: paths.length };
   }
-  return { listOwnedStoragePaths, deleteAccount };
+  return { listOwnedStoragePaths, deleteAuthUser, verifyAuthUserAbsent, deleteAccount };
 }
 module.exports = { AccountDeletionError, readJwtAuthTime, isRecentAuthToken, isAccountDeletionConfirmationValid, createAccountDeletionService };
