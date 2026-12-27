@@ -12,7 +12,6 @@ guest-proxy-proof.js
 guest-quota-middleware.js
 package-lock.json
 .github/
-conversation-memory.js
 api-rate-limit-policy.js
 github-repair-token.js
 github-repair-write-check.js
