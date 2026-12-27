@@ -23,8 +23,8 @@ function harness(initialStage = "requested", failAt = null) {
       stage = next;
       return true;
     },
-    async recordFailure(id, token, errorStage) {
-      calls.push("failure:" + errorStage);
+    async recordFailure(id, token, expectedStage, errorStage) {
+      calls.push("failure:" + expectedStage + ":" + errorStage);
       return true;
     }
   };
@@ -74,7 +74,7 @@ test("a failed stage is recorded and later stages are not attempted", async () =
   await assert.rejects(h.workflow.resume(operationId, capability), /storage failed/);
   assert.equal(h.calls.includes("data"), false);
   assert.equal(h.calls.includes("auth"), false);
-  assert.ok(h.calls.includes("failure:STORAGE_DELETE"));
+  assert.ok(h.calls.includes("failure:storage_cleanup:STORAGE_DELETE"));
 });
 
 test("completed operations are idempotent and do not rerun destructive actions", async () => {
@@ -92,7 +92,7 @@ test("workflow stops if the durable journal refuses a stage transition", async (
       return { operation_id: operationId, user_id: userId, stage: "requested" };
     },
     async advance() { calls.push("advance"); return false; },
-    async recordFailure() { calls.push("failure"); return true; }
+    async recordFailure(id, token, expectedStage) { calls.push("failure:" + expectedStage); return true; }
   };
   const deletionService = {
     async cleanupStorage() { calls.push("storage"); return { deletedStorageObjects: 1 }; },
@@ -101,5 +101,18 @@ test("workflow stops if the durable journal refuses a stage transition", async (
   };
   const workflow = createAccountDeletionWorkflow({ journal, deletionService });
   await assert.rejects(workflow.resume(operationId, capability), /transition was not confirmed/);
-  assert.deepEqual(calls, ["get", "advance", "failure"]);
+  assert.deepEqual(calls, ["get", "advance", "failure:requested"]);
+});
+
+test("stale failure records are rejected after a concurrent stage advance", async () => {
+  let stage = "data_cleanup";
+  const journal = {
+    async getWorker() { return { operation_id: operationId, user_id: userId, stage: "storage_cleanup" }; },
+    async advance() { return false; },
+    async recordFailure(id, token, expectedStage) { return stage === expectedStage && stage !== "completed"; }
+  };
+  const deletionService = { async cleanupStorage() { return { deletedStorageObjects: 1 }; }, async cleanupData() {}, async deleteAuthUser() {} };
+  const workflow = createAccountDeletionWorkflow({ journal, deletionService });
+  await assert.rejects(workflow.resume(operationId, capability), /transition was not confirmed/);
+  assert.equal(stage, "data_cleanup");
 });
