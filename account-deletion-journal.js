@@ -31,7 +31,7 @@ function capabilityMatches(expectedHash, token) {
 }
 
 function createAccountDeletionJournal({ supabaseUrl, serviceRoleKey, fetchImpl = fetch }) {
-  const base = String(supabaseUrl || "").replace(/\\/+$/, "");
+  const base = String(supabaseUrl || "").replace(/\/+$/, "");
   const secret = String(serviceRoleKey || "");
   if (!base || !secret || typeof fetchImpl !== "function") {
     throw new TypeError("Account deletion journal configuration is incomplete.");
