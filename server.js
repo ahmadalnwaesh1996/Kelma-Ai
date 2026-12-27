@@ -474,7 +474,7 @@ function createDeletionWorkflowFromEnvironment() {
 
 app.post("/api/account/delete/start", accountDeletionLimiter, requireAuthenticatedUser, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
-  const authToken = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+  const authToken = String(req.headers.authorization || "").replace(/^Bearer\s+/i, "").trim();
   if (!isRecentAuthToken(authToken)) {
     return res.status(403).json({ error: "لأمان حسابك، سجّل الدخول من جديد ثم أعد طلب الحذف." });
   }
