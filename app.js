@@ -3093,6 +3093,62 @@ async function initializeGoogleIdentityButton() {
     googleIdentityButtonInitializing = false;
   }
 }
+async function requestAccountDeletion(confirmation, email) {
+  if (!sb || !currentSession?.user?.id) {
+    showNotice('سجّل الدخول أولاً لطلب حذف الحساب.');
+    return false;
+  }
+  if (isSending) {
+    showNotice('أوقف الطلب الحالي أولاً.');
+    return false;
+  }
+
+  const userId = currentSession.user.id;
+  try {
+    const headers = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
+    const response = await fetch(API_URL + '/api/account/delete', {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ confirmation, email }),
+      cache: 'no-store'
+    });
+    let result = {};
+    try { result = await response.json(); } catch {}
+    if (!response.ok || result?.success !== true) {
+      throw new Error(result?.error || 'تعذر إكمال حذف الحساب.');
+    }
+
+    // The server has confirmed deletion. Purge only this account's local data;
+    // preserve global appearance/language preferences and unrelated guest data.
+    const cleanup = window.KelmaAccountLocalCleanup?.clearAccountLocalData?.({
+      userId,
+      localStorage: window.localStorage,
+      sessionStorage: window.sessionStorage
+    });
+    if (!cleanup?.cleared) {
+      throw new Error('تم حذف الحساب من الخادم، لكن تعذر تأكيد تنظيف البيانات المحلية. امسح بيانات الموقع من إعدادات المتصفح.');
+    }
+
+    if (currentSession?.user?.id === userId) {
+      const { error } = await sb.auth.signOut({ scope: 'local' });
+      if (error) {
+        currentSession = null;
+        clearAttachmentUrlCaches();
+        showNotice('تم حذف الحساب من الخادم وتنظيف بياناته المحلية، لكن تعذر إنهاء الجلسة محلياً. أعد تحميل الصفحة.');
+        window.location.reload();
+        return true;
+      }
+    }
+
+    showNotice('تم حذف الحساب وتنظيف بياناته المحلية.');
+    window.location.reload();
+    return true;
+  } catch (error) {
+    showNotice(error?.message || 'تعذر طلب حذف الحساب.');
+    return false;
+  }
+}
+
 async function signOut() {
   if (!sb) return;
 
