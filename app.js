@@ -6788,24 +6788,9 @@ async function loadCrossConversationMemory(currentMessage) {
       .in('conversation_id', conversationIds).in('role', ['user', 'assistant'])
       .order('created_at', { ascending: false }).limit(1000);
     if (error) throw error;
-    const groups = new Map();
-    for (const row of (data || []).slice().reverse()) {
-      if (!row?.conversation_id || !['user', 'assistant'].includes(row.role)) continue;
-      if (!groups.has(row.conversation_id)) groups.set(row.conversation_id, []);
-      groups.get(row.conversation_id).push(row);
-    }
-    const archivedMessages = [];
-    for (const rows of groups.values()) {
-      for (let index = 0; index + 1 < rows.length; index++) {
-        const user = rows[index], assistant = rows[index + 1];
-        if (user.role !== 'user' || assistant.role !== 'assistant') continue;
-        archivedMessages.push(
-          { role: 'user', text: String(user.content || '') },
-          { role: 'model', text: String(assistant.content || '') }
-        );
-      }
-    }
-    const filteredMemory = memoryBuilder(archivedMessages, {
+    const memoryRowsBuilder = window.KelmaConversationMemory?.buildArchivedConversationMemoryFromRows;
+    if (typeof memoryRowsBuilder !== 'function') return [];
+    const filteredMemory = memoryRowsBuilder(data || [], {
       maxPairs: 4, maxChars: 2600, currentMessage
     });
     return filteredMemory.map(item => ({
