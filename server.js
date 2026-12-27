@@ -20,6 +20,7 @@ const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQu
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
+const { isRecentAuthToken, isAccountDeletionConfirmationValid, createAccountDeletionService } = require("./account-deletion");
 const { SearchProgressStore } = require("./search-progress-store");
 const { createLinkedAbortController } = require("./linked-abort-controller");
 const { buildNewsCitationCoverageNotice } = require("./search-citation-quality");
@@ -442,6 +443,47 @@ async function verifyOptionalSupabaseSession(req, res, next) {
 
 // تحقق من الجلسة أولاً حتى يمكن إعفاء محادثات الحسابات المسجلة من الحد العام.
 app.use("/api", verifyOptionalSupabaseSession, apiLimiter);
+
+// Permanent account deletion: requires a freshly authenticated session and explicit email confirmation.
+const accountDeletionLimiter = rateLimit({
+  windowMs: 60 * 60 * 1000,
+  limit: 2,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "محاولات حذف الحساب كثيرة. حاول بعد ساعة." }
+});
+
+app.post("/api/account/delete", accountDeletionLimiter, requireAuthenticatedUser, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const userId = req.authenticatedUser.id;
+  const token = String(req.headers.authorization || "").replace(/^Bearer\\s+/i, "").trim();
+
+  if (!isRecentAuthToken(token)) {
+    return res.status(403).json({ error: "لأمان حسابك، سجّل الدخول من جديد ثم أعد طلب الحذف." });
+  }
+  if (!isAccountDeletionConfirmationValid(req.body, req.authenticatedUser.email)) {
+    return res.status(400).json({ error: "اكتب DELETE وأدخل بريد الحساب نفسه لتأكيد الحذف." });
+  }
+
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || "");
+  if (!serviceRoleKey) return res.status(503).json({ error: "خدمة حذف الحساب غير مهيأة حالياً." });
+
+  try {
+    const deletion = createAccountDeletionService({ supabaseUrl: SUPABASE_URL, serviceRoleKey });
+    const result = await deletion.deleteAccount(userId);
+    return res.status(200).json({ success: true, deletedStorageObjects: result.deletedStorageObjects });
+  } catch (error) {
+    console.error("Account deletion failed:", {
+      requestId: req.requestId,
+      stage: String(error?.stage || "UNKNOWN").slice(0, 40),
+      errorName: String(error?.name || "Error").slice(0, 40)
+    });
+    return res.status(502).json({
+      error: "لم يكتمل حذف الحساب. لم نؤكد إزالة الحساب نهائياً؛ يمكنك إعادة المحاولة لاحقاً.",
+      requestId: req.requestId
+    });
+  }
+});
 
 // Public support intake: submissions are rate-limited and stored under database RLS.
 const feedbackLimiter = rateLimit({
