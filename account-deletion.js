@@ -101,14 +101,30 @@ function createAccountDeletionService({ supabaseUrl, serviceRoleKey, fetchImpl =
     if (!response.ok) throw new AccountDeletionError("FEEDBACK_DELETE", "Feedback cleanup returned an unsuccessful response.");
   }
 
+  async function verifyAuthUserAbsent(userId) {
+    let response;
+    try {
+      response = await fetchImpl(base + "/auth/v1/admin/users/" + encodeURIComponent(userId), {
+        method: "GET", headers: authHeaders(), signal: AbortSignal.timeout(15000)
+      });
+    } catch { throw new AccountDeletionError("AUTH_VERIFY", "Auth deletion state could not be verified."); }
+    if (response.status === 404) return true;
+    if (response.ok) throw new AccountDeletionError("AUTH_VERIFY", "Auth user still exists after the deletion response.");
+    throw new AccountDeletionError("AUTH_VERIFY", "Auth user absence could not be verified.");
+  }
+
   async function deleteAuthUser(userId) {
     let response;
     try {
       response = await fetchImpl(base + "/auth/v1/admin/users/" + encodeURIComponent(userId), {
         method: "DELETE", headers: authHeaders(), signal: AbortSignal.timeout(15000)
       });
-    } catch { throw new AccountDeletionError("AUTH_DELETE", "Auth deletion request failed."); }
-    if (!response.ok && response.status !== 404) throw new AccountDeletionError("AUTH_DELETE", "Auth deletion returned an unsuccessful response.");
+    } catch { throw new AccountDeletionError("AUTH_DELETE", "Auth deletion request failed; retry must verify the resulting Auth state."); }
+    if (response.status === 404) {
+      await verifyAuthUserAbsent(userId);
+      return;
+    }
+    if (!response.ok) throw new AccountDeletionError("AUTH_DELETE", "Auth deletion returned an unsuccessful response.");
   }
 
   async function deleteAccount(userId) {
