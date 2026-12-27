@@ -3206,6 +3206,92 @@ async function requestAccountDeletion(confirmation, email) {
   }
 }
 
+
+function openAccountDeletionDialog() {
+  const ownerUserId = currentSession?.user?.id || null;
+  const ownerEmail = String(currentSession?.user?.email || "").trim();
+  if (!ownerUserId || !ownerEmail) {
+    showNotice("سجّل الدخول وتأكد من بريد الحساب قبل طلب الحذف.");
+    return;
+  }
+  if (document.getElementById("kelmaAccountDeletionModal")) return;
+
+  const overlay = document.createElement("div");
+  overlay.id = "kelmaAccountDeletionModal";
+  overlay.className = "kelma-project-modal kelma-delete-overlay";
+  overlay.innerHTML = `
+    <section class="kelma-project-dialog kelma-delete-dialog" role="alertdialog" aria-modal="true" aria-labelledby="kelmaAccountDeletionTitle" aria-describedby="kelmaAccountDeletionDescription">
+      <div class="kelma-project-modal-icon kelma-delete-icon" aria-hidden="true">!</div>
+      <h2 id="kelmaAccountDeletionTitle">حذف الحساب نهائياً؟</h2>
+      <p id="kelmaAccountDeletionDescription">سيؤدي ذلك إلى حذف حسابك وبياناته ومرفقاته. لا يمكن التراجع عن العملية بعد اكتمالها. اكتب DELETE وأدخل بريد حسابك للتأكيد.</p>
+      <form id="kelmaAccountDeletionForm">
+        <label for="kelmaAccountDeletionWord">اكتب DELETE للتأكيد</label>
+        <input id="kelmaAccountDeletionWord" name="confirmation" type="text" maxlength="6" autocomplete="off" autocapitalize="characters" required>
+        <label for="kelmaAccountDeletionEmail">بريد الحساب</label>
+        <input id="kelmaAccountDeletionEmail" name="email" type="email" autocomplete="email" required>
+        <p id="kelmaAccountDeletionStatus" role="status" aria-live="polite"></p>
+        <div class="kelma-project-modal-actions kelma-delete-actions">
+          <button type="button" class="kelma-project-cancel kelma-delete-cancel">إلغاء</button>
+          <button type="submit" class="kelma-delete-submit">حذف الحساب نهائياً</button>
+        </div>
+      </form>
+    </section>`;
+  document.body.appendChild(overlay);
+
+  const form = overlay.querySelector("#kelmaAccountDeletionForm");
+  const confirmationInput = overlay.querySelector("#kelmaAccountDeletionWord");
+  const emailInput = overlay.querySelector("#kelmaAccountDeletionEmail");
+  const status = overlay.querySelector("#kelmaAccountDeletionStatus");
+  const submit = form.querySelector('[type="submit"]');
+  const close = () => overlay.remove();
+
+  emailInput.value = ownerEmail;
+  overlay.querySelector(".kelma-delete-cancel").addEventListener("click", close);
+  overlay.addEventListener("click", event => {
+    if (event.target === overlay) close();
+  });
+  overlay.addEventListener("keydown", event => {
+    if (event.key === "Escape") close();
+  });
+
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (submit.disabled) return;
+    if (currentSession?.user?.id !== ownerUserId) {
+      status.textContent = "تغير الحساب؛ أُوقف الطلب لحماية بياناتك.";
+      return;
+    }
+    const confirmation = String(confirmationInput.value || "").trim();
+    const email = String(emailInput.value || "").trim();
+    if (confirmation !== "DELETE") {
+      status.textContent = "اكتب DELETE كما هي تماماً.";
+      confirmationInput.focus();
+      return;
+    }
+    if (email.toLowerCase() !== ownerEmail.toLowerCase()) {
+      status.textContent = "أدخل بريد الحساب الحالي كما هو.";
+      emailInput.focus();
+      return;
+    }
+
+    submit.disabled = true;
+    submit.textContent = "جارٍ تنفيذ الحذف الآمن…";
+    status.textContent = "يتم التحقق من الجلسة وبدء عملية الحذف القابلة للاستئناف.";
+    const completed = await requestAccountDeletion(confirmation, email);
+    if (completed) {
+      close();
+      return;
+    }
+    if (overlay.isConnected) {
+      submit.disabled = false;
+      submit.textContent = "إعادة المحاولة";
+      status.textContent = "لم تكتمل العملية. يمكنك إعادة المحاولة بعد مراجعة رسالة الحالة.";
+    }
+  });
+
+  requestAnimationFrame(() => confirmationInput.focus());
+}
+
 async function signOut() {
   if (!sb) return;
 
@@ -9436,7 +9522,7 @@ function renderSettingsPage() {
       '</section>' +
       (isDeveloperAdmin ? '<section class="settings-control-section settings-admin-section"><div class="settings-control-heading"><div><span class="settings-section-kicker">ADMIN TOOLS</span><h2>إدارة التطبيق</h2></div><span class="settings-section-mark">' + kelmaActionIcon('developer') + '</span></div><button type="button" class="settings-admin-entry" onclick="go(&quot;developer&quot;)"><span class="settings-admin-icon">' + kelmaActionIcon('developer') + '</span><span><strong>لوحة المطوّر</strong><small>مراقبة الأداء والخدمات وتشخيص النسخة التجريبية</small></span><b>‹</b></button></section>' : '') +
       (currentSession
-        ? '<section class="settings-control-section settings-account-actions"><div class="settings-control-heading"><div><span class="settings-section-kicker">ACCOUNT ACTIONS</span><h2>إدارة الحساب والبيانات</h2></div></div><div class="settings-data-export-card"><span class="settings-data-export-icon">' + kelmaActionIcon('download') + '</span><div class="settings-data-export-copy"><div class="settings-data-export-title"><strong>تصدير بياناتي</strong><span class="settings-data-export-format">نسختك من بياناتك</span></div><p>احتفظ بنسخة من مشاريعك ومحادثاتك ورسائلك، واختر الصيغة المناسبة لك.</p><small>JSON للبيانات التقنية · HTML للقراءة بسهولة</small></div><div class="settings-data-export-actions"><button type="button" id="kelmaExportJsonButton" onclick="exportKelmaAccountData(\'json\')">تصدير JSON <span>↓</span></button><button type="button" class="settings-export-html-button" id="kelmaExportHtmlButton" onclick="exportKelmaAccountData(\'html\')">تصدير HTML <span>↓</span></button></div></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف نهائي للمحادثات المحفوظة ومرفقاتها، ولا يمكن التراجع عنه.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف جميع المحادثات</button></div></section>'
+        ? '<section class="settings-control-section settings-account-actions"><div class="settings-control-heading"><div><span class="settings-section-kicker">ACCOUNT ACTIONS</span><h2>إدارة الحساب والبيانات</h2></div></div><div class="settings-data-export-card"><span class="settings-data-export-icon">' + kelmaActionIcon('download') + '</span><div class="settings-data-export-copy"><div class="settings-data-export-title"><strong>تصدير بياناتي</strong><span class="settings-data-export-format">نسختك من بياناتك</span></div><p>احتفظ بنسخة من مشاريعك ومحادثاتك ورسائلك، واختر الصيغة المناسبة لك.</p><small>JSON للبيانات التقنية · HTML للقراءة بسهولة</small></div><div class="settings-data-export-actions"><button type="button" id="kelmaExportJsonButton" onclick="exportKelmaAccountData(\'json\')">تصدير JSON <span>↓</span></button><button type="button" class="settings-export-html-button" id="kelmaExportHtmlButton" onclick="exportKelmaAccountData(\'html\')">تصدير HTML <span>↓</span></button></div></div><div class="settings-danger-card"><div class="settings-danger-copy"><strong>حذف جميع المحادثات</strong><p>حذف نهائي للمحادثات المحفوظة ومرفقاتها، ولا يمكن التراجع عنه.</p></div><button class="danger-button" onclick="deleteAllConversations()">حذف جميع المحادثات</button></div><div class="settings-danger-card settings-account-delete-card"><div class="settings-danger-copy"><strong>حذف الحساب نهائياً</strong><p>حذف الحساب وبياناته ومرفقاته بعد تأكيد إضافي والتحقق من تسجيل الدخول.</p></div><button class="danger-button" onclick="openAccountDeletionDialog()">حذف الحساب</button></div></section>'
         : '<section class="settings-login-feature"><span class="settings-login-feature-icon">' + kelmaActionIcon('account') + '</span><div><strong>احتفظ بمحادثاتك معك</strong><p>سجّل الدخول للوصول إلى محادثاتك المحفوظة من أجهزتك.</p></div><button type="button" onclick="go(&quot;login&quot;)">تسجيل الدخول</button></section>') +
       '<p class="settings-control-footer">كلمة AI <span>·</span> مساحة ذكية صُممت لتكون تجربتك أكثر سلاسة.</p>' +
       '</main>';
