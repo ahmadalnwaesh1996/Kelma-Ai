@@ -1425,7 +1425,7 @@ const createGuestImportId = guestImportTools?.createGuestImportId || (() => null
 const normalizeGuestTranscript = guestImportTools?.normalizeGuestTranscript || (() => []);
 const isGuestImportId = guestImportTools?.isGuestImportId || (() => false);
 const isGuestImportTranscriptComplete = guestImportTools?.isGuestImportTranscriptComplete || (() => false);
-const isGuestImportExpired = guestImportTools?.isGuestImportExpired || (() => true);
+const isGuestImportExpiredForApp = guestImportTools?.isGuestImportExpiredForApp || (() => true);
 
 function beginGuestAccountFlow(target = 'register') {
   if (!currentSession) {
@@ -1434,7 +1434,7 @@ function beginGuestAccountFlow(target = 'register') {
       let existing = null;
       try { existing = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null'); } catch {}
       const samePendingTranscript = isGuestImportId(existing?.importId) &&
-        !isGuestImportExpired(existing?.createdAt) &&
+        !isGuestImportExpiredForApp(existing?.createdAt) &&
         isGuestImportTranscriptComplete(normalizeGuestTranscript(existing?.messages), transcript);
       safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify({
         createdAt: samePendingTranscript ? Number(existing.createdAt) : Date.now(),
@@ -1457,7 +1457,7 @@ async function performPendingGuestConversationImport() {
   try {
     pending = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null');
   } catch { pending = null; }
-  if (pending && isGuestImportExpired(pending.createdAt)) {
+  if (pending && isGuestImportExpiredForApp(pending.createdAt)) {
     safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
     showNotice('انتهت صلاحية نسخة محادثة الزائر المحلية بعد سبعة أيام، وتم حذف النسخة المؤقتة من هذا الجهاز.');
     return false;
@@ -1586,7 +1586,7 @@ function cleanupExpiredPendingGuestImport() {
   if (!raw) return false;
   let pending = null;
   try { pending = JSON.parse(raw); } catch {}
-  if (pending && !isGuestImportExpired(pending.createdAt)) return false;
+  if (pending && !isGuestImportExpiredForApp(pending.createdAt)) return false;
   safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
   showNotice(pending
     ? 'انتهت صلاحية نسخة محادثة الزائر المحلية بعد سبعة أيام، وتم حذف النسخة المؤقتة من هذا الجهاز.'
