@@ -1580,6 +1580,20 @@ function importPendingGuestConversation() {
   return pendingGuestConversationImportPromise;
 }
 
+function cleanupExpiredPendingGuestImport() {
+  if (!guestImportTools) return false;
+  const raw = safeGetItem(GUEST_PENDING_IMPORT_KEY);
+  if (!raw) return false;
+  let pending = null;
+  try { pending = JSON.parse(raw); } catch {}
+  if (pending && !isGuestImportExpired(pending.createdAt)) return false;
+  safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
+  showNotice(pending
+    ? 'انتهت صلاحية نسخة محادثة الزائر المحلية بعد سبعة أيام، وتم حذف النسخة المؤقتة من هذا الجهاز.'
+    : 'تعذر قراءة نسخة محادثة الزائر المحلية، فتم حذف البيانات المؤقتة غير الصالحة.');
+  return true;
+}
+
 function requireSignedInForAttachments() {
   if (currentSession) return true;
   safeSetItem(GUEST_ATTACHMENT_LOGIN_KEY, '1');
@@ -11844,6 +11858,7 @@ async function initApp() {
   // resolved afterwards so a slow auth request cannot leave the page blank.
   try {
     render();
+    cleanupExpiredPendingGuestImport();
   } catch (error) {
     console.error('Initial render error:', error);
   }
