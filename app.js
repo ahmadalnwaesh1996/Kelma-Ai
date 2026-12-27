@@ -1420,14 +1420,42 @@ function dismissGuestSignupInvite() {
   render();
 }
 
+function createGuestImportId() {
+  try {
+    if (typeof crypto?.randomUUID === 'function') return crypto.randomUUID();
+  } catch {}
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, char => {
+    const random = Math.floor(Math.random() * 16);
+    return (char === 'x' ? random : (random & 3) | 8).toString(16);
+  });
+}
+
+function normalizeGuestTranscript(items) {
+  if (!Array.isArray(items)) return [];
+  const transcript = [];
+  let totalChars = 0;
+  for (const item of items) {
+    if (!['user', 'assistant'].includes(item?.role)) continue;
+    const content = String(item.content || '').trim();
+    if (!content) continue;
+    const safeContent = content.slice(0, 50000);
+    if (transcript.length >= 100 || totalChars + safeContent.length > 250000) break;
+    transcript.push({ role: item.role, content: safeContent });
+    totalChars += safeContent.length;
+  }
+  return transcript;
+}
+
 function beginGuestAccountFlow(target = 'register') {
   if (!currentSession) {
-    const transcript = messages
-      .filter(item => ['user', 'assistant'].includes(item.role) && String(item.content || '').trim())
-      .map(item => ({ role: item.role, content: String(item.content || '').slice(0, 50000) }));
+    const transcript = normalizeGuestTranscript(messages);
     if (transcript.length) {
+      let existing = null;
+      try { existing = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null'); } catch {}
       safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify({
-        createdAt: Date.now(),
+        createdAt: Number(existing?.createdAt) || Date.now(),
+        importId: /^[0-9a-f-]{36}$/i.test(existing?.importId || '') ? existing.importId : createGuestImportId(),
+        ownerUserId: existing?.ownerUserId || null,
         messages: transcript
       }));
     }
@@ -1441,54 +1469,87 @@ async function performPendingGuestConversationImport() {
   try {
     pending = JSON.parse(safeGetItem(GUEST_PENDING_IMPORT_KEY) || 'null');
   } catch { pending = null; }
-  const transcript = Array.isArray(pending?.messages)
-    ? pending.messages.filter(item => ['user', 'assistant'].includes(item?.role) && String(item.content || '').trim())
-    : [];
+  const transcript = normalizeGuestTranscript(pending?.messages);
   if (!transcript.length) return false;
 
   const ownerUserId = getCurrentUserId();
   if (!ownerUserId) return false;
-  // Bind a guest transcript to the first account that starts importing it.
-  // A failed or interrupted import must never be silently claimed by another account.
   if (pending.ownerUserId && pending.ownerUserId !== ownerUserId) {
     showNotice('هذه محادثة زائر مرتبطة بحساب آخر. سجّل الدخول بالحساب الذي بدأت به عملية الحفظ لإكمال الاستيراد.');
     return false;
   }
-  if (!pending.ownerUserId) {
-    pending.ownerUserId = ownerUserId;
-    safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify(pending));
-  }
+
+  const importId = /^[0-9a-f-]{36}$/i.test(pending.importId || '') ? pending.importId : createGuestImportId();
+  pending = { ...pending, importId, ownerUserId, messages: transcript };
+  safeSetItem(GUEST_PENDING_IMPORT_KEY, JSON.stringify(pending));
+
   let conversationId = null;
   const assertImportContext = () => {
     if (getCurrentUserId() !== ownerUserId) {
       throw new DOMException('تغير الحساب أثناء استيراد محادثة الزائر؛ أوقفنا العملية.', 'AbortError');
     }
   };
-  try {
-    const firstPrompt = transcript.find(item => item.role === 'user')?.content || 'محادثة زائر';
-    const { data, error } = await sb.from('conversations')
-      .insert({ user_id: ownerUserId, title: makeConversationTitle(firstPrompt, []) || 'محادثة سابقة' })
-      .select('id').single();
-    if (error) throw error;
-    conversationId = data.id;
-    assertImportContext();
 
-    for (const item of transcript) {
-      await insertMessageRow({
-        conversation_id: conversationId,
-        role: item.role,
-        content: String(item.content || ''),
-        attachments: []
-      });
+  try {
+    // Recover an earlier attempt with the same stable import ID before creating another conversation.
+    const { data: existingRows, error: lookupError } = await sb.from('conversations')
+      .select('id').eq('user_id', ownerUserId)
+      .contains('metadata', { guest_import_id: importId }).limit(2);
+    if (lookupError) throw lookupError;
+    if (Array.isArray(existingRows) && existingRows.length > 1) {
+      throw new Error('تعذر التحقق من نسخة استيراد الزائر الفريدة.');
+    }
+
+    if (existingRows?.length === 1) {
+      conversationId = existingRows[0].id;
+      const { data: existingMessages, error: messagesError } = await sb.from('messages')
+        .select('role,content').eq('conversation_id', conversationId).order('created_at', { ascending: true });
+      if (messagesError) throw messagesError;
+      const isComplete = Array.isArray(existingMessages) &&
+        existingMessages.length === transcript.length &&
+        existingMessages.every((row, index) =>
+          row.role === transcript[index].role && row.content === transcript[index].content
+        );
+      if (!isComplete) {
+        const { data: deletedRows, error: deleteError } = await sb.from('conversations')
+          .delete().eq('id', conversationId).eq('user_id', ownerUserId).select('id');
+        if (deleteError || !Array.isArray(deletedRows) || !deletedRows.some(row => row.id === conversationId)) {
+          throw new Error('تعذر تنظيف محاولة الاستيراد السابقة بأمان.');
+        }
+        conversationId = null;
+      }
+    }
+
+    if (!conversationId) {
+      const firstPrompt = transcript.find(item => item.role === 'user')?.content || 'محادثة زائر';
+      const { data, error } = await sb.from('conversations')
+        .insert({
+          user_id: ownerUserId,
+          title: makeConversationTitle(firstPrompt, []) || 'محادثة سابقة',
+          metadata: { guest_import_id: importId, guest_import_version: 1 }
+        })
+        .select('id').single();
+      if (error) throw error;
+      conversationId = data.id;
       assertImportContext();
+
+      for (const item of transcript) {
+        await insertMessageRow({
+          conversation_id: conversationId,
+          role: item.role,
+          content: item.content,
+          attachments: []
+        });
+        assertImportContext();
+      }
     }
 
     assertImportContext();
     currentConversationId = conversationId;
-    messages = transcript.map(item => ({ role: item.role, content: String(item.content || ''), attachments: [] }));
+    messages = transcript.map(item => ({ role: item.role, content: item.content, attachments: [] }));
     conversationHistory = transcript.map(item => ({
       role: item.role === 'assistant' ? 'model' : 'user',
-      text: String(item.content || '')
+      text: item.content
     }));
     safeRemoveItem(GUEST_PENDING_IMPORT_KEY);
     await loadSavedConversations(false);
@@ -1496,7 +1557,7 @@ async function performPendingGuestConversationImport() {
     showNotice('تم حفظ محادثتك السابقة في حسابك بنجاح.');
     return true;
   } catch (error) {
-    console.error('Guest conversation import error:', error);
+    console.warn('Guest conversation import failed:', error?.name || 'Error');
     let cleanupFailed = false;
     if (conversationId && getCurrentUserId() === ownerUserId) {
       try {
@@ -1505,11 +1566,9 @@ async function performPendingGuestConversationImport() {
           .select('id');
         if (cleanupError || !Array.isArray(deletedRows) || !deletedRows.some(row => row.id === conversationId)) {
           cleanupFailed = true;
-          console.error('Guest conversation partial cleanup could not be confirmed:', cleanupError || 'No matching conversation row was deleted.');
         }
-      } catch (cleanupError) {
+      } catch {
         cleanupFailed = true;
-        console.error('Guest conversation partial cleanup failed:', cleanupError);
       }
     }
     if (getCurrentUserId() === ownerUserId) {
@@ -1524,15 +1583,9 @@ async function performPendingGuestConversationImport() {
 let pendingGuestConversationImportPromise = null;
 
 function importPendingGuestConversation() {
-  if (pendingGuestConversationImportPromise) {
-    return pendingGuestConversationImportPromise;
-  }
-
+  if (pendingGuestConversationImportPromise) return pendingGuestConversationImportPromise;
   pendingGuestConversationImportPromise = performPendingGuestConversationImport()
-    .finally(() => {
-      pendingGuestConversationImportPromise = null;
-    });
-
+    .finally(() => { pendingGuestConversationImportPromise = null; });
   return pendingGuestConversationImportPromise;
 }
 
