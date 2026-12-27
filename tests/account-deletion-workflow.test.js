@@ -83,3 +83,23 @@ test("completed operations are idempotent and do not rerun destructive actions",
   assert.equal(result.completed, true);
   assert.deepEqual(h.calls, ["get:completed"]);
 });
+
+test("workflow stops if the durable journal refuses a stage transition", async () => {
+  const calls = [];
+  const journal = {
+    async getWorker() {
+      calls.push("get");
+      return { operation_id: operationId, user_id: userId, stage: "requested" };
+    },
+    async advance() { calls.push("advance"); return false; },
+    async recordFailure() { calls.push("failure"); return true; }
+  };
+  const deletionService = {
+    async cleanupStorage() { calls.push("storage"); return { deletedStorageObjects: 1 }; },
+    async cleanupData() { calls.push("data"); },
+    async deleteAuthUser() { calls.push("auth"); }
+  };
+  const workflow = createAccountDeletionWorkflow({ journal, deletionService });
+  await assert.rejects(workflow.resume(operationId, capability), /transition was not confirmed/);
+  assert.deepEqual(calls, ["get", "advance", "failure"]);
+});
