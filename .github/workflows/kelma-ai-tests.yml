@@ -99,3 +99,11 @@ jobs:
           PGPASSWORD: postgres
         run: |
           psql --host 127.0.0.1 --username postgres --dbname kelma_test --set ON_ERROR_STOP=1 --file tests/postgres/account-deletion-migration.sql
+      - name: Verify deletion/write advisory-lock race
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGDATABASE: kelma_test
+          PGPASSWORD: postgres
+        run: bash tests/postgres/account-deletion-lock-race.sh
