@@ -83,11 +83,12 @@ test("status and stage changes are bound to the operation capability", async () 
   const status = await journal.get(operationId, token);
   assert.equal(status.stage, "storage_cleanup");
   await journal.advance(operationId, token, "storage_cleanup", "data_cleanup");
-  await journal.recordFailure(operationId, token, "STORAGE_DELETE");
+  await journal.recordFailure(operationId, token, "storage_cleanup", "STORAGE_DELETE");
   assert.equal(calls.length, 3);
   for (const call of calls) assert.equal(call.body.p_capability_hash, hashCapability(token));
   assert.equal(calls[1].body.p_expected_stage, "storage_cleanup");
   assert.equal(calls[1].body.p_next_stage, "data_cleanup");
+  assert.equal(calls[2].body.p_expected_stage, "storage_cleanup");
   assert.equal(calls[2].body.p_error_stage, "STORAGE_DELETE");
 });
 
