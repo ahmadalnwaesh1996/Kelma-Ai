@@ -3094,7 +3094,20 @@ async function initializeGoogleIdentityButton() {
   }
 }
 async function requestAccountDeletion(confirmation, email) {
-  if (!sb || !currentSession?.user?.id) {
+  const pendingKey = 'kelma.accountDeletion.pending.v1';
+  let pending = null;
+  try {
+    const stored = window.sessionStorage?.getItem(pendingKey);
+    if (stored) {
+      const parsed = JSON.parse(stored);
+      if (parsed && typeof parsed.operationId === 'string' &&
+          typeof parsed.capability === 'string' && typeof parsed.userId === 'string') {
+        pending = parsed;
+      }
+    }
+  } catch {}
+
+  if (!pending && (!sb || !currentSession?.user?.id)) {
     showNotice('سجّل الدخول أولاً لطلب حذف الحساب.');
     return false;
   }
@@ -3103,23 +3116,51 @@ async function requestAccountDeletion(confirmation, email) {
     return false;
   }
 
-  const userId = currentSession.user.id;
+  const userId = pending?.userId || currentSession.user.id;
   try {
-    const headers = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
-    const response = await fetch(API_URL + '/api/account/delete', {
+    if (!pending) {
+      const startHeaders = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
+      const startResponse = await fetch(API_URL + '/api/account/delete/start', {
+        method: 'POST',
+        headers: startHeaders,
+        body: JSON.stringify({ confirmation, email }),
+        cache: 'no-store'
+      });
+      let startResult = {};
+      try { startResult = await startResponse.json(); } catch {}
+      if (!startResponse.ok || !startResult?.operationId || !startResult?.capability) {
+        throw new Error(startResult?.error || 'تعذر بدء عملية حذف الحساب.');
+      }
+
+      pending = {
+        operationId: String(startResult.operationId),
+        capability: String(startResult.capability),
+        userId
+      };
+      try {
+        window.sessionStorage?.setItem(pendingKey, JSON.stringify(pending));
+      } catch {
+        throw new Error('تعذر حفظ رمز استئناف الحذف بأمان في هذه الجلسة. لم يبدأ حذف البيانات؛ تحقق من إعدادات تخزين المتصفح وحاول مجدداً.');
+      }
+    }
+
+    const resumeHeaders = await getApiAuthHeaders({
+      'Content-Type': 'application/json',
+      'X-Account-Deletion-Capability': pending.capability
+    });
+    const response = await fetch(API_URL + '/api/account/delete/resume', {
       method: 'POST',
-      headers,
-      body: JSON.stringify({ confirmation, email }),
+      headers: resumeHeaders,
+      body: JSON.stringify({ operationId: pending.operationId }),
       cache: 'no-store'
     });
     let result = {};
     try { result = await response.json(); } catch {}
     if (!response.ok || result?.success !== true) {
-      throw new Error(result?.error || 'تعذر إكمال حذف الحساب.');
+      throw new Error(result?.error || 'لم تكتمل عملية حذف الحساب. احتفظ برمز الاستئناف وحاول مرة أخرى.');
     }
 
-    // The server has confirmed deletion. Purge only this account's local data;
-    // preserve global appearance/language preferences and unrelated guest data.
+    // The durable server journal confirms Auth deletion. Purge only this account's local data.
     let localStorageRef = null;
     let sessionStorageRef = null;
     try { localStorageRef = window.localStorage; } catch {}
@@ -3132,15 +3173,16 @@ async function requestAccountDeletion(confirmation, email) {
       clearCurrentTabState: stillDeletingAccountIsActive
     });
     if (!cleanup?.cleared) {
-      throw new Error('تم حذف الحساب من الخادم، لكن تعذر تأكيد تنظيف البيانات المحلية. امسح بيانات الموقع من إعدادات المتصفح.');
+      throw new Error('تم حذف الحساب من الخادم، لكن تعذر تأكيد تنظيف البيانات المحلية. أعد المحاولة لتنظيف بيانات هذا الحساب.');
     }
 
+    try { window.sessionStorage?.removeItem(pendingKey); } catch {}
     if (currentSession?.user?.id === userId) {
       const { error } = await sb.auth.signOut({ scope: 'local' });
       if (error) {
         currentSession = null;
         clearAttachmentUrlCaches();
-        showNotice('تم حذف الحساب من الخادم وتنظيف بياناته المحلية، لكن تعذر إنهاء الجلسة محلياً. أعد تحميل الصفحة.');
+        showNotice('تم حذف الحساب وتنظيف بياناته المحلية، لكن تعذر إنهاء الجلسة محلياً. أعد تحميل الصفحة.');
         window.location.reload();
         return true;
       }
