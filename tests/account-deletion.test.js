@@ -1,0 +1,63 @@
+"use strict";
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  readJwtAuthTime, isRecentAuthToken, isAccountDeletionConfirmationValid, createAccountDeletionService
+} = require("../account-deletion");
+const makeToken = payload => "header." + Buffer.from(JSON.stringify(payload)).toString("base64url") + ".signature";
+const response = (status, body = []) => ({ ok: status >= 200 && status < 300, status, json: async () => body });
+
+test("requires a recent verified authentication timestamp", () => {
+  const now = 2_000_000_000_000;
+  const recent = makeToken({ auth_time: Math.floor((now - 5 * 60 * 1000) / 1000) });
+  const stale = makeToken({ auth_time: Math.floor((now - 11 * 60 * 1000) / 1000) });
+  const future = makeToken({ auth_time: Math.floor((now + 5 * 60 * 1000) / 1000) });
+  assert.equal(readJwtAuthTime(recent), Math.floor((now - 5 * 60 * 1000) / 1000));
+  assert.equal(isRecentAuthToken(recent, now), true);
+  assert.equal(isRecentAuthToken(stale, now), false);
+  assert.equal(isRecentAuthToken(future, now), false);
+  assert.equal(isRecentAuthToken("not-a-jwt", now), false);
+});
+test("requires exact destructive confirmation and the signed-in email", () => {
+  assert.equal(isAccountDeletionConfirmationValid({ confirmation: "DELETE", email: "User@Example.com" }, "user@example.com"), true);
+  assert.equal(isAccountDeletionConfirmationValid({ confirmation: "delete", email: "user@example.com" }, "user@example.com"), false);
+  assert.equal(isAccountDeletionConfirmationValid({ confirmation: "DELETE", email: "other@example.com" }, "user@example.com"), false);
+});
+test("recursively removes owned Storage objects before feedback and Auth records", async () => {
+  const calls = [];
+  let deleted = false;
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const fetchImpl = async (url, options = {}) => {
+    const body = options.body ? JSON.parse(options.body) : null;
+    calls.push({ url, method: options.method || "GET", body });
+    if (url.includes("/storage/v1/object/list/")) {
+      if (deleted) return response(200, []);
+      return response(200, body.prefix === userId
+        ? [{ name: "conversation-1", id: null, metadata: null }]
+        : [{ name: "attachment.pdf", id: "object-id", metadata: { size: 12 } }]);
+    }
+    if (url.includes("/storage/v1/object/") && options.method === "DELETE") { deleted = true; return response(200, {}); }
+    if (url.includes("/rest/v1/kelma_feedback_submissions")) return response(204);
+    if (url.includes("/auth/v1/admin/users/")) return response(200, {});
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({ supabaseUrl: "https://example.supabase.co", serviceRoleKey: "server-only-secret", fetchImpl });
+  const result = await service.deleteAccount(userId);
+  assert.deepEqual(result, { deletedStorageObjects: 1 });
+  assert.deepEqual(calls.map(call => call.method), ["POST", "POST", "DELETE", "POST", "DELETE", "DELETE"]);
+  assert.ok(calls.at(-1).url.includes("/auth/v1/admin/users/" + userId));
+});
+test("stops before feedback and Auth deletion when Storage removal fails", async () => {
+  const calls = [];
+  const userId = "123e4567-e89b-42d3-a456-426614174000";
+  const fetchImpl = async (url, options = {}) => {
+    calls.push(url);
+    if (url.includes("/storage/v1/object/list/")) return response(200, [{ name: "conversation-1", id: null, metadata: null }]);
+    if (url.includes("/storage/v1/object/") && options.method === "DELETE") return response(500);
+    throw new Error("Unexpected request");
+  };
+  const service = createAccountDeletionService({ supabaseUrl: "https://example.supabase.co", serviceRoleKey: "server-only-secret", fetchImpl });
+  await assert.rejects(service.deleteAccount(userId), /Storage deletion returned/);
+  assert.equal(calls.some(url => url.includes("/rest/v1/kelma_feedback_submissions")), false);
+  assert.equal(calls.some(url => url.includes("/auth/v1/admin/users/")), false);
+});
