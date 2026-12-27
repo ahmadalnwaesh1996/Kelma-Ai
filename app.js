@@ -11,8 +11,6 @@
 
 const view = document.getElementById('view');
 const picker = document.getElementById('filePicker');
-const galleryPicker = document.getElementById('galleryPicker');
-const cameraPicker = document.getElementById('cameraPicker');
 
 const SUPABASE_URL =
   'https://dpnodnnlxbjjxqmgjwuq.supabase.co';
