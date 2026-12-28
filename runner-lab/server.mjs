@@ -27,7 +27,7 @@ function createServer(role) {
       const url = new URL(req.url, `http://${HOST}:${port}`);
       const requested = url.pathname === '/' ? (isParent ? '/parent.html' : '/runner.html') : url.pathname;
       const allowed = isParent
-        ? new Set(['/parent.html', '/parent.js', '/protocol-state.mjs'])
+        ? new Set(['/parent.html', '/parent.js', '/protocol-state.mjs', '/navigation-target.html'])
         : new Set(['/runner.html', '/runner.js', '/worker-probe.js']);
       if (!allowed.has(requested)) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
@@ -63,5 +63,5 @@ function createServer(role) {
 
 createServer('parent');
 createServer('runner');
-console.log('Local handshake and fixed Worker CSP probe. No user code execution.');
+console.log('Local handshake, fixed Worker CSP, and top-navigation probes. No user code execution.');
 console.log('Press Ctrl+C to stop both local servers.');
