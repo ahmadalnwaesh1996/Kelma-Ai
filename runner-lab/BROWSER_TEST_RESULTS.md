@@ -2,15 +2,25 @@
 
 Date: 2026-12-28
 Branch: `runner-isolated`
-Environment: local Termux Node.js server and Android Chrome
-Scope: fixed handshake and policy probes only; no submitted code was provided or executed.
+Environment: local Termux Node.js server and Android Chrome on a phone
+Scope: fixed handshake, cross-origin boundary, Worker CSP, and one fixed top-navigation probe only; no submitted code was provided or executed.
 
-## Results observed
+## Latest automated checks
+
+- `node --check runner-lab/runner.js`: completed without a syntax error; the follow-up shell status was `0`.
+- `node --check runner-lab/server.mjs`: completed without a syntax error; the combined command returned shell status `0`.
+- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 34 passed, 0 failed, 0 cancelled, 0 skipped.
+- The test run reported a duration of approximately 542 ms.
+
+## Results observed in Android Chrome
 
 ### Parent / iframe handshake
 
-- Parent reported: `PASS: READY accepted from the exact iframe window and expected origin.`
-- Child reported that the READY message was sent to the configured parent origin.
+The parent page reported:
+
+```text
+PASS: READY accepted from the exact iframe window and expected origin.
+```
 
 ### Parent DOM and storage boundary
 
@@ -26,41 +36,50 @@ These are the expected cross-origin denial outcomes for the three fixed, read-on
 
 ### Fixed Worker CSP probes
 
+The parent page attributed the probes as follows:
+
+```text
+fetch: CSP_BLOCKED (connect-src)
+xhr: CSP_BLOCKED (connect-src)
+websocket: CSP_BLOCKED (connect-src)
+eventsource: CSP_BLOCKED (connect-src)
+remote-module-import: CSP_BLOCKED (script-src-elem)
+```
+
+The child-frame summary also reported all five probe names as `CSP_BLOCKED`.
+
+### Fixed top-navigation probe
+
 The child frame reported:
 
 ```text
-fetch: CSP_BLOCKED
-xhr: CSP_BLOCKED
-websocket: CSP_BLOCKED
-eventsource: CSP_BLOCKED
-remote-module-import: CSP_BLOCKED
+Top-navigation probe: ATTEMPTING fixed local sentinel; inspect the parent URL and browser console.
+Probe raised SecurityError; verify the parent stayed here and inspect the browser console before recording PASS.
 ```
 
-An earlier parent-page output attributed the first four network probes to `connect-src` and the remote module import to `script-src-elem`. The child-frame summary displayed the result names without directive attribution.
+The tester confirmed that the top-level Chrome address remained `http://127.0.0.1:4173/` and the parent page remained visible. The tester uses Chrome on a phone only and could not provide browser-console evidence.
 
-### Local automated checks
-
-- `node --check runner-lab/runner.js`: completed without a syntax error.
-- `git diff --check`: completed without whitespace errors.
-- `node --test runner-lab/protocol-state.test.mjs`: 24 passed, 0 failed.
+**Recorded outcome: INCONCLUSIVE (not PASS).** The caught `SecurityError` and unchanged parent URL are useful observations, but without browser-console evidence they do not satisfy the navigation test's PASS criteria. The sentinel was not reported as the top-level page.
 
 ## Interpretation
 
-The observed run supports these limited conclusions for the tested Android Chrome session:
+The observed run supports these limited conclusions for this tested Android Chrome session:
 
 - the fixed READY handshake passed its exact iframe-window and expected-origin checks;
 - the three tested cross-origin parent DOM/storage accesses were denied;
-- the five fixed Worker policy probes were reported as blocked by CSP;
-- the protocol-state test file passed all 24 tests.
+- the five fixed Worker policy probes were reported as blocked by CSP, with the parent output attributing the relevant directives;
+- the latest combined automated test command passed all 34 tests;
+- the fixed top-navigation attempt raised `SecurityError`, and the parent URL remained unchanged, but the navigation gate remains INCONCLUSIVE because no browser-console evidence was available.
 
 These results are not a certification or proof that a future arbitrary-code execution service is safe. They do not establish CPU or memory isolation, resistance to resource exhaustion, execution time limits, reliable cancellation, navigation/popup/download restrictions, data-exfiltration resistance, or behavior across other browsers and devices.
 
-## Explicitly not tested
+## Explicitly not tested or not established
 
 - execution of user-provided code (intentionally absent);
 - CPU, memory, process, or filesystem isolation and exhaustion;
 - timeout enforcement and cancellation under load;
-- navigation, popups, downloads, or other browser escape surfaces;
+- conclusive sandbox enforcement for top-level navigation;
+- popups, downloads, form submission, self-navigation, redirects, or other browser escape surfaces;
 - hostile-code attempts against a future runtime;
 - cross-browser compatibility or production deployment behavior.
 
