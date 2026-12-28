@@ -41,6 +41,7 @@ for (const pair of files) {
   }
   if (source === 'runner.js') {
     content = content.replaceAll("'http://127.0.0.1:4173'", JSON.stringify(parentOrigin));
+    content = content.replaceAll("'http://127.0.0.1:4173/navigation-target.html'", JSON.stringify(parentOrigin + '/navigation-target.html'));
     if (content.includes('127.0.0.1')) throw new Error('Unreplaced loopback origin in runner.js');
   }
   if (source === 'worker-probe.js') {
