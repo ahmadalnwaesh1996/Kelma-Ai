@@ -2424,7 +2424,12 @@ app.get("/health", (req, res) => {
 
 // Readiness keeps the HTTP status contract without exposing provider configuration details.
 app.get("/ready", (req, res) => {
-  const ready = getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0;
+  const freeModeEnabled = process.env.FREE_MODE !== "false";
+  const ready = freeModeEnabled
+    ? process.env.CLOUDFLARE_FREE_PLAN_CONFIRMED === "true" &&
+      Boolean(String(process.env.CLOUDFLARE_ACCOUNT_ID || "").trim()) &&
+      Boolean(String(process.env.CLOUDFLARE_API_TOKEN || "").trim())
+    : getGeminiKeys().length > 0 || getOpenRouterKeys().length > 0 || getGroqKeys().length > 0;
   res.setHeader("Cache-Control", "no-store");
   return res.status(ready ? 200 : 503).json({
     status: ready ? "ready" : "not_ready"
