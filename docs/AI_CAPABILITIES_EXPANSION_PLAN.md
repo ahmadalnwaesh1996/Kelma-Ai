@@ -175,3 +175,12 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Keep `FREE_MODE` enabled and do not configure a paid fallback. Cloudflare free-plan eligibility, account-level quota behavior, and the active service's environment variables still require independent verification before claiming live availability.
 - The current test service's Render branch was previously observed pointing at `ai-agent-agency-foundation`, not `auth-integration`; therefore commits on this branch are not proof that the test URL is running these changes.
 - No runtime source, user interface, database, credentials, service configuration, or deployment was changed during this review.
+
+## Video, voice, and code-execution capability audit (28 December 2026)
+
+- Video analysis source exists, but `POST /api/video/analyze` explicitly returns HTTP 503 whenever `FREE_MODE` is not `false`, or `VIDEO_ANALYSIS_ENABLED` is not `true`. When enabled, it uploads the video to Gemini Files API, processes it with Gemini, and attempts remote deletion in a `finally` block. It is therefore deliberately unavailable in free mode; it is not a verified free feature.
+- The video budget is process-local (default three per UTC day) and is not a durable global quota. The route requires an authenticated user, validates file type/signature and a 15 MiB maximum, and clears the in-memory upload buffer after processing.
+- Browser voice input/output is implemented through Web Speech API (`SpeechRecognition` / `webkitSpeechRecognition` and `speechSynthesis`) in `app.js`. This is browser/device-dependent and does not constitute server-side speech recognition, a hosted voice model, or a guaranteed cross-browser voice service.
+- The recursive repository source tree contains no dedicated sandbox/code-execution implementation or isolated execution service. Do not advertise safe arbitrary code execution as available.
+- No free-form video-generation implementation was found in the reviewed source paths; do not advertise video generation as implemented.
+- These are source inspections only. No video or voice provider request was made, no code was executed in a user-facing sandbox, and no credentials or service settings were changed.
