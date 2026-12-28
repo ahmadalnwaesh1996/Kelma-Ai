@@ -184,3 +184,12 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - The recursive repository source tree contains no dedicated sandbox/code-execution implementation or isolated execution service. Do not advertise safe arbitrary code execution as available.
 - No free-form video-generation implementation was found in the reviewed source paths; do not advertise video generation as implemented.
 - These are source inspections only. No video or voice provider request was made, no code was executed in a user-facing sandbox, and no credentials or service settings were changed.
+
+## Search and file-processing free-mode audit (28 December 2026)
+
+- Tavily search explicitly rejects requests while `FREE_MODE` is enabled. Exa's `searchExa` adapter independently rejects free-mode requests with HTTP 503 until a verified free quota is configured. `searchWithProviders` may schedule both adapters, but both fail closed; it does not switch to a paid provider. Tavily page extraction returns `null` in free mode.
+- No verified free search provider is wired into `POST /api/search`; therefore direct web search is not currently available in the all-free configuration. Do not describe it as operational in free mode.
+- PDF text extraction, DOCX raw-text extraction, TXT reading, and XLS/XLSX parsing run locally in the server using installed libraries. These paths do not require a remote AI provider, subject to existing authentication, upload, parser, and size limits.
+- Image OCR and scanned-PDF OCR call the shared `askGemini` engine. In free mode that engine routes to the Cloudflare text adapter, which rejects inline image/multimodal parts with HTTP 415 rather than silently dropping them. Thus image OCR and scanned-PDF OCR are not currently functional in free mode, even though the routes and UI exist.
+- The local text extraction path remains usable, but any later AI analysis of extracted text is still subject to Cloudflare free-plan confirmation, account quota, and model availability. No free-plan eligibility or live provider operation was verified in this source audit.
+- No code, UI, database, credentials, environment variables, or deployment were changed in this audit.
