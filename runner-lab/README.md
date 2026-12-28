@@ -4,10 +4,10 @@ This directory is outside Render's configured `runner-site/` root. It is not dep
 
 ## Node.js tests
 
-Requires Node.js 22 or newer. No dependencies:
+Requires Node.js 22 or newer. No dependencies. The watchdog lifecycle test uses an injected deterministic timer; it verifies timeout termination, one-shot behavior, and cleanup on successful completion without waiting 10 seconds:
 
 ```sh
-node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs
+node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs runner-lab/worker-watchdog.test.mjs
 ```
 
 ## Real browser handshake and navigation probes (manual)
@@ -78,3 +78,13 @@ server allowlists exactly one static sentinel page. The runner has one fixed
 hard-coded navigation target; no URL comes from user input or message data.
 The latest recorded outcome is a LIMITED PASS for that fixed probe only; it
 does not establish that every browser navigation or escape path is blocked.
+
+
+## Fixed Worker watchdog test
+
+The browser runner imports a small watchdog lifecycle module. Its unit tests
+inject a deterministic timer and fake Worker so they can assert that timeout
+terminates the Worker exactly once, reports timeout exactly once, and that a
+successful completion clears the timer. These tests do not wait in real time
+and do not replace a real-browser integration test. The watchdog applies only
+to the fixed CSP diagnostic Worker; it does not execute or time user code.
