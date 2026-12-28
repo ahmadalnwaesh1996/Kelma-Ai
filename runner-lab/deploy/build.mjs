@@ -1,5 +1,5 @@
 import { readFile, rm, mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -24,7 +24,8 @@ if (parentOrigin === runnerOrigin) throw new Error('PARENT_ORIGIN and RUNNER_ORI
 
 const defaultOut = join(ROOT, 'deploy', target === 'parent' ? 'dist-parent' : 'dist-runner');
 const outDir = resolve(process.env.OUT_DIR || defaultOut);
-if (outDir === ROOT) throw new Error('OUT_DIR must be a dedicated output directory, not the source directory');
+const deployRoot = resolve(ROOT, 'deploy');
+if (!outDir.startsWith(deployRoot + sep)) throw new Error('OUT_DIR must be inside runner-lab/deploy to prevent deleting unrelated files');
 
 const files = target === 'parent'
   ? [['parent.html', 'index.html'], ['parent.js', 'parent.js'], ['protocol-state.mjs', 'protocol-state.mjs'], ['frame-session.mjs', 'frame-session.mjs'], ['navigation-target.html', 'navigation-target.html']]
