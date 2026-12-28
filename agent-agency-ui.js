@@ -101,9 +101,9 @@
     const taskMarkup = results.map(item => {
       const status = item.status || 'unknown';
       const statusText = status === 'completed' ? 'مكتملة' : status === 'failed' ? 'تعذرت' : status === 'blocked' ? 'متوقفة بسبب اعتماد سابق' : status;
-      return '<article class="ka-task"><strong>' + escapeHtml(item.title || item.agent || 'مهمة') + ' · ' + escapeHtml(statusText) + '</strong><p>' + escapeHtml(item.output || item.error || 'لا توجد تفاصيل إضافية.') + '</p></article>';
+      const detail = item.output || item.error || (item.errorCode ? 'رمز الحالة: ' + item.errorCode : 'لا توجد تفاصيل إضافية.');\n      return '<article class="ka-task"><strong>' + escapeHtml(item.title || item.agent || 'مهمة') + ' · ' + escapeHtml(statusText) + '</strong><p>' + escapeHtml(detail) + '</p></article>';
     }).join('');
-    const finalText = agency.finalAnswer || agency.summary || '';
+    const summary = agency.summary && typeof agency.summary === 'object' ? agency.summary : null;\n    const summaryText = summary ? 'إجمالي المهام: ' + Number(summary.total || 0) + ' · مكتملة: ' + Number(summary.completed || 0) + ' · متعثرة: ' + Number(summary.failed || 0) + ' · متوقفة: ' + Number(summary.blocked || 0) : '';\n    const finalText = typeof agency.finalAnswer === 'string' && agency.finalAnswer.trim() ? agency.finalAnswer : summaryText;
     host.innerHTML = taskMarkup + (finalText ? '<section class="ka-final"><h3>الخلاصة النهائية</h3><p>' + escapeHtml(finalText) + '</p></section>' : '');
     if (!taskMarkup && !finalText) host.innerHTML = '<p>اكتمل الطلب دون محتوى قابل للعرض.</p>';
   }
