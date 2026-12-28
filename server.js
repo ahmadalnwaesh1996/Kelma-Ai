@@ -18,6 +18,7 @@ const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 const { createPresentationBuffer } = require("./pptx-generator");
 const { decodeImageData, requestGeminiImage, createImageBudgetGuard } = require("./image-generation");
+const { MAX_VIDEO_BYTES, ALLOWED_VIDEO_MIME, validateVideoBuffer, analyzeVideoWithGemini, createVideoBudgetGuard } = require("./video-analysis");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
@@ -35,6 +36,7 @@ const tavilyKeys = createApiKeyRotator();
 
 const app = express();
 const imageGenerationBudget = createImageBudgetGuard({ limit: 5 });
+const videoAnalysisBudget = createVideoBudgetGuard({ limit: 3 });
 
 // Render runs the app behind a reverse proxy.
 // Trust only the nearest proxy so rate limiting can use the forwarded client IP.
@@ -374,6 +376,14 @@ const agencyLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "تم بلوغ الحد المؤقت لتشغيل وكالة المساعدين. حاول بعد قليل." }
+});
+
+const videoAnalysisLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: 1,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ الحد اليومي لتحليل الفيديو من هذا الاتصال. حاول غداً." }
 });
 
 const imageGenerationLimiter = rateLimit({
@@ -2342,6 +2352,12 @@ function inspectOfficeArchive(buffer, expectedMainFile) {
   });
 }
 
+const videoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_VIDEO_BYTES, files: 1, fields: 2, parts: 3 },
+  fileFilter: (req, file, cb) => ALLOWED_VIDEO_MIME.has(file.mimetype) ? cb(null, true) : cb(new Error("نوع الفيديو غير مدعوم."))
+});
+
 const upload = multer({
   storage: aggregateLimitedMemoryStorage,
 
@@ -3580,6 +3596,63 @@ app.post("/api/agency/execute", guestQuotaMiddleware, agencyLimiter, chatLimiter
 });
 
 
+
+
+app.post("/api/video/analyze", requireAuthenticatedUser, (req, res, next) => {
+  if (process.env.VIDEO_ANALYSIS_ENABLED !== "true") {
+    return res.status(503).json({ error: "تحليل الفيديو متوقف حالياً حتى يتم ضبط سقف الإنفاق وتفعيله بأمان." });
+  }
+  return next();
+}, videoAnalysisLimiter, videoUpload.single("video"), async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  const file = req.file;
+  if (!file || !prompt || prompt.length > 1500) {
+    if (file?.buffer) file.buffer.fill(0);
+    return res.status(400).json({ error: "أرفق فيديو صالحاً واكتب طلب تحليل لا يتجاوز 1500 حرف." });
+  }
+  try {
+    validateVideoBuffer(file.buffer, file.mimetype);
+  } catch {
+    file.buffer.fill(0);
+    return res.status(400).json({ error: "محتوى الفيديو لا يطابق نوع الملف أو يتجاوز الحجم المسموح." });
+  }
+  const keys = getGeminiKeys();
+  if (!keys.length) {
+    file.buffer.fill(0);
+    return res.status(503).json({ error: "مفتاح Gemini غير مضبوط على الخادم." });
+  }
+  if (!videoAnalysisBudget.reserve()) {
+    file.buffer.fill(0);
+    return res.status(429).json({ error: "تم بلوغ الحد اليومي العام لتحليل الفيديو. حاول لاحقاً." });
+  }
+  const controller = new AbortController();
+  let deadlineExceeded = false;
+  const deadline = setTimeout(() => { deadlineExceeded = true; controller.abort(); }, 145000);
+  const abortIfDisconnected = () => { if (!res.writableEnded && !deadlineExceeded) controller.abort(); };
+  req.once("aborted", abortIfDisconnected);
+  res.once("close", abortIfDisconnected);
+  try {
+    const analysis = await geminiKeys.run(keys, apiKey => analyzeVideoWithGemini({
+      apiKey, buffer: file.buffer, mimeType: file.mimetype, prompt,
+      model: process.env.VIDEO_ANALYSIS_MODEL || GEMINI_MODEL,
+      signal: controller.signal
+    }));
+    if (controller.signal.aborted) return;
+    return res.status(200).json({ analysis });
+  } catch (error) {
+    if (deadlineExceeded && !res.writableEnded) return res.status(504).json({ error: "استغرق تحليل الفيديو وقتاً أطول من المسموح." });
+    if (controller.signal.aborted || error.name === "AbortError") return;
+    console.error("Video analysis failed:", { requestId: req.requestId, status: Number(error.status)||0, code: String(error.message||"VIDEO_ANALYSIS_FAILED").slice(0,80) });
+    recordDeveloperError(req, error.status || 502, "تعذر تحليل الفيديو");
+    return res.status(502).json({ error: "تعذر تحليل الفيديو حالياً. تحقق من إعدادات الخدمة وحاول لاحقاً." });
+  } finally {
+    clearTimeout(deadline);
+    if (file.buffer) file.buffer.fill(0);
+    req.removeListener("aborted", abortIfDisconnected);
+    res.removeListener("close", abortIfDisconnected);
+  }
+});
 
 app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
   if (process.env.IMAGE_GENERATION_ENABLED !== "true") {
