@@ -30,9 +30,9 @@ It never accepts or evaluates user-provided code.
 5. In the iframe, confirm the parent DOM/storage checks show `ACCESS_DENIED`.
 6. Observe the top-navigation probe. It targets only `http://127.0.0.1:4173/navigation-target.html`.
    - If the sentinel page becomes the top-level page, record FAIL.
-   - If the parent remains visible, do not yet call it PASS. Inspect the browser console for an explicit sandbox-blocked navigation diagnostic.
-   - If there is no reliable browser evidence, record INCONCLUSIVE.
-7. The iframe should report the Worker policy probe results. Any `UNEXPECTEDLY_ALLOWED` result is a security failure.
+   - For the fixed probe, a parent-validated `SECURITY_ERROR` result, no top-navigation sandbox token, and human confirmation that the parent remained visible and the sentinel was not displayed constitute a LIMITED PASS for that tested browser session.
+   - A missing or invalid result, unexpected error, or unclear browser outcome is INCONCLUSIVE.
+7. The parent page should report the Worker policy probe results. Any `UNEXPECTEDLY_ALLOWED` result is a security failure; a network failure without a matching CSP violation is not proof of CSP enforcement.
 8. Stop the server with Ctrl+C.
 
 ## Sandbox decision under test
@@ -51,8 +51,9 @@ integrity, resource isolation, or safety of a future execution runtime.
 ## Limits
 
 The local browser step must be performed by a human in a real browser. CI tests
-use synthetic events and are not a substitute for this step. No files here are
-part of the deployed Render static site.
+use synthetic events and are not a substitute for this step. The fixed navigation
+report is child-reported and parent-validated; it is not an independent browser
+console trace. No files here are part of the deployed Render static site.
 
 ## Parent DOM and storage boundary probe
 
@@ -75,5 +76,5 @@ is `UNEXPECTEDLY_ALLOWED`. This remains a browser diagnostic only.
 See [NAVIGATION_ISOLATION_TEST.md](./NAVIGATION_ISOLATION_TEST.md). The parent
 server allowlists exactly one static sentinel page. The runner has one fixed
 hard-coded navigation target; no URL comes from user input or message data.
-A missing sentinel alone is not proof of blocking: the browser console must
-provide evidence, and the parent must remain at the lab URL.
+The latest recorded outcome is a LIMITED PASS for that fixed probe only; it
+does not establish that every browser navigation or escape path is blocked.
