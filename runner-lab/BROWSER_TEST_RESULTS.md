@@ -8,8 +8,8 @@ Scope: fixed handshake, cross-origin boundary, Worker CSP, and one fixed top-nav
 ## Latest automated checks
 
 - `node --check runner-lab/parent.js`, `node --check runner-lab/runner.js`, and `node --check runner-lab/protocol-state.mjs`: completed without syntax errors (the combined command continued to the test step).
-- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 37 passed, 0 failed, 0 cancelled, 0 skipped.
-- The reported test duration was approximately 527 ms.
+- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 38 passed, 0 failed, 0 cancelled, 0 skipped.
+- The reported test duration was approximately 543 ms.
 
 ## Results observed in Android Chrome
 
@@ -82,3 +82,16 @@ These results are not a certification or proof that a future arbitrary-code exec
 ## Safety boundary
 
 This remains a local-only protocol and browser-policy lab. Do not treat these results as authorization to accept or execute user code, and do not copy the experimental iframe sandbox configuration into production. No production files, deployed site, Render service, secrets, or databases were changed by this test record.
+
+
+## Frame lifecycle review
+
+The current local parent harness creates one iframe once, captures that frame's
+WindowProxy and one fresh nonce in a single bridge state, and does not implement
+frame teardown, recreation, or a live execution cancellation path. The new
+protocol unit test models a fresh session with a different frame reference and
+nonce; it confirms that the old frame reference and old nonce cannot establish
+the new session. This is a synthetic protocol test only: it does not recreate a
+real iframe in a browser or terminate a running execution context. Actual frame
+teardown/recreation and stale-message behavior across a real browser lifecycle
+remain untested and are not implemented.
