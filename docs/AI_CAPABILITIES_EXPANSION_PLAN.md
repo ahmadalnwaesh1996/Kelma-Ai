@@ -85,3 +85,10 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Gemini remains the configured primary/fallback provider path. This code change does not verify the account's Gemini billing tier, quota, or model eligibility. The operator must confirm in the provider console that the project is on the free tier and billing is not enabled before treating Gemini usage as guaranteed free.
 - This is a code-level default guard, not a deployment confirmation or an account-wide monetary guarantee. Durable quotas and usage metering remain outstanding.
 - No frontend, credentials, paid services, production deployment, or database changes were made.
+
+## Search-provider free-mode guard (28 December 2026)
+
+- Tavily search and extract are blocked by default in free mode until a verified free quota is configured.
+- Exa search is also blocked by default in free mode until a verified free quota is configured.
+- This prevents the direct-search workflow from silently consuming an unverified paid search quota. Search may return unavailable while free mode is active; no replacement search provider is claimed as configured.
+- Re-enable any search provider only after confirming its current account plan, quota, and billing behavior, then implement durable usage controls.
