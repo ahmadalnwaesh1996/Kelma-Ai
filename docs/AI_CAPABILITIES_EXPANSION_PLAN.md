@@ -289,3 +289,18 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - GitHub Pages availability for public repositories on GitHub Free: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
 
 Decision: Cloudflare Pages is the preferred no-compute-cost candidate for a separate static runner origin. This is not a guarantee of unlimited usage or permanent free terms. No hosting project, DNS, code runtime, app integration, or production resource was changed.
+
+
+## Hosting preflight result (28 December 2026)
+
+- The connected GitHub account currently exposes only the existing `ahmadalnwaesh1996/Kelma-Ai` repository; no separate runner repository is available yet.
+- The connected Render workspace currently has no static-site services. The existing test API service is not a suitable execution origin and must not be repurposed.
+- The available GitHub integration supports file/branch/commit operations in an existing repository but does not expose repository creation. The available Cloudflare integration does not expose Pages project creation. Therefore, do not place executable runner files in this repository: its root is also the Cloudflare Worker static-assets directory (`wrangler.json` uses `assets.directory: "."`), and those files could be served from the Kelma AI origin, defeating the origin-isolation requirement.
+- No hosting service or repository was created. No code, app UI, CSP, secrets, DNS, or production settings were changed.
+
+### Required one-time setup before implementation can continue
+- Create a new, empty public repository named `kelma-ai-runner` under the same GitHub account (public visibility is suitable because the runner source contains no secrets), or provide an already existing dedicated repository.
+- Then connect that repository to a new Cloudflare Pages project using the free static-site plan, with no Functions, bindings, secrets, or custom domain. A `pages.dev` hostname is sufficient for the test phase.
+- Once the separate repository exists and is accessible, continue by adding the static runner, strict response headers, protocol tests, and test-only embedding. Keep production excluded.
+
+This is a genuine isolation prerequisite, not a feature limitation that can safely be bypassed by placing the runner under a subdirectory of the current repository.
