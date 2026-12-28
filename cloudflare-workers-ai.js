@@ -2,6 +2,7 @@
 
 const MAX_OUTPUT_BYTES = 12 * 1024 * 1024;
 const DEFAULT_MODEL = '@cf/black-forest-labs/flux-1-schnell';
+const DEFAULT_TEXT_MODEL = '@cf/zai-org/glm-4.7-flash';
 
 function providerError(message, status = 503) {
   const error = new Error(message);
@@ -70,4 +71,72 @@ async function requestCloudflareImage({ prompt, signal, fetchImpl = fetch, env =
   return validateImage(buffer, 'image/png');
 }
 
-module.exports = { requestCloudflareImage, DEFAULT_MODEL };
+
+function contentsToCloudflareMessages(contents, systemInstruction) {
+  const entries = Array.isArray(contents) ? contents : [];
+  const messages = [];
+  if (typeof systemInstruction === 'string' && systemInstruction.trim()) {
+    messages.push({ role: 'system', content: systemInstruction.trim() });
+  }
+  for (const entry of entries) {
+    const role = entry?.role === 'model' || entry?.role === 'assistant' ? 'assistant'
+      : entry?.role === 'system' ? 'system'
+        : entry?.role === 'user' ? 'user' : null;
+    if (!role || !Array.isArray(entry.parts)) {
+      throw providerError('CLOUDFLARE_TEXT_CONTENT_UNSUPPORTED', 400);
+    }
+    const textParts = [];
+    for (const part of entry.parts) {
+      if (typeof part?.text === 'string') textParts.push(part.text);
+      else throw providerError('CLOUDFLARE_TEXT_ONLY_MODEL_UNSUPPORTED_CONTENT', 415);
+    }
+    const content = textParts.join('\n').trim();
+    if (content) messages.push({ role, content });
+  }
+  if (!messages.some(message => message.role === 'user')) {
+    throw providerError('CLOUDFLARE_TEXT_PROMPT_MISSING', 400);
+  }
+  const totalChars = messages.reduce((sum, message) => sum + message.content.length, 0);
+  if (totalChars > 100000) throw providerError('CLOUDFLARE_TEXT_INPUT_TOO_LARGE', 413);
+  return messages;
+}
+
+async function requestCloudflareText({ contents, systemInstruction, signal, fetchImpl = fetch, env = process.env } = {}) {
+  if (env.FREE_MODE === 'false') {
+    throw providerError('Cloudflare free text adapter is only enabled in FREE_MODE.', 503);
+  }
+  if (env.CLOUDFLARE_FREE_PLAN_CONFIRMED !== 'true') {
+    throw providerError('CLOUDFLARE_FREE_PLAN_NOT_CONFIRMED', 503);
+  }
+  const accountId = String(env.CLOUDFLARE_ACCOUNT_ID || '').trim();
+  const apiToken = String(env.CLOUDFLARE_API_TOKEN || '').trim();
+  if (!accountId || !apiToken) throw providerError('CLOUDFLARE_AI_NOT_CONFIGURED', 503);
+  const messages = contentsToCloudflareMessages(contents, systemInstruction);
+  const model = String(env.CLOUDFLARE_TEXT_MODEL || DEFAULT_TEXT_MODEL).trim();
+  if (!/^@[a-z0-9-]+\/[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(model)) {
+    throw providerError('CLOUDFLARE_TEXT_MODEL_INVALID', 500);
+  }
+  const endpoint = 'https://api.cloudflare.com/client/v4/accounts/' +
+    encodeURIComponent(accountId) + '/ai/run/' + model.split('/').map(encodeURIComponent).join('/');
+  const response = await fetchImpl(endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer ' + apiToken,
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({ messages, max_tokens: 2048, temperature: 0.6 }),
+    signal
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || data.success === false) {
+    const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 503;
+    throw providerError('CLOUDFLARE_TEXT_REQUEST_FAILED', status);
+  }
+  const answer = typeof data.result?.response === 'string' ? data.result.response
+    : typeof data.result?.choices?.[0]?.message?.content === 'string' ? data.result.choices[0].message.content
+      : '';
+  if (!answer.trim()) throw providerError('CLOUDFLARE_TEXT_RESPONSE_INVALID', 502);
+  return answer.trim();
+}
+
+module.exports = { requestCloudflareImage, requestCloudflareText, DEFAULT_MODEL, DEFAULT_TEXT_MODEL };
