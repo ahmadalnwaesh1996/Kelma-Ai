@@ -205,3 +205,46 @@ test('enforces exact UTF-8 byte limits for PROBE_ERROR messages', () => {
   assert.equal(acceptPolicyProbe(connectedState(), event(valid)), true);
   assert.equal(acceptPolicyProbe(connectedState(), event(invalid)), false);
 });
+
+test('measures RUN source limits using UTF-8 bytes, not characters', () => {
+  const valid = { ...run(), source: 'é'.repeat(32768) };
+  const invalid = { ...run(), source: 'é'.repeat(32769) };
+  assert.equal(beginRequest(connectedState(), valid), true);
+  assert.equal(beginRequest(connectedState(), invalid), false);
+});
+
+test('measures RESULT output limits using UTF-8 bytes, not characters', () => {
+  const validState = connectedState();
+  assert.equal(beginRequest(validState, run()), true);
+  assert.equal(acceptRunnerMessage(validState, event({ ...result(), output: 'é'.repeat(32768) })), true);
+
+  const invalidState = connectedState();
+  assert.equal(beginRequest(invalidState, run()), true);
+  assert.equal(acceptRunnerMessage(invalidState, event({ ...result(), output: 'é'.repeat(32769) })), false);
+});
+
+test('measures ERROR message limits using UTF-8 bytes, not characters', () => {
+  const validState = connectedState();
+  assert.equal(beginRequest(validState, run()), true);
+  assert.equal(acceptRunnerMessage(validState, event({
+    type: 'ERROR', id, message: 'é'.repeat(1024)
+  })), true);
+
+  const invalidState = connectedState();
+  assert.equal(beginRequest(invalidState, run()), true);
+  assert.equal(acceptRunnerMessage(invalidState, event({
+    type: 'ERROR', id, message: 'a' + 'é'.repeat(1024)
+  })), false);
+});
+
+test('measures PROBE_ERROR message limits using UTF-8 bytes, not characters', () => {
+  const valid = {
+    type: 'PROBE_ERROR', nonce, message: 'é'.repeat(256)
+  };
+  const invalid = {
+    type: 'PROBE_ERROR', nonce, message: 'a' + 'é'.repeat(256)
+  };
+
+  assert.equal(acceptPolicyProbe(connectedState(), event(valid)), true);
+  assert.equal(acceptPolicyProbe(connectedState(), event(invalid)), false);
+});
