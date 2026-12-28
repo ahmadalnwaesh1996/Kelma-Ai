@@ -367,7 +367,7 @@ const chatLimiter = rateLimit({
 
 const agencyLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  limit: 3,
+  limit: 2,
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "تم بلوغ الحد المؤقت لتشغيل وكالة المساعدين. حاول بعد قليل." }
@@ -3447,7 +3447,7 @@ const { createAgentAgency } = require("./agent-agency");
 const { createAgentAgencyPlanner } = require("./agent-agency-planner");
 
 const agencyPlanner = createAgentAgencyPlanner({
-  maxTasks: 4,
+  maxTasks: 3,
   generatePlan: async ({ systemInstruction, goal, agents, maxTasks, signal }) => {
     const prompt = systemInstruction
       + "\n\nالمساعدون المعتمدون: " + JSON.stringify(agents)
@@ -3460,7 +3460,7 @@ const agencyPlanner = createAgentAgencyPlanner({
 
 const agentAgency = createAgentAgency({
   maxParallel: 2,
-  maxTasks: 4,
+  maxTasks: 3,
   runAgent: async ({ agent, task, dependencyOutputs, signal }) => {
     const prompt = [
       "أنت مساعد متخصص ضمن وكالة Kelma AI.",
