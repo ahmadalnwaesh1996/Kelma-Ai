@@ -147,3 +147,52 @@ test("caller cancellation remains an AbortError for Groq", async () => {
     else process.env.GROQ_API_KEY = originalKey;
   }
 });
+
+test("free mode blocks Exa before any provider request", async () => {
+  const previousMode = process.env.FREE_MODE;
+  process.env.FREE_MODE = "true";
+  let called = false;
+  try {
+    await assert.rejects(
+      searchExa("free query", 3, undefined, {}, async () => { called = true; }),
+      error => error.status === 503 && /disabled in free mode/.test(error.message)
+    );
+    assert.equal(called, false);
+  } finally {
+    if (previousMode === undefined) delete process.env.FREE_MODE;
+    else process.env.FREE_MODE = previousMode;
+  }
+});
+
+test("free mode blocks OpenRouter before any provider request", async () => {
+  const previousMode = process.env.FREE_MODE;
+  process.env.FREE_MODE = "true";
+  let called = false;
+  try {
+    await assert.rejects(
+      requestOpenRouter([{ role: "user", parts: [{ text: "hello" }] }], undefined, "", async () => { called = true; }),
+      error => error.status === 503 && /disabled in free mode/.test(error.message)
+    );
+    assert.equal(called, false);
+  } finally {
+    if (previousMode === undefined) delete process.env.FREE_MODE;
+    else process.env.FREE_MODE = previousMode;
+  }
+});
+
+test("free mode blocks Groq before any provider request", async () => {
+  const previousMode = process.env.FREE_MODE;
+  process.env.FREE_MODE = "true";
+  let called = false;
+  try {
+    await assert.rejects(
+      requestGroq([{ role: "user", parts: [{ text: "hello" }] }], undefined, "", async () => { called = true; }),
+      error => error.status === 503 && /disabled in free mode/.test(error.message)
+    );
+    assert.equal(called, false);
+  } finally {
+    if (previousMode === undefined) delete process.env.FREE_MODE;
+    else process.env.FREE_MODE = previousMode;
+  }
+});
+
