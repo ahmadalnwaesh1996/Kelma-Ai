@@ -66,6 +66,7 @@ async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fet
 }
 
 async function requestOpenRouter(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 60000) {
+  if (process.env.FREE_MODE !== "false") throw createHttpError("OpenRouter fallback is disabled in free mode to prevent unexpected provider charges.", 503);
   const keys = parseApiKeys(process.env.OPENROUTER_API_KEYS, process.env.OPENROUTER_API_KEY);
   if (!keys.length) throw createHttpError("OpenRouter is not configured.", 503);
 
@@ -169,6 +170,7 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
 
 
 async function requestGroq(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 15000) {
+  if (process.env.FREE_MODE !== "false") throw createHttpError("Groq fallback is disabled in free mode to prevent unexpected provider charges.", 503);
   const keys = parseApiKeys(process.env.GROQ_API_KEYS, process.env.GROQ_API_KEY);
   if (!keys.length) throw createHttpError("Groq is not configured.", 503);
 
