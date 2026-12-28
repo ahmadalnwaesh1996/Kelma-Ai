@@ -23,16 +23,15 @@ function validateEnvelope(message) {
     case 'POLICY_PROBE_RESULT':
       return exactKeys(message, ['type', 'nonce', 'checks']) &&
         typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
-        Array.isArray(message.checks) && message.checks.length === 2 &&
+        Array.isArray(message.checks) && [2, 5].includes(message.checks.length) &&
         message.checks.every((check) =>
           exactKeys(check, ['name', 'result', 'directive']) &&
-          ['fetch', 'remote-module-import'].includes(check.name) &&
+          ['fetch', 'xhr', 'websocket', 'eventsource', 'remote-module-import'].includes(check.name) &&
           ['CSP_BLOCKED', 'NETWORK_OR_OTHER_FAILURE', 'UNEXPECTEDLY_ALLOWED'].includes(check.result) &&
           ['', 'connect-src', 'script-src', 'default-src', 'script-src-elem'].includes(check.directive) &&
-          (check.name !== 'fetch' || check.directive === '' || ['connect-src', 'default-src'].includes(check.directive)) &&
-          (check.name !== 'remote-module-import' || check.directive === '' || ['script-src', 'script-src-elem', 'default-src'].includes(check.directive))
+          (check.name === 'remote-module-import' ? (check.directive === '' || ['script-src', 'script-src-elem', 'default-src'].includes(check.directive)) : (check.directive === '' || ['connect-src', 'default-src'].includes(check.directive)) )
         ) &&
-        new Set(message.checks.map((check) => check.name)).size === 2;
+        new Set(message.checks.map((check) => check.name)).size === message.checks.length;
     case 'PROBE_ERROR':
       return exactKeys(message, ['type', 'nonce', 'message']) &&
         typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
