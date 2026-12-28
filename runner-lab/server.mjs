@@ -20,7 +20,7 @@ function createServer(role) {
   const port = isParent ? PARENT_PORT : RUNNER_PORT;
   const csp = isParent
     ? `default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self'; style-src 'self'; frame-src ${RUNNER_ORIGIN}; connect-src 'none'; worker-src 'none'; frame-ancestors 'none'`
-    : `default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; worker-src 'none'; frame-ancestors ${PARENT_ORIGIN}`;
+    : `default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; worker-src 'self'; frame-ancestors ${PARENT_ORIGIN}`;
 
   return http.createServer(async (req, res) => {
     try {
@@ -28,7 +28,7 @@ function createServer(role) {
       const requested = url.pathname === '/' ? (isParent ? '/parent.html' : '/runner.html') : url.pathname;
       const allowed = isParent
         ? new Set(['/parent.html', '/parent.js', '/protocol-state.mjs'])
-        : new Set(['/runner.html', '/runner.js']);
+        : new Set(['/runner.html', '/runner.js', '/worker-probe.js']);
       if (!allowed.has(requested)) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not found');
@@ -44,7 +44,9 @@ function createServer(role) {
       const body = await readFile(file);
       res.writeHead(200, {
         'Content-Type': MIME[extname(file)] || 'application/octet-stream',
-        'Content-Security-Policy': csp,
+        'Content-Security-Policy': requested === '/worker-probe.js'
+          ? "default-src 'none'; script-src 'self'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'"
+          : csp,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
         'Cache-Control': 'no-store'
