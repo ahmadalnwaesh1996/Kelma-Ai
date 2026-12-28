@@ -175,7 +175,7 @@ async function launchServer(withApiKey, extraEnv = {}) {
 }
 
 test("Kelma AI HTTP health, readiness and CORS contracts", async t => {
-  const configured = await launchServer(true);
+  const configured = await launchServer(true, { FREE_MODE: "false" });
   t.after(() => configured.stop());
 
   const root = await fetch(configured.baseUrl + "/");
@@ -797,4 +797,26 @@ test("Free mode rejects image and scanned-PDF OCR with explicit 503 messages", a
   });
   assert.equal(scannedPdfResponse.status, 503);
   assert.match((await scannedPdfResponse.json()).error, /خدمة OCR للمستندات الممسوحة غير متاحة حالياً في الوضع المجاني/);
+});
+
+
+test("free-mode readiness requires the confirmed Cloudflare AI configuration", async t => {
+  const unconfigured = await launchServer(true, { FREE_MODE: "true" });
+  t.after(() => unconfigured.stop());
+
+  const unavailable = await fetch(unconfigured.baseUrl + "/ready");
+  assert.equal(unavailable.status, 503);
+  assert.deepEqual(await unavailable.json(), { status: "not_ready" });
+
+  const configured = await launchServer(false, {
+    FREE_MODE: "true",
+    CLOUDFLARE_FREE_PLAN_CONFIRMED: "true",
+    CLOUDFLARE_ACCOUNT_ID: "test-account",
+    CLOUDFLARE_API_TOKEN: "test-token"
+  });
+  t.after(() => configured.stop());
+
+  const ready = await fetch(configured.baseUrl + "/ready");
+  assert.equal(ready.status, 200);
+  assert.deepEqual(await ready.json(), { status: "ready" });
 });
