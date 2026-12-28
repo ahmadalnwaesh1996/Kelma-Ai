@@ -8,13 +8,13 @@ Target preview: `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/`
 | Capability | Current state in repository | Required work |
 |---|---|---|
 | Specialist AI agency | Foundation and dedicated screen exist; nine roles; bounded text-only task execution | Verify same-origin preview wiring, then add permissioned tools and usage metering in later stages |
-| Image generation | No generation API or provider adapter found | Select provider/model, define spend limits, add server-side adapter and UI |
-| Image editing | No editing API or adapter found | Add image input validation, provider adapter, output storage and UI |
+| Image generation | Gemini image adapter and standalone studio added on `auth-integration`; generates PNG/JPEG/WebP output and supports prompt-based edits with one uploaded reference image | Disabled by default; requires durable account-wide spend cap and final validation |
+| Image editing | Prompt-guided single-image editing foundation added through the same Gemini image endpoint; upload validation and in-memory output | Disabled by default; no persistent image storage; final validation pending |
 | Video generation | No video generation integration found | Select provider, async job lifecycle, polling, output retention and cost limits |
-| Video analysis | No dedicated video-analysis endpoint found | Add safe upload/size limits, extraction strategy and model adapter |
-| PowerPoint export | Existing chat suggestions mention presentation outlines, but no PPTX generator found | Add PPTX generation library, templates, file download and cleanup |
+| Video analysis | Gemini Files API upload, processing poll, analysis and best-effort remote deletion added on `auth-integration`; 15 MB clip limit | Disabled by default; authenticated access, request caps and final validation pending |
+| PowerPoint export | Server-side PPTX package builder and standalone download UI added on `auth-integration` | Final validation and preview/backend wiring pending |
 | Smart tutor | Standalone tutor UI and `/api/tutor/lesson` endpoint added on the test branch; supports lesson, quiz, and answer-check actions using the existing model fallback | Pending final validation; progress is intentionally session-only and is not persisted |
-| Voice | Browser-dependent speech-related code exists | Verify supported browsers/devices and graceful fallback |
+| Voice | Existing browser-native `SpeechRecognition` / `webkitSpeechRecognition` plus `speechSynthesis`; Arabic locale `ar-JO` | No server-side voice model integration; runtime compatibility tests deferred |
 | Code execution | No sandbox execution service found | Requires isolated sandbox service, strict resource/network limits and abuse controls; do not execute code in the app server |
 
 ## Implementation order
@@ -29,7 +29,11 @@ Target preview: `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/`
 8. **Voice verification** — verify actual device/browser behavior and document supported fallback paths.
 9. **Full validation** — unit, integration, security, and end-to-end tests after implementation is complete, as requested.
 
-## Latest implementation note\n\nThe smart tutor is loaded as an additive frontend module (`smart-tutor-ui.js`) and calls the same-origin `/api/tutor/lesson` endpoint. The endpoint uses the existing `askGemini` provider fallback, validates input and action types, applies a dedicated rate limit plus the existing guest quota controls, aborts disconnected/expired requests, and returns text only. It does not store learner profiles, lesson history, or answers. This is implementation status, not a claim of successful end-to-end operation.\n\n## Guardrails
+## Latest implementation note
+
+The smart tutor is loaded as an additive frontend module (`smart-tutor-ui.js`) and calls the same-origin `/api/tutor/lesson` endpoint. The endpoint uses the existing `askGemini` provider fallback, validates input and action types, applies a dedicated rate limit plus the existing guest quota controls, aborts disconnected/expired requests, and returns text only. It does not store learner profiles, lesson history, or answers. This is implementation status, not a claim of successful end-to-end operation.
+
+## Guardrails
 
 - Test branch only. Do not modify `main`, production services, or production domains.
 - No provider secrets in frontend code, source files, logs, or chat.
@@ -53,3 +57,13 @@ An additive image studio UI and same-origin `/api/images/generate` route were ad
 ## Video analysis foundation
 
 A test-branch-only video analysis route and standalone UI were added. The backend accepts one MP4/WebM/QuickTime clip up to 15 MB, validates the container signature, uploads it to the Gemini Files API using resumable upload, waits for ACTIVE processing, analyzes it with the existing Gemini project key rotation, and attempts to delete the remote file in a `finally` block. Request buffers are zeroed after processing. The feature requires authentication, is disabled unless `VIDEO_ANALYSIS_ENABLED=true`, and has per-IP and process-local daily request caps. These in-memory caps are not a durable financial spend limit. No live provider request or runtime test was performed.
+
+
+## Capability implementation status (28 December 2026)
+
+- **Image studio:** UI and same-origin endpoint added. Generation and prompt-guided editing share the Gemini Interactions API image model. Source files are limited to 5 MB and checked against MIME signatures; output is capped at 12 MB and returned in memory. The endpoint requires authentication, is disabled unless `IMAGE_GENERATION_ENABLED=true`, and has one-request-per-IP-per-day plus a five-request process-local daily cap.
+- **Video analysis:** UI and same-origin endpoint added. One MP4/WebM/QuickTime clip up to 15 MB is uploaded through Gemini Files API, polled until active, analyzed, then deleted remotely in a `finally` cleanup attempt. Server buffers are zeroed. The endpoint requires authentication, is disabled unless `VIDEO_ANALYSIS_ENABLED=true`, and has one-request-per-IP-per-day plus a three-request process-local daily cap.
+- **Financial safety:** process-local caps are not durable account-wide budget enforcement and can reset on restarts or multiply across instances. Keep both features disabled until provider billing controls and a reliable global spend cap are reviewed. No live provider calls were made.
+- **PowerPoint:** foundational PPTX generation route, module, and download UI exist; final validation is pending.
+- **Voice:** source inspection confirms browser Web Speech API usage, not a dedicated server-side speech provider. Device/browser verification remains deferred.
+- **Video generation and isolated code execution:** not implemented. Video generation needs provider selection and an approved spend limit; code execution needs a separately provisioned isolated sandbox and resource/network controls.
