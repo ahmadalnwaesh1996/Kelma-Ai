@@ -31848,3 +31848,34 @@ html[data-theme="light"] #view .developer-repair-report .developer-code-scan-con
 @keyframes agencyPulse{50%{opacity:.45;transform:scale(.84)}}
 @media(max-width:650px){#view .agency-page{padding:14px 11px 34px;gap:14px}#view .agency-agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#view .agency-intro-panel,#view .agency-compose-panel,.agency-result-panel{padding:13px}#view .agency-compose-footer{align-items:flex-start;flex-direction:column}#view .agency-compose-footer>div{width:100%;margin:0}#view .agency-run-button{flex:1}}
 @media(max-width:380px){#view .agency-agent-grid{grid-template-columns:1fr}}
+
+
+/* KELMA AI — original app icon in the sidebar brand header */
+.sidebar-brand-mark {
+  width: 52px !important;
+  height: 52px !important;
+  flex: 0 0 52px !important;
+  display: block !important;
+  position: relative;
+  box-sizing: border-box;
+  padding: 3px;
+  object-fit: contain;
+  border: 1px solid rgba(196,245,43,.62) !important;
+  border-radius: 16px !important;
+  background:
+    radial-gradient(circle at 25% 18%, rgba(196,245,43,.18), transparent 48%),
+    linear-gradient(145deg, #17291f, #0b1520) !important;
+  box-shadow:
+    0 0 0 3px rgba(196,245,43,.055),
+    0 0 22px rgba(196,245,43,.16),
+    inset 0 1px 0 rgba(255,255,255,.14) !important;
+  animation: none !important;
+}
+@media (max-width: 420px) {
+  .sidebar-brand-mark {
+    width: 48px !important;
+    height: 48px !important;
+    flex-basis: 48px !important;
+    padding: 3px;
+  }
+}
