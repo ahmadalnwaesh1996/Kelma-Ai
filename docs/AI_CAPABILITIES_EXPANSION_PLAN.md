@@ -92,3 +92,13 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Exa search is also blocked by default in free mode until a verified free quota is configured.
 - This prevents the direct-search workflow from silently consuming an unverified paid search quota. Search may return unavailable while free mode is active; no replacement search provider is claimed as configured.
 - Re-enable any search provider only after confirming its current account plan, quota, and billing behavior, then implement durable usage controls.
+
+
+## Cloudflare Workers AI free image adapter (28 December 2026)
+
+- Added `cloudflare-workers-ai.js` as a server-only adapter for the Cloudflare-hosted `@cf/black-forest-labs/flux-1-schnell` text-to-image model.
+- The adapter requires `FREE_MODE` not to be explicitly disabled, `CLOUDFLARE_FREE_PLAN_CONFIRMED=true`, `CLOUDFLARE_ACCOUNT_ID`, and `CLOUDFLARE_API_TOKEN`. It fails closed when any condition is missing.
+- The image route now calls this adapter instead of Gemini. It rejects reference-image editing because this selected text-to-image route does not implement image-to-image editing.
+- The feature remains disabled unless `IMAGE_GENERATION_ENABLED=true`. No Cloudflare credentials were added, no paid provider was enabled, and no live request or deployment was performed.
+- The app-side daily limiter is process-local and is only an abuse throttle, not the provider's financial quota. Cloudflare documents 10,000 Neurons/day on Workers Free; requests beyond the daily free allocation fail on Workers Free. On Workers Paid, usage above the allocation is billed. Therefore, an administrator must verify the account is actually on Workers Free before setting `CLOUDFLARE_FREE_PLAN_CONFIRMED=true`. This environment flag is an explicit human attestation, not an automated billing-plan check.
+- Current status: cloud adapter and route wiring are committed; account configuration, live operation, quota behavior, image-edit support, and end-to-end validation remain pending.
