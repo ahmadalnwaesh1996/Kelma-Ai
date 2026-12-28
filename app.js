@@ -7443,6 +7443,9 @@ async function sendPrompt(customPrompt, retryUserMessage = null) {
       if (result.code === 'AI_FALLBACK_UNAVAILABLE') {
         throw new Error(result.error || 'تعذر الاتصال بالنموذج الاحتياطي حالياً. يرجى المحاولة مرة أخرى.');
       }
+      if (result.code === 'SEARCH_PROVIDERS_UNAVAILABLE') {
+        throw new Error(result.error || 'البحث المباشر غير متاح حالياً ضمن الخدمات المجانية المفعّلة.');
+      }
       // For search-only failures, stop search progress before continuing with normal chat.
       stopSearchProgressPolling();
       searchProgress = null;
