@@ -5,7 +5,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test tests/*.test.js runner-site/*.test.mjs runner-lab/*.test.mjs"
+    "test": "node --test tests/*.test.js runner-site/*.test.mjs runner-lab/*.test.mjs",
+    "build:preview": "node scripts/build-preview-assets.mjs"
   },
   "engines": {
     "node": ">=18"
