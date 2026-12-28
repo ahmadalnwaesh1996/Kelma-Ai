@@ -3702,6 +3702,9 @@ app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
     if (controller.signal.aborted || error.name === "AbortError") return;
     console.error("Image generation failed:", { requestId: req.requestId, status: Number(error.status)||0, code: String(error.message||"IMAGE_GENERATION_FAILED").slice(0,80) });
     recordDeveloperError(req, error.status || 502, "تعذر إنشاء الصورة");
+    if (Number(error.status) === 429) {
+      return res.status(429).json({ error: "انتهت الحصة المجانية المتاحة لتوليد الصور حالياً. لن يتم التحويل إلى مزود مدفوع؛ حاول بعد تجدد الحصة." });
+    }
     return res.status(502).json({ error: "تعذر إنشاء الصورة حالياً. تحقق من إعدادات خدمة الصور وحاول لاحقاً." });
   } finally {
     clearTimeout(deadline);
