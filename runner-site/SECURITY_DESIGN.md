@@ -118,3 +118,28 @@ Pyodide must use a pinned, reviewed release and a module Worker; do not use lega
 - The harness is a focused envelope validator, not a complete JSON Schema 2020-12 implementation. It does not prove every schema keyword is enforced.
 - It does not test browser frame identity, nonce equality against a live handshake, replay state, CSP/network enforcement, worker termination, or iframe sandbox behavior. Those remain separate integration gates.
 - GitHub Actions workflow `.github/workflows/runner-protocol-tests.yml` runs the test file on relevant pushes and pull requests to `runner-isolated`. A workflow result must be observed before calling the suite passed.
+
+## 10. Browser sandbox and worker policy decision (research review)
+
+Research references reviewed on 2026-12-28:
+- MDN iframe sandbox: https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/iframe
+- MDN Worker() constructor: https://developer.mozilla.org/en-US/docs/Web/API/Worker/Worker
+- MDN CSP worker guidance: https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Content-Security-Policy
+- HTML Standard iframe sandbox rules: https://html.spec.whatwg.org/multipage/iframe-embed-object.html
+
+Decision for the next prototype:
+1. Do not use `sandbox="allow-scripts"` as the final iframe configuration until Module Worker creation and same-origin asset loading are proven in supported browsers. Without `allow-same-origin`, the framed document receives an opaque origin; its origin serializes as `null`, and origin-bound APIs/resources can behave differently.
+2. Do not add `allow-same-origin` casually. It restores the runner document's own origin and some origin-bound APIs. It is only potentially acceptable because the runner is on a dedicated origin separate from the Kelma app; it must never share the app's origin, cookies, credentials, or privileged storage. The HTML Standard warning about combining `allow-scripts` and `allow-same-origin` is especially critical when the child is same-origin with its parent.
+3. The current runner and parent are different origins. A later prototype may test a separate-origin iframe with the minimum sandbox tokens needed for the fixed runner shell, while relying on origin separation plus a restrictive document CSP. No final token list is approved by this document.
+4. Worker policy must be configured on the worker script response itself. MDN notes that workers generally are not governed by the creator document's CSP; the worker script response needs its own Content-Security-Policy. Therefore a document-level `connect-src 'none'` alone is not evidence that worker networking is blocked.
+5. Keep worker scripts fixed and self-hosted. Never create a worker from user-provided URLs or import user-selected modules. Verify worker response CSP and actual network behavior in browser DevTools before enabling any runtime.
+6. Keep the current deployed placeholder CSP unchanged. The present `script-src 'none'` and `connect-src 'none'` policy remains appropriate for a page with no scripts.
+
+Unresolved browser validation gates:
+- Does the selected iframe sandbox configuration permit a same-origin module Worker to load the pinned local worker file?
+- Which origin does the worker observe under each tested iframe configuration?
+- Does the worker response's own CSP block fetch, XHR, WebSocket, EventSource, and remote module imports in current Android Chrome and desktop Chromium?
+- Can the parent authenticate messages using exact `event.source`, a one-time nonce, and explicit request state without trusting `event.origin === "null"`?
+- Can the frame be destroyed and recreated reliably after timeout/cancel?
+
+No browser prototype, runtime code, CSP relaxation, or deployment is authorized by this research note. The answers must be recorded from real browser tests, not inferred from documentation alone.
