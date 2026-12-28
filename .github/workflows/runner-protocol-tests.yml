@@ -6,6 +6,7 @@ on:
     paths:
       - 'runner-site/protocol.schema.json'
       - 'runner-site/protocol-validation.test.mjs'
+      - 'runner-lab/**'
       - '.github/workflows/runner-protocol-tests.yml'
   pull_request:
     branches: [runner-isolated]
@@ -29,4 +30,4 @@ jobs:
         with:
           node-version: '22'
       - name: Run dependency-free tests
-        run: node --test runner-site/protocol-validation.test.mjs
+        run: node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs
