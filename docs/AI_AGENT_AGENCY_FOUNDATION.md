@@ -1,7 +1,7 @@
 # Kelma AI Agent Agency — Foundation
 
 ## Purpose
-Create a coordinated agency of specialist AI assistants under a central orchestration layer. This foundation is backend-only and intentionally does not alter the existing chat UI, buttons, routes, database, or production deployment.
+Create a coordinated agency of specialist AI assistants under a central orchestration layer. The test branch now includes a dedicated agency screen, a sidebar entry, and a same-origin frontend connection to the protected backend endpoint. Existing chat screens and controls remain unchanged.
 
 ## Initial specialist roster
 - General coordinator / project manager
@@ -14,7 +14,7 @@ Create a coordinated agency of specialist AI assistants under a central orchestr
 - Teacher / learning coach
 - Security and privacy reviewer
 
-The current code introduces a controlled specialist catalog, a model-backed planner, a dependency-aware task executor, and a server endpoint at POST /api/agency/execute. The endpoint accepts a goal, creates a plan of up to three tasks, runs at most two agents concurrently, and asks the coordinator to synthesize the available results. A dedicated user-facing agency screen is not wired yet. The request path is protected by the Cloudflare guest-proxy proof middleware; frontend integration must use the existing signed proxy flow and must never call the Render origin directly.
+The current code introduces a controlled specialist catalog, a model-backed planner, a dependency-aware task executor, and a server endpoint at POST /api/agency/execute. The endpoint accepts a goal, creates a plan of up to three tasks, runs at most two agents concurrently, and asks the coordinator to synthesize the available results. The agency screen lists the nine specialist roles, accepts a bounded task description, displays the final synthesis and each specialist result, and supports stopping an in-flight request. The browser calls the same-origin /api/agency/execute route so the Cloudflare Worker adds the signed guest-proxy proof; it never calls the Render origin directly.
 
 ## Execution contract
 - A plan is a bounded list of tasks with unique IDs, approved agent IDs, instructions, and explicit dependencies.
@@ -31,13 +31,13 @@ The current code introduces a controlled specialist catalog, a model-backed plan
 1. Connect specialist execution and final synthesis to request-scoped usage/cost observation before increasing limits.
 2. Add explicit per-agent capability and tool permissions; require user confirmation for external or irreversible actions.
 3. Add bounded shared project context, privacy rules, and optional user-controlled memory.
-4. Build a dedicated agency UI without changing existing screens or controls.
+4. Add bounded usage/cost visibility and request-scoped metering before raising execution limits.
 5. Add durable task state only after access controls, retention, and deletion behavior are approved.
 6. Run unit, integration, security, and end-to-end tests in the test environment before any release.
 
 ## Safety and rollout boundaries
 - Do not merge into auth-integration or production.
-- Do not deploy or run migrations as part of this foundation.
+- Do not deploy, merge, or run migrations as part of this foundation.
 - Do not modify existing screens, controls, branding, or chat behavior.
 - Do not grant agents unrestricted tools or access to secrets.
 - Full tests are deferred as requested; this foundation must not be represented as production-ready until those tests pass.
