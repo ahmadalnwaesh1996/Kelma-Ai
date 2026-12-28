@@ -1,4 +1,5 @@
 import { createWorkerWatchdog } from './worker-watchdog.mjs';
+import { acceptLifecycleConnect } from './lifecycle-protocol.mjs';
 
 const PARENT_ORIGIN = 'http://127.0.0.1:4173';
 const NAVIGATION_SENTINEL = 'http://127.0.0.1:4173/navigation-target.html';
@@ -41,21 +42,9 @@ function attemptTopNavigationProbe() {
   }
 }
 
-function exactLifecycleEnvelope(data) {
-  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
-  const keys = Object.keys(data).sort();
-  return keys.length === 3 &&
-    keys[0] === 'nonce' && keys[1] === 'protocolVersion' && keys[2] === 'type' &&
-    data.type === 'LIFECYCLE_CONNECT' &&
-    data.protocolVersion === 1 &&
-    typeof data.nonce === 'string' &&
-    /^[A-Za-z0-9_-]{43}$/u.test(data.nonce) &&
-    data.nonce === nonce;
-}
-
 window.addEventListener('message', (event) => {
   if (event.source !== window.parent || event.origin !== PARENT_ORIGIN) return;
-  if (!exactLifecycleEnvelope(event.data) || event.ports.length !== 1) return;
+  if (!acceptLifecycleConnect(event, { parentWindow: window.parent, parentOrigin: PARENT_ORIGIN, nonce })) return;
   const port = event.ports[0];
   if (!port || typeof port.postMessage !== 'function') return;
   const lifecycleWorker = new Worker(new URL('./lifecycle-worker.js', import.meta.url));
