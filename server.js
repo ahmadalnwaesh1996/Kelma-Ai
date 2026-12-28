@@ -3678,9 +3678,6 @@ app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
   } catch (error) {
     return res.status(400).json({ error: "الصورة المرفقة غير صالحة أو تتجاوز الحجم المسموح." });
   }
-  if (sourceImage) {
-    return res.status(503).json({ error: "تعديل الصور المرجعية غير متاح في موفر الصور المجاني الحالي؛ إنشاء صورة جديدة فقط متاح بعد تهيئة الربط." });
-  }
   if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
     return res.status(503).json({ error: "لم يتم إعداد اتصال Cloudflare Workers AI على خادم التجربة." });
   }
@@ -3694,7 +3691,7 @@ app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
   req.once("aborted", abortIfDisconnected);
   res.once("close", abortIfDisconnected);
   try {
-    const image = await requestCloudflareImage({ prompt, signal: controller.signal });
+    const image = await requestCloudflareImage({ prompt, sourceImage, signal: controller.signal });
     if (controller.signal.aborted) return;
     return res.status(200).json({ mimeType: image.mimeType, dataBase64: image.dataBase64, sizeBytes: image.sizeBytes });
   } catch (error) {
@@ -3704,6 +3701,9 @@ app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
     recordDeveloperError(req, error.status || 502, "تعذر إنشاء الصورة");
     if (Number(error.status) === 429) {
       return res.status(429).json({ error: "انتهت الحصة المجانية المتاحة لتوليد الصور حالياً. لن يتم التحويل إلى مزود مدفوع؛ حاول بعد تجدد الحصة." });
+    }
+    if ([400, 413, 415].includes(Number(error.status))) {
+      return res.status(Number(error.status)).json({ error: "الصورة المرجعية غير مدعومة أو أبعادها أكبر من الحد المجاني المسموح؛ استخدم PNG أو JPEG أصغر من 512×512 بكسل." });
     }
     return res.status(502).json({ error: "تعذر إنشاء الصورة حالياً. تحقق من إعدادات خدمة الصور وحاول لاحقاً." });
   } finally {
