@@ -86,15 +86,7 @@ This remains a local-only protocol and browser-policy lab. Do not treat these re
 
 ## Frame lifecycle review
 
-The current local parent harness creates one iframe once, captures that frame's
-WindowProxy and one fresh nonce in a single bridge state, and does not implement
-frame teardown, recreation, or a live execution cancellation path. The new
-protocol unit test models a fresh session with a different frame reference and
-nonce; it confirms that the old frame reference and old nonce cannot establish
-the new session. This is a synthetic protocol test only: it does not recreate a
-real iframe in a browser or terminate a running execution context. Actual frame
-teardown/recreation and stale-message behavior across a real browser lifecycle
-remain untested and are not implemented.
+The earlier harness created one iframe once and did not implement frame teardown or recreation. The update below adds a local-only recreation control. No user-code execution or live execution-cancellation path is implemented.
 
 
 ## Fixed Worker watchdog update
@@ -116,3 +108,22 @@ exactly once, successful completion clearing the timer, late completion after
 timeout, and invalid configuration. These tests are not a real-time browser
 hang test; the 10-second timeout path still requires a controlled browser
 integration test before it can be described as browser-verified.
+
+
+## Frame lifecycle harness update (browser verification pending)
+
+The local parent harness now exposes a **Recreate isolated frame session**
+control. Pressing it disposes the current session, clears its handshake timer,
+removes the old iframe element, creates a new iframe, captures its new
+Window reference, and generates a fresh nonce. The parent message listener
+ignores messages unless their source is the active session's captured Window.
+The local server allowlist now serves the frame-session module and fixed Worker
+watchdog module required by the harness.
+
+New deterministic tests in `runner-lab/frame-session.test.mjs` cover a new
+Window reference and nonce, disposal of an old session, and rejection of old
+frame/nonce READY messages. These tests are synthetic; they do not substitute
+for pressing the recreation control in Android Chrome. The browser lifecycle
+check is pending user verification. Removing the iframe is expected to discard
+its browsing context and associated page-owned Worker, but this lab does not
+claim an independent observation of Worker termination during iframe removal.
