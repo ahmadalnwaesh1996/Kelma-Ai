@@ -19,6 +19,7 @@ function createProviderTimeoutError(provider) {
 }
 
 async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fetch) {
+  if (process.env.FREE_MODE !== "false") throw createHttpError("Exa search is disabled in free mode until a verified free quota is configured.", 503);
   const keys = parseApiKeys(process.env.EXA_API_KEYS, process.env.EXA_API_KEY);
   if (!keys.length) return [];
   return exaKeys.run(keys, async apiKey => {
