@@ -156,3 +156,12 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Supabase security checks reported one warning: leaked-password protection is disabled. This is an existing Auth configuration warning, not changed during this work.
 - Supabase docs emphasize that Postgres grants control object reachability separately from RLS, and function EXECUTE grants should be limited to intended roles: https://supabase.com/docs/guides/api/securing-your-api.
 - This audit used read-only project, schema, migration, function privilege, and security-issue inspection. No SQL writes, migration application, project creation, credentials changes, runtime changes, UI changes, or deployment occurred.
+
+## Source-to-documentation consistency audit (28 December 2026)
+
+- A direct source inspection confirms that `POST /api/images/generate` calls `requestCloudflareImage` from `cloudflare-workers-ai.js`; it does not call the legacy `requestGeminiImage` helper in `image-generation.js`.
+- The image route requires an authenticated user, `IMAGE_GENERATION_ENABLED=true`, `CLOUDFLARE_FREE_PLAN_CONFIRMED=true`, and Cloudflare account credentials. It refuses the request when `FREE_MODE=false`; it returns an explicit unavailable response when required configuration is missing.
+- The route's additional five-request daily budget is process-local (`createImageBudgetGuard` in `image-generation.js`). It resets on process restart and is not a durable account-wide or financial spend cap. The separate per-IP limiter is also not a cross-instance global budget.
+- Therefore, the Cloudflare flag is an operator assertion, not proof that the account is eligible for free inference or that no billing can occur. Keep image generation disabled until account plan and quota are independently verified and durable global usage controls exist. Never add credentials or send a live provider request as part of this audit.
+- No image credentials, environment variables, provider calls, database changes, frontend changes, or deployments were made.
+- CI for commit `83a105d6640fc24f14dd930950076519b293e66e`, workflow run #2425, completed successfully: automated tests/dependency audit/syntax checks, CodeQL analysis, and PostgreSQL migration/concurrency tests all passed. This validates the tested repository checks, not production deployment or end-to-end feature operation.
