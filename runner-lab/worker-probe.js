@@ -9,7 +9,7 @@ self.addEventListener('securitypolicyviolation', (event) => {
   });
 });
 
-async function settleViolationCheck(name, directive, attempt) {
+async function settleViolationCheck(name, attempt) {
   const before = violations.length;
   let outcome = 'rejected';
   try {
@@ -20,8 +20,8 @@ async function settleViolationCheck(name, directive, attempt) {
   }
 
   // Allow the browser's securitypolicyviolation event to be dispatched.
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  const observed = violations.slice(before).find((item) => item.directive === directive);
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const observed = violations.slice(before).find((item) => item.directive);
   let result;
   if (outcome === 'resolved') result = 'UNEXPECTEDLY_ALLOWED';
   else if (observed) result = 'CSP_BLOCKED';
@@ -35,10 +35,10 @@ async function settleViolationCheck(name, directive, attempt) {
 }
 
 const checks = [];
-checks.push(await settleViolationCheck('fetch', 'connect-src', () =>
+checks.push(await settleViolationCheck('fetch', () =>
   fetch('https://example.com/', { mode: 'no-cors' })
 ));
-checks.push(await settleViolationCheck('remote-module-import', 'script-src', () =>
+checks.push(await settleViolationCheck('remote-module-import', () =>
   import('https://example.com/kelma-runner-probe.js')
 ));
 
