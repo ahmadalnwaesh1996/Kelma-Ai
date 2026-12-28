@@ -1,5 +1,28 @@
 const PARENT_ORIGIN = 'http://127.0.0.1:4173';
 const status = document.querySelector('#status');
+
+function checkParentBoundary(label, attempt) {
+  try {
+    attempt();
+    return `${label}: UNEXPECTEDLY_ACCESSIBLE`;
+  } catch (error) {
+    if (error?.name === 'SecurityError') return `${label}: ACCESS_DENIED`;
+    return `${label}: OTHER_FAILURE (${String(error?.name || 'Error')})`;
+  }
+}
+
+const boundaryChecks = [
+  checkParentBoundary('parent-dom', () => {
+    void window.parent.document.documentElement;
+  }),
+  checkParentBoundary('parent-local-storage', () => {
+    window.parent.localStorage.getItem('__kelma_isolation_probe_nonexistent__');
+  }),
+  checkParentBoundary('parent-session-storage', () => {
+    window.parent.sessionStorage.getItem('__kelma_isolation_probe_nonexistent__');
+  })
+];
+status.textContent = `Fixed parent-boundary probe: ${boundaryChecks.join('; ')}. `;
 const nonce = new URL(location.href).searchParams.get('nonce');
 
 if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
