@@ -18,7 +18,7 @@ const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 const { createPresentationBuffer } = require("./pptx-generator");
 const { decodeImageData, createImageBudgetGuard } = require("./image-generation");
-const { requestCloudflareImage } = require("./cloudflare-workers-ai");
+const { requestCloudflareImage, requestCloudflareText } = require("./cloudflare-workers-ai");
 const { MAX_VIDEO_BYTES, ALLOWED_VIDEO_MIME, validateVideoBuffer, analyzeVideoWithGemini, createVideoBudgetGuard } = require("./video-analysis");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
@@ -3479,6 +3479,8 @@ const askGemini = createAskGemini({
     return SYSTEM_INSTRUCTION + "\n\nالتاريخ الحالي المعتمد: " + date + " (بتوقيت Asia/Amman). استخدم هذا التاريخ والسنة حصراً عند الإجابة عن أسئلة العمر والتواريخ والوقت النسبي. لا تفترض سنة 2024 أو أي سنة أخرى، ولا تستخدم تاريخاً من الذاكرة أو من سياق قديم إذا خالف التاريخ الحالي.\nالوقت الحالي الفعلي لحظة إنشاء هذا الطلب: " + currentTime + " بتوقيت Asia/Amman (عمّان، الأردن)، ويُعرض محلياً هكذا: " + localTimeLabel + ". إذا سأل المستخدم عن الساعة الآن أو الوقت الحالي، فأجب باستخدام هذه القيمة فقط، وحوّلها إلى صياغة عربية طبيعية. لا تخمّن الوقت، ولا تستخدم أي وقت محفوظ في المحادثة أو أمثلة سابقة، ولا تكرر وقتاً ثابتاً مثل 12:47 صباحاً إلا إذا كان هو الوقت الحالي الوارد هنا. إذا لم تتوفر قيمة الوقت الحالية، فقل بوضوح إنك لا تستطيع التحقق من الساعة بدلاً من اختراع وقت.\nقاعدة حساب العمر إلزامية ولا تعكس اتجاهها: العمر = السنة الحالية - سنة الميلاد، ثم اطرح سنة واحدة فقط إذا كان عيد الميلاد (اليوم والشهر) لم يأتِ بعد في السنة الحالية. إذا كان عيد الميلاد قد مرّ بالفعل أو يوافق تاريخ اليوم، فلا تضف أي سنة ولا تطرح شيئاً. إذا كانت سنة الميلاد وحدها معروفة، فلا تفترض يوماً أو شهراً؛ اذكر نطاقاً من عمرين: الفرق بين السنتين ناقص سنة، إلى الفرق بين السنتين. مثال بتاريخ 2026-12-21 لمواليد 1996: العمر 30 إذا كان الميلاد في 21 ديسمبر أو قبله، و29 إذا كان الميلاد من 22 إلى 31 ديسمبر؛ لذلك النطاق الصحيح 29–30 وليس 30–31. لا تقل أبداً إن من مرّ عيد ميلاده يصبح عمره فرق السنتين زائد سنة.\n";
   },
   requestGemini,
+  requestFreeProvider: (contents, signal, systemInstruction) => requestCloudflareText({ contents, signal, systemInstruction }),
+  isFreeMode: () => process.env.FREE_MODE !== "false",
   requestOpenRouter,
   isTemporaryGeminiError,
   sleep
