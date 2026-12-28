@@ -64,7 +64,7 @@ The observed results support these limited conclusions for the tested Android Ch
 - the fixed READY handshake passed its exact iframe-window and expected-origin checks;
 - the three previously tested cross-origin parent DOM/storage accesses were denied;
 - all five fixed Worker policy probes were reported as blocked by CSP with the listed directives;
-- the updated automated protocol test suite passed all 37 tests, including synthetic state-machine checks that timeout and cancellation are terminal and reject late RESULT, ERROR, and LIMIT messages;
+- the updated automated protocol test suite passed all 38 protocol tests, including synthetic state-machine checks that timeout and cancellation are terminal and reject late RESULT, ERROR, and LIMIT messages;
 - the fixed top-navigation probe produced a parent-validated `SECURITY_ERROR` report, the parent remained visible, and no top-navigation sandbox token was present.
 
 These results are not a certification or proof that a future arbitrary-code execution service is safe. They do not establish CPU or memory isolation, resistance to resource exhaustion, execution time limits, reliable cancellation, popup/download restrictions, data-exfiltration resistance, or behavior across other browsers and devices.
@@ -105,3 +105,14 @@ Worker and reports a fixed PROBE_ERROR. The watchdog is cleared on a complete
 probe result or Worker error. This limits the lifetime of this diagnostic
 Worker only; it is not a user-code execution timeout and does not implement
 iframe teardown or runtime cancellation.
+
+
+## Deterministic watchdog unit tests added
+
+A separate `runner-lab/worker-watchdog.test.mjs` suite now tests the actual
+watchdog lifecycle module used by `runner-lab/runner.js`, with an injected
+deterministic timer and fake Worker. It covers timeout termination and reporting
+exactly once, successful completion clearing the timer, late completion after
+timeout, and invalid configuration. These tests are not a real-time browser
+hang test; the 10-second timeout path still requires a controlled browser
+integration test before it can be described as browser-verified.
