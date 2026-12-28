@@ -1,6 +1,41 @@
-import { validateEnvelope } from '../runner-site/protocol-validation.test.mjs';
-
 const NONCE = /^[A-Za-z0-9_-]{43}$/;
+
+const UUID_V4 = /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/;
+const utf8Bytes = (value) => new TextEncoder().encode(value).byteLength;
+const exactKeys = (value, keys) => {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const actual = Object.keys(value).sort();
+  const expected = [...keys].sort();
+  return actual.length === expected.length && actual.every((key, index) => key === expected[index]);
+};
+
+function validateEnvelope(message) {
+  if (!message || typeof message !== 'object' || Array.isArray(message) || typeof message.type !== 'string') return false;
+  switch (message.type) {
+    case 'READY':
+      return exactKeys(message, ['type', 'protocolVersion', 'nonce']) &&
+        message.protocolVersion === 1 && typeof message.nonce === 'string' && NONCE.test(message.nonce);
+    case 'RUN':
+      return exactKeys(message, ['type', 'id', 'language', 'source']) &&
+        typeof message.id === 'string' && UUID_V4.test(message.id) &&
+        ['javascript', 'python'].includes(message.language) &&
+        typeof message.source === 'string' && utf8Bytes(message.source) <= 65536;
+    case 'RESULT':
+      return exactKeys(message, ['type', 'id', 'output']) &&
+        typeof message.id === 'string' && UUID_V4.test(message.id) &&
+        typeof message.output === 'string' && utf8Bytes(message.output) <= 65536;
+    case 'ERROR':
+      return exactKeys(message, ['type', 'id', 'message']) &&
+        typeof message.id === 'string' && UUID_V4.test(message.id) &&
+        typeof message.message === 'string' && utf8Bytes(message.message) <= 2048;
+    case 'LIMIT':
+      return exactKeys(message, ['type', 'id', 'reason']) &&
+        typeof message.id === 'string' && UUID_V4.test(message.id) &&
+        ['timeout', 'source-limit', 'output-limit', 'busy', 'cancelled', 'runtime-failure'].includes(message.reason);
+    default:
+      return false;
+  }
+}
 
 function validEvent(event, state) {
   return !!event &&
