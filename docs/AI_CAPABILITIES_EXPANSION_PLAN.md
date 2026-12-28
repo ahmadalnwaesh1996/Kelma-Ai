@@ -165,3 +165,13 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Therefore, the Cloudflare flag is an operator assertion, not proof that the account is eligible for free inference or that no billing can occur. Keep image generation disabled until account plan and quota are independently verified and durable global usage controls exist. Never add credentials or send a live provider request as part of this audit.
 - No image credentials, environment variables, provider calls, database changes, frontend changes, or deployments were made.
 - CI for commit `83a105d6640fc24f14dd930950076519b293e66e`, workflow run #2425, completed successfully: automated tests/dependency audit/syntax checks, CodeQL analysis, and PostgreSQL migration/concurrency tests all passed. This validates the tested repository checks, not production deployment or end-to-end feature operation.
+
+## Agency, tutor, and PowerPoint free-mode routing audit (28 December 2026)
+
+- Source inspection confirms the agency planner, each agency worker, final agency synthesis, the standalone tutor endpoint, and PowerPoint content generation all call the shared `askGemini` engine.
+- The shared engine is configured with `requestFreeProvider: requestCloudflareText` and `isFreeMode: () => process.env.FREE_MODE !== "false"`. Thus, in free mode these text workflows are intended to route through Cloudflare Workers AI rather than Gemini, Groq, or OpenRouter. This is source-level verification only; no live provider request was made.
+- The agency currently allows up to three planned tasks, up to two concurrent workers, plus a planner call and a final synthesis call. One API request can therefore trigger multiple inference calls while guest quota middleware counts the request at the API boundary. Per-IP rate limits and provider-side free quota are separate controls; they are not a durable account-wide financial budget.
+- Tutor and PowerPoint endpoints also use guest quota middleware and per-endpoint rate limiting. PowerPoint file assembly itself is local JSZip work after text generation; it does not require a paid file-generation provider.
+- Keep `FREE_MODE` enabled and do not configure a paid fallback. Cloudflare free-plan eligibility, account-level quota behavior, and the active service's environment variables still require independent verification before claiming live availability.
+- The current test service's Render branch was previously observed pointing at `ai-agent-agency-foundation`, not `auth-integration`; therefore commits on this branch are not proof that the test URL is running these changes.
+- No runtime source, user interface, database, credentials, service configuration, or deployment was changed during this review.
