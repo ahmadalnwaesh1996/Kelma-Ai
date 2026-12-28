@@ -154,10 +154,13 @@ static site's configured `runner-site/` root.
 - The parent accepts READY only when the event source is the exact iframe
   WindowProxy, the origin exactly matches the runner origin, the envelope is
   exact, the protocol version is supported, and the one-time nonce matches.
-- The frame sends only a fixed READY message. There is no RUN button, Worker,
-  user source input, evaluation, or code execution.
-- Parent and frame responses have separate restrictive CSP headers. Both
-  deny network connections and Workers for this handshake-only experiment.
+- The frame sends only a fixed READY message, then starts a fixed self-hosted
+  module Worker that probes its own CSP by attempting a cross-origin fetch and
+  remote module import. It never accepts user source or evaluates user code.
+- Parent, frame, and Worker script responses have separate CSP policies. The
+  parent denies Workers; the frame allows only same-origin Worker creation;
+  the Worker response independently denies network connections and external
+  script imports. Actual enforcement still requires manual browser inspection.
 - The iframe uses `sandbox="allow-scripts allow-same-origin"` only because
   this lab deliberately serves the child from a different origin. Do not
   copy this attribute into production or use it with a same-origin child.
@@ -166,3 +169,28 @@ CI passing proves the Node test files parse and their assertions pass. The
 real browser handshake and response-header inspection remain a manual gate;
 they have not been run by CI or verified on Android Chrome. A successful
 handshake is not proof of code integrity or a secure execution sandbox.
+
+
+## 12. Fixed Worker CSP probe (manual browser gate)
+
+A local-only fixed module Worker probe was added under `runner-lab/worker-probe.js`.
+It is served only by the loopback lab server, not by Render. The iframe starts
+it only after receiving a correctly shaped 43-character nonce and sending the
+fixed READY message. The Worker does not receive source text, credentials, or
+application data. It performs only two policy probes:
+
+- cross-origin `fetch()`, expected to be blocked by the Worker script response's
+  `connect-src 'none'`;
+- cross-origin dynamic module import, expected to be blocked by the Worker
+  script response's `script-src 'self'`.
+
+The iframe document's CSP permits Worker creation only from its own origin.
+The Worker script response carries its own CSP; do not infer Worker network
+restrictions from the parent or iframe document policies. The Worker is
+terminated after its two results. A result of `UNEXPECTEDLY_ALLOWED`, a
+Worker startup error, or missing results is a failed manual gate.
+
+This probe does not test XHR, WebSocket, EventSource, CPU exhaustion, memory
+limits, cancellation of hostile code, or the security of arbitrary JavaScript
+execution. It is not an execution runtime and does not authorize adding RUN
+messages, user source input, Pyodide, dynamic evaluation, or deployment.
