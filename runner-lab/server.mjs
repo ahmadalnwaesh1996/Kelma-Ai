@@ -27,8 +27,8 @@ function createServer(role) {
       const url = new URL(req.url, `http://${HOST}:${port}`);
       const requested = url.pathname === '/' ? (isParent ? '/parent.html' : '/runner.html') : url.pathname;
       const allowed = isParent
-        ? new Set(['/parent.html', '/parent.js', '/protocol-state.mjs', '/navigation-target.html'])
-        : new Set(['/runner.html', '/runner.js', '/worker-probe.js']);
+        ? new Set(['/parent.html', '/parent.js', '/protocol-state.mjs', '/frame-session.mjs', '/navigation-target.html'])
+        : new Set(['/runner.html', '/runner.js', '/worker-probe.js', '/worker-watchdog.mjs']);
       if (!allowed.has(requested)) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not found');
