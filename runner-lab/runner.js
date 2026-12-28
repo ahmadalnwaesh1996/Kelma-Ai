@@ -5,6 +5,7 @@ const PARENT_ORIGIN = 'http://127.0.0.1:4173';
 const NAVIGATION_SENTINEL = 'http://127.0.0.1:4173/navigation-target.html';
 const status = document.querySelector('#status');
 const nonce = new URL(location.href).searchParams.get('nonce');
+let lifecycleWorkerStarted = false;
 
 function checkParentBoundary(label, attempt) {
   try {
@@ -47,6 +48,11 @@ window.addEventListener('message', (event) => {
   if (!acceptLifecycleConnect(event, { parentWindow: window.parent, parentOrigin: PARENT_ORIGIN, nonce })) return;
   const port = event.ports[0];
   if (!port || typeof port.postMessage !== 'function') return;
+  if (lifecycleWorkerStarted) {
+    port.close();
+    return;
+  }
+  lifecycleWorkerStarted = true;
   const lifecycleWorker = new Worker(new URL('./lifecycle-worker.js', import.meta.url));
   lifecycleWorker.addEventListener('error', () => {
     try { port.postMessage({ type: 'LIFECYCLE_WORKER_ERROR' }); } catch {}
