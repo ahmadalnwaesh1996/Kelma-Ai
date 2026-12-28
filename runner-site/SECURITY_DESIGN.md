@@ -110,3 +110,11 @@ Pyodide must use a pinned, reviewed release and a module Worker; do not use lega
 - Runtime validation must compare READY.nonce to the exact one-time nonce issued in INIT, bind messages to the expected frame window, and enforce request state/replay rules. JSON Schema alone cannot establish those contextual facts.
 - Use a validator that supports JSON Schema Draft 2020-12. Treat format validation as enabled, and retain the explicit UUID pattern as a second check.
 - Do not consider the schema validated merely because the JSON parses. Add executable schema-validation tests only after the runtime/test environment and its dependencies have been reviewed.
+
+## 9. Dependency-free envelope test harness
+
+- `protocol-validation.test.mjs` uses Node.js built-ins (`node:test`, `assert`, and `TextEncoder`) only; it adds no runtime dependency and does not execute submitted source.
+- It checks the JSON file parses, all seven message definitions are present, exact message keys, supported types/languages/reason codes, UUID v4 shape, nonce shape, protocol version, and UTF-8 byte caps.
+- The harness is a focused envelope validator, not a complete JSON Schema 2020-12 implementation. It does not prove every schema keyword is enforced.
+- It does not test browser frame identity, nonce equality against a live handshake, replay state, CSP/network enforcement, worker termination, or iframe sandbox behavior. Those remain separate integration gates.
+- GitHub Actions workflow `.github/workflows/runner-protocol-tests.yml` runs the test file on relevant pushes and pull requests to `runner-isolated`. A workflow result must be observed before calling the suite passed.
