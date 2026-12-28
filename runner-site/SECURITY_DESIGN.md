@@ -1,0 +1,103 @@
+# Isolated Runner — Security Design and Message Contract
+
+Status: DESIGN ONLY — no executable runtime is enabled.
+Updated: 2026-12-28
+Target: test branch `runner-isolated` and Render static origin only.
+
+## 1. Security objectives
+
+The runner is an untrusted-code environment. The design must assume submitted code is malicious, intentionally resource-intensive, or malformed.
+
+The runner must not receive:
+- Kelma AI cookies, access/refresh tokens, Supabase clients, user profile data, API keys, or privileged application objects.
+- Authenticated application API access or a credential-bearing network bridge.
+- A capability to navigate the top-level Kelma AI page, open popups, submit forms, download files, or access the parent DOM.
+
+The runner must not be described as a hardened server sandbox. The first target is a constrained browser-local coding tool. Browser and device resource limits remain best-effort.
+
+## 2. Origin and embedding boundary
+
+- Keep the runner on the dedicated origin `https://kelma-ai-runner-test.onrender.com`.
+- Keep the host app on the test origin `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev`.
+- Never place runnable assets under the Kelma app's origin or the Express API service.
+- Do not add cookies, authentication, API routes, database bindings, secrets, or service bindings to the runner site.
+- The parent page may embed only the reviewed runner URL. The iframe must use a restrictive sandbox. Do not combine `allow-scripts` and `allow-same-origin`.
+- Keep the existing response CSP unchanged while the page is a placeholder. It intentionally blocks scripts. Any future runtime policy is a separate reviewed change and must not be deployed until its exact directives are tested.
+- Do not add CORP/COOP or CORS headers by guesswork. Test their effects against the actual cross-origin iframe design first.
+
+## 3. Minimal message protocol
+
+The protocol is a proposal. It is not implemented.
+
+Parent to runner:
+- `INIT`: one-time handshake containing a fresh cryptographically random nonce and protocol version. It contains no credentials or user identity.
+- `RUN`: request ID, allow-listed language identifier, and source text.
+- `CANCEL`: request ID only.
+
+Runner to parent:
+- `READY`: protocol version and handshake acknowledgement.
+- `RESULT`: request ID and bounded plain-text output.
+- `ERROR`: request ID and a short, bounded plain-text error.
+- `LIMIT`: request ID and a fixed reason code such as timeout, output-limit, or source-limit.
+
+Validation requirements:
+1. Accept messages only from the exact iframe `contentWindow`; reject all other `event.source` values.
+2. Use a one-time nonce for the handshake, rotate it on every iframe recreation, and reject stale/replayed IDs.
+3. Validate exact object shape, message type, protocol version, request ID format, language allow-list, and source/output byte lengths.
+4. Never use `origin === "null"` as authentication. A sandboxed opaque origin may legitimately report a null origin; bind the channel to the exact frame window and nonce.
+5. Never interpret a runner message as a parent command, URL, HTML fragment, callback name, or executable source.
+6. Treat all output as text. Do not inject it into HTML or render it as trusted markup.
+7. Do not use wildcard `targetOrigin` for privileged data. The runner receives no privileged data at all; choose and verify the exact origin behavior for the final sandbox configuration before implementation.
+
+## 4. Resource and abuse controls
+
+Initial conservative design limits (to be calibrated on low-memory Android devices before release):
+- One active execution per runner frame.
+- Maximum source: 64 KiB UTF-8.
+- Maximum output: 64 KiB UTF-8 per run.
+- Parent-enforced wall-clock timeout: 5 seconds for the first prototype.
+- Maximum one outstanding run ID; reject concurrent RUN messages.
+- On timeout or cancellation, terminate the worker or destroy and recreate the runner frame; do not rely on cooperative cancellation inside hostile code.
+- Recreate the worker/frame after each run until state cleanup has been tested.
+- Rate-limit repeated runs in the UI and provide a clear stop action.
+- No persistent filesystem, IndexedDB, localStorage, Cache API, package installation, file uploads, or downloads in the first prototype.
+- No network access, remote imports, package CDN, WebSocket, EventSource, or network proxy. Enforce this with CSP and tests; application-level checks alone are insufficient.
+- These are best-effort browser limits, not hard CPU/RAM quotas. The browser may still become unresponsive or terminate a tab.
+
+## 5. Runtime decision gates
+
+### JavaScript
+Arbitrary JavaScript requires an execution mechanism such as dynamic evaluation. That normally requires a CSP decision that may permit `unsafe-eval` in the isolated origin. Do not add this permission until the exact worker/iframe boundary is implemented, reviewed, and tested. A Worker by itself is not a complete security sandbox.
+
+### Python
+Pyodide must use a pinned, reviewed release and a module Worker; do not use legacy classic-worker `importScripts()` examples. Keep runtime assets self-hosted on the isolated origin where practical. Do not expose the JavaScript `js` module or browser capabilities to submitted Python code without a separate review. Verify that CSP blocks network APIs from the worker context.
+
+### First implementation order
+1. Build protocol tests and a non-executable message-handshake demo.
+2. Validate iframe sandbox flags, origin behavior, nonce, source checks, message limits, and teardown.
+3. Implement one language at a time in a fixed worker asset.
+4. Test timeout, infinite loops, oversized input/output, forged messages, replay, worker crash, cancellation, navigation attempts, and mobile memory pressure.
+5. Only then add an opt-in entry point to the test app behind a disabled-by-default flag.
+
+## 6. Required tests before release
+
+- Cross-origin attempt to read parent DOM and app storage.
+- Attempts to send messages from an unexpected window or with a forged nonce.
+- Replayed and stale request IDs.
+- Invalid message shapes, language names, and malformed Unicode.
+- Source and output over configured byte limits.
+- Infinite loops and synchronous CPU exhaustion.
+- Worker crash, frame reload, cancellation, and timeout cleanup.
+- Attempts to use fetch, XMLHttpRequest, WebSocket, EventSource, dynamic imports, remote scripts, and navigation.
+- HTML/script injection through result and error output.
+- Multiple tabs and repeated execution.
+- Low-memory mobile browser behavior, especially Android.
+
+## 7. Current state and non-goals
+
+- The live Render site remains a non-executable placeholder.
+- The current restrictive CSP must remain unchanged until a separate reviewed runtime policy is ready.
+- No JavaScript or Python runtime, worker, iframe bridge, editor, parent integration, API route, credential, or database has been added.
+- No production resource or production branch is part of this work.
+- No claim is made that browser-local arbitrary code execution is completely secure or has hard resource isolation.
+- The final feature remains disabled until the above tests and review gates pass.
