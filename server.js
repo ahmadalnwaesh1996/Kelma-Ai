@@ -4120,7 +4120,8 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
     const preparationMs = streamStartedAt - requestReceivedAt;
     let firstTokenAt = null;
     let streamModel = null;
-    const streamModels = getGeminiKeys().length
+    const freeModeEnabled = process.env.FREE_MODE !== "false";
+    const streamModels = !freeModeEnabled && getGeminiKeys().length
       ? [...new Set([GEMINI_MODEL, GEMINI_FALLBACK_MODEL].filter(Boolean))]
       : [];
 
@@ -4144,7 +4145,24 @@ app.post("/api/chat/stream", requireAuthenticationForImages, guestQuotaMiddlewar
       }
     }
 
-    if (!streamStarted && !controller.signal.aborted) {
+    if (!streamStarted && !controller.signal.aborted && freeModeEnabled) {
+      const freeAnswer = await requestCloudflareText({
+        contents,
+        systemInstruction: streamInstruction,
+        signal: controller.signal
+      });
+      if (typeof freeAnswer !== "string" || !freeAnswer.trim()) {
+        const error = new Error("لم يُرجع المزوّد المجاني إجابة صالحة.");
+        error.status = 503;
+        throw error;
+      }
+      firstTokenAt = Date.now();
+      streamStarted = true;
+      streamModel = "cloudflare-free";
+      send({ text: freeAnswer.trim() });
+    }
+
+    if (!streamStarted && !controller.signal.aborted && !freeModeEnabled) {
       // Both Gemini models have already been attempted. Try Groq before
       // OpenRouter when a Groq key is configured; keep existing routes intact.
       if (getGroqKeys().length) {
