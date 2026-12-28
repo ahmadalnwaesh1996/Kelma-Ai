@@ -3497,11 +3497,37 @@ app.post("/api/agency/execute", guestQuotaMiddleware, agencyLimiter, chatLimiter
     const plan = await agencyPlanner.createPlan(goal, { signal: controller.signal });
     const result = await agentAgency.execute({ tasks: plan.tasks }, { signal: controller.signal });
     if (controller.signal.aborted) return;
+
+    let finalAnswer = null;
+    const completedOutputs = result.results
+      .filter(item => item.status === "completed")
+      .map(item => ({ agentId: item.agentId, title: item.title, output: item.output.slice(0, 7000) }));
+    if (completedOutputs.length) {
+      try {
+        finalAnswer = await askGemini([{
+          role: "user",
+          parts: [{
+            text: [
+              "أنت المدير العام لوكالة Kelma AI. اجمع مخرجات الفريق في إجابة نهائية واحدة واضحة للمستخدم.",
+              "لا تضف حقائق غير موجودة في المخرجات، وميّز بوضوح أي نتيجة ناقصة أو غير مؤكدة.",
+              "إذا فشلت بعض المهام، اذكر ذلك باختصار ولا توحِ بأنها اكتملت.",
+              "هدف المستخدم: " + goal,
+              "حالة تنفيذ الفريق: " + result.status,
+              "مخرجات المساعدين: " + JSON.stringify(completedOutputs)
+            ].join("\\n\\n")
+          }]
+        }], controller.signal);
+      } catch (synthesisError) {
+        console.warn("Agency synthesis unavailable:", { requestId: req.requestId, code: synthesisError.code || "SYNTHESIS_FAILED" });
+      }
+    }
+    if (controller.signal.aborted) return;
     await completeGuestQuota(req);
     return res.json({
       agency: {
         status: result.status,
         summary: result.summary,
+        finalAnswer,
         results: result.results
       }
     });
@@ -3513,7 +3539,7 @@ app.post("/api/agency/execute", guestQuotaMiddleware, agencyLimiter, chatLimiter
       });
     }
     if (controller.signal.aborted || error.name === "AbortError") return;
-    const status = error.code?.startsWith("AGENCY_INVALID") || error.code?.includes("PLAN") ? 400 : (error.status || 500);
+    const status = /AGENCY_(?:INVALID|UNKNOWN|DEPENDENCY|TASK_LIMIT|PLAN)/.test(String(error.code || "")) ? 422 : (error.status || 500);
     if (status >= 500) recordDeveloperError(req, status, "تعذر إكمال مهمة وكالة المساعدين");
     return res.status(status).json({
       code: typeof error.code === "string" ? error.code : "AGENCY_EXECUTION_FAILED",
