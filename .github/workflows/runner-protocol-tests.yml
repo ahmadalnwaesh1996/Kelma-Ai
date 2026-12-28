@@ -2,7 +2,7 @@ name: Isolated runner protocol tests
 
 on:
   push:
-    branches: [runner-isolated]
+    branches: [runner-isolated, runner-lifecycle-rebuild]
     paths:
       - 'runner-site/protocol.schema.json'
       - 'runner-site/protocol-validation.test.mjs'
