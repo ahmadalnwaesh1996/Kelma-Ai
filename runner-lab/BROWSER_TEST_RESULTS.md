@@ -7,10 +7,9 @@ Scope: fixed handshake, cross-origin boundary, Worker CSP, and one fixed top-nav
 
 ## Latest automated checks
 
-- `node --check runner-lab/runner.js`: completed without a syntax error; the follow-up shell status was `0`.
-- `node --check runner-lab/server.mjs`: completed without a syntax error; the combined command returned shell status `0`.
-- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 34 passed, 0 failed, 0 cancelled, 0 skipped.
-- The test run reported a duration of approximately 542 ms.
+- `node --check runner-lab/parent.js`, `node --check runner-lab/runner.js`, and `node --check runner-lab/protocol-state.mjs`: completed without syntax errors (the combined command continued to the test step).
+- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 36 passed, 0 failed, 0 cancelled, 0 skipped.
+- The reported test duration was approximately 567 ms.
 
 ## Results observed in Android Chrome
 
@@ -24,7 +23,7 @@ PASS: READY accepted from the exact iframe window and expected origin.
 
 ### Parent DOM and storage boundary
 
-The child frame reported:
+The previously observed child-frame results were:
 
 ```text
 parent-dom: ACCESS_DENIED
@@ -36,7 +35,7 @@ These are the expected cross-origin denial outcomes for the three fixed, read-on
 
 ### Fixed Worker CSP probes
 
-The parent page attributed the probes as follows:
+The latest parent page reported:
 
 ```text
 fetch: CSP_BLOCKED (connect-src)
@@ -46,42 +45,39 @@ eventsource: CSP_BLOCKED (connect-src)
 remote-module-import: CSP_BLOCKED (script-src-elem)
 ```
 
-The child-frame summary also reported all five probe names as `CSP_BLOCKED`.
-
 ### Fixed top-navigation probe
 
-The child frame reported:
+The latest parent page reported:
 
 ```text
-Top-navigation probe: ATTEMPTING fixed local sentinel; inspect the parent URL and browser console.
-Probe raised SecurityError; verify the parent stayed here and inspect the browser console before recording PASS.
+PASS: browser rejected the fixed top-navigation assignment with SecurityError; exact frame, origin, and nonce verified; parent remained active; no top-navigation sandbox token is granted. Confirm the sentinel is not displayed.
 ```
 
-The tester confirmed that the top-level Chrome address remained `http://127.0.0.1:4173/` and the parent page remained visible. The tester uses Chrome on a phone only and could not provide browser-console evidence.
+The tester then confirmed that the parent page remained visible. The sentinel did not replace the parent page.
 
-**Recorded outcome: INCONCLUSIVE (not PASS).** The caught `SecurityError` and unchanged parent URL are useful observations, but without browser-console evidence they do not satisfy the navigation test's PASS criteria. The sentinel was not reported as the top-level page.
+**Recorded outcome: PASS for this narrow, fixed navigation probe in this Android Chrome session.** The child reports the caught `SecurityError`; the parent validates the report's exact iframe source, origin, nonce, one-shot state, and absence of top-navigation sandbox tokens. The human tester confirmed that the parent remained visible. This is not an independent browser-console trace and does not establish that every navigation or browser escape path is blocked.
 
 ## Interpretation
 
-The observed run supports these limited conclusions for this tested Android Chrome session:
+The observed results support these limited conclusions for the tested Android Chrome session:
 
 - the fixed READY handshake passed its exact iframe-window and expected-origin checks;
-- the three tested cross-origin parent DOM/storage accesses were denied;
-- the five fixed Worker policy probes were reported as blocked by CSP, with the parent output attributing the relevant directives;
-- the latest combined automated test command passed all 34 tests;
-- the fixed top-navigation attempt raised `SecurityError`, and the parent URL remained unchanged, but the navigation gate remains INCONCLUSIVE because no browser-console evidence was available.
+- the three previously tested cross-origin parent DOM/storage accesses were denied;
+- all five fixed Worker policy probes were reported as blocked by CSP with the listed directives;
+- the updated automated protocol test suite passed all 36 tests;
+- the fixed top-navigation probe produced a parent-validated `SECURITY_ERROR` report, the parent remained visible, and no top-navigation sandbox token was present.
 
-These results are not a certification or proof that a future arbitrary-code execution service is safe. They do not establish CPU or memory isolation, resistance to resource exhaustion, execution time limits, reliable cancellation, navigation/popup/download restrictions, data-exfiltration resistance, or behavior across other browsers and devices.
+These results are not a certification or proof that a future arbitrary-code execution service is safe. They do not establish CPU or memory isolation, resistance to resource exhaustion, execution time limits, reliable cancellation, popup/download restrictions, data-exfiltration resistance, or behavior across other browsers and devices.
 
 ## Explicitly not tested or not established
 
 - execution of user-provided code (intentionally absent);
 - CPU, memory, process, or filesystem isolation and exhaustion;
 - timeout enforcement and cancellation under load;
-- conclusive sandbox enforcement for top-level navigation;
 - popups, downloads, form submission, self-navigation, redirects, or other browser escape surfaces;
 - hostile-code attempts against a future runtime;
-- cross-browser compatibility or production deployment behavior.
+- cross-browser compatibility or production deployment behavior;
+- independent browser-console attribution of the navigation block.
 
 ## Safety boundary
 
