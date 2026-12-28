@@ -67,3 +67,13 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - **PowerPoint:** foundational PPTX generation route, module, and download UI exist; final validation is pending.
 - **Voice:** source inspection confirms browser Web Speech API usage, not a dedicated server-side speech provider. Device/browser verification remains deferred.
 - **Video generation and isolated code execution:** not implemented. Video generation needs provider selection and an approved spend limit; code execution needs a separately provisioned isolated sandbox and resource/network controls.
+
+## Cloud-only free-mode safety update (28 December 2026)
+
+- The target operating model is cloud-only: users should not need to run a local PC, GPU, or model server.
+- FREE_MODE is treated as enabled unless the environment variable is explicitly set to the exact string false.
+- The image-generation and video-analysis routes now fail closed whenever free mode is enabled, even if their individual feature flags are accidentally set to true. This prevents those routes from sending requests to provider APIs that may incur charges.
+- To permit a later reviewed paid-mode rollout, an operator would need to explicitly set FREE_MODE=false and separately enable the relevant feature flag. Do not do this without an approved provider, billing review, and durable account-wide spend controls.
+- This is a server-side safety guard only. It does not make image or video inference free, does not configure a cloud GPU provider, and does not establish that the routes are deployed or working.
+- Remaining cloud-only work: verify the test service is actually tracking auth-integration; inventory each text-model provider's free-tier eligibility and quotas; add durable usage metering and account-wide caps; select a genuinely free hosted image/video inference option or leave those features unavailable; provision isolated code execution only after a no-cost hosting option and sandbox controls are verified.
+- Keep production untouched. Do not add paid services, credentials, database migrations, or frontend changes as part of this safety update.
