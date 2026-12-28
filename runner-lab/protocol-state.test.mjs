@@ -106,9 +106,13 @@ test('accepts fixed Worker policy probe only from the connected frame, origin, a
     nonce,
     checks: [
       { name: 'fetch', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'xhr', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'websocket', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'eventsource', result: 'CSP_BLOCKED', directive: 'connect-src' },
       { name: 'remote-module-import', result: 'NETWORK_OR_OTHER_FAILURE', directive: '' }
     ]
   };
+  assert.equal(acceptPolicyProbe(state, event({ ...probe, checks: probe.checks.slice(0, 2) })), false, 'partial reports are rejected');
   assert.equal(acceptPolicyProbe(state, event(probe, { source: {} })), false);
   assert.equal(acceptPolicyProbe(state, event(probe, { origin: 'https://evil.example' })), false);
   assert.equal(acceptPolicyProbe(state, event({ ...probe, nonce: 'x'.repeat(43) })), false);
@@ -136,6 +140,9 @@ test('accepts browser-reported fallback and element directives without weakening
     nonce,
     checks: [
       { name: 'fetch', result: 'CSP_BLOCKED', directive: 'default-src' },
+      { name: 'xhr', result: 'CSP_BLOCKED', directive: 'default-src' },
+      { name: 'websocket', result: 'CSP_BLOCKED', directive: 'default-src' },
+      { name: 'eventsource', result: 'CSP_BLOCKED', directive: 'default-src' },
       { name: 'remote-module-import', result: 'CSP_BLOCKED', directive: 'script-src-elem' }
     ]
   };
