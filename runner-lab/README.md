@@ -33,7 +33,8 @@ It never accepts or evaluates user-provided code.
    - For the fixed probe, a parent-validated `SECURITY_ERROR` result, no top-navigation sandbox token, and human confirmation that the parent remained visible and the sentinel was not displayed constitute a LIMITED PASS for that tested browser session.
    - A missing or invalid result, unexpected error, or unclear browser outcome is INCONCLUSIVE.
 7. The parent page should report the Worker policy probe results. Any `UNEXPECTEDLY_ALLOWED` result is a security failure; a network failure without a matching CSP violation is not proof of CSP enforcement.
-8. Press **Recreate isolated frame session**. The parent removes the old iframe, disposes its session, creates a new iframe with a fresh nonce and Window reference, and waits for a new READY from that exact frame. Repeat once or twice; each new session should show a fresh READY PASS. Messages from an old frame are ignored by the active session's source check. This manual step verifies actual iframe replacement in that browser session; the unit tests separately cover stale-source and stale-nonce rejection.\n9. Stop the server with Ctrl+C.
+8. Press **Recreate isolated frame session**. The parent removes the old iframe, disposes its session, creates a new iframe with a fresh nonce and Window reference, and waits for a new READY from that exact frame. Repeat once or twice; each new session should show a fresh READY PASS. Messages from an old frame are ignored by the active session's source check. This manual step verifies actual iframe replacement in that browser session; the unit tests separately cover stale-source and stale-nonce rejection.
+9. Stop the server with Ctrl+C.
 
 ## Sandbox decision under test
 
