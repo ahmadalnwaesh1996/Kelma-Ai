@@ -89,7 +89,7 @@ The fixed probe is implemented in `runner-lab/runner.js` and was run locally fro
 - the child displayed `Probe raised SecurityError`;
 - the tester used a phone only and could not provide browser-console evidence.
 
-Recorded outcome: **INCONCLUSIVE**. Do not promote this to PASS unless browser-provided evidence explicitly attributes the blocked navigation to the iframe sandbox. The sentinel page was not reported as the top-level page.
+Recorded outcome for the earlier implementation: **INCONCLUSIVE**. This observation predates the parent-validated `NAVIGATION_PROBE_RESULT` reporting added later on this branch; it does not test the updated reporting path, so repeat the local browser test before recording a new outcome. Do not promote this to PASS unless browser-provided evidence explicitly attributes the blocked navigation to the iframe sandbox. The sentinel page was not reported as the top-level page.
 
 ## Manual execution requirements
 
