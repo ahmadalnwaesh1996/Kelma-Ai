@@ -18,7 +18,7 @@ then starts one fixed, self-hosted module Worker that probes its own CSP.
 It also makes one fixed top-navigation attempt to a harmless local sentinel page.
 It never accepts or evaluates user-provided code.
 
-1. Check out branch `runner-isolated`.
+1. Check out branch `runner-lifecycle-rebuild`.
 2. From the repository root, run:
 
    ```sh
