@@ -296,8 +296,8 @@ test("passes request-scoped usage observer and identifiers to Gemini attempts an
   const calls = [];
   const requestId = "request-scoped-metering";
   const ask = createAskGemini(base({
-    hasGroq: true,
-    hasOpenRouter: false,
+    hasGroq: () => true,
+    hasOpenRouter: () => false,
     models: () => ["gemini-primary", "gemini-fallback"],
     requestGemini: async (model, contents, signal, instruction, options) => {
       calls.push({ model, options });
@@ -313,6 +313,7 @@ test("passes request-scoped usage observer and identifiers to Gemini attempts an
   }));
   const observer = record => records.push(record);
   assert.equal(await ask([], undefined, { onUsage: observer, requestId }), "Groq answer");
+  await new Promise(resolve => setImmediate(resolve));
   assert.equal(calls.length, 3);
   assert.equal(calls[0].options.requestId, requestId);
   assert.equal(calls[0].options.attempt, 1);
