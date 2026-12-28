@@ -13,14 +13,14 @@ Target preview: `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/`
 | Video generation | No video generation integration found | Select provider, async job lifecycle, polling, output retention and cost limits |
 | Video analysis | No dedicated video-analysis endpoint found | Add safe upload/size limits, extraction strategy and model adapter |
 | PowerPoint export | Existing chat suggestions mention presentation outlines, but no PPTX generator found | Add PPTX generation library, templates, file download and cleanup |
-| Smart tutor | Teacher specialist exists in agency; no standalone tutor workflow or endpoint found | Add learner profile controls, lesson flow, quizzes, feedback and progress persistence only with explicit retention rules |
+| Smart tutor | Standalone tutor UI and `/api/tutor/lesson` endpoint added on the test branch; supports lesson, quiz, and answer-check actions using the existing model fallback | Pending final validation; progress is intentionally session-only and is not persisted |
 | Voice | Browser-dependent speech-related code exists | Verify supported browsers/devices and graceful fallback |
 | Code execution | No sandbox execution service found | Requires isolated sandbox service, strict resource/network limits and abuse controls; do not execute code in the app server |
 
 ## Implementation order
 
 1. **Preview wiring and safe baseline** — keep all changes on `auth-integration`; ensure the UI uses same-origin API routes and never calls the Render origin directly from browser code.
-2. **Smart tutor** — implement a focused learning workflow using the existing model provider first, with no extra paid provider requirement.
+2. **Smart tutor** — foundation implemented on `auth-integration`: standalone UI, level selection, lesson generation, quiz generation, answer feedback, request limits, guest quota integration, cancellation, and no persistent learner data. End-to-end verification remains deferred.
 3. **PowerPoint export** — generate downloadable PPTX files from user-approved content; use bounded file sizes and cleanup.
 4. **Image generation and editing** — choose a provider only after pricing, data handling, and API availability are confirmed; keys remain server-side.
 5. **Video analysis** — support bounded uploads and asynchronous processing.
@@ -29,7 +29,7 @@ Target preview: `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/`
 8. **Voice verification** — verify actual device/browser behavior and document supported fallback paths.
 9. **Full validation** — unit, integration, security, and end-to-end tests after implementation is complete, as requested.
 
-## Guardrails
+## Latest implementation note\n\nThe smart tutor is loaded as an additive frontend module (`smart-tutor-ui.js`) and calls the same-origin `/api/tutor/lesson` endpoint. The endpoint uses the existing `askGemini` provider fallback, validates input and action types, applies a dedicated rate limit plus the existing guest quota controls, aborts disconnected/expired requests, and returns text only. It does not store learner profiles, lesson history, or answers. This is implementation status, not a claim of successful end-to-end operation.\n\n## Guardrails
 
 - Test branch only. Do not modify `main`, production services, or production domains.
 - No provider secrets in frontend code, source files, logs, or chat.
