@@ -71,3 +71,7 @@ require a real browser run; Node tests alone do not prove this boundary.
 ## CSP attribution probe
 
 The fixed Worker probe listens for the browser `securitypolicyviolation` event and reports the observed effective directive. A rejected request without a matching event is reported as `NETWORK_OR_OTHER_FAILURE`, not as proof of CSP enforcement. A resolved request is reported as `UNEXPECTEDLY_ALLOWED`. These checks remain a browser diagnostic only and do not make this a hardened sandbox.
+
+## Recorded manual browser results
+
+See [BROWSER_TEST_RESULTS.md](./BROWSER_TEST_RESULTS.md) for the manual Android Chrome run recorded on 2026-12-28, including the observed boundary and Worker policy outcomes and the remaining untested security gates.
