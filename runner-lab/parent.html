@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kelma Runner — Parent Lab</title>
+  <script type="module" src="/parent.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Parent / iframe handshake lab</h1>
+    <p>This page tests a fixed READY handshake only. It does not run submitted code.</p>
+    <p id="status" role="status">Preparing isolated frame…</p>
+    <iframe id="runner" title="Isolated runner handshake frame"
+      sandbox="allow-scripts allow-same-origin"></iframe>
+  </main>
+</body>
+</html>
