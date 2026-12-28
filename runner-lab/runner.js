@@ -62,12 +62,29 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
   attemptTopNavigationProbe();
 
   const worker = new Worker(new URL('./worker-probe.js', import.meta.url), { type: 'module' });
+  const WORKER_PROBE_TIMEOUT_MS = 10000;
+  let workerProbeFinished = false;
+  const workerProbeTimeoutId = window.setTimeout(() => {
+    if (workerProbeFinished) return;
+    workerProbeFinished = true;
+    worker.terminate();
+    status.textContent += ' Worker probe timed out after 10 seconds; the fixed Worker was terminated.';
+    window.parent.postMessage({
+      type: 'PROBE_ERROR',
+      nonce,
+      message: 'Fixed Worker policy probe timed out after 10 seconds and was terminated.'
+    }, PARENT_ORIGIN);
+  }, WORKER_PROBE_TIMEOUT_MS);
+
   worker.addEventListener('message', (event) => {
+    if (workerProbeFinished) return;
     if (event.data?.type === 'WORKER_READY') {
       status.textContent += ' Fixed Worker started; checking its own CSP restrictions…';
       return;
     }
     if (event.data?.type === 'POLICY_PROBE_RESULT' && Array.isArray(event.data.checks)) {
+      workerProbeFinished = true;
+      window.clearTimeout(workerProbeTimeoutId);
       const summary = event.data.checks
         .map((check) => `${check.name}: ${check.result}`)
         .join('; ');
@@ -81,11 +98,14 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
     }
   });
   worker.addEventListener('error', () => {
-    status.textContent += ' Worker failed to start; inspect the worker response CSP and browser console.';
+    if (workerProbeFinished) return;
+    workerProbeFinished = true;
+    window.clearTimeout(workerProbeTimeoutId);
+    status.textContent += ' Worker failed to start or encountered an error; inspect the worker response CSP and browser console.';
     window.parent.postMessage({
       type: 'PROBE_ERROR',
       nonce,
-      message: 'Worker failed to start; inspect the browser console.'
+      message: 'Worker failed to start or encountered an error; inspect the browser console.'
     }, PARENT_ORIGIN);
     worker.terminate();
   });
