@@ -304,3 +304,21 @@ Decision: Cloudflare Pages is the preferred no-compute-cost candidate for a sepa
 - Once the separate repository exists and is accessible, continue by adding the static runner, strict response headers, protocol tests, and test-only embedding. Keep production excluded.
 
 This is a genuine isolation prerequisite, not a feature limitation that can safely be bypassed by placing the runner under a subdirectory of the current repository.
+
+
+## Alternative isolated static origin using Render (28 December 2026)
+
+A new GitHub repository is not strictly required if using Render Static Sites:
+- Render Static Sites support a Git repository, a selected branch, and a `rootDir` subdirectory. A future dedicated branch (for example `runner-isolated`) can contain the source tree and a dedicated `runner-site/` folder; a Render Static Site can publish only that folder using `rootDir: "runner-site"` and `publishPath: "."`. This gives the runner its own `*.onrender.com` origin, distinct from the Kelma AI Cloudflare origin.
+- Static sites have no compute-instance charge and do not spin down. On the Hobby workspace, the current published allowance is 5 GB outbound bandwidth and 500 standard build minutes/month shared across the workspace. If no payment method is attached, exhausting free workspace allowances suspends free services / pauses new builds rather than silently upgrading to paid. Traffic/builds still count against shared allowances; do not describe the service as unlimited.
+- Render Static Sites support custom response headers configured in the Render Dashboard. The currently available Render create-static-site action does not expose custom response-header configuration, so a human Dashboard step is required to set and verify CSP before any executable code is hosted.
+- Proposed initial header policy should be configured only after reviewing the final parent origin and frame behavior. At minimum: strict `Content-Security-Policy` with `default-src 'none'`, self-only script/worker sources, `connect-src 'none'`, and a narrowly scoped `frame-ancestors` for the test app; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; and `Permissions-Policy` disabling camera, microphone, geolocation, and payment. Validate browser compatibility and the exact iframe sandbox before finalizing values.
+- This approach avoids the need to create a second GitHub repository, but it still requires a dedicated branch/folder, a new Render Static Site, and manual header verification. Do not create/deploy that service until explicitly authorized; no service has been created.
+
+Official references reviewed:
+- Render static site deployment and root directory: https://render.com/docs/static-sites
+- Render custom response headers: https://render.com/docs/static-site-headers
+- Render free static hosting allowances and no compute charge: https://render.com/hosting/static-sites
+- Render free service and bandwidth/build allowance behavior: https://render.com/docs/free
+
+Decision update: Prefer a separate Render Static Site on a dedicated branch and subdirectory as the simpler path to a separate test origin. The separate-repository requirement is optional, not mandatory. This is static hosting only; it does not provide a server-side sandbox and is not yet safe to execute arbitrary code until the headers, origin isolation, iframe sandbox, and runtime protocol are tested.
