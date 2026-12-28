@@ -13,6 +13,7 @@ on:
     paths:
       - 'runner-site/protocol.schema.json'
       - 'runner-site/protocol-validation.test.mjs'
+      - 'runner-lab/**'
       - '.github/workflows/runner-protocol-tests.yml'
 
 permissions:
