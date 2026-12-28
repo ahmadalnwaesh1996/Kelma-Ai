@@ -17,6 +17,7 @@ const { PDFParse } = require("pdf-parse");
 const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 const { createPresentationBuffer } = require("./pptx-generator");
+const { decodeImageData, requestGeminiImage, createImageBudgetGuard } = require("./image-generation");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
@@ -33,6 +34,7 @@ const geminiKeys = createApiKeyRotator();
 const tavilyKeys = createApiKeyRotator();
 
 const app = express();
+const imageGenerationBudget = createImageBudgetGuard({ limit: 5 });
 
 // Render runs the app behind a reverse proxy.
 // Trust only the nearest proxy so rate limiting can use the forwarded client IP.
@@ -372,6 +374,14 @@ const agencyLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   message: { error: "تم بلوغ الحد المؤقت لتشغيل وكالة المساعدين. حاول بعد قليل." }
+});
+
+const imageGenerationLimiter = rateLimit({
+  windowMs: 24 * 60 * 60 * 1000,
+  limit: 1,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "تم بلوغ الحد اليومي لطلبات الصور من هذا الاتصال. حاول غداً." }
 });
 
 const presentationLimiter = rateLimit({
@@ -3569,6 +3579,56 @@ app.post("/api/agency/execute", guestQuotaMiddleware, agencyLimiter, chatLimiter
   }
 });
 
+
+
+app.post("/api/images/generate", requireAuthenticatedUser, imageGenerationLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  if (process.env.IMAGE_GENERATION_ENABLED !== "true") {
+    return res.status(503).json({ error: "خدمة إنشاء الصور متوقفة حالياً حتى يتم ضبط سقف الإنفاق وتفعيلها بأمان." });
+  }
+  const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
+  if (!prompt || prompt.length > 2000) return res.status(400).json({ error: "اكتب وصفاً لا يتجاوز 2000 حرف." });
+  let sourceImage = null;
+  try {
+    if (req.body?.sourceImage !== undefined) {
+      sourceImage = {
+        mimeType: req.body.sourceMimeType,
+        buffer: decodeImageData(req.body.sourceImage, req.body.sourceMimeType)
+      };
+    }
+  } catch (error) {
+    return res.status(400).json({ error: "الصورة المرفقة غير صالحة أو تتجاوز الحجم المسموح." });
+  }
+  const keys = getGeminiKeys();
+  if (!keys.length) return res.status(503).json({ error: "مفتاح Gemini غير مضبوط على الخادم." });
+  if (!imageGenerationBudget.reserve()) {
+    return res.status(429).json({ error: "تم بلوغ الحد اليومي العام لتوليد الصور. حاول لاحقاً." });
+  }
+  const controller = new AbortController();
+  let deadlineExceeded = false;
+  const deadline = setTimeout(() => { deadlineExceeded = true; controller.abort(); }, 95000);
+  const abortIfDisconnected = () => { if (!res.writableEnded && !deadlineExceeded) controller.abort(); };
+  req.once("aborted", abortIfDisconnected);
+  res.once("close", abortIfDisconnected);
+  try {
+    const image = await geminiKeys.run(keys, apiKey => requestGeminiImage({
+      apiKey, prompt, sourceImage, signal: controller.signal,
+      model: process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image"
+    }));
+    if (controller.signal.aborted) return;
+    return res.status(200).json({ mimeType: image.mimeType, dataBase64: image.dataBase64, sizeBytes: image.sizeBytes });
+  } catch (error) {
+    if (deadlineExceeded && !res.writableEnded) return res.status(504).json({ error: "استغرق إنشاء الصورة وقتاً أطول من المسموح." });
+    if (controller.signal.aborted || error.name === "AbortError") return;
+    console.error("Image generation failed:", { requestId: req.requestId, status: Number(error.status)||0, code: String(error.message||"IMAGE_GENERATION_FAILED").slice(0,80) });
+    recordDeveloperError(req, error.status || 502, "تعذر إنشاء الصورة");
+    return res.status(502).json({ error: "تعذر إنشاء الصورة حالياً. تحقق من إعدادات خدمة الصور وحاول لاحقاً." });
+  } finally {
+    clearTimeout(deadline);
+    req.removeListener("aborted", abortIfDisconnected);
+    res.removeListener("close", abortIfDisconnected);
+  }
+});
 
 app.post("/api/presentation/create", guestQuotaMiddleware, presentationLimiter, chatLimiter, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
