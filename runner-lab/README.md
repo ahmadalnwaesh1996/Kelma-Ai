@@ -24,7 +24,7 @@ It does not create a Worker, accept RUN messages, or execute user-provided code.
    ```
 
 3. Open `http://127.0.0.1:4173` in a desktop Chromium browser.
-4. The page should show PASS when READY is accepted. The iframe should show that it sent READY.
+4. The page should show PASS when READY is accepted. If no valid READY arrives within 8 seconds, it shows FAIL with a troubleshooting hint. The iframe should show that it sent READY.
 5. In DevTools, inspect the two document responses and confirm their different CSP values:
    - Parent allows only its own scripts and the fixed runner frame origin.
    - Runner allows only its own scripts and only the configured parent in frame-ancestors.
