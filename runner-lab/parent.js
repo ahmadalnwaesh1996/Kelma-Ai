@@ -1,4 +1,4 @@
-import { createBridgeState, acceptReady } from './protocol-state.mjs';
+import { createBridgeState, acceptReady, acceptPolicyProbe } from './protocol-state.mjs';
 
 const RUNNER_ORIGIN = 'http://127.0.0.1:4174';
 const HANDSHAKE_TIMEOUT_MS = 8000;
@@ -27,14 +27,26 @@ const timeoutId = window.setTimeout(() => {
 }, HANDSHAKE_TIMEOUT_MS);
 
 window.addEventListener('message', (event) => {
-  const accepted = acceptReady(state, event);
-  if (accepted && !handshakeAccepted) {
-    handshakeAccepted = true;
-    window.clearTimeout(timeoutId);
-    status.textContent = 'PASS: READY accepted from the exact iframe window and expected origin.';
-  } else if (!handshakeAccepted) {
-    status.textContent = 'IGNORED: message failed source, origin, nonce, schema, or state validation.';
+  if (!handshakeAccepted) {
+    const accepted = acceptReady(state, event);
+    if (accepted) {
+      handshakeAccepted = true;
+      window.clearTimeout(timeoutId);
+      status.textContent = 'PASS: READY accepted from the exact iframe window and expected origin. Worker probe starting…';
+    }
+    return;
   }
+
+  if (!acceptPolicyProbe(state, event)) return;
+  const message = event.data;
+  if (message.type === 'PROBE_ERROR') {
+    status.textContent += ` Worker probe error: ${message.message}`;
+    return;
+  }
+  const summary = message.checks
+    .map((check) => `${check.name}: ${check.result}`)
+    .join('; ');
+  status.textContent += ` Worker policy probe: ${summary}.`;
 });
 
 frame.src = `${RUNNER_ORIGIN}/runner.html?nonce=${encodeURIComponent(nonce)}`;
