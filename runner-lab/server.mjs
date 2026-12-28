@@ -63,5 +63,5 @@ function createServer(role) {
 
 createServer('parent');
 createServer('runner');
-console.log('Handshake-only lab. No Worker and no user code execution.');
+console.log('Local handshake and fixed Worker CSP probe. No user code execution.');
 console.log('Press Ctrl+C to stop both local servers.');
