@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createBridgeState, acceptReady, beginRequest, acceptRunnerMessage } from './protocol-state.mjs';
+
+const source = {};
+const origin = 'https://runner.example.test';
+const nonce = 'n'.repeat(43);
+const id = '123e4567-e89b-42d3-a456-426614174000';
+const id2 = '123e4567-e89b-42d3-a456-426614174001';
+const event = (data, overrides = {}) => ({ source, origin, data, ...overrides });
+const ready = () => ({ type: 'READY', protocolVersion: 1, nonce });
+const run = (requestId = id) => ({ type: 'RUN', id: requestId, language: 'javascript', source: '1+1' });
+const result = (requestId = id) => ({ type: 'RESULT', id: requestId, output: '2' });
+function connectedState() {
+  const state = createBridgeState({ expectedSource: source, expectedOrigin: origin, nonce });
+  assert.equal(acceptReady(state, event(ready())), true);
+  return state;
+}
+
+test('requires a valid non-opaque origin, source reference, and nonce at construction', () => {
+  assert.throws(() => createBridgeState({ expectedSource: null, expectedOrigin: origin, nonce }));
+  assert.throws(() => createBridgeState({ expectedSource: source, expectedOrigin: 'null', nonce }));
+  assert.throws(() => createBridgeState({ expectedSource: source, expectedOrigin: origin, nonce: 'bad' }));
+});
+
+test('accepts READY only from the exact frame and origin with matching nonce', () => {
+  const state = createBridgeState({ expectedSource: source, expectedOrigin: origin, nonce });
+  assert.equal(acceptReady(state, event(ready(), { source: {} })), false);
+  assert.equal(acceptReady(state, event(ready(), { origin: 'https://evil.example' })), false);
+  assert.equal(acceptReady(state, event({ ...ready(), nonce: 'x'.repeat(43) })), false);
+  assert.equal(state.phase, 'waiting');
+  assert.equal(acceptReady(state, event(ready())), true);
+  assert.equal(state.phase, 'ready');
+  assert.equal(acceptReady(state, event(ready())), false, 'duplicate READY is rejected');
+});
+
+test('rejects malformed READY envelopes and messages after the handshake phase', () => {
+  const state = createBridgeState({ expectedSource: source, expectedOrigin: origin, nonce });
+  assert.equal(acceptReady(state, event({ ...ready(), extra: true })), false);
+  assert.equal(acceptReady(state, event({ ...ready(), protocolVersion: 2 })), false);
+});
+
+test('allows one active request and rejects concurrent requests', () => {
+  const state = connectedState();
+  assert.equal(beginRequest(state, run()), true);
+  assert.equal(state.phase, 'running');
+  assert.equal(beginRequest(state, run(id2)), false);
+  assert.equal(state.activeRequestId, id);
+});
+
+test('rejects replay of a completed request identifier', () => {
+  const state = connectedState();
+  assert.equal(beginRequest(state, run()), true);
+  assert.equal(acceptRunnerMessage(state, event(result())), true);
+  assert.equal(state.phase, 'completed');
+  assert.equal(beginRequest(state, run()), false);
+});
+
+test('rejects stale request IDs, wrong sources, and wrong origins without changing state', () => {
+  const state = connectedState();
+  assert.equal(beginRequest(state, run()), true);
+  assert.equal(acceptRunnerMessage(state, event(result(id2))), false);
+  assert.equal(acceptRunnerMessage(state, event(result(), { source: {} })), false);
+  assert.equal(acceptRunnerMessage(state, event(result(), { origin: 'https://evil.example' })), false);
+  assert.equal(state.phase, 'running');
+  assert.equal(state.activeRequestId, id);
+});
+
+test('accepts a matching RESULT once and rejects late duplicate results', () => {
+  const state = connectedState();
+  assert.equal(beginRequest(state, run()), true);
+  assert.equal(acceptRunnerMessage(state, event(result())), true);
+  assert.equal(state.phase, 'completed');
+  assert.equal(acceptRunnerMessage(state, event(result())), false);
+});
+
+test('maps ERROR and LIMIT outcomes to terminal states', () => {
+  const failed = connectedState();
+  assert.equal(beginRequest(failed, run()), true);
+  assert.equal(acceptRunnerMessage(failed, event({ type: 'ERROR', id, message: 'failed' })), true);
+  assert.equal(failed.phase, 'failed');
+
+  const limited = connectedState();
+  assert.equal(beginRequest(limited, run()), true);
+  assert.equal(acceptRunnerMessage(limited, event({ type: 'LIMIT', id, reason: 'timeout' })), true);
+  assert.equal(limited.phase, 'limited');
+
+  const cancelled = connectedState();
+  assert.equal(beginRequest(cancelled, run()), true);
+  assert.equal(acceptRunnerMessage(cancelled, event({ type: 'LIMIT', id, reason: 'cancelled' })), true);
+  assert.equal(cancelled.phase, 'cancelled');
+});
+
+test('rejects unexpected runner message types and extra fields', () => {
+  const state = connectedState();
+  assert.equal(beginRequest(state, run()), true);
+  assert.equal(acceptRunnerMessage(state, event({ type: 'READY', protocolVersion: 1, nonce })), false);
+  assert.equal(acceptRunnerMessage(state, event({ ...result(), extra: 'nope' })), false);
+  assert.equal(state.phase, 'running');
+});
