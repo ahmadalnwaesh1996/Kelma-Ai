@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { createSearchUsageRecord, emitSearchUsage } = require("../search-usage-record");
+const { createSearchUsageRecord, emitSearchUsage, sanitizeSearchProviderUsage } = require("../search-usage-record");
 
 const requestId = "7a9d2c11-3f4e-4a5b-9c1d-123456789abc";
 
