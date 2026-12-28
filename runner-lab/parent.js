@@ -1,4 +1,4 @@
-import { createBridgeState, acceptReady, acceptPolicyProbe } from './protocol-state.mjs';
+import { createBridgeState, acceptReady, acceptPolicyProbe, acceptNavigationProbe } from './protocol-state.mjs';
 
 const RUNNER_ORIGIN = 'http://127.0.0.1:4174';
 const HANDSHAKE_TIMEOUT_MS = 8000;
@@ -37,6 +37,20 @@ window.addEventListener('message', (event) => {
     return;
   }
 
+  if (acceptNavigationProbe(state, event)) {
+    const message = event.data;
+    const sandboxTokens = (frame.getAttribute('sandbox') || '').split(/\\s+/u).filter(Boolean);
+    const topNavigationAllowed = sandboxTokens.includes('allow-top-navigation') ||
+      sandboxTokens.includes('allow-top-navigation-by-user-activation');
+    if (message.outcome === 'SECURITY_ERROR' && !topNavigationAllowed) {
+      status.textContent += ' PASS: browser rejected the fixed top-navigation assignment with SecurityError; exact frame, origin, and nonce verified; parent remained active; no top-navigation sandbox token is granted. Confirm the sentinel is not displayed.';
+    } else if (message.outcome === 'REQUEST_ISSUED') {
+      status.textContent += ' FAIL: browser accepted the top-navigation assignment; check whether the sentinel page replaced the parent.';
+    } else {
+      status.textContent += ' INCONCLUSIVE: navigation probe did not produce the expected SecurityError, or sandbox tokens allow top navigation.';
+    }
+    return;
+  }
   if (!acceptPolicyProbe(state, event)) return;
   const message = event.data;
   if (message.type === 'PROBE_ERROR') {
