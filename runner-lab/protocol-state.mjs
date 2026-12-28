@@ -28,9 +28,9 @@ function validateEnvelope(message) {
           exactKeys(check, ['name', 'result', 'directive']) &&
           ['fetch', 'remote-module-import'].includes(check.name) &&
           ['CSP_BLOCKED', 'NETWORK_OR_OTHER_FAILURE', 'UNEXPECTEDLY_ALLOWED'].includes(check.result) &&
-          ['', 'connect-src', 'script-src'].includes(check.directive) &&
-          (check.name !== 'fetch' || check.directive === '' || check.directive === 'connect-src') &&
-          (check.name !== 'remote-module-import' || check.directive === '' || check.directive === 'script-src')
+          ['', 'connect-src', 'script-src', 'default-src', 'script-src-elem'].includes(check.directive) &&
+          (check.name !== 'fetch' || check.directive === '' || ['connect-src', 'default-src'].includes(check.directive)) &&
+          (check.name !== 'remote-module-import' || check.directive === '' || ['script-src', 'script-src-elem', 'default-src'].includes(check.directive))
         ) &&
         new Set(message.checks.map((check) => check.name)).size === 2;
     case 'PROBE_ERROR':
