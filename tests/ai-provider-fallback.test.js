@@ -289,3 +289,37 @@ test("does not treat provider timeout as caller cancellation", async () => {
   assert.equal(await ask([]), "OpenRouter answer");
   assert.equal(openRouterCalls, 1);
 });
+
+
+test("passes request-scoped usage observer and identifiers to Gemini attempts and fallbacks", async () => {
+  const records = [];
+  const calls = [];
+  const requestId = "request-scoped-metering";
+  const ask = createAskGemini(base({
+    hasGroq: true,
+    hasOpenRouter: false,
+    models: () => ["gemini-primary", "gemini-fallback"],
+    requestGemini: async (model, contents, signal, instruction, options) => {
+      calls.push({ model, options });
+      const error = new Error("temporary Gemini outage");
+      error.status = 503;
+      throw error;
+    },
+    requestGroq: async (contents, signal, instruction, fetchImpl, timeoutMs, options) => {
+      calls.push({ model: "groq", options });
+      options.onUsage({ provider: "groq" });
+      return "Groq answer";
+    }
+  }));
+  const observer = record => records.push(record);
+  assert.equal(await ask([], undefined, { onUsage: observer, requestId }), "Groq answer");
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].options.requestId, requestId);
+  assert.equal(calls[0].options.attempt, 1);
+  assert.equal(calls[0].options.isFallback, false);
+  assert.equal(calls[1].options.attempt, 1);
+  assert.equal(calls[1].options.isFallback, true);
+  assert.equal(calls[2].options.requestId, requestId);
+  assert.equal(calls[2].options.isFallback, true);
+  assert.deepEqual(records, [{ provider: "groq" }]);
+});
