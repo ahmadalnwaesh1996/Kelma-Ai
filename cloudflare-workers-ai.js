@@ -3,6 +3,7 @@
 const MAX_OUTPUT_BYTES = 12 * 1024 * 1024;
 const DEFAULT_MODEL = '@cf/black-forest-labs/flux-1-schnell';
 const DEFAULT_TEXT_MODEL = '@cf/zai-org/glm-4.7-flash';
+const DEFAULT_IMAGE_EDIT_MODEL = '@cf/black-forest-labs/flux-2-klein-4b';
 
 function providerError(message, status = 503) {
   const error = new Error(message);
@@ -25,7 +26,33 @@ function validateImage(buffer, mimeType) {
   return { mimeType, dataBase64: buffer.toString('base64'), sizeBytes: buffer.length };
 }
 
-async function requestCloudflareImage({ prompt, signal, fetchImpl = fetch, env = process.env } = {}) {
+
+function getReferenceImageDimensions(buffer, mimeType) {
+  if (mimeType === 'image/png' && buffer.length >= 24 &&
+      buffer.subarray(0, 8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) {
+    return { width: buffer.readUInt32BE(16), height: buffer.readUInt32BE(20) };
+  }
+  if (mimeType === 'image/jpeg' && buffer.length >= 4 && buffer[0] === 0xff && buffer[1] === 0xd8) {
+    let offset = 2;
+    while (offset + 4 < buffer.length) {
+      if (buffer[offset] !== 0xff) { offset++; continue; }
+      const marker = buffer[offset + 1];
+      offset += 2;
+      if (marker === 0xd8 || marker === 0xd9 || (marker >= 0xd0 && marker <= 0xd7)) continue;
+      if (offset + 2 > buffer.length) break;
+      const length = buffer.readUInt16BE(offset);
+      if (length < 2 || offset + length > buffer.length) break;
+      if ([0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker)) {
+        if (length < 7) break;
+        return { height: buffer.readUInt16BE(offset + 3), width: buffer.readUInt16BE(offset + 5) };
+      }
+      offset += length;
+    }
+  }
+  throw providerError('CLOUDFLARE_IMAGE_EDIT_FORMAT_UNSUPPORTED', 415);
+}
+
+async function requestCloudflareImage({ prompt, sourceImage, signal, fetchImpl = fetch, env = process.env } = {}) {
   if (env.FREE_MODE === 'false') {
     throw providerError('Cloudflare free image adapter is only enabled in FREE_MODE.', 503);
   }
@@ -39,21 +66,36 @@ async function requestCloudflareImage({ prompt, signal, fetchImpl = fetch, env =
     throw providerError('CLOUDFLARE_IMAGE_PROMPT_INVALID', 400);
   }
 
-  const model = String(env.CLOUDFLARE_IMAGE_MODEL || DEFAULT_MODEL).trim();
-  if (!/^@[a-z0-9-]+\/[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(model)) {
+  const editing = Boolean(sourceImage);
+  const model = String(editing
+    ? (env.CLOUDFLARE_IMAGE_EDIT_MODEL || DEFAULT_IMAGE_EDIT_MODEL)
+    : (env.CLOUDFLARE_IMAGE_MODEL || DEFAULT_MODEL)).trim();
+  if (!/^@[a-z0-9-]+\\/[a-z0-9._-]+\\/[a-z0-9._-]+$/i.test(model)) {
     throw providerError('CLOUDFLARE_IMAGE_MODEL_INVALID', 500);
   }
   const endpoint = 'https://api.cloudflare.com/client/v4/accounts/' +
     encodeURIComponent(accountId) + '/ai/run/' + model.split('/').map(encodeURIComponent).join('/');
-  const response = await fetchImpl(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: 'Bearer ' + apiToken,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({ prompt: prompt.trim() }),
-    signal
-  });
+  const headers = { Authorization: 'Bearer ' + apiToken };
+  let body;
+  if (editing) {
+    if (!Buffer.isBuffer(sourceImage.buffer) || !['image/png', 'image/jpeg'].includes(sourceImage.mimeType)) {
+      throw providerError('CLOUDFLARE_IMAGE_EDIT_INPUT_INVALID', 400);
+    }
+    const dimensions = getReferenceImageDimensions(sourceImage.buffer, sourceImage.mimeType);
+    if (dimensions.width < 1 || dimensions.height < 1 || dimensions.width >= 512 || dimensions.height >= 512) {
+      throw providerError('CLOUDFLARE_IMAGE_EDIT_DIMENSIONS_UNSUPPORTED', 413);
+    }
+    const form = new FormData();
+    form.append('prompt', prompt.trim());
+    form.append('input_image_0', new Blob([sourceImage.buffer], { type: sourceImage.mimeType }), sourceImage.mimeType === 'image/png' ? 'reference.png' : 'reference.jpg');
+    form.append('width', '1024');
+    form.append('height', '768');
+    body = form;
+  } else {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify({ prompt: prompt.trim() });
+  }
+  const response = await fetchImpl(endpoint, { method: 'POST', headers, body, signal });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.success === false) {
     const status = response.status === 429 ? 429 : response.status >= 500 ? 502 : 503;
@@ -139,4 +181,4 @@ async function requestCloudflareText({ contents, systemInstruction, signal, fetc
   return answer.trim();
 }
 
-module.exports = { requestCloudflareImage, requestCloudflareText, DEFAULT_MODEL, DEFAULT_TEXT_MODEL };
+module.exports = { requestCloudflareImage, requestCloudflareText, DEFAULT_MODEL, DEFAULT_TEXT_MODEL, DEFAULT_IMAGE_EDIT_MODEL };
