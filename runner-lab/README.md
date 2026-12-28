@@ -7,7 +7,7 @@ This directory is outside Render's configured `runner-site/` root. It is not dep
 Requires Node.js 22 or newer. No dependencies. The watchdog lifecycle test uses an injected deterministic timer; it verifies timeout termination, one-shot behavior, and cleanup on successful completion without waiting 10 seconds:
 
 ```sh
-node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs runner-lab/worker-watchdog.test.mjs runner-lab/frame-session.test.mjs
+node --test runner-site/*.test.mjs runner-lab/*.test.mjs
 ```
 
 ## Real browser handshake and navigation probes (manual)
@@ -99,3 +99,27 @@ element, creates a new iframe, captures its new Window reference, and generates
 a fresh nonce. The message listener accepts traffic only from the current
 session's captured Window reference. This is a browser lifecycle probe, not a
 user-code cancellation feature; no submitted code is loaded or run.
+
+
+## Fixed Worker lifecycle observation after iframe removal
+
+The parent page offers an optional **Start Worker lifecycle observation** control.
+It asks the current runner frame to start one fixed self-hosted Worker and transfers
+a MessagePort to that Worker. The Worker emits a ready signal and a heartbeat
+every 500 ms. Pressing **Recreate isolated frame session** removes the iframe,
+disposes its bridge session, creates a new iframe, and observes the old port for
+2.5 seconds.
+
+Interpretation is deliberately narrow:
+
+- Heartbeats received after removal show that the old channel remained active
+  during that observation window.
+- No heartbeat after removal means only that no message arrived during the
+  observation window. It does **not** prove that the Worker terminated.
+- This probe does not call terminate() on the lifecycle Worker, does not run
+  user code, and does not establish a general browser resource-cleanup guarantee.
+- The lifecycle connect message is accepted only from the exact parent Window,
+  expected parent origin, current nonce, exact three-field envelope, and one
+  transferred MessagePort. Unit tests cover those checks.
+- A real browser run is still required to observe actual iframe/Worker lifecycle
+  behavior. CI protocol tests do not substitute for that manual browser gate.
