@@ -31,7 +31,7 @@ jobs:
         with:
           node-version: '22'
       - name: Run dependency-free tests
-        run: node --test runner-site/*.test.mjs runner-lab/*.test.mjs
+        run: node --test runner-site/*.test.mjs runner-lab/*.test.mjs runner-lab/deploy/*.test.mjs
 
   browser-lifecycle:
     name: Headless Chromium iframe Worker lifecycle probe
