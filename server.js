@@ -3286,12 +3286,12 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
       );
     }
 
-    reportGeminiUsage(usageOptions, model, usageMetadata || {}, "success", Date.now() - startedAt);
+    reportGeminiUsage(usageOptions, model, usageMetadata || {}, "success", Date.now() - startedAt, usageOptions.attempt || 1);
     return answer;
 
   } catch (error) {
-    if (responseReceived) reportGeminiUsage(usageOptions, model, usageMetadata || {}, "failed", Date.now() - startedAt);
-    else reportGeminiUsage(usageOptions, model, {}, "failed", Date.now() - startedAt);
+    if (responseReceived) reportGeminiUsage(usageOptions, model, usageMetadata || {}, "failed", Date.now() - startedAt, usageOptions.attempt || 1);
+    else reportGeminiUsage(usageOptions, model, {}, "failed", Date.now() - startedAt, usageOptions.attempt || 1);
     if (timedOut && !externalSignal?.aborted) {
       const timeoutError = new Error("Gemini request timed out.");
       timeoutError.name = "TimeoutError";
@@ -3396,10 +3396,10 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
       buffer += decoder.decode();
       if (buffer.trim()) consume(buffer);
       if (!emitted) throw new Error("Gemini returned an empty streaming response.");
-      reportGeminiUsage(usageOptions, model, latestUsageMetadata || {}, "success", Date.now() - startedAt);
+      reportGeminiUsage(usageOptions, model, latestUsageMetadata || {}, "success", Date.now() - startedAt, usageOptions.attempt || 1);
       return emitted;
     } catch (error) {
-      reportGeminiUsage(usageOptions, model, latestUsageMetadata || {}, streamEmitted ? "incomplete" : "failed", Date.now() - startedAt);
+      reportGeminiUsage(usageOptions, model, latestUsageMetadata || {}, streamEmitted ? "incomplete" : "failed", Date.now() - startedAt, usageOptions.attempt || 1);
       if (externalSignal?.aborted) throw error;
       if (firstTokenTimedOut) {
         const timeoutError = new Error("Gemini did not send the first token within 3500ms.");
