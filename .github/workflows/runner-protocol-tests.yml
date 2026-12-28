@@ -9,7 +9,7 @@ on:
       - 'runner-lab/**'
       - '.github/workflows/runner-protocol-tests.yml'
   pull_request:
-    branches: [runner-isolated]
+    branches: [runner-isolated, runner-lifecycle-rebuild]
     paths:
       - 'runner-site/protocol.schema.json'
       - 'runner-site/protocol-validation.test.mjs'
@@ -32,3 +32,36 @@ jobs:
           node-version: '22'
       - name: Run dependency-free tests
         run: node --test runner-site/*.test.mjs runner-lab/*.test.mjs
+
+  browser-lifecycle:
+    name: Headless Chromium iframe Worker lifecycle probe
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out test branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated browser-test dependency
+        run: npm install --prefix runner-lab/browser-test
+      - name: Install Chromium
+        run: npx --prefix runner-lab/browser-test playwright install --with-deps chromium
+      - name: Start local two-origin lab
+        run: |
+          node runner-lab/server.mjs > /tmp/runner-lab.log 2>&1 &
+          echo $! > /tmp/runner-lab.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null && curl --fail --silent http://127.0.0.1:4174/ >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/runner-lab.log
+          exit 1
+      - name: Run real-browser lifecycle observation
+        run: node runner-lab/browser-test/lifecycle.test.mjs
+      - name: Stop local lab
+        if: always()
+        run: |
+          if [ -f /tmp/runner-lab.pid ]; then kill "$(cat /tmp/runner-lab.pid)" || true; fi
