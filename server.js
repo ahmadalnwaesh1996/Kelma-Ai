@@ -18,6 +18,7 @@ const mammoth = require("mammoth");
 const XLSX = require("xlsx");
 const { createPresentationBuffer } = require("./pptx-generator");
 const { decodeImageData, requestGeminiImage, createImageBudgetGuard } = require("./image-generation");
+const { requestCloudflareImage } = require("./cloudflare-workers-ai");
 const { MAX_VIDEO_BYTES, ALLOWED_VIDEO_MIME, validateVideoBuffer, analyzeVideoWithGemini, createVideoBudgetGuard } = require("./video-analysis");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
@@ -3655,8 +3656,9 @@ app.post("/api/video/analyze", requireAuthenticatedUser, (req, res, next) => {
 });
 
 app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
-  if (process.env.FREE_MODE !== "false" || process.env.IMAGE_GENERATION_ENABLED !== "true") {
-    return res.status(503).json({ error: "إنشاء الصور غير متاح في الوضع المجاني حالياً؛ لن يتم إرسال طلب إلى مزود قد يفرض رسوماً." });
+  if (process.env.FREE_MODE === "false" || process.env.IMAGE_GENERATION_ENABLED !== "true" ||
+      process.env.CLOUDFLARE_FREE_PLAN_CONFIRMED !== "true") {
+    return res.status(503).json({ error: "إنشاء الصور يحتاج تأكيد أن حساب Cloudflare على الخطة المجانية وإعداد الربط؛ لم يتم إرسال أي طلب مدفوع." });
   }
   return next();
 }, imageGenerationLimiter, async (req, res) => {
@@ -3674,10 +3676,14 @@ app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
   } catch (error) {
     return res.status(400).json({ error: "الصورة المرفقة غير صالحة أو تتجاوز الحجم المسموح." });
   }
-  const keys = getGeminiKeys();
-  if (!keys.length) return res.status(503).json({ error: "مفتاح Gemini غير مضبوط على الخادم." });
+  if (sourceImage) {
+    return res.status(503).json({ error: "تعديل الصور المرجعية غير متاح في موفر الصور المجاني الحالي؛ إنشاء صورة جديدة فقط متاح بعد تهيئة الربط." });
+  }
+  if (!process.env.CLOUDFLARE_ACCOUNT_ID || !process.env.CLOUDFLARE_API_TOKEN) {
+    return res.status(503).json({ error: "لم يتم إعداد اتصال Cloudflare Workers AI على خادم التجربة." });
+  }
   if (!imageGenerationBudget.reserve()) {
-    return res.status(429).json({ error: "تم بلوغ الحد اليومي العام لتوليد الصور. حاول لاحقاً." });
+    return res.status(429).json({ error: "تم بلوغ الحد اليومي المحلي لتوليد الصور. حاول لاحقاً." });
   }
   const controller = new AbortController();
   let deadlineExceeded = false;
@@ -3686,10 +3692,7 @@ app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
   req.once("aborted", abortIfDisconnected);
   res.once("close", abortIfDisconnected);
   try {
-    const image = await geminiKeys.run(keys, apiKey => requestGeminiImage({
-      apiKey, prompt, sourceImage, signal: controller.signal,
-      model: process.env.GEMINI_IMAGE_MODEL || "gemini-3.1-flash-image"
-    }));
+    const image = await requestCloudflareImage({ prompt, signal: controller.signal });
     if (controller.signal.aborted) return;
     return res.status(200).json({ mimeType: image.mimeType, dataBase64: image.dataBase64, sizeBytes: image.sizeBytes });
   } catch (error) {
