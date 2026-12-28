@@ -38,3 +38,8 @@ Target preview: `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/`
 - Preserve current logo, colors, screen structure, and existing controls; additions should be additive.
 - No production deployment, schema migration, or permanent storage of prompts/files without a separate review.
 - The final test suite remains deferred until the feature work is complete.
+
+
+## PowerPoint implementation note
+
+A test-branch-only PowerPoint foundation now includes a server-side JSON outline request using the existing AI provider, a PPTX Open XML package builder using JSZip (declared directly), a standalone sidebar entry and download flow. The endpoint limits requests, topic length, slide count and output size; it does not persist the prompt or generated file. Runtime operation and Office compatibility have not yet been tested.
