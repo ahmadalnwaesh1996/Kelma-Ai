@@ -4252,6 +4252,7 @@ function setSearchProgress(searchId, progress, ownerUserId) {
   }
 }
 async function searchTavily(query, limit, signal, options = {}) {
+  if (process.env.FREE_MODE !== "false") { const error = new Error("Tavily search is disabled in free mode until a verified free quota is configured."); error.status = 503; throw error; }
   const keys = getTavilyKeys();
   if (!keys.length) {
     const error = new Error("مفتاح Tavily غير مضبوط على الخادم.");
@@ -4349,6 +4350,7 @@ async function searchWithProviders(query, limit, signal, options = {}) {
 }
 
 async function extractTavilyPage(targetUrl, signal) {
+  if (process.env.FREE_MODE !== "false") return null;
   const keys = getTavilyKeys();
   if (!keys.length) return null;
   try {
