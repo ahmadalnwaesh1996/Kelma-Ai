@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { access, mkdtemp, readFile, rm } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { access, readFile, rm } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { buildPreviewAssets, PREVIEW_PUBLIC_FILES } from "../scripts/build-preview-assets.mjs";
 
-const root = resolve(new URL("..", import.meta.url).pathname);
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 test("preview asset build copies only the explicit public allowlist", async () => {
   const output = join(root, ".tmp-preview-assets-test");
   try {
@@ -16,7 +17,7 @@ test("preview asset build copies only the explicit public allowlist", async () =
     await assert.rejects(access(join(output, "docs", "AI_CAPABILITIES_EXPANSION_PLAN.md")));
     const html = await readFile(join(output, "index.html"), "utf8");
     for (const file of ["app.js", "style.css", "smart-tutor-ui.js", "powerpoint-ui.js", "image-studio.js", "video-analysis-ui.js"]) {
-      assert.match(html, new RegExp(file.replace(/[.*+?^${}()|[\\]\\]/g, "\\$&")));
+      assert.ok(html.includes(file), `index.html must load ${file}`);
     }
   } finally {
     await rm(output, { recursive: true, force: true });
