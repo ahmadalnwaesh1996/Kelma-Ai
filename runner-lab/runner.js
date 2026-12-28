@@ -31,7 +31,7 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
     protocolVersion: 1,
     nonce
   }, PARENT_ORIGIN);
-  status.textContent = 'READY message sent to the configured parent origin.';
+  status.textContent += ' READY message sent to the configured parent origin.';
 
   const worker = new Worker(new URL('./worker-probe.js', import.meta.url), { type: 'module' });
   worker.addEventListener('message', (event) => {
