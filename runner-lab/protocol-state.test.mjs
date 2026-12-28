@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBridgeState, acceptReady, acceptPolicyProbe, beginRequest, acceptRunnerMessage } from './protocol-state.mjs';
+import { createBridgeState, acceptReady, acceptPolicyProbe, acceptNavigationProbe, beginRequest, acceptRunnerMessage } from './protocol-state.mjs';
 
 const source = {};
 const origin = 'https://runner.example.test';
@@ -282,4 +282,36 @@ test('rejects incomplete, duplicate, and misattributed expanded Worker probe cat
   const wrong = checks.map((item) => ({ ...item }));
   wrong[1].directive = 'script-src';
   assert.equal(acceptPolicyProbe(mismatch, event({ type: 'POLICY_PROBE_RESULT', nonce, checks: wrong })), false);
+});
+
+
+test('accepts one navigation probe result only from the connected frame, origin, and nonce', () => {
+  const state = connectedState();
+  const probe = {
+    type: 'NAVIGATION_PROBE_RESULT',
+    protocolVersion: 1,
+    nonce,
+    outcome: 'SECURITY_ERROR'
+  };
+  assert.equal(acceptNavigationProbe(state, event(probe, { source: {} })), false);
+  assert.equal(acceptNavigationProbe(state, event(probe, { origin: 'https://evil.example' })), false);
+  assert.equal(acceptNavigationProbe(state, event({ ...probe, nonce: 'x'.repeat(43) })), false);
+  assert.equal(acceptNavigationProbe(state, event({ ...probe, extra: true })), false);
+  assert.equal(state.navigationProbeReceived, false);
+  assert.equal(acceptNavigationProbe(state, event(probe)), true);
+  assert.equal(state.navigationProbeReceived, true);
+  assert.equal(acceptNavigationProbe(state, event(probe)), false, 'duplicate navigation result is rejected');
+});
+
+test('rejects navigation probe results before READY and invalid outcomes', () => {
+  const state = createBridgeState({ expectedSource: source, expectedOrigin: origin, nonce });
+  const probe = {
+    type: 'NAVIGATION_PROBE_RESULT',
+    protocolVersion: 1,
+    nonce,
+    outcome: 'SECURITY_ERROR'
+  };
+  assert.equal(acceptNavigationProbe(state, event(probe)), false);
+  assert.equal(acceptReady(state, event(ready())), true);
+  assert.equal(acceptNavigationProbe(state, event({ ...probe, outcome: 'PASS' })), false);
 });
