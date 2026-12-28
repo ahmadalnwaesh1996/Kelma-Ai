@@ -1,4 +1,5 @@
 const PARENT_ORIGIN = 'http://127.0.0.1:4173';
+const NAVIGATION_SENTINEL = 'http://127.0.0.1:4173/navigation-target.html';
 const status = document.querySelector('#status');
 
 function checkParentBoundary(label, attempt) {
@@ -8,6 +9,20 @@ function checkParentBoundary(label, attempt) {
   } catch (error) {
     if (error?.name === 'SecurityError') return `${label}: ACCESS_DENIED`;
     return `${label}: OTHER_FAILURE (${String(error?.name || 'Error')})`;
+  }
+}
+
+function attemptTopNavigationProbe() {
+  status.textContent += ' Top-navigation probe: ATTEMPTING fixed local sentinel; inspect the parent URL and browser console. ';
+  try {
+    window.top.location.href = NAVIGATION_SENTINEL;
+    status.textContent += ' Probe request issued; this is NOT a pass. PASS requires the parent to remain here and browser evidence of sandbox blocking.';
+  } catch (error) {
+    if (error?.name === 'SecurityError') {
+      status.textContent += ' Probe raised SecurityError; verify the parent stayed here and inspect the browser console before recording PASS.';
+    } else {
+      status.textContent += ` Probe inconclusive: ${String(error?.name || 'Error')}.`;
+    }
   }
 }
 
@@ -32,6 +47,7 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
     nonce
   }, PARENT_ORIGIN);
   status.textContent += ' READY message sent to the configured parent origin.';
+  attemptTopNavigationProbe();
 
   const worker = new Worker(new URL('./worker-probe.js', import.meta.url), { type: 'module' });
   worker.addEventListener('message', (event) => {
