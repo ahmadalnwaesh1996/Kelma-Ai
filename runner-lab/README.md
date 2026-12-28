@@ -50,3 +50,8 @@ integrity, resource isolation, or safety of a future execution runtime.
 The local browser step must be performed by a human in a real browser. CI tests
 use synthetic events and are not a substitute for this step. No files here are
 part of the deployed Render static site.
+
+
+## CSP attribution probe
+
+The fixed Worker probe listens for the browser `securitypolicyviolation` event and reports the observed effective directive. A rejected request without a matching event is reported as `NETWORK_OR_OTHER_FAILURE`, not as proof of CSP enforcement. A resolved request is reported as `UNEXPECTEDLY_ALLOWED`. These checks remain a browser diagnostic only and do not make this a hardened sandbox.
