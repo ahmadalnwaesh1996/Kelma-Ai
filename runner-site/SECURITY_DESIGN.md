@@ -177,20 +177,32 @@ A local-only fixed module Worker probe was added under `runner-lab/worker-probe.
 It is served only by the loopback lab server, not by Render. The iframe starts
 it only after receiving a correctly shaped 43-character nonce and sending the
 fixed READY message. The Worker does not receive source text, credentials, or
-application data. It performs only two policy probes:
+application data. It performs five fixed policy probes:
 
-- cross-origin `fetch()`, expected to be blocked by the Worker script response's
-  `connect-src 'none'`;
-- cross-origin dynamic module import, expected to be blocked by the Worker
-  script response's `script-src 'self'`.
+- cross-origin `fetch()`;
+- `XMLHttpRequest`;
+- `WebSocket`;
+- `EventSource`;
+- cross-origin dynamic module import.
+
+The first four are expected to be blocked by the Worker script response's
+`connect-src 'none'`; the remote module import is expected to be blocked by
+the Worker script response's `script-src 'self'`. Each probe uses bounded
+settling logic; XHR, WebSocket, and EventSource probes include a 1.5-second
+local timeout/cleanup path. A rejected operation without a matching CSP
+violation is reported as `NETWORK_OR_OTHER_FAILURE`, not proof of CSP
+enforcement. A resolved operation is `UNEXPECTEDLY_ALLOWED`.
 
 The iframe document's CSP permits Worker creation only from its own origin.
 The Worker script response carries its own CSP; do not infer Worker network
 restrictions from the parent or iframe document policies. The Worker is
-terminated after its two results. A result of `UNEXPECTEDLY_ALLOWED`, a
+terminated after the five results. A result of `UNEXPECTEDLY_ALLOWED`, a
 Worker startup error, or missing results is a failed manual gate.
 
-This probe does not test XHR, WebSocket, EventSource, CPU exhaustion, memory
-limits, cancellation of hostile code, or the security of arbitrary JavaScript
-execution. It is not an execution runtime and does not authorize adding RUN
-messages, user source input, Pyodide, dynamic evaluation, or deployment.
+This fixed probe does not test CPU exhaustion, memory limits, timeout or
+cancellation of hostile code, or the security of arbitrary JavaScript
+execution. The protocol unit tests cover only synthetic terminal-state
+transitions for timeout/cancellation; they do not terminate a running
+execution context. It is not an execution runtime and does not authorize
+adding RUN messages, user source input, Pyodide, dynamic evaluation, or
+deployment.
