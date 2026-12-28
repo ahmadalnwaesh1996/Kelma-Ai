@@ -95,3 +95,13 @@ the new session. This is a synthetic protocol test only: it does not recreate a
 real iframe in a browser or terminate a running execution context. Actual frame
 teardown/recreation and stale-message behavior across a real browser lifecycle
 remain untested and are not implemented.
+
+
+## Fixed Worker watchdog update
+
+The fixed browser-policy Worker now has a 10-second parent-frame watchdog. If
+the five-probe sequence does not return in time, the frame terminates that
+Worker and reports a fixed PROBE_ERROR. The watchdog is cleared on a complete
+probe result or Worker error. This limits the lifetime of this diagnostic
+Worker only; it is not a user-code execution timeout and does not implement
+iframe teardown or runtime cancellation.
