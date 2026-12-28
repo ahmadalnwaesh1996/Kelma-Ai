@@ -19,6 +19,19 @@ const XLSX = require("xlsx");
 const { classifySearchIntents, isBusinessAiToolsQuery, isAiContentWritingToolsQuery } = require("./search-intent");
 const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapters");
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
+const { createProviderUsageRecord } = require("./provider-usage-record");
+const { emitProviderUsage } = require("./provider-usage-observer");
+
+function reportGeminiUsage(options, model, usage, status, durationMs, attempt = 1) {
+  if (typeof options?.onUsage !== "function") return;
+  try {
+    emitProviderUsage(options.onUsage, createProviderUsageRecord({
+      provider: "gemini", model, usage: usage && typeof usage === "object" ? usage : {},
+      requestId: options.requestId, attempt,
+      isFallback: options.isFallback === true, status, durationMs
+    }));
+  } catch { /* Usage telemetry must never affect the AI response. */ }
+}
 const { cleanupUploadedBuffers } = require("./upload-buffer-cleanup");
 const { isRecentAuthToken, isAccountDeletionConfirmationValid, createAccountDeletionService } = require("./account-deletion");
 const { createAccountDeletionJournal, AccountDeletionJournalError } = require("./account-deletion-journal");
@@ -3188,10 +3201,13 @@ function isTemporaryGeminiError(error) {
 // إرسال الطلب إلى Gemini
 // ================================
 
-async function requestGemini(model, contents, externalSignal, systemInstruction = SYSTEM_INSTRUCTION) {
+async function requestGemini(model, contents, externalSignal, systemInstruction = SYSTEM_INSTRUCTION, usageOptions = {}) {
   const keys = getGeminiKeys();
   if (!keys.length) { const error = new Error("Gemini API key is not configured."); error.status = 503; throw error; }
   return geminiKeys.run(keys, async apiKey => {
+  const startedAt = Date.now();
+  let usageMetadata = null;
+  let responseReceived = false;
   const endpoint =
     `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
 
@@ -3231,6 +3247,8 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
     });
 
     const data = await response.json().catch(() => ({}));
+    responseReceived = true;
+    usageMetadata = data.usageMetadata || null;
 
     if (!response.ok) {
       const error = new Error(
@@ -3268,9 +3286,12 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
       );
     }
 
+    reportGeminiUsage(usageOptions, model, usageMetadata || {}, "success", Date.now() - startedAt);
     return answer;
 
   } catch (error) {
+    if (responseReceived) reportGeminiUsage(usageOptions, model, usageMetadata || {}, "failed", Date.now() - startedAt);
+    else reportGeminiUsage(usageOptions, model, {}, "failed", Date.now() - startedAt);
     if (timedOut && !externalSignal?.aborted) {
       const timeoutError = new Error("Gemini request timed out.");
       timeoutError.name = "TimeoutError";
@@ -3290,7 +3311,7 @@ async function requestGemini(model, contents, externalSignal, systemInstruction 
 // Stream Gemini text deltas for ordinary text conversations.
 // If the stream fails before the first delta, the caller can safely use
 // the existing Gemini/OpenRouter fallback chain.
-async function requestGeminiStream(model, contents, externalSignal, onText, systemInstruction = SYSTEM_INSTRUCTION) {
+async function requestGeminiStream(model, contents, externalSignal, onText, systemInstruction = SYSTEM_INSTRUCTION, usageOptions = {}) {
   const keys = getGeminiKeys();
   if (!keys.length) {
     const error = new Error("Gemini API key is not configured.");
@@ -3298,6 +3319,9 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
     throw error;
   }
   return geminiKeys.run(keys, async apiKey => {
+    const startedAt = Date.now();
+    let latestUsageMetadata = null;
+    let streamEmitted = false;
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`;
     const controller = new AbortController();
     let timedOut = false;
@@ -3341,10 +3365,12 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
         if (!payload || payload === "[DONE]") return;
         let data;
         try { data = JSON.parse(payload); } catch { return; }
+        if (data.usageMetadata && typeof data.usageMetadata === "object") latestUsageMetadata = data.usageMetadata;
         const parts = data.candidates?.[0]?.content?.parts;
         const delta = Array.isArray(parts) ? parts.map(part => part.text || "").join("") : "";
         if (delta) {
           emitted += delta.length;
+          streamEmitted = true;
           if (firstTokenTimer) {
             clearTimeout(firstTokenTimer);
             firstTokenTimer = null;
@@ -3370,8 +3396,10 @@ async function requestGeminiStream(model, contents, externalSignal, onText, syst
       buffer += decoder.decode();
       if (buffer.trim()) consume(buffer);
       if (!emitted) throw new Error("Gemini returned an empty streaming response.");
+      reportGeminiUsage(usageOptions, model, latestUsageMetadata || {}, "success", Date.now() - startedAt);
       return emitted;
     } catch (error) {
+      reportGeminiUsage(usageOptions, model, latestUsageMetadata || {}, streamEmitted ? "incomplete" : "failed", Date.now() - startedAt);
       if (externalSignal?.aborted) throw error;
       if (firstTokenTimedOut) {
         const timeoutError = new Error("Gemini did not send the first token within 3500ms.");
