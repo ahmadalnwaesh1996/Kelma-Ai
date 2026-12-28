@@ -28,7 +28,7 @@ function createServer(role) {
       const requested = url.pathname === '/' ? (isParent ? '/parent.html' : '/runner.html') : url.pathname;
       const allowed = isParent
         ? new Set(['/parent.html', '/parent.js', '/protocol-state.mjs', '/frame-session.mjs', '/navigation-target.html'])
-        : new Set(['/runner.html', '/runner.js', '/worker-probe.js', '/worker-watchdog.mjs']);
+        : new Set(['/runner.html', '/runner.js', '/worker-probe.js', '/worker-watchdog.mjs', '/lifecycle-worker.js']);
       if (!allowed.has(requested)) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
         res.end('Not found');
@@ -42,10 +42,11 @@ function createServer(role) {
         return;
       }
       const body = await readFile(file);
+      const workerCsp = "default-src 'none'; script-src 'self'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'";
       res.writeHead(200, {
         'Content-Type': MIME[extname(file)] || 'application/octet-stream',
-        'Content-Security-Policy': requested === '/worker-probe.js'
-          ? "default-src 'none'; script-src 'self'; connect-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'"
+        'Content-Security-Policy': requested === '/worker-probe.js' || requested === '/lifecycle-worker.js'
+          ? workerCsp
           : csp,
         'X-Content-Type-Options': 'nosniff',
         'Referrer-Policy': 'no-referrer',
@@ -63,5 +64,5 @@ function createServer(role) {
 
 createServer('parent');
 createServer('runner');
-console.log('Local handshake, fixed Worker CSP, and top-navigation probes. No user code execution.');
+console.log('Local handshake, fixed Worker CSP, navigation, and iframe Worker lifecycle probes. No user code execution.');
 console.log('Press Ctrl+C to stop both local servers.');
