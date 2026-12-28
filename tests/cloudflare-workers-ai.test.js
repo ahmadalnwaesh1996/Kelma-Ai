@@ -2,7 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { requestCloudflareText, DEFAULT_TEXT_MODEL } = require("../cloudflare-workers-ai");
+const { requestCloudflareText, requestCloudflareImage, DEFAULT_TEXT_MODEL, DEFAULT_IMAGE_EDIT_MODEL } = require("../cloudflare-workers-ai");
 
 const env = {
   FREE_MODE: "true",
@@ -66,5 +66,64 @@ test("Cloudflare text adapter preserves provider quota errors as HTTP 429", asyn
       fetchImpl: async () => ({ ok: false, status: 429, json: async () => ({ success: false }) })
     }),
     error => error.status === 429 && error.message === "CLOUDFLARE_TEXT_REQUEST_FAILED"
+  );
+});
+
+
+function tinyPng(width = 64, height = 64) {
+  const buffer = Buffer.alloc(24);
+  Buffer.from([137,80,78,71,13,10,26,10]).copy(buffer, 0);
+  buffer.writeUInt32BE(width, 16);
+  buffer.writeUInt32BE(height, 20);
+  return buffer;
+}
+
+test("Cloudflare image adapter uses FLUX.2 Klein multipart for supported reference-image edits", async () => {
+  let request;
+  const png = Buffer.from([137,80,78,71,13,10,26,10,0,0,0,0]);
+  const answer = await requestCloudflareImage({
+    prompt: "اجعل الخلفية زرقاء",
+    sourceImage: { mimeType: "image/png", buffer: tinyPng() },
+    env,
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return {
+        ok: true, status: 200,
+        json: async () => ({ success: true, result: { image: png.toString("base64") } })
+      };
+    }
+  });
+  assert.ok(request.url.endsWith("/ai/run/%40cf/black-forest-labs/flux-2-klein-4b"));
+  assert.equal(request.options.headers.Authorization, "Bearer token-test");
+  assert.equal(request.options.headers["Content-Type"], undefined);
+  assert.ok(request.options.body instanceof FormData);
+  assert.equal(request.options.body.get("prompt"), "اجعل الخلفية زرقاء");
+  assert.equal(request.options.body.get("width"), "1024");
+  assert.equal(request.options.body.get("height"), "768");
+  assert.equal(request.options.body.get("input_image_0").type, "image/png");
+  assert.equal(answer.mimeType, "image/png");
+});
+
+test("Cloudflare image editing refuses references that do not meet the model's under-512px input limit", async () => {
+  await assert.rejects(
+    requestCloudflareImage({
+      prompt: "edit",
+      sourceImage: { mimeType: "image/png", buffer: tinyPng(512, 300) },
+      env,
+      fetchImpl: async () => assert.fail("No network request should be made")
+    }),
+    error => error.status === 413 && error.message === "CLOUDFLARE_IMAGE_EDIT_DIMENSIONS_UNSUPPORTED"
+  );
+});
+
+test("Cloudflare image editing refuses formats without safely parsed dimensions", async () => {
+  await assert.rejects(
+    requestCloudflareImage({
+      prompt: "edit",
+      sourceImage: { mimeType: "image/webp", buffer: Buffer.from("RIFF0000WEBP") },
+      env,
+      fetchImpl: async () => assert.fail("No network request should be made")
+    }),
+    error => error.status === 415 && error.message === "CLOUDFLARE_IMAGE_EDIT_FORMAT_UNSUPPORTED"
   );
 });
