@@ -11453,6 +11453,11 @@ function scrollChatToLatest() {
 
 function openAgency() { go('agency'); }
 
+function agencyStatusLabel(value) {
+  const labels = { completed: 'مكتملة', partial: 'مكتملة جزئياً', failed: 'فشلت', blocked: 'متوقفة' };
+  return labels[String(value || '').toLowerCase()] || String(value || 'غير محدد');
+}
+
 function renderAgencyPage() {
   const specialists = [
     { id: 'researcher', name: 'باحث المعلومات', detail: 'جمع المعرفة وترتيب المصادر والمفاهيم.' },
@@ -11470,10 +11475,10 @@ function renderAgencyPage() {
   const resultItems = Array.isArray(result?.results) ? result.results : [];
   const counts = result?.summary && typeof result.summary === 'object' ? result.summary : {};
   const summaryText = result?.summary ? (Number(counts.completed || 0) + ' من ' + Number(counts.total || resultItems.length) + ' مهام اكتملت · ' + Number(counts.failed || 0) + ' فشلت · ' + Number(counts.blocked || 0) + ' متوقفة') : '';
-  const resultMarkup = result ? '<section class="agency-result-panel" aria-live="polite"><div class="agency-result-heading"><div><span class="agency-eyebrow">تقرير الفريق</span><h2>نتيجة تنفيذ الوكالة</h2></div><span class="agency-status-pill">' + escapeHtml(result.status || 'اكتمل') + '</span></div>'
+  const resultMarkup = result ? '<section class="agency-result-panel" aria-live="polite"><div class="agency-result-heading"><div><span class="agency-eyebrow">تقرير الفريق</span><h2>نتيجة تنفيذ الوكالة</h2></div><span class="agency-status-pill">' + escapeHtml(agencyStatusLabel(result.status || 'completed')) + '</span></div>'
     + (result.finalAnswer ? '<div class="agency-final-answer"><h3>الخلاصة النهائية</h3><div class="agency-output-text">' + escapeHtml(result.finalAnswer) + '</div></div>' : '')
     + (summaryText ? '<p class="agency-summary-text">' + escapeHtml(summaryText) + '</p>' : '')
-    + '<div class="agency-task-results">' + resultItems.map(item => '<article class="agency-task-result"><div><strong>' + escapeHtml(item.title || item.agentId || 'مهمة') + '</strong><span>' + escapeHtml(item.status || 'غير محدد') + '</span></div>' + (item.output ? '<p class="agency-output-text">' + escapeHtml(item.output) + '</p>' : item.errorCode ? '<p>' + escapeHtml(item.errorCode) + '</p>' : '') + '</article>').join('') + '</div></section>' : '';
+    + '<div class="agency-task-results">' + resultItems.map(item => '<article class="agency-task-result"><div><strong>' + escapeHtml(item.title || item.agentId || 'مهمة') + '</strong><span>' + escapeHtml(agencyStatusLabel(item.status || '')) + '</span></div>' + (item.output ? '<p class="agency-output-text">' + escapeHtml(item.output) + '</p>' : item.errorCode ? '<p>' + escapeHtml(item.errorCode) + '</p>' : '') + '</article>').join('') + '</div></section>' : '';
   return '<main class="standard-page agency-page" dir="rtl"><header class="agency-page-heading"><button class="agency-back-button" type="button" onclick="goBack()" aria-label="رجوع">←</button><div><span class="agency-eyebrow">KELMA AI · TEAM WORKSPACE</span><h1>وكالة المساعدين الذكية</h1><p>مدير عام يوزّع المهمة على مساعدين متخصصين ثم يجمع النتائج في إجابة واحدة.</p></div></header>'
     + '<section class="agency-intro-panel"><div class="agency-intro-symbol">✦</div><div><strong>فريق واحد، تخصصات متعددة</strong><p>اكتب هدفك بوضوح، وسيضع المدير خطة عمل ويختار المساعدين المناسبين وينسّق مخرجاتهم.</p></div></section>'
     + '<section class="agency-compose-panel"><label for="agencyGoalInput">ما المهمة التي تريد من الوكالة إنجازها؟</label><textarea id="agencyGoalInput" maxlength="3000" rows="5" oninput="agencyGoal=this.value" placeholder="مثال: أعد خطة إطلاق منتج رقمي، حلّل الجمهور والتكاليف، واقترح مراحل التنفيذ...">' + escapeHtml(agencyGoal) + '</textarea><div class="agency-compose-footer"><span>حتى 3000 حرف · قد يستغرق التنفيذ بعض الوقت</span><div>'
