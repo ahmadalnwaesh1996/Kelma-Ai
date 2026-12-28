@@ -116,3 +116,12 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Current state: adapter and routing are committed to the test branch; runtime validation, free-plan verification, credentials configuration, and live testing remain pending.
 
 - The separate `/api/chat/stream` route was also updated: when free mode is enabled it skips Gemini/Groq/OpenRouter streaming and uses the same Cloudflare text adapter; quota/provider failures do not trigger a paid fallback.
+
+
+## Free reference-image editing update
+
+- The image adapter now selects Cloudflare-hosted `@cf/black-forest-labs/flux-2-klein-4b` for reference-image editing, using the documented multipart REST request and `input_image_0` field.
+- PNG and JPEG dimensions are parsed before sending. Inputs must be strictly smaller than 512×512 pixels; unsupported formats or larger dimensions are rejected before network access. The existing image generation path remains on FLUX.1 Schnell.
+- The feature still requires the same explicit free-plan confirmation and Cloudflare credentials. No live request has been sent, and no assumption is made that an account's plan has been verified.
+- Cloudflare documentation confirms the model supports reference-image editing and multipart input. The model is not listed among the models requiring Workers Paid in the current restricted-model list; however, the account plan and model availability must still be checked in the user's Cloudflare dashboard before activation.
+- Unit tests cover multipart field construction, model selection, input dimensions, and unsupported formats. CI validation is pending for the latest commit.
