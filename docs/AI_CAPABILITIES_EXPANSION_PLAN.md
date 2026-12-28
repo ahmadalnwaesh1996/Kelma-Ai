@@ -217,3 +217,13 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Do not describe this as secure arbitrary-code hosting or a full IDE. Browser-local execution consumes the user's device resources and requires downloading runtime assets; package installation may require network access and can be slow. A browser worker alone does not guarantee hard CPU/memory quotas.
 - Decision: this is the most promising no-server-compute path for a constrained free coding playground, but no code has been added, no dependencies changed, no deployment made, and no user code executed. Before implementation, design the worker/message boundary and tests for timeouts, infinite loops, oversized output, worker crashes, malicious HTML preview, and mobile-device memory pressure.
 - References: Pyodide browser usage and Web Worker documentation; Pyodide repository/license; MDN Web Workers, Worker constructor security considerations, CSP worker behavior, and iframe sandbox guidance.
+
+
+## Code-runner integration blockers found in the current branch (28 December 2026)
+
+- `server.js` configures Helmet with its default Content Security Policy and only overrides `crossOriginResourcePolicy`. Helmet's default CSP uses a same-origin policy for scripts and workers unless explicitly changed. Therefore, the current branch has no verified allowance for loading a Pyodide module worker/runtime from a third-party CDN.
+- Current Pyodide stable documentation requires a module-type worker; the old classic-worker `importScripts()` integration is not supported. A future implementation must not copy older classic-worker examples.
+- Loading Pyodide's runtime from jsDelivr would require an explicit CSP decision for module imports and the runtime's supporting assets. Prefer pinning an exact release and self-hosting its static runtime assets where practical; do not weaken the site's global CSP broadly just to make the prototype load.
+- A same-origin worker is not a security sandbox for arbitrary JavaScript: it can potentially make same-origin requests. A browser-local runner must not be described as safe for hostile code until a separate-origin isolation design, narrow message protocol, resource termination strategy, and CSP are in place.
+- No changes were made to Helmet/CSP, `index.html`, runtime assets, dependencies, or worker files during this review. No user code was executed.
+- References: Pyodide stable Web Worker documentation (module worker requirement); MDN `worker-src` and `Worker()` documentation (CSP and worker loading); Helmet default CSP documentation/source should be checked against the exact installed version before any policy edit.
