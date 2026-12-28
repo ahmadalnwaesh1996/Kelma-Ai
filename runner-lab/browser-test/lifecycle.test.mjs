@@ -16,6 +16,26 @@ try {
     document.querySelector('#status')?.textContent.includes('Lifecycle Worker connected')
   );
 
+  // A frame session may start only one lifecycle Worker; replaying a valid
+  // envelope with a fresh port must not create a second Worker.
+  const duplicateMessages = await page.evaluate(async () => {
+    const frame = document.querySelector('#runner');
+    const nonce = new URL(frame.src).searchParams.get('nonce');
+    const channel = new MessageChannel();
+    let received = 0;
+    channel.port1.onmessage = () => { received += 1; };
+    channel.port1.start();
+    frame.contentWindow.postMessage({
+      type: 'LIFECYCLE_CONNECT',
+      protocolVersion: 1,
+      nonce
+    }, 'http://127.0.0.1:4174', [channel.port2]);
+    await new Promise(resolve => setTimeout(resolve, 700));
+    channel.port1.close();
+    return received;
+  });
+  assert.equal(duplicateMessages, 0, 'A replayed lifecycle connection must not start a second Worker');
+
   // Allow at least one 500 ms heartbeat to reach the parent before removing the iframe.
   await page.waitForTimeout(1100);
   const recreateButton = page.getByRole('button', { name: 'Recreate isolated frame session' });
