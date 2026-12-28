@@ -1,6 +1,6 @@
 # Navigation Isolation Test — Local Browser Gate
 
-Status: TEST SPECIFICATION ONLY — not implemented or executed.
+Status: IMPLEMENTED; Android Chrome manual run observed SecurityError and unchanged parent URL; final result INCONCLUSIVE because browser-console evidence was unavailable.
 Target branch: runner-isolated
 Scope: local-only two-origin browser lab under runner-lab/.
 
@@ -70,9 +70,20 @@ INCONCLUSIVE:
   navigation attempt actually occurred and was blocked.
 - The probe did not run, timed out, or reported an unrelated error.
 
+## Recorded Android Chrome observation (2026-12-28)
+
+The fixed probe is implemented in `runner-lab/runner.js` and was run locally from Termux in Android Chrome. The tester observed:
+
+- the top-level address remained `http://127.0.0.1:4173/`;
+- the parent page remained visible;
+- the child displayed `Probe raised SecurityError`;
+- the tester used a phone only and could not provide browser-console evidence.
+
+Recorded outcome: **INCONCLUSIVE**. Do not promote this to PASS unless browser-provided evidence explicitly attributes the blocked navigation to the iframe sandbox. The sentinel page was not reported as the top-level page.
+
 ## Manual execution requirements
 
-After a separately reviewed implementation is added:
+For a repeat run or a browser with DevTools available:
 
 1. Run only `node runner-lab/server.mjs` from the repository root.
 2. Open `http://127.0.0.1:4173` in Android Chrome.
