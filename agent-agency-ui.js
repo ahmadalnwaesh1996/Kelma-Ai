@@ -8,7 +8,7 @@
   const MODAL_ID = 'kelma-agency-dialog';
 
   const css = `
-    #${MODAL_ID}{position:fixed;inset:0;z-index:10050;background:rgba(3,8,15,.78);display:grid;place-items:center;padding:16px}
+    #${MODAL_ID}[hidden]{display:none!important}\n    #${MODAL_ID}{position:fixed;inset:0;z-index:10050;background:rgba(3,8,15,.78);display:grid;place-items:center;padding:16px}
     #${MODAL_ID} .ka-panel{width:min(100%,760px);max-height:min(88dvh,850px);overflow:auto;background:var(--panel,#121a28);border:1px solid var(--line,rgba(166,185,215,.12));border-radius:22px;padding:20px;box-shadow:0 24px 80px #0008}
     #${MODAL_ID} .ka-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
     #${MODAL_ID} .ka-close{width:40px;height:40px;border-radius:12px;background:var(--panel2,#182235);color:var(--text,#f4f6fc);font-size:22px}
