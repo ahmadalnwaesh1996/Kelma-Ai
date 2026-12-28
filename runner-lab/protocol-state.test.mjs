@@ -40,6 +40,49 @@ test('rejects malformed READY envelopes and messages after the handshake phase',
   assert.equal(acceptReady(state, event({ ...ready(), protocolVersion: 2 })), false);
 });
 
+test('a recreated frame session rejects messages from the previous frame and nonce', () => {
+  const oldSource = {};
+  const oldNonce = 'o'.repeat(43);
+  const newSource = {};
+  const newNonce = 'z'.repeat(43);
+  const oldState = createBridgeState({
+    expectedSource: oldSource,
+    expectedOrigin: origin,
+    nonce: oldNonce
+  });
+  assert.equal(acceptReady(oldState, {
+    source: oldSource,
+    origin,
+    data: { type: 'READY', protocolVersion: 1, nonce: oldNonce }
+  }), true);
+
+  // Model a fresh iframe Window reference and a newly generated nonce.
+  const newState = createBridgeState({
+    expectedSource: newSource,
+    expectedOrigin: origin,
+    nonce: newNonce
+  });
+
+  assert.equal(acceptReady(newState, {
+    source: oldSource,
+    origin,
+    data: { type: 'READY', protocolVersion: 1, nonce: oldNonce }
+  }), false, 'old frame reference and nonce are rejected');
+  assert.equal(acceptReady(newState, {
+    source: newSource,
+    origin,
+    data: { type: 'READY', protocolVersion: 1, nonce: oldNonce }
+  }), false, 'old nonce is rejected even from the new frame');
+  assert.equal(newState.phase, 'waiting');
+
+  assert.equal(acceptReady(newState, {
+    source: newSource,
+    origin,
+    data: { type: 'READY', protocolVersion: 1, nonce: newNonce }
+  }), true, 'only the new frame and new nonce establish the session');
+  assert.equal(newState.phase, 'ready');
+});
+
 test('allows one active request and rejects concurrent requests', () => {
   const state = connectedState();
   assert.equal(beginRequest(state, run()), true);
