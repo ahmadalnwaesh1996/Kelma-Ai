@@ -70,7 +70,7 @@ async function requestCloudflareImage({ prompt, sourceImage, signal, fetchImpl =
   const model = String(editing
     ? (env.CLOUDFLARE_IMAGE_EDIT_MODEL || DEFAULT_IMAGE_EDIT_MODEL)
     : (env.CLOUDFLARE_IMAGE_MODEL || DEFAULT_MODEL)).trim();
-  if (!/^@[a-z0-9-]+\\/[a-z0-9._-]+\\/[a-z0-9._-]+$/i.test(model)) {
+  if (!/^@[a-z0-9-]+\/[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(model)) {
     throw providerError('CLOUDFLARE_IMAGE_MODEL_INVALID', 500);
   }
   const endpoint = 'https://api.cloudflare.com/client/v4/accounts/' +
