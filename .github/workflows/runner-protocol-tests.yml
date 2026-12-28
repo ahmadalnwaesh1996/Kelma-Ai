@@ -1,0 +1,32 @@
+name: Isolated runner protocol tests
+
+on:
+  push:
+    branches: [runner-isolated]
+    paths:
+      - 'runner-site/protocol.schema.json'
+      - 'runner-site/protocol-validation.test.mjs'
+      - '.github/workflows/runner-protocol-tests.yml'
+  pull_request:
+    branches: [runner-isolated]
+    paths:
+      - 'runner-site/protocol.schema.json'
+      - 'runner-site/protocol-validation.test.mjs'
+      - '.github/workflows/runner-protocol-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  protocol-tests:
+    name: Node.js protocol envelope tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out test branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run dependency-free tests
+        run: node --test runner-site/protocol-validation.test.mjs
