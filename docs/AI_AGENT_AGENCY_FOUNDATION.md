@@ -14,7 +14,7 @@ Create a coordinated agency of specialist AI assistants under a central orchestr
 - Teacher / learning coach
 - Security and privacy reviewer
 
-The current code introduces a controlled specialist catalog, a model-backed planner, a dependency-aware task executor, and a server endpoint at POST /api/agency/execute. The endpoint accepts a goal, creates a plan of up to four tasks, runs at most two agents concurrently, and asks the coordinator to synthesize the available results. A dedicated user-facing agency screen is not wired yet.
+The current code introduces a controlled specialist catalog, a model-backed planner, a dependency-aware task executor, and a server endpoint at POST /api/agency/execute. The endpoint accepts a goal, creates a plan of up to three tasks, runs at most two agents concurrently, and asks the coordinator to synthesize the available results. A dedicated user-facing agency screen is not wired yet. The request path is protected by the Cloudflare guest-proxy proof middleware; frontend integration must use the existing signed proxy flow and must never call the Render origin directly.
 
 ## Execution contract
 - A plan is a bounded list of tasks with unique IDs, approved agent IDs, instructions, and explicit dependencies.
@@ -23,12 +23,12 @@ The current code introduces a controlled specialist catalog, a model-backed plan
 - A task receives only the outputs of its declared dependencies.
 - One failed task blocks only tasks that depend on it; independent work can continue.
 - Each agent returns text only. Tool execution, external actions, memory writes, and file/database mutations are not granted by this foundation.
-- The initial endpoint is limited to three requests per 15 minutes per client IP, a maximum of four tasks per run, two concurrent agents, and a 150-second total deadline.
+- The initial endpoint is limited to two requests per 15 minutes per client IP, a maximum of three tasks per run, two concurrent agents, and a 150-second total deadline. A fully completed run makes at most five model calls (one planning call, up to three specialist calls, and one synthesis call); provider fallback behavior may add upstream attempts.
 - Cancellation is propagated through an optional AbortSignal.
 - Results remain in process memory; no prompts, outputs, or user content are persisted by this module.
 
 ## Next implementation stages
-1. Connect specialist execution and final synthesis to request-scoped usage/cost observation.
+1. Connect specialist execution and final synthesis to request-scoped usage/cost observation before increasing limits.
 2. Add explicit per-agent capability and tool permissions; require user confirmation for external or irreversible actions.
 3. Add bounded shared project context, privacy rules, and optional user-controlled memory.
 4. Build a dedicated agency UI without changing existing screens or controls.
