@@ -32,6 +32,10 @@ function validateEnvelope(message) {
           (check.name === 'remote-module-import' ? (check.directive === '' || ['script-src', 'script-src-elem', 'default-src'].includes(check.directive)) : (check.directive === '' || ['connect-src', 'default-src'].includes(check.directive)) )
         ) &&
         new Set(message.checks.map((check) => check.name)).size === message.checks.length;
+    case 'NAVIGATION_PROBE_RESULT':
+      return exactKeys(message, ['type', 'protocolVersion', 'nonce', 'outcome']) &&
+        message.protocolVersion === 1 && typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
+        ['SECURITY_ERROR', 'REQUEST_ISSUED', 'OTHER_ERROR'].includes(message.outcome);
     case 'PROBE_ERROR':
       return exactKeys(message, ['type', 'nonce', 'message']) &&
         typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
@@ -77,7 +81,8 @@ export function createBridgeState({ expectedSource, expectedOrigin, nonce }) {
     phase: 'waiting',
     activeRequestId: null,
     seenRequestIds: new Set(),
-    policyProbeReceived: false
+    policyProbeReceived: false,
+    navigationProbeReceived: false
   };
 }
 
@@ -112,6 +117,16 @@ export function acceptRunnerMessage(state, event) {
   if (message.type === 'RESULT') state.phase = 'completed';
   else if (message.type === 'ERROR') state.phase = 'failed';
   else state.phase = message.reason === 'cancelled' ? 'cancelled' : 'limited';
+  return true;
+}
+
+export function acceptNavigationProbe(state, event) {
+  if (!state || state.phase !== 'ready' || state.navigationProbeReceived ||
+      !validEvent(event, state)) return false;
+  const message = event.data;
+  if (!validateEnvelope(message) || message.type !== 'NAVIGATION_PROBE_RESULT' ||
+      message.protocolVersion !== 1 || message.nonce !== state.nonce) return false;
+  state.navigationProbeReceived = true;
   return true;
 }
 
