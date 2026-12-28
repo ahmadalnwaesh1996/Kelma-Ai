@@ -10,6 +10,8 @@ function createAskGemini({
   requestGemini,
   requestGroq,
   requestOpenRouter,
+  onProviderUsage,
+  requestId,
   isTemporaryGeminiError,
   sleep,
   logger = console
@@ -23,7 +25,7 @@ function createAskGemini({
       if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
       try {
         logger.warn(context);
-        const answer = await requestOpenRouter(contents, signal, currentSystemInstruction);
+        const answer = await requestOpenRouter(contents, signal, currentSystemInstruction, undefined, undefined, { onUsage: onProviderUsage, requestId, isFallback: true });
         if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenRouter returned an empty response.");
         return answer;
       } catch (fallbackError) {
@@ -41,7 +43,7 @@ function createAskGemini({
       if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
       try {
         logger.warn(context);
-        const answer = await requestGroq(contents, signal, currentSystemInstruction);
+        const answer = await requestGroq(contents, signal, currentSystemInstruction, undefined, undefined, { onUsage: onProviderUsage, requestId, isFallback: true });
         if (typeof answer !== "string" || !answer.trim()) throw new Error("Groq returned an empty response.");
         logger.log("Groq backup response received.");
         return answer;
