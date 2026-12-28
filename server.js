@@ -21,6 +21,7 @@ const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapte
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { createProviderUsageRecord } = require("./provider-usage-record");
 const { emitProviderUsage } = require("./provider-usage-observer");
+const { createSearchUsageRecord, emitSearchUsage } = require("./search-usage-record");
 
 function reportGeminiUsage(options, model, usage, status, durationMs, attempt = 1) {
   if (typeof options?.onUsage !== "function") return;
@@ -104,7 +105,18 @@ function buildDeveloperSearchRunRow(snapshot) {
     selected: safeSearchRunCount(item?.selected),
     failed: item?.failed === true
   })) : [];
+  const providerUsage = Array.isArray(snapshot.providerUsage) ? snapshot.providerUsage.slice(0, 300).map(item => ({
+    provider: ["tavily", "exa"].includes(item?.provider) ? item.provider : "unknown",
+    attempt: safeSearchRunCount(item?.attempt),
+    status: ["success", "failed"].includes(item?.status) ? item.status : "unknown",
+    creditsUsed: item?.creditsUsed == null ? null : safeSearchRunCount(item.creditsUsed),
+    costUsd: item?.costUsd == null || !Number.isFinite(Number(item.costUsd)) || Number(item.costUsd) < 0 ? null : Number(item.costUsd),
+    durationMs: item?.durationMs == null ? null : safeSearchRunCount(item.durationMs),
+    resultCount: item?.resultCount == null ? null : safeSearchRunCount(item.resultCount),
+    occurredAt: typeof item?.occurredAt === "string" && Number.isFinite(Date.parse(item.occurredAt)) ? item.occurredAt : null
+  })) : [];
   const metrics = {
+    providerUsage,
     searchLanes: lanes,
     dateGateInput: safeSearchRunCount(snapshot.dateGateInput),
     dateGatePassed: safeSearchRunCount(snapshot.dateGatePassed),
@@ -3881,6 +3893,17 @@ function setSearchProgress(searchId, progress, ownerUserId) {
     if (stage === "failed" && progress.error) lastSearchDiagnostics.failureType = String(progress.error).slice(0, 60);
   }
 }
+
+function reportTavilySearchUsage(options, status, data, durationMs, resultCount, attempt) {
+  if (typeof options?.onUsage !== "function") return;
+  try {
+    emitSearchUsage(options.onUsage, createSearchUsageRecord({
+      provider: "tavily", requestId: options.requestId, attempt, status,
+      creditsUsed: data?.usage?.credits, durationMs, resultCount
+    }));
+  } catch { /* Optional search telemetry must never affect results. */ }
+}
+
 async function searchTavily(query, limit, signal, options = {}) {
   const keys = getTavilyKeys();
   if (!keys.length) {
@@ -3888,8 +3911,14 @@ async function searchTavily(query, limit, signal, options = {}) {
     error.status = 503;
     throw error;
   }
+  let providerAttempt = 0;
   return tavilyKeys.run(keys, async apiKey => {
-  const response = await fetch("https://api.tavily.com/search", {
+  providerAttempt += 1;
+  const attemptStartedAt = Date.now();
+  let response;
+  let data = {};
+  try {
+  response = await fetch("https://api.tavily.com/search", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     signal,
@@ -3909,11 +3938,13 @@ async function searchTavily(query, limit, signal, options = {}) {
       } : {}),
       max_results: limit,
       include_answer: false,
-      include_raw_content: true
+      include_raw_content: true,
+      include_usage: true
     })
   });
-  const data = await response.json().catch(() => ({}));
+  data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    reportTavilySearchUsage(options, "failed", data, Date.now() - attemptStartedAt, null, providerAttempt);
     // Tavily commonly returns { detail: { error: "..." } }; preserve the
     // provider's actual message instead of logging "[object Object]".
     const detail = data && data.detail;
@@ -3928,7 +3959,9 @@ async function searchTavily(query, limit, signal, options = {}) {
     error.status = response.status;
     throw error;
   }
-  return (Array.isArray(data.results) ? data.results : []).map(item => ({
+  const results = Array.isArray(data.results) ? data.results : [];
+  reportTavilySearchUsage(options, "success", data, Date.now() - attemptStartedAt, results.length, providerAttempt);
+  return results.map(item => ({
     title: item.title || "",
     url: item.url || "",
     description: item.content || "",
@@ -3941,6 +3974,10 @@ async function searchTavily(query, limit, signal, options = {}) {
     },
     score: item.score
   }));
+  } catch (error) {
+    if (!response) reportTavilySearchUsage(options, "failed", data, Date.now() - attemptStartedAt, null, providerAttempt);
+    throw error;
+  }
   });
 }
 
@@ -4019,6 +4056,9 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
     return res.status(400).json({ error: "معرّف جلسة البحث غير صالح. أعد المحاولة." });
   }
 
+  const usageRequestId = randomUUID();
+  const searchProviderUsage = [];
+  const onSearchProviderUsage = record => searchProviderUsage.push(record);
   const controller = new AbortController();
   const abortIfDisconnected = () => {
     if (!res.writableEnded) controller.abort();
@@ -4346,6 +4386,7 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
       const laneStartedAt = Date.now();
       try {
         return await searchWithProviders(item.query, 8, controller.signal, {
+          requestId: usageRequestId, onUsage: onSearchProviderUsage,
           topic: item.topic || (isTimeSensitive ? "news" : "general"),
           ...(item.includeDomains ? { includeDomains: item.includeDomains, includeDomainsMode: "prefer" } : {}),
           ...(requestedDateRange ? {
@@ -4466,6 +4507,7 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
       ];
       const recoveryAttempts = await Promise.allSettled(recoveryQueries.map(searchTerm =>
         searchWithProviders(searchTerm, 8, controller.signal, {
+          requestId: usageRequestId, onUsage: onSearchProviderUsage,
           topic: "general",
           startDate: requestedDateRange.startDate,
           endDate: requestedDateRange.endDate,
@@ -4594,7 +4636,7 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
         })[label] || label;
         const focusedQuery = `("${englishLabel} rose meaning" OR "${englishLabel} roses meaning" OR "${englishLabel} rose symbolism" OR "${englishLabel} roses symbolize") OR (معنى الورد ${label} OR دلالة الوردة ${label} OR ماذا ترمز الوردة ${label}) -shop -store -florist -flowerdelivery -market -wikipedia -forum -floward -flowwow -interflora -teleflora -ftd -proflowers -bloomandwild -serenataflowers`;
         try {
-          const results = await searchWithProviders(focusedQuery, 4, controller.signal);
+          const results = await searchWithProviders(focusedQuery, 4, controller.signal, { requestId: usageRequestId, onUsage: onSearchProviderUsage });
           return results.map(item => ({
             ...item,
             __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), roseColourTargets.find(target => target.label === label)?.key].filter(Boolean))],
@@ -4693,7 +4735,7 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
 
       const targetedResults = await Promise.all(targetedSearches.map(async target => {
         try {
-          const results = await searchWithProviders(target.query, 6, controller.signal);
+          const results = await searchWithProviders(target.query, 6, controller.signal, { requestId: usageRequestId, onUsage: onSearchProviderUsage });
           return results.map(item => ({
             ...item,
             __roseQueryKeys: [...new Set([...(item.__roseQueryKeys || []), target.key])],
@@ -5533,6 +5575,7 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
         lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
         lastSearchDiagnostics.failureType = "no_valid_results";
         lastSearchDiagnostics.recordedAt = lastSearchDiagnostics.failedAt;
+        lastSearchDiagnostics.providerUsage = searchProviderUsage.slice(0, 300);
         void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
       }
       return res.status(404).json({
@@ -6042,7 +6085,8 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
       const startedMs = Date.parse(lastSearchDiagnostics.startedAt || "");
       lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
       lastSearchDiagnostics.recordedAt = searchCompletedAt;
-      void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
+      lastSearchDiagnostics.providerUsage = searchProviderUsage.slice(0, 300);
+        void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
     }
     setSearchProgress(searchId, { stage: "complete", received: webResults.length, candidates: selectedResults.length, validated: filteredResults.length, cited: sources.length });
     await completeGuestQuota(req);
@@ -6057,7 +6101,8 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
       lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
       lastSearchDiagnostics.failureType = error.name === "AbortError" || error.name === "TimeoutError" ? "timeout" : "search_error";
       lastSearchDiagnostics.recordedAt = searchFailedAt;
-      void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
+      lastSearchDiagnostics.providerUsage = searchProviderUsage.slice(0, 300);
+        void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
     }
     setSearchProgress(searchId, { stage: "failed", error: error.name === "AbortError" ? "timeout" : "search_error" });
     const timedOut = error.name === "AbortError" || error.name === "TimeoutError";

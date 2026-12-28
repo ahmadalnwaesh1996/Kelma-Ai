@@ -246,3 +246,52 @@ test("Groq reports sanitized usage and observer failures do not affect the answe
     else process.env.GROQ_API_KEY = originalKey;
   }
 });
+
+test("Exa reports provider cost in a sanitized search usage record", async () => {
+  const originalKey = process.env.EXA_API_KEY;
+  process.env.EXA_API_KEY = "test-exa-metering-key";
+  const records = [];
+  try {
+    const results = await searchExa("private search phrase", 2, undefined, {
+      requestId: "7a9d2c11-3f4e-4a5b-9c1d-123456789abc",
+      onUsage: record => records.push(record)
+    }, async () => ({
+      ok: true,
+      json: async () => ({
+        costDollars: { total: 0.007 },
+        results: [{ title: "Private title", url: "https://private.example/path", text: "Private page content" }]
+      })
+    }));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(results.length, 1);
+    assert.equal(records.length, 1);
+    assert.equal(records[0].provider, "exa");
+    assert.equal(records[0].costUsd, 0.007);
+    assert.equal(records[0].resultCount, 1);
+    assert.ok(!JSON.stringify(records).includes("private search phrase"));
+    assert.ok(!JSON.stringify(records).includes("Private page content"));
+    assert.ok(!JSON.stringify(records).includes("private.example"));
+  } finally {
+    if (originalKey === undefined) delete process.env.EXA_API_KEY;
+    else process.env.EXA_API_KEY = originalKey;
+  }
+});
+
+test("Exa records failed attempts with unknown cost rather than zero", async () => {
+  const originalKey = process.env.EXA_API_KEY;
+  process.env.EXA_API_KEY = "test-exa-failure-key";
+  const records = [];
+  try {
+    await assert.rejects(searchExa("query", 2, undefined, {
+      requestId: "7a9d2c11-3f4e-4a5b-9c1d-123456789abd",
+      onUsage: record => records.push(record)
+    }, async () => ({ ok: false, status: 503, json: async () => ({ message: "unavailable" }) })));
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(records.length, 1);
+    assert.equal(records[0].status, "failed");
+    assert.equal(records[0].costUsd, null);
+  } finally {
+    if (originalKey === undefined) delete process.env.EXA_API_KEY;
+    else process.env.EXA_API_KEY = originalKey;
+  }
+});

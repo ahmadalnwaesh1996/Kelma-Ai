@@ -45,3 +45,14 @@ Status: review only. This document does not authorize a database migration, prov
 - No database table or migration.
 - No changes to the production branch, `auth-integration`, Render, Cloudflare deployment, UI, buttons, or user-facing response formats.
 - No domain purchase or API-key changes.
+
+
+## Search-provider usage implementation status
+
+- Tavily Search requests now request `include_usage: true` and capture provider-reported credits when returned.
+- Exa Search captures `costDollars.total` from the response as provider-reported USD cost.
+- Each provider/key-rotation HTTP attempt is emitted separately with a random request correlation ID, attempt number, status, duration, and result count.
+- Failed attempts keep unknown credits/cost as null; they are never represented as zero.
+- Sanitized provider usage is stored in the existing `developer_search_runs.metrics.providerUsage` JSONB field. It contains no query text, URLs, titles, page text, API keys, or raw provider responses.
+- Existing table RLS and service-role-only grants were rechecked. No schema change or migration is required for this JSONB extension.
+- This remains a test-branch change. No deployment, merge, UI change, or production write was performed.

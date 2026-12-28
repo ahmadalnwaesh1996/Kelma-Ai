@@ -3,6 +3,7 @@
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { createProviderUsageRecord } = require("./provider-usage-record");
 const { emitProviderUsage } = require("./provider-usage-observer");
+const { createSearchUsageRecord, emitSearchUsage } = require("./search-usage-record");
 
 function reportProviderUsage(options, provider, model, usage, status, durationMs, attempt) {
   if (typeof options?.onUsage !== "function") return;
@@ -22,6 +23,17 @@ function reportProviderUsage(options, provider, model, usage, status, durationMs
     // Optional metering must never affect provider requests.
   }
 }
+
+function reportSearchUsage(options, status, data, durationMs, resultCount, attempt) {
+  if (typeof options?.onUsage !== "function") return;
+  try {
+    emitSearchUsage(options.onUsage, createSearchUsageRecord({
+      provider: "exa", requestId: options.requestId, attempt, status,
+      costUsd: data?.costDollars?.total, durationMs, resultCount
+    }));
+  } catch { /* Optional search telemetry must never affect provider requests. */ }
+}
+
 const exaKeys = createApiKeyRotator();
 const openRouterKeys = createApiKeyRotator();
 const groqKeys = createApiKeyRotator();
@@ -42,47 +54,57 @@ function createProviderTimeoutError(provider) {
 async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fetch) {
   const keys = parseApiKeys(process.env.EXA_API_KEYS, process.env.EXA_API_KEY);
   if (!keys.length) return [];
+  let providerAttempt = 0;
   return exaKeys.run(keys, async apiKey => {
-  const response = await fetchImpl("https://api.exa.ai/search", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": apiKey
-    },
-    signal,
-    body: JSON.stringify({
-      query,
-      type: "auto",
-      numResults: Math.max(1, Math.min(Number(limit) || 5, 10)),
-      contents: { text: { maxCharacters: 12000 }, highlights: { numSentences: 5 } },
-      ...(options.startDate ? { startPublishedDate: options.startDate } : {}),
-      ...(options.endDate ? { endPublishedDate: options.endDate } : {})
-    })
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw createHttpError(String(data.error?.message || data.message || "Exa search request failed").slice(0, 300), response.status);
-  }
-  return (Array.isArray(data.results) ? data.results : []).map(item => {
-    const text = String(item.text || "").trim();
-    const highlights = Array.isArray(item.highlights) ? item.highlights.join("\n") : "";
-    return {
-      title: item.title || "",
-      url: item.url || "",
-      description: highlights || text,
-      snippet: highlights || text,
-      markdown: text || highlights,
-      metadata: {
-        title: item.title || "",
-        sourceURL: item.url || "",
-        ...(item.publishedDate ? { publishedTime: item.publishedDate } : {}),
-        ...(item.author ? { author: item.author } : {}),
-        provider: "exa"
-      },
-      provider: "exa",
-      score: item.score
-    };
-  }).filter(item => item.url);
+    providerAttempt += 1;
+    const attemptStartedAt = Date.now();
+    let response;
+    let data = {};
+    try {
+      response = await fetchImpl("https://api.exa.ai/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": apiKey },
+        signal,
+        body: JSON.stringify({
+          query,
+          type: "auto",
+          numResults: Math.max(1, Math.min(Number(limit) || 5, 10)),
+          contents: { text: { maxCharacters: 12000 }, highlights: { numSentences: 5 } },
+          ...(options.startDate ? { startPublishedDate: options.startDate } : {}),
+          ...(options.endDate ? { endPublishedDate: options.endDate } : {})
+        })
+      });
+      data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        reportSearchUsage(options, "failed", data, Date.now() - attemptStartedAt, null, providerAttempt);
+        throw createHttpError(String(data.error?.message || data.message || "Exa search request failed").slice(0, 300), response.status);
+      }
+      const results = Array.isArray(data.results) ? data.results : [];
+      reportSearchUsage(options, "success", data, Date.now() - attemptStartedAt, results.length, providerAttempt);
+      return results.map(item => {
+        const text = String(item.text || "").trim();
+        const highlights = Array.isArray(item.highlights) ? item.highlights.join("\\n") : "";
+        return {
+          title: item.title || "",
+          url: item.url || "",
+          description: highlights || text,
+          snippet: highlights || text,
+          markdown: text || highlights,
+          metadata: {
+            title: item.title || "",
+            sourceURL: item.url || "",
+            ...(item.publishedDate ? { publishedTime: item.publishedDate } : {}),
+            ...(item.author ? { author: item.author } : {}),
+            provider: "exa"
+          },
+          provider: "exa",
+          score: item.score
+        };
+      }).filter(item => item.url);
+    } catch (error) {
+      if (!response) reportSearchUsage(options, "failed", data, Date.now() - attemptStartedAt, null, providerAttempt);
+      throw error;
+    }
   });
 }
 
