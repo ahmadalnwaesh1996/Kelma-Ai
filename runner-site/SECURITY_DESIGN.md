@@ -143,3 +143,26 @@ Unresolved browser validation gates:
 - Can the frame be destroyed and recreated reliably after timeout/cancel?
 
 No browser prototype, runtime code, CSP relaxation, or deployment is authorized by this research note. The answers must be recorded from real browser tests, not inferred from documentation alone.
+
+## 11. Local two-origin browser handshake harness
+
+A manual browser harness now exists under `runner-lab/`, outside the Render
+static site's configured `runner-site/` root.
+
+- `server.mjs` serves the parent on `127.0.0.1:4173` and the fixed frame on
+  `127.0.0.1:4174`. Different ports create different origins.
+- The parent accepts READY only when the event source is the exact iframe
+  WindowProxy, the origin exactly matches the runner origin, the envelope is
+  exact, the protocol version is supported, and the one-time nonce matches.
+- The frame sends only a fixed READY message. There is no RUN button, Worker,
+  user source input, evaluation, or code execution.
+- Parent and frame responses have separate restrictive CSP headers. Both
+  deny network connections and Workers for this handshake-only experiment.
+- The iframe uses `sandbox="allow-scripts allow-same-origin"` only because
+  this lab deliberately serves the child from a different origin. Do not
+  copy this attribute into production or use it with a same-origin child.
+
+CI passing proves the Node test files parse and their assertions pass. The
+real browser handshake and response-header inspection remain a manual gate;
+they have not been run by CI or verified on Android Chrome. A successful
+handshake is not proof of code integrity or a secure execution sandbox.
