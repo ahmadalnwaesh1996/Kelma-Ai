@@ -25,9 +25,12 @@ function validateEnvelope(message) {
         typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
         Array.isArray(message.checks) && message.checks.length === 2 &&
         message.checks.every((check) =>
-          exactKeys(check, ['name', 'result']) &&
+          exactKeys(check, ['name', 'result', 'directive']) &&
           ['fetch', 'remote-module-import'].includes(check.name) &&
-          ['BLOCKED', 'UNEXPECTEDLY_ALLOWED'].includes(check.result)
+          ['CSP_BLOCKED', 'NETWORK_OR_OTHER_FAILURE', 'UNEXPECTEDLY_ALLOWED'].includes(check.result) &&
+          ['', 'connect-src', 'script-src'].includes(check.directive) &&
+          (check.name !== 'fetch' || check.directive === '' || check.directive === 'connect-src') &&
+          (check.name !== 'remote-module-import' || check.directive === '' || check.directive === 'script-src')
         ) &&
         new Set(message.checks.map((check) => check.name)).size === 2;
     case 'PROBE_ERROR':
