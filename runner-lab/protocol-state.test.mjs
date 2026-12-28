@@ -114,6 +114,19 @@ test('accepts fixed Worker policy probe only from the connected frame, origin, a
   assert.equal(acceptPolicyProbe(state, event({ ...probe, nonce: 'x'.repeat(43) })), false);
   assert.equal(acceptPolicyProbe(state, event({ ...probe, extra: true })), false);
   assert.equal(acceptPolicyProbe(state, event(probe)), true);
+  assert.equal(state.policyProbeReceived, true);
+  assert.equal(acceptPolicyProbe(state, event(probe)), false, 'duplicate probe is rejected');
+});
+
+test('accepts PROBE_ERROR once and rejects duplicate errors', () => {
+  const state = connectedState();
+  const error = { type: 'PROBE_ERROR', nonce, message: 'Worker probe failed' };
+
+  assert.equal(acceptPolicyProbe(state, event({ ...error, nonce: 'x'.repeat(43) })), false);
+  assert.equal(state.policyProbeReceived, false);
+  assert.equal(acceptPolicyProbe(state, event(error)), true);
+  assert.equal(state.policyProbeReceived, true);
+  assert.equal(acceptPolicyProbe(state, event(error)), false, 'duplicate probe error is rejected');
 });
 
 test('accepts browser-reported fallback and element directives without weakening source checks', () => {

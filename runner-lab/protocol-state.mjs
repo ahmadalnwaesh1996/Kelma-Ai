@@ -77,7 +77,8 @@ export function createBridgeState({ expectedSource, expectedOrigin, nonce }) {
     nonce,
     phase: 'waiting',
     activeRequestId: null,
-    seenRequestIds: new Set()
+    seenRequestIds: new Set(),
+    policyProbeReceived: false
   };
 }
 
@@ -116,10 +117,12 @@ export function acceptRunnerMessage(state, event) {
 }
 
 export function acceptPolicyProbe(state, event) {
-  if (!state || state.phase !== 'ready' || !validEvent(event, state)) return false;
+  if (!state || state.phase !== 'ready' || state.policyProbeReceived ||
+      !validEvent(event, state)) return false;
   const message = event.data;
   if (!validateEnvelope(message) ||
       !['POLICY_PROBE_RESULT', 'PROBE_ERROR'].includes(message.type) ||
       message.nonce !== state.nonce) return false;
+  state.policyProbeReceived = true;
   return true;
 }
