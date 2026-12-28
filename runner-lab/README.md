@@ -13,8 +13,10 @@ node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.t
 ## Real browser handshake (manual)
 
 This local lab uses two different loopback ports, which are different browser origins.
-It tests only the parent/iframe READY handshake and exact source/origin/nonce checks.
-It does not create a Worker, accept RUN messages, or execute user-provided code.
+It tests the parent/iframe READY handshake and exact source/origin/nonce checks,
+then starts one fixed, self-hosted module Worker that only probes its own CSP.
+The probe attempts a cross-origin fetch and remote module import to confirm that
+its response policy blocks them. It never accepts or evaluates user-provided code.
 
 1. Check out branch `runner-isolated`.
 2. From the repository root, run:
@@ -25,19 +27,19 @@ It does not create a Worker, accept RUN messages, or execute user-provided code.
 
 3. Open `http://127.0.0.1:4173` in a desktop Chromium browser.
 4. The page should show PASS when READY is accepted. If no valid READY arrives within 8 seconds, it shows FAIL with a troubleshooting hint. The iframe should show that it sent READY.
-5. In DevTools, inspect the two document responses and confirm their different CSP values:
+5. The iframe should report `fetch: BLOCKED` and `remote-module-import: BLOCKED` after the worker probe. Any `UNEXPECTEDLY_ALLOWED` result is a security failure; stop and report it.
+6. In DevTools, inspect the parent, runner, and `/worker-probe.js` responses. Confirm that the worker script response itself has `connect-src 'none'` and `script-src 'self'`:
    - Parent allows only its own scripts and the fixed runner frame origin.
    - Runner allows only its own scripts and only the configured parent in frame-ancestors.
-   - Both set `connect-src 'none'` and `worker-src 'none'`.
-6. Stop the server with Ctrl+C.
+   - Parent denies Workers. Runner allows only same-origin Worker creation. The worker response independently denies network connections and external script imports.
+7. Stop the server with Ctrl+C.
 
 ## Sandbox decision under test
 
 The iframe uses `sandbox="allow-scripts allow-same-origin"` only for this local
 experiment because the frame is served from a different origin (port 4174) than
 the parent (port 4173). Do not copy this setting into production or use it when
-parent and child share an origin. This experiment intentionally has no cookies,
-credentials, storage bridge, Worker, network API, or user code execution.
+parent and child share an origin. This experiment intentionally has no cookies, credentials, storage bridge, user source input, or user code execution. The fixed Worker probe has no application capabilities and is terminated after reporting its two policy checks.
 
 A successful handshake proves only that this specific browser delivered the
 message with the expected Window reference and origin. It does not prove code
