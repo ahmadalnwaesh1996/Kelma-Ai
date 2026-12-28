@@ -39,7 +39,7 @@ window.addEventListener('message', (event) => {
 
   if (acceptNavigationProbe(state, event)) {
     const message = event.data;
-    const sandboxTokens = (frame.getAttribute('sandbox') || '').split(/\\s+/u).filter(Boolean);
+    const sandboxTokens = (frame.getAttribute('sandbox') || '').split(/\s+/u).filter(Boolean);
     const topNavigationAllowed = sandboxTokens.includes('allow-top-navigation') ||
       sandboxTokens.includes('allow-top-navigation-by-user-activation');
     if (message.outcome === 'SECURITY_ERROR' && !topNavigationAllowed) {
