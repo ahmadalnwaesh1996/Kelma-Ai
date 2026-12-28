@@ -7,6 +7,7 @@ const { createAskGemini } = require("../ai-provider-fallback");
 const silentLogger = { log() {}, warn() {}, error() {} };
 const base = overrides => ({
   getGeminiApiKey: () => true,
+  isFreeMode: () => false,
   hasOpenRouter: () => true,
   models: () => ["gemini-primary", "gemini-fallback"],
   systemInstruction: "system",
@@ -288,4 +289,35 @@ test("does not treat provider timeout as caller cancellation", async () => {
 
   assert.equal(await ask([]), "OpenRouter answer");
   assert.equal(openRouterCalls, 1);
+});
+
+
+test("free mode uses only the configured free provider and never calls paid providers", async () => {
+  let freeCalls = 0;
+  const ask = createAskGemini(base({
+    isFreeMode: () => true,
+    requestFreeProvider: async (contents, signal, instruction) => {
+      freeCalls++;
+      assert.equal(instruction, "system");
+      return "Free answer";
+    },
+    requestGemini: async () => assert.fail("Gemini must not be called in free mode"),
+    requestGroq: async () => assert.fail("Groq must not be called in free mode"),
+    requestOpenRouter: async () => assert.fail("OpenRouter must not be called in free mode")
+  }));
+  assert.equal(await ask([{ role: "user", parts: [{ text: "hello" }] }]), "Free answer");
+  assert.equal(freeCalls, 1);
+});
+
+test("free mode fails closed when no free provider is configured", async () => {
+  const ask = createAskGemini(base({
+    isFreeMode: () => true,
+    requestFreeProvider: undefined,
+    requestGemini: async () => assert.fail("Gemini must not be called"),
+    requestGroq: async () => assert.fail("Groq must not be called"),
+    requestOpenRouter: async () => assert.fail("OpenRouter must not be called")
+  }));
+  await assert.rejects(ask([]), error =>
+    error.status === 503 && error.code === "FREE_PROVIDER_NOT_CONFIGURED"
+  );
 });
