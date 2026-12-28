@@ -116,7 +116,7 @@ test("Cloudflare image editing refuses references that do not meet the model's u
   );
 });
 
-test("Cloudflare image editing refuses formats without safely parsed dimensions", async () => {
+test("Cloudflare image editing rejects unsupported reference-image MIME types", async () => {
   await assert.rejects(
     requestCloudflareImage({
       prompt: "edit",
@@ -124,6 +124,6 @@ test("Cloudflare image editing refuses formats without safely parsed dimensions"
       env,
       fetchImpl: async () => assert.fail("No network request should be made")
     }),
-    error => error.status === 415 && error.message === "CLOUDFLARE_IMAGE_EDIT_FORMAT_UNSUPPORTED"
+    error => error.status === 400 && error.message === "CLOUDFLARE_IMAGE_EDIT_INPUT_INVALID"
   );
 });
