@@ -6,6 +6,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 
 export const PREVIEW_PUBLIC_FILES = Object.freeze([
   "index.html",
+  "_redirects",
   "style.css",
   "app.js",
   "manifest.webmanifest",
