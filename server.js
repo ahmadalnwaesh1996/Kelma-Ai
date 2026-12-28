@@ -6541,6 +6541,11 @@ app.post(
 
         if (isImage) {
           const imageMimeType = extension === ".png" ? "image/png" : extension === ".webp" ? "image/webp" : "image/jpeg";
+          if (process.env.FREE_MODE !== "false") {
+            const error = new Error("استخراج النص من الصور غير متاح حالياً في الوضع المجاني؛ لم يتم إرسال الصورة إلى مزوّد قد يفرض رسوماً.");
+            error.statusCode = 503;
+            throw error;
+          }
           if (!getGeminiKeys().length && !getOpenRouterKeys().length) {
             const error = new Error("خدمة OCR للصور غير متاحة حالياً.");
             error.statusCode = 503;
@@ -6642,6 +6647,11 @@ app.post(
         // نستخدم OCR عندما يقل المحتوى المستخرج عن 12 حرفاً/رقماً ذا معنى.
         if (extension === ".pdf" &&
             (extractedText.match(/[\p{L}\p{N}]/gu) || []).length < 12) {
+          if (process.env.FREE_MODE !== "false") {
+            const error = new Error("ملف PDF لا يحتوي على نص قابل للاستخراج؛ خدمة OCR للمستندات الممسوحة غير متاحة حالياً في الوضع المجاني، ولم يتم إرسال الملف إلى مزوّد قد يفرض رسوماً.");
+            error.statusCode = 503;
+            throw error;
+          }
           if (!getGeminiKeys().length && !getOpenRouterKeys().length) {
             const error = new Error("خدمة OCR غير متاحة حالياً؛ مفتاح Gemini غير مضبوط على الخادم.");
             error.statusCode = 503;
