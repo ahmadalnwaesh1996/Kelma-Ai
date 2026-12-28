@@ -77,3 +77,11 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - This is a server-side safety guard only. It does not make image or video inference free, does not configure a cloud GPU provider, and does not establish that the routes are deployed or working.
 - Remaining cloud-only work: verify the test service is actually tracking auth-integration; inventory each text-model provider's free-tier eligibility and quotas; add durable usage metering and account-wide caps; select a genuinely free hosted image/video inference option or leave those features unavailable; provision isolated code execution only after a no-cost hosting option and sandbox controls are verified.
 - Keep production untouched. Do not add paid services, credentials, database migrations, or frontend changes as part of this safety update.
+
+## Free-mode provider routing guard (28 December 2026)
+
+- In free mode (the default unless FREE_MODE is exactly false), provider-adapters.js now rejects Groq and OpenRouter chat fallback requests before any outbound provider request is made.
+- This prevents accidental use of a potentially billable fallback provider if the configured model or account changes. It may reduce chat availability when Gemini is unavailable; the request should fail rather than silently switch to a provider that may charge.
+- Gemini remains the configured primary/fallback provider path. This code change does not verify the account's Gemini billing tier, quota, or model eligibility. The operator must confirm in the provider console that the project is on the free tier and billing is not enabled before treating Gemini usage as guaranteed free.
+- This is a code-level default guard, not a deployment confirmation or an account-wide monetary guarantee. Durable quotas and usage metering remain outstanding.
+- No frontend, credentials, paid services, production deployment, or database changes were made.
