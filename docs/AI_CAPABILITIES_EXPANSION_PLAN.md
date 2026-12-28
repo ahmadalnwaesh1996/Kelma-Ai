@@ -134,3 +134,14 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - The model page lists unit pricing of $0.15 per million input tokens. Cloudflare Workers AI documents a 10,000-Neuron daily free allocation on Workers Free and says requests fail after the free allocation is exceeded on that plan. Clef-omni is not named in the currently documented restricted-model list, but the exact account plan and availability must be verified before activation.
 - No adapter, endpoint change, UI change, credential change, or live request was made as part of this research. Keep the existing video-analysis route disabled in free mode until a genuinely free free-form video-analysis path is confirmed, or explicitly scope a separate structured-analysis mode and test its output contract.
 - References: https://developers.cloudflare.com/workers-ai/models/clef-omni/ ; https://developers.cloudflare.com/workers-ai/concepts/decision-models/ ; https://developers.cloudflare.com/workers-ai/platform/pricing/ .
+
+
+## Durable free-usage quota audit (28 December 2026)
+
+- Reviewed the current `auth-integration` server routes and quota middleware after CI passed.
+- Guest daily message reservations already use Supabase RPC functions and a durable database-backed reservation flow when `GUEST_DAILY_QUOTA_ENABLED=true`. The middleware fails closed when its secret or quota RPC is unavailable.
+- Image generation still has a process-local daily budget (5 reservations per process) plus an Express per-IP limiter (1 request per 24 hours per process). These are abuse throttles, not a durable global usage cap; restarts or multiple instances can reset or multiply them.
+- Video analysis is currently rejected in free mode before upload/provider invocation. Its in-memory budget is only relevant if the paid-mode route is deliberately enabled; do not enable it as part of free-mode work.
+- The generic Express rate limiters are also process-local unless a shared store is configured. They must not be represented as account-wide or deployment-wide caps.
+- Safe next step: design and test a dedicated atomic Supabase usage-reservation RPC for image generation, with a UTC daily key, a strict feature allowlist, per-feature ceilings, reservation IDs, and idempotent settle/release operations. Keep the feature disabled if the durable reservation service is unavailable. Only apply the migration after confirming the target Supabase project is the isolated test project.
+- No source runtime behavior, UI, credentials, database, or deployment was changed during this audit. This entry records the verified implementation gap; it does not claim that durable image quotas are implemented.
