@@ -105,8 +105,8 @@ test('accepts fixed Worker policy probe only from the connected frame, origin, a
     type: 'POLICY_PROBE_RESULT',
     nonce,
     checks: [
-      { name: 'fetch', result: 'BLOCKED' },
-      { name: 'remote-module-import', result: 'BLOCKED' }
+      { name: 'fetch', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'remote-module-import', result: 'NETWORK_OR_OTHER_FAILURE', directive: '' }
     ]
   };
   assert.equal(acceptPolicyProbe(state, event(probe, { source: {} })), false);
@@ -128,5 +128,18 @@ test('rejects malformed Worker probe results and probe messages before READY', (
   };
   assert.equal(acceptPolicyProbe(state, event(probe)), false);
   assert.equal(acceptReady(state, event(ready())), true);
-  assert.equal(acceptPolicyProbe(state, event({ ...probe, checks: [{ name: 'fetch', result: 'BLOCKED' }] })), false);
+  assert.equal(acceptPolicyProbe(state, event({ ...probe, checks: [{ name: 'fetch', result: 'CSP_BLOCKED', directive: 'connect-src' }] })), false);
+});
+
+test('rejects Worker probe checks with mismatched directive attribution', () => {
+  const state = connectedState();
+  const malformed = {
+    type: 'POLICY_PROBE_RESULT',
+    nonce,
+    checks: [
+      { name: 'fetch', result: 'CSP_BLOCKED', directive: 'script-src' },
+      { name: 'remote-module-import', result: 'CSP_BLOCKED', directive: 'connect-src' }
+    ]
+  };
+  assert.equal(acceptPolicyProbe(state, event(malformed)), false);
 });
