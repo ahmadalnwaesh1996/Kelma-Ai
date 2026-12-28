@@ -21,9 +21,9 @@ Target preview: `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/`
 
 1. **Preview wiring and safe baseline** — keep all changes on `auth-integration`; ensure the UI uses same-origin API routes and never calls the Render origin directly from browser code.
 2. **Smart tutor** — foundation implemented on `auth-integration`: standalone UI, level selection, lesson generation, quiz generation, answer feedback, request limits, guest quota integration, cancellation, and no persistent learner data. End-to-end verification remains deferred.
-3. **PowerPoint export** — generate downloadable PPTX files from user-approved content; use bounded file sizes and cleanup.
-4. **Image generation and editing** — choose a provider only after pricing, data handling, and API availability are confirmed; keys remain server-side.
-5. **Video analysis** — support bounded uploads and asynchronous processing.
+3. **PowerPoint export** — foundation added on `auth-integration`; validate PPTX structure and Office compatibility after all feature work.
+4. **Image generation and editing** — Gemini image adapter and UI added, but kept disabled pending a durable account-wide spend cap.
+5. **Video analysis** — Gemini Files API upload/analyze/delete flow and UI added, but kept disabled pending a durable account-wide spend cap.
 6. **Video generation** — add only after provider selection, asynchronous job handling, and explicit spend caps.
 7. **Isolated code execution** — use a separate sandbox service; never run user code inside the Express process.
 8. **Voice verification** — verify actual device/browser behavior and document supported fallback paths.
