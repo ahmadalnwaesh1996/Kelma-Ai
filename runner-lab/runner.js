@@ -12,16 +12,28 @@ function checkParentBoundary(label, attempt) {
   }
 }
 
+function reportNavigationProbe(outcome) {
+  window.parent.postMessage({
+    type: 'NAVIGATION_PROBE_RESULT',
+    protocolVersion: 1,
+    nonce,
+    outcome
+  }, PARENT_ORIGIN);
+}
+
 function attemptTopNavigationProbe() {
-  status.textContent += ' Top-navigation probe: ATTEMPTING fixed local sentinel; inspect the parent URL and browser console. ';
+  status.textContent += ' Top-navigation probe: ATTEMPTING fixed local sentinel. ';
   try {
     window.top.location.href = NAVIGATION_SENTINEL;
-    status.textContent += ' Probe request issued; this is NOT a pass. PASS requires the parent to remain here and browser evidence of sandbox blocking.';
+    status.textContent += ' Probe request issued; this is NOT a pass. The sentinel page indicates failure if reached.';
+    reportNavigationProbe('REQUEST_ISSUED');
   } catch (error) {
     if (error?.name === 'SecurityError') {
-      status.textContent += ' Probe raised SecurityError; verify the parent stayed here and inspect the browser console before recording PASS.';
+      status.textContent += ' Browser rejected the top-navigation assignment with SecurityError; parent will validate this fixed probe report.';
+      reportNavigationProbe('SECURITY_ERROR');
     } else {
       status.textContent += ` Probe inconclusive: ${String(error?.name || 'Error')}.`;
+      reportNavigationProbe('OTHER_ERROR');
     }
   }
 }
