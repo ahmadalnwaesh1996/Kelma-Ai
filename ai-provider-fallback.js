@@ -16,7 +16,7 @@ function createAskGemini({
   sleep,
   logger = console
 }) {
-  return async function askGemini(contents, signal) {
+  return async function askGemini(contents, signal, usageOptions = {}) {
     const currentSystemInstruction = typeof getSystemInstruction === "function"
       ? getSystemInstruction()
       : systemInstruction;
@@ -25,7 +25,7 @@ function createAskGemini({
       if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
       try {
         logger.warn(context);
-        const answer = await requestOpenRouter(contents, signal, currentSystemInstruction, undefined, undefined, { onUsage: onProviderUsage, requestId, isFallback: true });
+        const answer = await requestOpenRouter(contents, signal, currentSystemInstruction, undefined, undefined, { onUsage: usageOptions.onUsage || onProviderUsage, requestId: usageOptions.requestId || requestId, isFallback: true });
         if (typeof answer !== "string" || !answer.trim()) throw new Error("OpenRouter returned an empty response.");
         return answer;
       } catch (fallbackError) {
@@ -43,7 +43,7 @@ function createAskGemini({
       if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
       try {
         logger.warn(context);
-        const answer = await requestGroq(contents, signal, currentSystemInstruction, undefined, undefined, { onUsage: onProviderUsage, requestId, isFallback: true });
+        const answer = await requestGroq(contents, signal, currentSystemInstruction, undefined, undefined, { onUsage: usageOptions.onUsage || onProviderUsage, requestId: usageOptions.requestId || requestId, isFallback: true });
         if (typeof answer !== "string" || !answer.trim()) throw new Error("Groq returned an empty response.");
         logger.log("Groq backup response received.");
         return answer;
@@ -87,7 +87,7 @@ function createAskGemini({
         try {
           if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
           logger.log(`Gemini request: ${model}, attempt ${attempt + 1}/${attemptsPerModel}`);
-          const answer = await requestGemini(model, contents, signal, currentSystemInstruction);
+          const answer = await requestGemini(model, contents, signal, currentSystemInstruction, { onUsage: usageOptions.onUsage || onProviderUsage, requestId: usageOptions.requestId || requestId, attempt: attempt + 1, isFallback: modelIndex > 0 || attempt > 0 });
           if (typeof answer !== "string" || !answer.trim()) throw new Error("Gemini returned an empty response.");
           logger.log(`Gemini response received from ${model}`);
           return answer;
