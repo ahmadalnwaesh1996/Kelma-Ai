@@ -84,12 +84,14 @@ function recreateFrame() {
   if (oldProbe && oldProbe.ready && !oldProbe.removed) {
     oldProbe.removed = true;
     const initialCount = oldProbe.heartbeats;
+    recreateButton.disabled = true;
     status.textContent += ' Old iframe removed. Observing its previously transferred MessagePort for 2.5 seconds…';
     oldProbe.timer = window.setTimeout(() => {
       const afterRemoval = oldProbe.heartbeats - initialCount;
       oldProbe.port.close();
       if (lifecycleProbe === oldProbe) lifecycleProbe = null;
       lifecycleButton.disabled = false;
+      recreateButton.disabled = false;
       status.textContent += afterRemoval > 0
         ? ` LIFECYCLE OBSERVATION: received ${afterRemoval} heartbeat(s) after iframe removal. This shows the channel remained active during this observation window; it does not prove all browser cleanup behavior.`
         : ' LIFECYCLE OBSERVATION: no heartbeat received after iframe removal during the 2.5-second window. This is channel silence only, not proof that the Worker terminated.';
