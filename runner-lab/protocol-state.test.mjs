@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createBridgeState, acceptReady, beginRequest, acceptRunnerMessage } from './protocol-state.mjs';
+import { createBridgeState, acceptReady, acceptPolicyProbe, beginRequest, acceptRunnerMessage } from './protocol-state.mjs';
 
 const source = {};
 const origin = 'https://runner.example.test';
@@ -97,4 +97,36 @@ test('rejects unexpected runner message types and extra fields', () => {
   assert.equal(acceptRunnerMessage(state, event({ type: 'READY', protocolVersion: 1, nonce })), false);
   assert.equal(acceptRunnerMessage(state, event({ ...result(), extra: 'nope' })), false);
   assert.equal(state.phase, 'running');
+});
+
+test('accepts fixed Worker policy probe only from the connected frame, origin, and nonce', () => {
+  const state = connectedState();
+  const probe = {
+    type: 'POLICY_PROBE_RESULT',
+    nonce,
+    checks: [
+      { name: 'fetch', result: 'BLOCKED' },
+      { name: 'remote-module-import', result: 'BLOCKED' }
+    ]
+  };
+  assert.equal(acceptPolicyProbe(state, event(probe, { source: {} })), false);
+  assert.equal(acceptPolicyProbe(state, event(probe, { origin: 'https://evil.example' })), false);
+  assert.equal(acceptPolicyProbe(state, event({ ...probe, nonce: 'x'.repeat(43) })), false);
+  assert.equal(acceptPolicyProbe(state, event({ ...probe, extra: true })), false);
+  assert.equal(acceptPolicyProbe(state, event(probe)), true);
+});
+
+test('rejects malformed Worker probe results and probe messages before READY', () => {
+  const state = createBridgeState({ expectedSource: source, expectedOrigin: origin, nonce });
+  const probe = {
+    type: 'POLICY_PROBE_RESULT',
+    nonce,
+    checks: [
+      { name: 'fetch', result: 'BLOCKED' },
+      { name: 'remote-module-import', result: 'BLOCKED' }
+    ]
+  };
+  assert.equal(acceptPolicyProbe(state, event(probe)), false);
+  assert.equal(acceptReady(state, event(ready())), true);
+  assert.equal(acceptPolicyProbe(state, event({ ...probe, checks: [{ name: 'fetch', result: 'BLOCKED' }] })), false);
 });
