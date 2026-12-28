@@ -102,3 +102,15 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - The feature remains disabled unless `IMAGE_GENERATION_ENABLED=true`. No Cloudflare credentials were added, no paid provider was enabled, and no live request or deployment was performed.
 - The app-side daily limiter is process-local and is only an abuse throttle, not the provider's financial quota. Cloudflare documents 10,000 Neurons/day on Workers Free; requests beyond the daily free allocation fail on Workers Free. On Workers Paid, usage above the allocation is billed. Therefore, an administrator must verify the account is actually on Workers Free before setting `CLOUDFLARE_FREE_PLAN_CONFIRMED=true`. This environment flag is an explicit human attestation, not an automated billing-plan check.
 - Current status: cloud adapter and route wiring are committed; account configuration, live operation, quota behavior, image-edit support, and end-to-end validation remain pending.
+
+
+## Cloudflare Workers AI — free-mode text inference
+
+- Added a text adapter using `@cf/zai-org/glm-4.7-flash`, with the documented Cloudflare REST `ai/run` messages format.
+- The shared AI engine routes requests through this adapter whenever `FREE_MODE` is enabled; it does not attempt Gemini, Groq, or OpenRouter in that mode.
+- The adapter requires `CLOUDFLARE_FREE_PLAN_CONFIRMED=true`, account ID, and API token. The confirmation flag is a manual operator assertion, not automatic billing-plan verification.
+- Text history and system instructions are mapped to Cloudflare chat messages. Image/multimodal parts are rejected explicitly (HTTP 415) rather than silently discarded; multimodal free-model support remains pending.
+- Provider quota exhaustion is surfaced as HTTP 429; no automatic paid fallback or upgrade is attempted.
+- Unit tests were added for request mapping, unconfirmed-plan refusal, image rejection, and quota handling. Tests have not yet been executed in a runtime and no live provider request or deployment has occurred.
+- Cloudflare currently documents 10,000 free Neurons per day on Workers Free; usage beyond the daily allocation fails on Workers Free. A Workers Paid account can incur charges above the allocation, so the account plan must be independently verified before enabling the confirmation flag. See official docs: https://developers.cloudflare.com/workers-ai/platform/pricing/ and https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/.
+- Current state: adapter and routing are committed to the test branch; runtime validation, free-plan verification, credentials configuration, and live testing remain pending.
