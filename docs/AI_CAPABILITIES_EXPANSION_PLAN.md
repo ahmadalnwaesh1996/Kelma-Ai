@@ -227,3 +227,33 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - A same-origin worker is not a security sandbox for arbitrary JavaScript: it can potentially make same-origin requests. A browser-local runner must not be described as safe for hostile code until a separate-origin isolation design, narrow message protocol, resource termination strategy, and CSP are in place.
 - No changes were made to Helmet/CSP, `index.html`, runtime assets, dependencies, or worker files during this review. No user code was executed.
 - References: Pyodide stable Web Worker documentation (module worker requirement); MDN `worker-src` and `Worker()` documentation (CSP and worker loading); Helmet default CSP documentation/source should be checked against the exact installed version before any policy edit.
+
+
+## Proposed isolated runner architecture (design gate, not implementation) (28 December 2026)
+
+### Boundary
+- Host application: `kelma-ai.pages.dev` and its authenticated API remain completely outside the execution path. The runner receives only source text and a generated request ID; never forward cookies, bearer tokens, Supabase client objects, user profile data, API keys, or app capabilities.
+- Runner origin: a separately deployed static origin dedicated to code execution, with no authentication cookies, no API routes, no service bindings, and no shared storage with Kelma AI. This origin is a prerequisite, not yet provisioned. Do not host arbitrary code in the existing Kelma app origin or the API server.
+- Preview: if HTML/CSS preview is later supported, render it only in a sandboxed iframe. Do not inject user HTML into the Kelma document. Do not combine `allow-scripts` and `allow-same-origin` on a same-origin frame. Keep forms, popups, downloads, and top navigation disabled.
+
+### Message contract
+- Parent-to-runner messages: `{type: 'RUN', id, language, source}` and `{type: 'CANCEL', id}` only. Validate exact message shape, language allow-list, ID format, and source length before dispatch.
+- Runner-to-parent messages: `{type: 'READY'}`, `{type: 'RESULT', id, output}`, `{type: 'ERROR', id, message}`, `{type: 'LIMIT', id, reason}`. Never accept executable code, URLs, HTML, or callback names from the runner as parent commands.
+- Use a cryptographically random per-frame nonce for handshake, verify `event.source` is exactly the iframe window, reject stale IDs and unexpected message types, and cap serialized message sizes. Because an opaque-origin sandbox may report origin `null`, do not treat `origin === 'null'` as authentication; bind the channel to the exact iframe `contentWindow` and one-time nonce. Do not send privileged information to the frame.
+
+### Runtime controls and known limits
+- JavaScript and Python runtimes must be pinned and self-hosted on the dedicated runner origin where possible. Pyodide must use a module worker; do not use legacy classic-worker `importScripts()` examples.
+- Apply wall-clock timeout in the parent and terminate/recreate the worker or frame on timeout. Cap source bytes, output bytes, message frequency, and concurrent runs. These are best-effort browser controls, not hard memory/CPU quotas; the browser/device can still terminate a tab or consume resources.
+- Start with no package installation, no filesystem persistence, no network bridge, no file upload, no external process, and no shared memory. Add libraries only through an explicit pinned allow-list after review.
+- Python and JavaScript are the only proposed MVP languages. No claim of Linux shell, native packages, multi-language IDE, server-side execution, or protection against browser-engine vulnerabilities.
+
+### Release gates
+1. Provision and verify a dedicated no-cookie runner origin and its response headers before writing the parent integration.
+2. Threat-model the origin, iframe sandbox flags, CSP, worker loading, navigation, and message channel; review with automated tests.
+3. Test cross-origin storage/cookie isolation, attempted access to parent DOM and app endpoints, forged messages, oversized source/output, stale run IDs, infinite loops, worker crashes, cancellation, and mobile memory pressure.
+4. Only after these pass, add a user-invoked entry point to the existing tools/attachment area without changing existing controls or default chat behavior.
+5. Keep the feature hidden/disabled until the isolated test deployment is verified. Never deploy to production as part of this work.
+
+### Current decision
+- This architecture is a design proposal only. The dedicated runner origin does not yet exist and cannot be provisioned from the currently available GitHub/Render actions without separate hosting setup. No runtime/UI/CSP/dependency changes were made, and no code execution occurred.
+- Relevant platform guidance: Pyodide module-worker requirement; MDN iframe sandbox and `postMessage` validation guidance; MDN Worker CSP loading rules.
