@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
@@ -10,7 +10,7 @@ const script = fileURLToPath(new URL('./build.mjs', import.meta.url));
 const root = fileURLToPath(new URL('..', import.meta.url));
 
 async function build(target, parentOrigin, runnerOrigin) {
-  const temp = await mkdtemp(join(tmpdir(), 'kelma-runner-pages-'));
+  const temp = await mkdtemp(join(dirname(script), '.build-test-'));
   const out = join(temp, 'output');
   const result = spawnSync(process.execPath, [script, target], {
     cwd: root, encoding: 'utf8',
