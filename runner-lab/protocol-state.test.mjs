@@ -248,3 +248,38 @@ test('measures PROBE_ERROR message limits using UTF-8 bytes, not characters', ()
   assert.equal(acceptPolicyProbe(connectedState(), event(valid)), true);
   assert.equal(acceptPolicyProbe(connectedState(), event(invalid)), false);
 });
+
+test('accepts all five fixed Worker CSP probe categories', () => {
+  const state = connectedState();
+  const probe = {
+    type: 'POLICY_PROBE_RESULT',
+    nonce,
+    checks: [
+      { name: 'fetch', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'xhr', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'websocket', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'eventsource', result: 'CSP_BLOCKED', directive: 'connect-src' },
+      { name: 'remote-module-import', result: 'CSP_BLOCKED', directive: 'script-src-elem' }
+    ]
+  };
+  assert.equal(acceptPolicyProbe(state, event(probe)), true);
+  assert.equal(state.policyProbeReceived, true);
+});
+
+test('rejects incomplete, duplicate, and misattributed expanded Worker probe categories', () => {
+  const incomplete = connectedState();
+  const duplicate = connectedState();
+  const mismatch = connectedState();
+  const checks = [
+    { name: 'fetch', result: 'CSP_BLOCKED', directive: 'connect-src' },
+    { name: 'xhr', result: 'CSP_BLOCKED', directive: 'connect-src' },
+    { name: 'websocket', result: 'CSP_BLOCKED', directive: 'connect-src' },
+    { name: 'eventsource', result: 'CSP_BLOCKED', directive: 'connect-src' },
+    { name: 'remote-module-import', result: 'CSP_BLOCKED', directive: 'script-src-elem' }
+  ];
+  assert.equal(acceptPolicyProbe(incomplete, event({ type: 'POLICY_PROBE_RESULT', nonce, checks: checks.slice(0, 4) })), false);
+  assert.equal(acceptPolicyProbe(duplicate, event({ type: 'POLICY_PROBE_RESULT', nonce, checks: [...checks.slice(0, 4), checks[0]] })), false);
+  const wrong = checks.map((item) => ({ ...item }));
+  wrong[1].directive = 'script-src';
+  assert.equal(acceptPolicyProbe(mismatch, event({ type: 'POLICY_PROBE_RESULT', nonce, checks: wrong })), false);
+});
