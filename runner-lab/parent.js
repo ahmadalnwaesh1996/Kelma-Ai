@@ -3,12 +3,15 @@ import { createFrameSession } from './frame-session.mjs';
 
 const RUNNER_ORIGIN = 'http://127.0.0.1:4174';
 const HANDSHAKE_TIMEOUT_MS = 8000;
+const LIFECYCLE_OBSERVE_MS = 2500;
 const status = document.querySelector('#status');
 const recreateButton = document.querySelector('#recreate-frame');
+const lifecycleButton = document.querySelector('#start-lifecycle-probe');
 let frame = document.querySelector('#runner');
 let activeSession = null;
 let handshakeAccepted = false;
 let timeoutId = null;
+let lifecycleProbe = null;
 
 function createNonce() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -19,11 +22,7 @@ function createNonce() {
 
 function mountFrame() {
   const nonce = createNonce();
-  activeSession = createFrameSession({
-    frame,
-    expectedOrigin: RUNNER_ORIGIN,
-    nonce
-  });
+  activeSession = createFrameSession({ frame, expectedOrigin: RUNNER_ORIGIN, nonce });
   const session = activeSession;
   handshakeAccepted = false;
   status.textContent = 'Preparing a fresh isolated frame session…';
@@ -34,11 +33,44 @@ function mountFrame() {
   frame.src = `${RUNNER_ORIGIN}/runner.html?nonce=${encodeURIComponent(nonce)}`;
 }
 
+function startLifecycleProbe() {
+  const session = activeSession;
+  if (!session || !session.isActive() || !handshakeAccepted || lifecycleProbe) return;
+  if (typeof MessageChannel !== 'function') {
+    status.textContent += ' Lifecycle probe unavailable: MessageChannel is not supported.';
+    return;
+  }
+  const channel = new MessageChannel();
+  const probe = { port: channel.port1, ready: false, heartbeats: 0, removed: false, timer: null };
+  lifecycleProbe = probe;
+  channel.port1.onmessage = (event) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    if (data.type === 'LIFECYCLE_WORKER_READY') {
+      probe.ready = true;
+      status.textContent += ' Lifecycle Worker connected; now press Recreate isolated frame session to observe its old channel.';
+    } else if (data.type === 'HEARTBEAT' && Number.isSafeInteger(data.sequence) && data.sequence > 0) {
+      probe.heartbeats += 1;
+    } else if (data.type === 'LIFECYCLE_WORKER_ERROR') {
+      status.textContent += ' Lifecycle Worker reported an error.';
+    }
+  };
+  channel.port1.start();
+  session.source.postMessage({
+    type: 'LIFECYCLE_CONNECT',
+    protocolVersion: 1,
+    nonce: session.state.nonce
+  }, RUNNER_ORIGIN, [channel.port2]);
+  lifecycleButton.disabled = true;
+  status.textContent += ' Lifecycle observation requested from the current frame.';
+}
+
 function recreateFrame() {
   if (timeoutId !== null) {
     window.clearTimeout(timeoutId);
     timeoutId = null;
   }
+  const oldProbe = lifecycleProbe;
   if (activeSession) activeSession.dispose();
 
   const nextFrame = document.createElement('iframe');
@@ -48,6 +80,26 @@ function recreateFrame() {
   frame.replaceWith(nextFrame);
   frame = nextFrame;
   mountFrame();
+
+  if (oldProbe && oldProbe.ready && !oldProbe.removed) {
+    oldProbe.removed = true;
+    const initialCount = oldProbe.heartbeats;
+    status.textContent += ' Old iframe removed. Observing its previously transferred MessagePort for 2.5 seconds…';
+    oldProbe.timer = window.setTimeout(() => {
+      const afterRemoval = oldProbe.heartbeats - initialCount;
+      oldProbe.port.close();
+      if (lifecycleProbe === oldProbe) lifecycleProbe = null;
+      lifecycleButton.disabled = false;
+      status.textContent += afterRemoval > 0
+        ? ` LIFECYCLE OBSERVATION: received ${afterRemoval} heartbeat(s) after iframe removal. This shows the channel remained active during this observation window; it does not prove all browser cleanup behavior.`
+        : ' LIFECYCLE OBSERVATION: no heartbeat received after iframe removal during the 2.5-second window. This is channel silence only, not proof that the Worker terminated.';
+    }, LIFECYCLE_OBSERVE_MS);
+  } else if (oldProbe) {
+    oldProbe.port.close();
+    lifecycleProbe = null;
+    lifecycleButton.disabled = false;
+    status.textContent += ' Previous lifecycle probe was not ready; its channel was closed without a result.';
+  }
 }
 
 window.addEventListener('message', (event) => {
@@ -92,4 +144,5 @@ window.addEventListener('message', (event) => {
 });
 
 recreateButton.addEventListener('click', recreateFrame);
+lifecycleButton.addEventListener('click', startLifecycleProbe);
 mountFrame();
