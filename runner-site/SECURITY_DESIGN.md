@@ -101,3 +101,12 @@ Pyodide must use a pinned, reviewed release and a module Worker; do not use lega
 - No production resource or production branch is part of this work.
 - No claim is made that browser-local arbitrary code execution is completely secure or has hard resource isolation.
 - The final feature remains disabled until the above tests and review gates pass.
+
+## 8. Machine-readable protocol schema
+
+- `protocol.schema.json` defines the allowed envelope shapes for INIT, READY, RUN, CANCEL, RESULT, ERROR, and LIMIT.
+- The schema is a design artifact only. The current placeholder does not load it and still executes no code.
+- Runtime validation must enforce UTF-8 byte limits (not only JSON Schema character counts): source <= 65,536 bytes, output <= 65,536 bytes, and error text <= 2,048 bytes.
+- Runtime validation must compare READY.nonce to the exact one-time nonce issued in INIT, bind messages to the expected frame window, and enforce request state/replay rules. JSON Schema alone cannot establish those contextual facts.
+- Use a validator that supports JSON Schema Draft 2020-12. Treat format validation as enabled, and retain the explicit UUID pattern as a second check.
+- Do not consider the schema validated merely because the JSON parses. Add executable schema-validation tests only after the runtime/test environment and its dependencies have been reviewed.
