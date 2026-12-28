@@ -125,3 +125,12 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - The feature still requires the same explicit free-plan confirmation and Cloudflare credentials. No live request has been sent, and no assumption is made that an account's plan has been verified.
 - Cloudflare documentation confirms the model supports reference-image editing and multipart input. The model is not listed among the models requiring Workers Paid in the current restricted-model list; however, the account plan and model availability must still be checked in the user's Cloudflare dashboard before activation.
 - Unit tests cover multipart field construction, model selection, input dimensions, and unsupported formats. CI validation is pending for the latest commit.
+
+
+## Cloudflare multimodal video analysis research (28 December 2026)
+
+- Cloudflare documents `@cf/cloudflare/clef-omni` as accepting embedded MP4/WebM video and audio inputs alongside text. The documented limits are up to 2 videos per request, 60 seconds per video, 16 MiB per video, and 16 MiB combined decoded audio/video; remote URLs are not accepted.
+- The model is a **decision model**, not a generative chat model. It returns typed answers/probabilities for predefined `noul`, `choice`, or `score` questions; it does not produce an open-ended natural-language video summary. Therefore it is a candidate for structured video checks, not a drop-in replacement for the current Gemini free-form analysis UI.
+- The model page lists unit pricing of $0.15 per million input tokens. Cloudflare Workers AI documents a 10,000-Neuron daily free allocation on Workers Free and says requests fail after the free allocation is exceeded on that plan. Clef-omni is not named in the currently documented restricted-model list, but the exact account plan and availability must be verified before activation.
+- No adapter, endpoint change, UI change, credential change, or live request was made as part of this research. Keep the existing video-analysis route disabled in free mode until a genuinely free free-form video-analysis path is confirmed, or explicitly scope a separate structured-analysis mode and test its output contract.
+- References: https://developers.cloudflare.com/workers-ai/models/clef-omni/ ; https://developers.cloudflare.com/workers-ai/concepts/decision-models/ ; https://developers.cloudflare.com/workers-ai/platform/pricing/ .
