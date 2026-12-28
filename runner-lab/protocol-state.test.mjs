@@ -91,6 +91,21 @@ test('maps ERROR and LIMIT outcomes to terminal states', () => {
   assert.equal(cancelled.phase, 'cancelled');
 });
 
+test('timeout and cancellation are terminal and reject every late completion', () => {
+  for (const reason of ['timeout', 'cancelled']) {
+    const state = connectedState();
+    assert.equal(beginRequest(state, run()), true);
+    assert.equal(acceptRunnerMessage(state, event({ type: 'LIMIT', id, reason })), true);
+    assert.equal(state.phase, reason === 'cancelled' ? 'cancelled' : 'limited');
+    assert.equal(state.activeRequestId, null);
+
+    assert.equal(acceptRunnerMessage(state, event(result())), false, 'late RESULT is rejected');
+    assert.equal(acceptRunnerMessage(state, event({ type: 'ERROR', id, message: 'late error' })), false, 'late ERROR is rejected');
+    assert.equal(acceptRunnerMessage(state, event({ type: 'LIMIT', id, reason: 'runtime-failure' })), false, 'second terminal message is rejected');
+    assert.equal(beginRequest(state, run(id2)), false, 'terminal bridge cannot start another request');
+  }
+});
+
 test('rejects unexpected runner message types and extra fields', () => {
   const state = connectedState();
   assert.equal(beginRequest(state, run()), true);
