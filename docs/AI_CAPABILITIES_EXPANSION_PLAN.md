@@ -43,3 +43,8 @@ Target preview: `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev/`
 ## PowerPoint implementation note
 
 A test-branch-only PowerPoint foundation now includes a server-side JSON outline request using the existing AI provider, a PPTX Open XML package builder using JSZip (declared directly), a standalone sidebar entry and download flow. The endpoint limits requests, topic length, slide count and output size; it does not persist the prompt or generated file. Runtime operation and Office compatibility have not yet been tested.
+
+
+## Image generation and editing foundation
+
+An additive image studio UI and same-origin `/api/images/generate` route were added to `auth-integration`. The server uses the existing Gemini key rotation and the documented Gemini Interactions API with `gemini-3.1-flash-image`; optional source images are validated by MIME, signature and a 5 MB cap, output is validated and capped at 12 MB, and results are returned in-memory without persistent storage. The endpoint requires authentication, limits each IP to one request per day, and includes a process-local daily cap of five attempts. Crucially, `IMAGE_GENERATION_ENABLED` must be explicitly set to `true`; the feature is disabled by default and must remain off until a reliable account-wide financial spend cap and provider billing controls are reviewed. Process-local limits are not a substitute for a durable cross-instance budget. No live image API call or final test was performed.
