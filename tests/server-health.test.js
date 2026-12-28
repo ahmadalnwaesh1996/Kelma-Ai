@@ -99,7 +99,7 @@ function makeValidDocx(text) {
 }
 
 
-async function launchServer(withApiKey) {
+async function launchServer(withApiKey, extraEnv = {}) {
   const port = nextPort++;
   const secret = "kelma-ci-placeholder-not-a-real-key";
   const authServer = http.createServer((req, res) => {
@@ -129,7 +129,8 @@ async function launchServer(withApiKey) {
       GEMINI_API_KEY: withApiKey ? secret : "",
       SUPABASE_URL: `http://127.0.0.1:${authPort}`,
       SUPABASE_ANON_KEY: "kelma-test-anon-key",
-      NODE_ENV: "test"
+      NODE_ENV: "test",
+      ...extraEnv
     },
     stdio: ["ignore", "ignore", "pipe"]
   });
@@ -761,4 +762,39 @@ test("Guests cannot upload documents or send images directly to the API", async 
   });
   assert.equal(guestUpload.status, 401);
   assert.match((await guestUpload.json()).error, /تسجيل الدخول مطلوب/);
+});
+
+test("Free mode rejects image and scanned-PDF OCR with explicit 503 messages", async t => {
+  const server = await launchServer(true, { FREE_MODE: "true" });
+  t.after(() => server.stop());
+
+  const imageForm = new FormData();
+  imageForm.append(
+    "files",
+    new Blob([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])], {
+      type: "image/png"
+    }),
+    "arabic-scan.png"
+  );
+  const imageResponse = await fetch(server.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: server.authHeaders,
+    body: imageForm
+  });
+  assert.equal(imageResponse.status, 503);
+  assert.match((await imageResponse.json()).error, /غير متاح حالياً في الوضع المجاني/);
+
+  const scannedPdfForm = new FormData();
+  scannedPdfForm.append(
+    "files",
+    new Blob([makeValidPdf("x")], { type: "application/pdf" }),
+    "scanned-document.pdf"
+  );
+  const scannedPdfResponse = await fetch(server.baseUrl + "/api/files/extract", {
+    method: "POST",
+    headers: server.authHeaders,
+    body: scannedPdfForm
+  });
+  assert.equal(scannedPdfResponse.status, 503);
+  assert.match((await scannedPdfResponse.json()).error, /خدمة OCR للمستندات الممسوحة غير متاحة حالياً في الوضع المجاني/);
 });
