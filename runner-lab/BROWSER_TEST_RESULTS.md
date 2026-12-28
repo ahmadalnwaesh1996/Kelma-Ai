@@ -8,8 +8,8 @@ Scope: fixed handshake, cross-origin boundary, Worker CSP, and one fixed top-nav
 ## Latest automated checks
 
 - `node --check runner-lab/parent.js`, `node --check runner-lab/runner.js`, and `node --check runner-lab/protocol-state.mjs`: completed without syntax errors (the combined command continued to the test step).
-- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 38 passed, 0 failed, 0 cancelled, 0 skipped.
-- The reported test duration was approximately 543 ms.
+- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs runner-lab/worker-watchdog.test.mjs runner-lab/frame-session.test.mjs`: 45 passed, 0 failed, 0 cancelled, 0 skipped.
+- The latest reported test duration was approximately 607 ms.
 
 ## Results observed in Android Chrome
 
@@ -110,7 +110,7 @@ hang test; the 10-second timeout path still requires a controlled browser
 integration test before it can be described as browser-verified.
 
 
-## Frame lifecycle harness update (browser verification pending)
+## Frame lifecycle harness update
 
 The local parent harness now exposes a **Recreate isolated frame session**
 control. Pressing it disposes the current session, clears its handshake timer,
@@ -122,8 +122,15 @@ watchdog module required by the harness.
 
 New deterministic tests in `runner-lab/frame-session.test.mjs` cover a new
 Window reference and nonce, disposal of an old session, and rejection of old
-frame/nonce READY messages. These tests are synthetic; they do not substitute
-for pressing the recreation control in Android Chrome. The browser lifecycle
-check is pending user verification. Removing the iframe is expected to discard
+frame/nonce READY messages. These tests are synthetic; they do not substitute for pressing the recreation control in Android Chrome. Removing the iframe is expected to discard
 its browsing context and associated page-owned Worker, but this lab does not
 claim an independent observation of Worker termination during iframe removal.
+
+
+## Android Chrome frame recreation observation (2026-12-28)
+
+The user restarted the local servers after identifying that the old server process was still holding port 4173. The runner origin then returned HTTP 200 for `runner.html` and `runner.js`; the watchdog module initially returned 404 from the stale server process. After stopping the old process and starting the current server, the child frame displayed its fixed boundary checks, sent READY, caught the fixed top-navigation assignment as `SecurityError`, and reported all five Worker probes as `CSP_BLOCKED`.
+
+The user pressed **Recreate isolated frame session** repeatedly. After each observed recreation, the parent page reported `PASS: READY accepted from the exact current iframe window and expected origin`, and then reported the validated fixed top-navigation result and all five Worker CSP blocks. This is browser evidence that a newly created frame session can complete the current READY and fixed-probe flow repeatedly in this Android Chrome session.
+
+**Limitation:** the browser UI does not independently inject a delayed message from the removed iframe. Rejection of old-frame/old-nonce READY messages remains covered by deterministic `frame-session.test.mjs` tests, not by a direct stale-message browser test. No arbitrary user code was executed.
