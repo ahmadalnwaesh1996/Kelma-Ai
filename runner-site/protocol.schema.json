@@ -1,0 +1,101 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://kelma-ai-runner-test.onrender.com/protocol.schema.json",
+  "title": "Kelma AI isolated runner message protocol",
+  "description": "Design-time contract only. This schema is not loaded by the deployed placeholder and does not enable code execution.",
+  "oneOf": [
+    { "$ref": "#/$defs/init" },
+    { "$ref": "#/$defs/run" },
+    { "$ref": "#/$defs/cancel" },
+    { "$ref": "#/$defs/ready" },
+    { "$ref": "#/$defs/result" },
+    { "$ref": "#/$defs/error" },
+    { "$ref": "#/$defs/limit" }
+  ],
+  "$defs": {
+    "requestId": {
+      "type": "string",
+      "format": "uuid",
+      "maxLength": 36,
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$"
+    },
+    "nonce": {
+      "type": "string",
+      "minLength": 43,
+      "maxLength": 43,
+      "pattern": "^[A-Za-z0-9_-]{43}$"
+    },
+    "init": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "protocolVersion", "nonce"],
+      "properties": {
+        "type": { "const": "INIT" },
+        "protocolVersion": { "const": 1 },
+        "nonce": { "$ref": "#/$defs/nonce" }
+      }
+    },
+    "run": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "language", "source"],
+      "properties": {
+        "type": { "const": "RUN" },
+        "id": { "$ref": "#/$defs/requestId" },
+        "language": { "enum": ["javascript", "python"] },
+        "source": { "type": "string", "maxLength": 65536 }
+      }
+    },
+    "cancel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id"],
+      "properties": {
+        "type": { "const": "CANCEL" },
+        "id": { "$ref": "#/$defs/requestId" }
+      }
+    },
+    "ready": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "protocolVersion", "nonce"],
+      "properties": {
+        "type": { "const": "READY" },
+        "protocolVersion": { "const": 1 },
+        "nonce": { "$ref": "#/$defs/nonce" }
+      }
+    },
+    "result": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "output"],
+      "properties": {
+        "type": { "const": "RESULT" },
+        "id": { "$ref": "#/$defs/requestId" },
+        "output": { "type": "string", "maxLength": 65536 }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "message"],
+      "properties": {
+        "type": { "const": "ERROR" },
+        "id": { "$ref": "#/$defs/requestId" },
+        "message": { "type": "string", "maxLength": 2048 }
+      }
+    },
+    "limit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "id", "reason"],
+      "properties": {
+        "type": { "const": "LIMIT" },
+        "id": { "$ref": "#/$defs/requestId" },
+        "reason": {
+          "enum": ["timeout", "source-limit", "output-limit", "busy", "cancelled", "runtime-failure"]
+        }
+      }
+    }
+  }
+}
