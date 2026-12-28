@@ -5923,15 +5923,25 @@ app.post("/api/search", guestQuotaMiddleware, searchLimiter, async (req, res) =>
     });
 
     if (!filteredResults.length) {
+      const allSearchProvidersFailed = searchAttempts.length > 0 &&
+        searchAttempts.every(result => result.status === "rejected");
       if (lastSearchDiagnostics && lastSearchDiagnosticsRequestId === searchId) {
         lastSearchDiagnostics.status = "failed";
         lastSearchDiagnostics.stage = "failed";
         lastSearchDiagnostics.failedAt = new Date().toISOString();
         const startedMs = Date.parse(lastSearchDiagnostics.startedAt || "");
         lastSearchDiagnostics.durationMs = Number.isFinite(startedMs) ? Math.max(0, Date.now() - startedMs) : null;
-        lastSearchDiagnostics.failureType = "no_valid_results";
+        lastSearchDiagnostics.failureType = allSearchProvidersFailed ? "providers_unavailable" : "no_valid_results";
         lastSearchDiagnostics.recordedAt = lastSearchDiagnostics.failedAt;
         void persistDeveloperSearchRun(JSON.parse(JSON.stringify(lastSearchDiagnostics)));
+      }
+      if (allSearchProvidersFailed) {
+        return res.status(503).json({
+          error: process.env.FREE_MODE !== "false"
+            ? "البحث المباشر غير متاح حالياً ضمن الخدمات المجانية المفعّلة. لم يتم استخدام أي خدمة مدفوعة."
+            : "خدمات البحث غير متاحة حالياً. حاول مرة أخرى لاحقاً.",
+          code: "SEARCH_PROVIDERS_UNAVAILABLE"
+        });
       }
       return res.status(404).json({
         error: "لم يعثر البحث على صفحات مفيدة ومرتبطة بسؤالك. جرّب كتابة سؤال أكثر تحديداً."
