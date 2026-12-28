@@ -27,7 +27,7 @@ test("Cloudflare text adapter sends system and conversation messages to the conf
     }
   });
   assert.equal(answer, "بخير، شكراً.");
-  assert.match(request.url, new RegExp(DEFAULT_TEXT_MODEL.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.ok(request.url.endsWith("/ai/run/%40cf/zai-org/glm-4.7-flash"));
   assert.equal(request.options.method, "POST");
   assert.equal(request.options.headers.Authorization, "Bearer token-test");
   const body = JSON.parse(request.options.body);
