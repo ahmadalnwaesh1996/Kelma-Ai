@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - auth-integration
+      - ai-usage-metering-review
   pull_request:
     branches:
       - auth-integration
