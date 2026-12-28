@@ -171,3 +171,37 @@ test('rejects Worker probe checks with mismatched directive attribution', () => 
   };
   assert.equal(acceptPolicyProbe(state, event(malformed)), false);
 });
+
+test('enforces exact UTF-8 byte limits for RUN source', () => {
+  const valid = { ...run(), source: 'a'.repeat(65536) };
+  const invalid = { ...run(), source: 'a'.repeat(65537) };
+  assert.equal(beginRequest(connectedState(), valid), true);
+  assert.equal(beginRequest(connectedState(), invalid), false);
+});
+
+test('enforces exact UTF-8 byte limits for RESULT output', () => {
+  const validState = connectedState();
+  assert.equal(beginRequest(validState, run()), true);
+  assert.equal(acceptRunnerMessage(validState, event({ ...result(), output: 'a'.repeat(65536) })), true);
+
+  const invalidState = connectedState();
+  assert.equal(beginRequest(invalidState, run()), true);
+  assert.equal(acceptRunnerMessage(invalidState, event({ ...result(), output: 'a'.repeat(65537) })), false);
+});
+
+test('enforces exact UTF-8 byte limits for ERROR messages', () => {
+  const validState = connectedState();
+  assert.equal(beginRequest(validState, run()), true);
+  assert.equal(acceptRunnerMessage(validState, event({ type: 'ERROR', id, message: 'a'.repeat(2048) })), true);
+
+  const invalidState = connectedState();
+  assert.equal(beginRequest(invalidState, run()), true);
+  assert.equal(acceptRunnerMessage(invalidState, event({ type: 'ERROR', id, message: 'a'.repeat(2049) })), false);
+});
+
+test('enforces exact UTF-8 byte limits for PROBE_ERROR messages', () => {
+  const valid = { type: 'PROBE_ERROR', nonce, message: 'a'.repeat(512) };
+  const invalid = { type: 'PROBE_ERROR', nonce, message: 'a'.repeat(513) };
+  assert.equal(acceptPolicyProbe(connectedState(), event(valid)), true);
+  assert.equal(acceptPolicyProbe(connectedState(), event(invalid)), false);
+});
