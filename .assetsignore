@@ -30,3 +30,5 @@ ai-provider-fallback.js
 runner-lab/
 runner-site/
 docs/
+scripts/
+dist/
