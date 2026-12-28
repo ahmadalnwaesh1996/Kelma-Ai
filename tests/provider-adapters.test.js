@@ -144,3 +144,105 @@ test("caller cancellation remains an AbortError for Groq", async () => {
     else process.env.GROQ_API_KEY = originalKey;
   }
 });
+
+
+test("OpenRouter reports usage for each HTTP attempt, including its output-budget retry", async () => {
+  const originalKey = process.env.OPENROUTER_API_KEY;
+  process.env.OPENROUTER_API_KEY = "test-openrouter-metering-key";
+  const records = [];
+  let calls = 0;
+  try {
+    const answer = await requestOpenRouter(
+      [{ role: "user", parts: [{ text: "hello" }] }],
+      undefined,
+      "",
+      async () => {
+        calls++;
+        if (calls === 1) {
+          return {
+            ok: true,
+            json: async () => ({
+              id: "first-attempt",
+              model: "openrouter/test-model",
+              usage: { prompt_tokens: 12, completion_tokens: 2048, total_tokens: 2060, cost: 0.0012 },
+              choices: [{ finish_reason: "length", message: { content: "" } }]
+            })
+          };
+        }
+        return {
+          ok: true,
+          json: async () => ({
+            id: "second-attempt",
+            model: "openrouter/test-model",
+            usage: { prompt_tokens: 12, completion_tokens: 20, total_tokens: 32, cost: 0.0002 },
+            choices: [{ message: { content: "Completed answer" } }]
+          })
+        };
+      },
+      60000,
+      { onUsage: record => records.push(record), requestId: "req-meter-1", isFallback: true }
+    );
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(answer, "Completed answer");
+    assert.equal(calls, 2);
+    assert.deepEqual(records.map(record => record.attempt), [1, 2]);
+    assert.deepEqual(records.map(record => record.outputTokens), [2048, 20]);
+    assert.deepEqual(records.map(record => record.costUsd), [0.0012, 0.0002]);
+    assert.ok(records.every(record => record.provider === "openrouter" && record.isFallback));
+    assert.ok(records.every(Object.isFrozen));
+    assert.ok(records.every(record => !("prompt" in record) && !("completion" in record)));
+  } finally {
+    if (originalKey === undefined) delete process.env.OPENROUTER_API_KEY;
+    else process.env.OPENROUTER_API_KEY = originalKey;
+  }
+});
+
+test("Groq reports sanitized usage and observer failures do not affect the answer", async () => {
+  const originalKey = process.env.GROQ_API_KEY;
+  process.env.GROQ_API_KEY = "test-groq-metering-key";
+  const records = [];
+  try {
+    const answer = await requestGroq(
+      [{ role: "user", parts: [{ text: "hello" }] }],
+      undefined,
+      "",
+      async () => ({
+        ok: true,
+        json: async () => ({
+          model: "openai/gpt-oss-20b",
+          usage: { prompt_tokens: 7, completion_tokens: 9, total_tokens: 16 },
+          choices: [{ message: { content: "Groq answer" } }]
+        })
+      }),
+      15000,
+      { onUsage: record => records.push(record), requestId: "req-meter-2", isFallback: true }
+    );
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(answer, "Groq answer");
+    assert.equal(records.length, 1);
+    assert.equal(records[0].provider, "groq");
+    assert.equal(records[0].inputTokens, 7);
+    assert.equal(records[0].outputTokens, 9);
+    assert.equal(records[0].totalTokens, 16);
+    assert.equal(records[0].requestId, "req-meter-2");
+
+    const unaffected = await requestGroq(
+      [{ role: "user", parts: [{ text: "hello" }] }],
+      undefined,
+      "",
+      async () => ({
+        ok: true,
+        json: async () => ({
+          usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
+          choices: [{ message: { content: "Still works" } }]
+        })
+      }),
+      15000,
+      { onUsage: () => { throw new Error("observer failure"); } }
+    );
+    assert.equal(unaffected, "Still works");
+  } finally {
+    if (originalKey === undefined) delete process.env.GROQ_API_KEY;
+    else process.env.GROQ_API_KEY = originalKey;
+  }
+});
