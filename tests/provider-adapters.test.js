@@ -4,6 +4,9 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { searchExa, requestOpenRouter, requestGroq } = require("../provider-adapters");
 
+// These tests intentionally exercise paid-provider adapters; production free-mode guards stay enabled by default.
+process.env.FREE_MODE = "false";
+
 test("Exa results are normalized into Kelma search source shape", async () => {
   const originalKey = process.env.EXA_API_KEY;
   process.env.EXA_API_KEY = "test-key";
