@@ -21,11 +21,21 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
         .map((check) => `${check.name}: ${check.result}`)
         .join('; ');
       status.textContent += ` Worker policy probe: ${summary}.`;
+      window.parent.postMessage({
+        type: 'POLICY_PROBE_RESULT',
+        nonce,
+        checks: event.data.checks
+      }, PARENT_ORIGIN);
       worker.terminate();
     }
   });
   worker.addEventListener('error', () => {
     status.textContent += ' Worker failed to start; inspect the worker response CSP and browser console.';
+    window.parent.postMessage({
+      type: 'PROBE_ERROR',
+      nonce,
+      message: 'Worker failed to start; inspect the browser console.'
+    }, PARENT_ORIGIN);
     worker.terminate();
   });
 } else {
