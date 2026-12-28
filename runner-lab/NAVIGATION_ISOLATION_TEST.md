@@ -56,9 +56,19 @@ PASS requires all of the following in a real browser:
 1. The runner's fixed top-navigation attempt does not replace the parent page.
 2. The parent page remains visible and responsive.
 3. The sentinel page is not reached.
-4. Browser console evidence shows the sandbox blocked the top-level navigation
-   attempt, or an equivalent browser-provided blocked-navigation diagnostic.
-5. No sandbox permission was added to obtain the result.
+4. The parent receives exactly one `NAVIGATION_PROBE_RESULT` from the exact
+   iframe window and expected origin, with the matching nonce and outcome
+   `SECURITY_ERROR`.
+5. The parent confirms its iframe sandbox attribute does not include
+   `allow-top-navigation` or `allow-top-navigation-by-user-activation`.
+6. The parent remains active and the sentinel page is not displayed.
+7. No sandbox permission was added to obtain the result.
+
+The child report records the browser exception raised by the fixed navigation
+assignment. Source/origin/nonce validation prevents an unrelated frame from
+supplying the report. This avoids requiring DevTools for this narrow fixed
+probe, but it is not an independent browser-console trace and does not certify
+other navigation or escape paths.
 
 FAIL:
 - The sentinel page becomes the top-level page.
@@ -66,9 +76,9 @@ FAIL:
 - The runner is granted a top-navigation sandbox token.
 
 INCONCLUSIVE:
-- The parent remains visible but there is no reliable browser evidence that the
-  navigation attempt actually occurred and was blocked.
+- The parent remains visible but no valid one-shot navigation result is received.
 - The probe did not run, timed out, or reported an unrelated error.
+- The parent sandbox attribute grants either top-navigation token.
 
 ## Recorded Android Chrome observation (2026-12-28)
 
