@@ -22,10 +22,9 @@ const parentOrigin = requireOrigin('PARENT_ORIGIN');
 const runnerOrigin = requireOrigin('RUNNER_ORIGIN');
 if (parentOrigin === runnerOrigin) throw new Error('PARENT_ORIGIN and RUNNER_ORIGIN must be different origins');
 
-const defaultOut = join(ROOT, target === 'parent' ? 'dist-parent' : 'dist-runner');
+const defaultOut = join(ROOT, 'deploy', target === 'parent' ? 'dist-parent' : 'dist-runner');
 const outDir = resolve(process.env.OUT_DIR || defaultOut);
-const relativeOut = outDir.startsWith(ROOT + '/') ? outDir.slice(ROOT.length + 1) : '';
-if (!relativeOut || relativeOut.startsWith('..')) throw new Error('OUT_DIR must be a dedicated child directory of runner-lab');
+if (outDir === ROOT) throw new Error('OUT_DIR must be a dedicated output directory, not the source directory');
 
 const files = target === 'parent'
   ? [['parent.html', 'index.html'], ['parent.js', 'parent.js'], ['protocol-state.mjs', 'protocol-state.mjs'], ['frame-session.mjs', 'frame-session.mjs'], ['navigation-target.html', 'navigation-target.html']]
