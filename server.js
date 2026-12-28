@@ -3599,8 +3599,8 @@ app.post("/api/agency/execute", guestQuotaMiddleware, agencyLimiter, chatLimiter
 
 
 app.post("/api/video/analyze", requireAuthenticatedUser, (req, res, next) => {
-  if (process.env.VIDEO_ANALYSIS_ENABLED !== "true") {
-    return res.status(503).json({ error: "تحليل الفيديو متوقف حالياً حتى يتم ضبط سقف الإنفاق وتفعيله بأمان." });
+  if (process.env.FREE_MODE !== "false" || process.env.VIDEO_ANALYSIS_ENABLED !== "true") {
+    return res.status(503).json({ error: "تحليل الفيديو غير متاح في الوضع المجاني حالياً؛ لن يتم إرسال طلب إلى مزود قد يفرض رسوماً." });
   }
   return next();
 }, videoAnalysisLimiter, videoUpload.single("video"), async (req, res) => {
@@ -3655,8 +3655,8 @@ app.post("/api/video/analyze", requireAuthenticatedUser, (req, res, next) => {
 });
 
 app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
-  if (process.env.IMAGE_GENERATION_ENABLED !== "true") {
-    return res.status(503).json({ error: "خدمة إنشاء الصور متوقفة حالياً حتى يتم ضبط سقف الإنفاق وتفعيلها بأمان." });
+  if (process.env.FREE_MODE !== "false" || process.env.IMAGE_GENERATION_ENABLED !== "true") {
+    return res.status(503).json({ error: "إنشاء الصور غير متاح في الوضع المجاني حالياً؛ لن يتم إرسال طلب إلى مزود قد يفرض رسوماً." });
   }
   return next();
 }, imageGenerationLimiter, async (req, res) => {
