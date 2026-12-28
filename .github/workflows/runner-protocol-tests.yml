@@ -9,7 +9,7 @@ on:
       - 'runner-lab/**'
       - '.github/workflows/runner-protocol-tests.yml'
   pull_request:
-    branches: [runner-isolated, runner-lifecycle-rebuild]
+    branches: [runner-isolated, runner-lifecycle-rebuild, runner-cloudflare-preview]
     paths:
       - 'runner-site/protocol.schema.json'
       - 'runner-site/protocol-validation.test.mjs'
