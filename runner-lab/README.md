@@ -7,7 +7,7 @@ This directory is outside Render's configured `runner-site/` root. It is not dep
 Requires Node.js 22 or newer. No dependencies. The watchdog lifecycle test uses an injected deterministic timer; it verifies timeout termination, one-shot behavior, and cleanup on successful completion without waiting 10 seconds:
 
 ```sh
-node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs runner-lab/worker-watchdog.test.mjs
+node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs runner-lab/worker-watchdog.test.mjs runner-lab/frame-session.test.mjs
 ```
 
 ## Real browser handshake and navigation probes (manual)
@@ -33,7 +33,7 @@ It never accepts or evaluates user-provided code.
    - For the fixed probe, a parent-validated `SECURITY_ERROR` result, no top-navigation sandbox token, and human confirmation that the parent remained visible and the sentinel was not displayed constitute a LIMITED PASS for that tested browser session.
    - A missing or invalid result, unexpected error, or unclear browser outcome is INCONCLUSIVE.
 7. The parent page should report the Worker policy probe results. Any `UNEXPECTEDLY_ALLOWED` result is a security failure; a network failure without a matching CSP violation is not proof of CSP enforcement.
-8. Stop the server with Ctrl+C.
+8. Press **Recreate isolated frame session**. The parent removes the old iframe, disposes its session, creates a new iframe with a fresh nonce and Window reference, and waits for a new READY from that exact frame. Repeat once or twice; each new session should show a fresh READY PASS. Messages from an old frame are ignored by the active session's source check. This manual step verifies actual iframe replacement in that browser session; the unit tests separately cover stale-source and stale-nonce rejection.\n9. Stop the server with Ctrl+C.
 
 ## Sandbox decision under test
 
@@ -88,3 +88,13 @@ terminates the Worker exactly once, reports timeout exactly once, and that a
 successful completion clears the timer. These tests do not wait in real time
 and do not replace a real-browser integration test. The watchdog applies only
 to the fixed CSP diagnostic Worker; it does not execute or time user code.
+
+
+## Real iframe session lifecycle probe
+
+The parent page includes a local-only control to replace the iframe. Replacing it
+disposes the old session, clears its handshake timer, removes the old iframe
+element, creates a new iframe, captures its new Window reference, and generates
+a fresh nonce. The message listener accepts traffic only from the current
+session's captured Window reference. This is a browser lifecycle probe, not a
+user-code cancellation feature; no submitted code is loaded or run.
