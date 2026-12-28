@@ -206,3 +206,20 @@ transitions for timeout/cancellation; they do not terminate a running
 execution context. It is not an execution runtime and does not authorize
 adding RUN messages, user source input, Pyodide, dynamic evaluation, or
 deployment.
+
+
+## 13. Frame lifecycle review (2026-12-28)
+
+The current local parent harness creates one iframe once, captures its exact
+WindowProxy and one fresh nonce in one bridge state, and does not implement
+iframe teardown, recreation, or a live execution cancellation path. The bridge
+state is terminal after a RUN result/ERROR/LIMIT and cannot begin another
+request. Do not describe this as a reusable execution session.
+
+A synthetic protocol test now models a replacement frame with a different
+WindowProxy reference and nonce. It verifies that READY messages from the old
+frame and messages carrying the old nonce are rejected, while READY from the
+new frame with the new nonce is accepted. This does not implement or prove real
+browser iframe recreation, teardown, worker termination, or protection against
+all delayed browser events. Those remain integration gates before any runtime
+is added.
