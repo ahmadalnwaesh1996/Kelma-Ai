@@ -1,6 +1,27 @@
 "use strict";
 
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
+const { createProviderUsageRecord } = require("./provider-usage-record");
+const { emitProviderUsage } = require("./provider-usage-observer");
+
+function reportProviderUsage(options, provider, model, usage, status, durationMs, attempt) {
+  if (typeof options?.onUsage !== "function") return;
+  try {
+    const record = createProviderUsageRecord({
+      provider,
+      model,
+      usage: usage && typeof usage === "object" ? usage : {},
+      requestId: options.requestId,
+      attempt: Number.isSafeInteger(attempt) && attempt > 0 ? attempt : 1,
+      isFallback: options.isFallback === true,
+      status,
+      durationMs
+    });
+    emitProviderUsage(options.onUsage, record);
+  } catch {
+    // Optional metering must never affect provider requests.
+  }
+}
 const exaKeys = createApiKeyRotator();
 const openRouterKeys = createApiKeyRotator();
 const groqKeys = createApiKeyRotator();
@@ -65,7 +86,7 @@ async function searchExa(query, limit = 5, signal, options = {}, fetchImpl = fet
   });
 }
 
-async function requestOpenRouter(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 60000) {
+async function requestOpenRouter(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 60000, usageOptions = {}) {
   const keys = parseApiKeys(process.env.OPENROUTER_API_KEYS, process.env.OPENROUTER_API_KEY);
   if (!keys.length) throw createHttpError("OpenRouter is not configured.", 503);
 
@@ -94,8 +115,14 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
   else signal?.addEventListener("abort", abortFromCaller, { once: true });
   try {
     return await openRouterKeys.run(keys, async apiKey => {
+    let providerAttempt = 0;
     const sendRequest = async maxTokens => {
-      const response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
+      providerAttempt++;
+      const attemptStartedAt = Date.now();
+      let response;
+      let data = {};
+      try {
+        response = await fetchImpl("https://openrouter.ai/api/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -111,11 +138,17 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
           temperature: 0.7
         })
       });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw createHttpError(String(data.error?.message || "OpenRouter request failed").slice(0, 300), response.status);
+        data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          reportProviderUsage(usageOptions, "openrouter", data.model || process.env.OPENROUTER_MODEL || "openrouter/free", data.usage || {}, "failed", Date.now() - attemptStartedAt, providerAttempt);
+          throw createHttpError(String(data.error?.message || "OpenRouter request failed").slice(0, 300), response.status);
+        }
+        reportProviderUsage(usageOptions, "openrouter", data.model || process.env.OPENROUTER_MODEL || "openrouter/free", data.usage || {}, "success", Date.now() - attemptStartedAt, providerAttempt);
+        return data;
+      } catch (error) {
+        if (!response) reportProviderUsage(usageOptions, "openrouter", process.env.OPENROUTER_MODEL || "openrouter/free", {}, "failed", Date.now() - attemptStartedAt, providerAttempt);
+        throw error;
       }
-      return data;
     };
 
     let data = await sendRequest(2048);
@@ -168,7 +201,7 @@ async function requestOpenRouter(contents, signal, systemInstruction = "", fetch
 }
 
 
-async function requestGroq(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 15000) {
+async function requestGroq(contents, signal, systemInstruction = "", fetchImpl = fetch, timeoutMs = 15000, usageOptions = {}) {
   const keys = parseApiKeys(process.env.GROQ_API_KEYS, process.env.GROQ_API_KEY);
   if (!keys.length) throw createHttpError("Groq is not configured.", 503);
 
@@ -191,7 +224,11 @@ async function requestGroq(contents, signal, systemInstruction = "", fetchImpl =
 
   try {
     return await groqKeys.run(keys, async apiKey => {
-      const response = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
+      const attemptStartedAt = Date.now();
+      let response;
+      let data = {};
+      try {
+        response = await fetchImpl("https://api.groq.com/openai/v1/chat/completions", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -206,14 +243,20 @@ async function requestGroq(contents, signal, systemInstruction = "", fetchImpl =
           temperature: 0.7,
           stream: false
         })
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw createHttpError(String(data.error?.message || "Groq request failed").slice(0, 300), response.status);
+        });
+        data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          reportProviderUsage(usageOptions, "groq", data.model || process.env.GROQ_MODEL || "openai/gpt-oss-20b", data.usage || {}, "failed", Date.now() - attemptStartedAt, 1);
+          throw createHttpError(String(data.error?.message || "Groq request failed").slice(0, 300), response.status);
+        }
+        reportProviderUsage(usageOptions, "groq", data.model || process.env.GROQ_MODEL || "openai/gpt-oss-20b", data.usage || {}, "success", Date.now() - attemptStartedAt, 1);
+        const answer = String(data.choices?.[0]?.message?.content || "").trim();
+        if (!answer) throw createHttpError("Groq returned an empty response.", 502);
+        return answer;
+      } catch (error) {
+        if (!response) reportProviderUsage(usageOptions, "groq", process.env.GROQ_MODEL || "openai/gpt-oss-20b", {}, "failed", Date.now() - attemptStartedAt, 1);
+        throw error;
       }
-      const answer = String(data.choices?.[0]?.message?.content || "").trim();
-      if (!answer) throw createHttpError("Groq returned an empty response.", 502);
-      return answer;
     });
   } catch (error) {
     if (timedOut && !signal?.aborted) throw createProviderTimeoutError("Groq");
