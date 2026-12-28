@@ -1,7 +1,7 @@
 # Kelma AI Agent Agency — Foundation
 
 ## Purpose
-Create a coordinated agency of specialist AI assistants under a central orchestration layer. The test branch now includes a dedicated agency screen, a sidebar entry, and a same-origin frontend connection to the protected backend endpoint. Existing chat screens and controls remain unchanged.
+Create a coordinated agency of specialist AI assistants under a central orchestration layer. The `auth-integration` test branch includes a dedicated agency screen, a sidebar entry, and a same-origin frontend connection to the protected backend endpoint. The legacy standalone `agent-agency-ui.js` loader is intentionally not included in `index.html`; the integrated `app.js` implementation is the sole UI entry point. Existing chat screens and controls remain unchanged.
 
 ## Initial specialist roster
 - General coordinator / project manager
@@ -36,8 +36,8 @@ The current code introduces a controlled specialist catalog, a model-backed plan
 6. Run unit, integration, security, and end-to-end tests in the test environment before any release.
 
 ## Safety and rollout boundaries
-- Do not merge into auth-integration or production.
-- Do not deploy, merge, or run migrations as part of this foundation.
+- This foundation is integrated into `auth-integration` only; do not merge into `main` or production.
+- Do not deploy to production or run migrations as part of this foundation.
 - Do not modify existing screens, controls, branding, or chat behavior.
 - Do not grant agents unrestricted tools or access to secrets.
 - Full tests are deferred as requested; this foundation must not be represented as production-ready until those tests pass.
