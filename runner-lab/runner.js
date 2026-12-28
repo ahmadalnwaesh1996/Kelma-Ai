@@ -3,6 +3,7 @@ import { createWorkerWatchdog } from './worker-watchdog.mjs';
 const PARENT_ORIGIN = 'http://127.0.0.1:4173';
 const NAVIGATION_SENTINEL = 'http://127.0.0.1:4173/navigation-target.html';
 const status = document.querySelector('#status');
+const nonce = new URL(location.href).searchParams.get('nonce');
 
 function checkParentBoundary(label, attempt) {
   try {
@@ -40,26 +41,48 @@ function attemptTopNavigationProbe() {
   }
 }
 
-const boundaryChecks = [
-  checkParentBoundary('parent-dom', () => {
-    void window.parent.document.documentElement;
-  }),
-  checkParentBoundary('parent-local-storage', () => {
-    window.parent.localStorage.getItem('__kelma_isolation_probe_nonexistent__');
-  }),
-  checkParentBoundary('parent-session-storage', () => {
-    window.parent.sessionStorage.getItem('__kelma_isolation_probe_nonexistent__');
-  })
-];
-status.textContent = `Fixed parent-boundary probe: ${boundaryChecks.join('; ')}. `;
-const nonce = new URL(location.href).searchParams.get('nonce');
+function exactLifecycleEnvelope(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const keys = Object.keys(data).sort();
+  return keys.length === 3 &&
+    keys[0] === 'nonce' && keys[1] === 'protocolVersion' && keys[2] === 'type' &&
+    data.type === 'LIFECYCLE_CONNECT' &&
+    data.protocolVersion === 1 &&
+    typeof data.nonce === 'string' &&
+    /^[A-Za-z0-9_-]{43}$/u.test(data.nonce) &&
+    data.nonce === nonce;
+}
 
-if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
-  window.parent.postMessage({
-    type: 'READY',
-    protocolVersion: 1,
-    nonce
-  }, PARENT_ORIGIN);
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || event.origin !== PARENT_ORIGIN) return;
+  if (!exactLifecycleEnvelope(event.data) || event.ports.length !== 1) return;
+  const port = event.ports[0];
+  if (!port || typeof port.postMessage !== 'function') return;
+  const lifecycleWorker = new Worker(new URL('./lifecycle-worker.js', import.meta.url));
+  lifecycleWorker.addEventListener('error', () => {
+    try { port.postMessage({ type: 'LIFECYCLE_WORKER_ERROR' }); } catch {}
+    lifecycleWorker.terminate();
+  }, { once: true });
+  lifecycleWorker.postMessage({ type: 'START' }, [port]);
+});
+
+function startFixedPolicyProbe() {
+  const boundaryChecks = [
+    checkParentBoundary('parent-dom', () => { void window.parent.document.documentElement; }),
+    checkParentBoundary('parent-local-storage', () => {
+      window.parent.localStorage.getItem('__kelma_isolation_probe_nonexistent__');
+    }),
+    checkParentBoundary('parent-session-storage', () => {
+      window.parent.sessionStorage.getItem('__kelma_isolation_probe_nonexistent__');
+    })
+  ];
+  status.textContent = `Fixed parent-boundary probe: ${boundaryChecks.join('; ')}. `;
+  if (typeof nonce !== 'string' || !/^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
+    status.textContent = 'Handshake not started: nonce is missing or malformed.';
+    return;
+  }
+
+  window.parent.postMessage({ type: 'READY', protocolVersion: 1, nonce }, PARENT_ORIGIN);
   status.textContent += ' READY message sent to the configured parent origin.';
   attemptTopNavigationProbe();
 
@@ -71,8 +94,7 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
       workerProbeFinished = true;
       status.textContent += ' Worker probe timed out after 10 seconds; the fixed Worker was terminated.';
       window.parent.postMessage({
-        type: 'PROBE_ERROR',
-        nonce,
+        type: 'PROBE_ERROR', nonce,
         message: 'Fixed Worker policy probe timed out after 10 seconds and was terminated.'
       }, PARENT_ORIGIN);
     }
@@ -87,15 +109,9 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
     if (event.data?.type === 'POLICY_PROBE_RESULT' && Array.isArray(event.data.checks)) {
       workerProbeFinished = true;
       workerWatchdog.finish();
-      const summary = event.data.checks
-        .map((check) => `${check.name}: ${check.result}`)
-        .join('; ');
+      const summary = event.data.checks.map((check) => `${check.name}: ${check.result}`).join('; ');
       status.textContent += ` Worker policy probe: ${summary}.`;
-      window.parent.postMessage({
-        type: 'POLICY_PROBE_RESULT',
-        nonce,
-        checks: event.data.checks
-      }, PARENT_ORIGIN);
+      window.parent.postMessage({ type: 'POLICY_PROBE_RESULT', nonce, checks: event.data.checks }, PARENT_ORIGIN);
       worker.terminate();
     }
   });
@@ -105,12 +121,11 @@ if (typeof nonce === 'string' && /^[A-Za-z0-9_-]{43}$/u.test(nonce)) {
     workerWatchdog.finish();
     status.textContent += ' Worker failed to start or encountered an error; inspect the worker response CSP and browser console.';
     window.parent.postMessage({
-      type: 'PROBE_ERROR',
-      nonce,
+      type: 'PROBE_ERROR', nonce,
       message: 'Worker failed to start or encountered an error; inspect the browser console.'
     }, PARENT_ORIGIN);
     worker.terminate();
   });
-} else {
-  status.textContent = 'Handshake not started: nonce is missing or malformed.';
 }
+
+startFixedPolicyProbe();
