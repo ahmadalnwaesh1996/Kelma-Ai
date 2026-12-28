@@ -1,31 +1,50 @@
 # Local-only browser bridge protocol lab
 
-This directory is deliberately outside `runner-site/`. Render's static site uses
-`rootDir: runner-site`, so these files are not part of the deployed placeholder.
+This directory is outside Render's configured `runner-site/` root. It is not deployed.
 
-## Purpose
+## Node.js tests
 
-The pure Node.js state-machine tests verify the parent-side message acceptance rules:
-- exact frame-window reference and exact non-opaque origin;
-- one-time READY handshake with matching nonce;
-- one active request at a time;
-- request-ID replay prevention;
-- rejection of stale, malformed, late, or foreign messages;
-- terminal RESULT, ERROR, and LIMIT transitions.
-
-## Run locally
-
-Requires Node.js 22 or newer. No package installation is required:
+Requires Node.js 22 or newer. No dependencies:
 
 ```sh
-node --test runner-lab/protocol-state.test.mjs
+node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs
 ```
 
-## Safety boundary
+## Real browser handshake (manual)
 
-- These tests do not create an iframe, Worker, browser server, or runtime.
-- They never evaluate or execute the source string carried by a RUN message.
-- The state machine is a testable policy module, not a complete security sandbox.
-- A matching source reference, origin, and nonce identify a frame session; they do not prove that code inside that frame is trustworthy.
-- Never send credentials, API keys, cookies, or privileged capabilities to the runner.
-- Do not deploy this directory or connect it to Kelma AI until real browser tests, worker-response CSP tests, resource limits, teardown, and security review are complete.
+This local lab uses two different loopback ports, which are different browser origins.
+It tests only the parent/iframe READY handshake and exact source/origin/nonce checks.
+It does not create a Worker, accept RUN messages, or execute user-provided code.
+
+1. Check out branch `runner-isolated`.
+2. From the repository root, run:
+
+   ```sh
+   node runner-lab/server.mjs
+   ```
+
+3. Open `http://127.0.0.1:4173` in a desktop Chromium browser.
+4. The page should show PASS when READY is accepted. The iframe should show that it sent READY.
+5. In DevTools, inspect the two document responses and confirm their different CSP values:
+   - Parent allows only its own scripts and the fixed runner frame origin.
+   - Runner allows only its own scripts and only the configured parent in frame-ancestors.
+   - Both set `connect-src 'none'` and `worker-src 'none'`.
+6. Stop the server with Ctrl+C.
+
+## Sandbox decision under test
+
+The iframe uses `sandbox="allow-scripts allow-same-origin"` only for this local
+experiment because the frame is served from a different origin (port 4174) than
+the parent (port 4173). Do not copy this setting into production or use it when
+parent and child share an origin. This experiment intentionally has no cookies,
+credentials, storage bridge, Worker, network API, or user code execution.
+
+A successful handshake proves only that this specific browser delivered the
+message with the expected Window reference and origin. It does not prove code
+integrity, resource isolation, or safety of a future execution runtime.
+
+## Limits
+
+The local browser step must be performed by a human in a real browser. CI tests
+use synthetic events and are not a substitute for this step. No files here are
+part of the deployed Render static site.
