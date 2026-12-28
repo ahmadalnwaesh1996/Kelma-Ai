@@ -23,7 +23,7 @@ function validateEnvelope(message) {
     case 'POLICY_PROBE_RESULT':
       return exactKeys(message, ['type', 'nonce', 'checks']) &&
         typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
-        Array.isArray(message.checks) && [2, 5].includes(message.checks.length) &&
+        Array.isArray(message.checks) && message.checks.length === 5 &&
         message.checks.every((check) =>
           exactKeys(check, ['name', 'result', 'directive']) &&
           ['fetch', 'xhr', 'websocket', 'eventsource', 'remote-module-import'].includes(check.name) &&
