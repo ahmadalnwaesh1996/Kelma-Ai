@@ -37,6 +37,29 @@ function createSearchUsageRecord({
   });
 }
 
+function sanitizeSearchProviderUsage(records) {
+  if (!Array.isArray(records)) return [];
+  return records.slice(0, 300).map(item => {
+    const attempt = safeCount(item?.attempt);
+    const creditsUsed = safeCount(item?.creditsUsed);
+    const durationMs = safeCount(item?.durationMs);
+    const resultCount = safeCount(item?.resultCount);
+    const costUsd = safeCost(item?.costUsd);
+    return {
+      provider: SEARCH_PROVIDERS.has(item?.provider) ? item.provider : "unknown",
+      attempt: attempt !== null && attempt > 0 && attempt <= 100 ? attempt : null,
+      status: ["success", "failed"].includes(item?.status) ? item.status : "unknown",
+      creditsUsed,
+      costUsd,
+      durationMs,
+      resultCount,
+      occurredAt: typeof item?.occurredAt === "string" && Number.isFinite(Date.parse(item.occurredAt))
+        ? new Date(item.occurredAt).toISOString()
+        : null
+    };
+  });
+}
+
 function emitSearchUsage(observer, record) {
   if (typeof observer !== "function" || !record || !Object.isFrozen(record)) return false;
   queueMicrotask(() => {
@@ -46,4 +69,4 @@ function emitSearchUsage(observer, record) {
   return true;
 }
 
-module.exports = { createSearchUsageRecord, emitSearchUsage };
+module.exports = { createSearchUsageRecord, emitSearchUsage, sanitizeSearchProviderUsage };

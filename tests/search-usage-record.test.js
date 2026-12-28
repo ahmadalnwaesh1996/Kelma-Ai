@@ -40,3 +40,41 @@ test("records contain no query, URL, page content, or credential fields", () => 
   const serialized = JSON.stringify(record);
   for (const forbidden of ["query", "url", "content", "apiKey", "authorization", "prompt"]) assert.equal(serialized.toLowerCase().includes(forbidden.toLowerCase()), false);
 });
+
+test("sanitizes persisted provider usage and strips correlation IDs and unknown fields", () => {
+  const sanitized = sanitizeSearchProviderUsage([{
+    provider: "tavily",
+    requestId: "7a9d2c11-3f4e-4a5b-9c1d-123456789abc",
+    attempt: 2,
+    status: "success",
+    creditsUsed: 3,
+    costUsd: "0.015",
+    durationMs: 420,
+    resultCount: 8,
+    occurredAt: "2026-12-28T10:00:00.000Z",
+    query: "private query",
+    url: "https://private.example",
+    pageText: "private page text",
+    apiKey: "secret"
+  }]);
+  assert.deepEqual(sanitized, [{
+    provider: "tavily", attempt: 2, status: "success",
+    creditsUsed: 3, costUsd: 0.015, durationMs: 420,
+    resultCount: 8, occurredAt: "2026-12-28T10:00:00.000Z"
+  }]);
+  assert.equal(JSON.stringify(sanitized).includes("private"), false);
+  assert.equal(JSON.stringify(sanitized).includes("secret"), false);
+});
+
+test("caps persisted usage entries and keeps unknown numeric values null", () => {
+  const sanitized = sanitizeSearchProviderUsage([
+    { provider: "other", attempt: 0, status: "pending", creditsUsed: "NaN", costUsd: -1 },
+    ...Array.from({ length: 305 }, () => ({ provider: "exa", attempt: 1, status: "success" }))
+  ]);
+  assert.equal(sanitized.length, 300);
+  assert.equal(sanitized[0].provider, "unknown");
+  assert.equal(sanitized[0].attempt, null);
+  assert.equal(sanitized[0].status, "unknown");
+  assert.equal(sanitized[0].creditsUsed, null);
+  assert.equal(sanitized[0].costUsd, null);
+});

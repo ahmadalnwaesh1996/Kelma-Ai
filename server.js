@@ -21,7 +21,7 @@ const { searchExa, requestOpenRouter, requestGroq } = require("./provider-adapte
 const { parseApiKeys, createApiKeyRotator } = require("./api-key-rotation");
 const { createProviderUsageRecord } = require("./provider-usage-record");
 const { emitProviderUsage } = require("./provider-usage-observer");
-const { createSearchUsageRecord, emitSearchUsage } = require("./search-usage-record");
+const { createSearchUsageRecord, emitSearchUsage, sanitizeSearchProviderUsage } = require("./search-usage-record");
 
 function reportGeminiUsage(options, model, usage, status, durationMs, attempt = 1) {
   if (typeof options?.onUsage !== "function") return;
@@ -105,16 +105,7 @@ function buildDeveloperSearchRunRow(snapshot) {
     selected: safeSearchRunCount(item?.selected),
     failed: item?.failed === true
   })) : [];
-  const providerUsage = Array.isArray(snapshot.providerUsage) ? snapshot.providerUsage.slice(0, 300).map(item => ({
-    provider: ["tavily", "exa"].includes(item?.provider) ? item.provider : "unknown",
-    attempt: safeSearchRunCount(item?.attempt),
-    status: ["success", "failed"].includes(item?.status) ? item.status : "unknown",
-    creditsUsed: item?.creditsUsed == null ? null : safeSearchRunCount(item.creditsUsed),
-    costUsd: item?.costUsd == null || !Number.isFinite(Number(item.costUsd)) || Number(item.costUsd) < 0 ? null : Number(item.costUsd),
-    durationMs: item?.durationMs == null ? null : safeSearchRunCount(item.durationMs),
-    resultCount: item?.resultCount == null ? null : safeSearchRunCount(item.resultCount),
-    occurredAt: typeof item?.occurredAt === "string" && Number.isFinite(Date.parse(item.occurredAt)) ? item.occurredAt : null
-  })) : [];
+  const providerUsage = sanitizeSearchProviderUsage(snapshot.providerUsage);
   const metrics = {
     providerUsage,
     searchLanes: lanes,
