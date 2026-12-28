@@ -257,3 +257,35 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 ### Current decision
 - This architecture is a design proposal only. The dedicated runner origin does not yet exist and cannot be provisioned from the currently available GitHub/Render actions without separate hosting setup. No runtime/UI/CSP/dependency changes were made, and no code execution occurred.
 - Relevant platform guidance: Pyodide module-worker requirement; MDN iframe sandbox and `postMessage` validation guidance; MDN Worker CSP loading rules.
+
+
+## Free isolated-runner hosting decision (28 December 2026)
+
+### Preferred hosting target: a separate Cloudflare Pages project
+- Use a dedicated static Pages project (proposed project name: `kelma-ai-runner-test`) with a distinct `*.pages.dev` origin. Keep it separate from the existing `kelma-ai` Worker project and from the Render API service.
+- The runner must be built and deployed from a dedicated repository or an isolated deployment source that is not included in the existing Worker's static-assets directory. The current `wrangler.json` serves the repository root (`assets.directory: "."`); therefore, do not add a runnable `runner-site/index.html` to this repository and assume it is isolated. It could be served under the main Kelma origin when the existing Worker is deployed.
+- Prefer Cloudflare Pages static assets only: no Pages Functions, Worker bindings, database, KV, secrets, API routes, or authentication. Pages supports a `_headers` file for static response headers, including a narrowly scoped Content-Security-Policy. Verify actual deployed response headers with an HTTP inspection before embedding the runner.
+- Start with a test-only parent allow-list for `https://auth-integration-kelma-ai.kelma-ai-app.workers.dev`. Do not allow the production domain until the test runner is reviewed and the user explicitly requests production integration.
+- Pages documents a 100-project account limit; the account's remaining capacity and ability to create a new project have not been checked. No project has been created, and no deployment or billing change has occurred.
+
+### Why GitHub Pages is not the preferred host
+- GitHub Pages is available on GitHub Free for public repositories, but GitHub's official usage policy says Pages is not intended or allowed as free web hosting for a site primarily facilitating commercial transactions or providing commercial SaaS. Since Kelma AI is intended to become a SaaS product, do not rely on GitHub Pages for this runner.
+
+### Runner response-header baseline to validate
+- `Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'none'; img-src data:; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors https://auth-integration-kelma-ai.kelma-ai-app.workers.dev`
+- This is a starting policy for a static, JS-only prototype, not a final approved policy. It deliberately permits dynamic JS execution only on the isolated runner origin; no arbitrary network connections are permitted. If/when Pyodide is added, re-evaluate WASM, module-worker, package-loading, and MIME requirements without enabling general network access.
+- Do not use `X-Frame-Options: DENY` on the runner if it must be embedded; rely on the explicit CSP `frame-ancestors` allow-list and verify browser behavior. Do not add `Access-Control-Allow-Origin: *`.
+
+### Next implementation gate
+1. Obtain a dedicated Cloudflare Pages project on the free plan, using a separate deployment source; this requires an explicit hosting setup action and has not been performed.
+2. Deploy a non-executable placeholder first and inspect HTTPS, MIME types, cache headers, CSP, frame embedding, and absence of cookies/API endpoints.
+3. Only after those checks, add a minimal JavaScript worker runtime and protocol tests; integrate it into the test app behind a disabled-by-default feature flag.
+4. Keep Python/Pyodide, HTML preview, file upload, package installation, and all network access out of the first prototype until separately threat-modeled and tested.
+
+### Official documentation reviewed
+- Cloudflare Pages custom headers: https://developers.cloudflare.com/pages/configuration/headers/
+- Cloudflare Pages project limits: https://developers.cloudflare.com/pages/platform/limits/
+- GitHub Pages limits and SaaS restriction: https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits
+- GitHub Pages availability for public repositories on GitHub Free: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages
+
+Decision: Cloudflare Pages is the preferred no-compute-cost candidate for a separate static runner origin. This is not a guarantee of unlimited usage or permanent free terms. No hosting project, DNS, code runtime, app integration, or production resource was changed.
