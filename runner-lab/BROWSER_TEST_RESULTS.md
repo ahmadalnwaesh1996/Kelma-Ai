@@ -8,8 +8,8 @@ Scope: fixed handshake, cross-origin boundary, Worker CSP, and one fixed top-nav
 ## Latest automated checks
 
 - `node --check runner-lab/parent.js`, `node --check runner-lab/runner.js`, and `node --check runner-lab/protocol-state.mjs`: completed without syntax errors (the combined command continued to the test step).
-- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 36 passed, 0 failed, 0 cancelled, 0 skipped.
-- The reported test duration was approximately 567 ms.
+- `node --test runner-site/protocol-validation.test.mjs runner-lab/protocol-state.test.mjs`: 37 passed, 0 failed, 0 cancelled, 0 skipped.
+- The reported test duration was approximately 527 ms.
 
 ## Results observed in Android Chrome
 
@@ -64,7 +64,7 @@ The observed results support these limited conclusions for the tested Android Ch
 - the fixed READY handshake passed its exact iframe-window and expected-origin checks;
 - the three previously tested cross-origin parent DOM/storage accesses were denied;
 - all five fixed Worker policy probes were reported as blocked by CSP with the listed directives;
-- the updated automated protocol test suite passed all 36 tests;
+- the updated automated protocol test suite passed all 37 tests, including synthetic state-machine checks that timeout and cancellation are terminal and reject late RESULT, ERROR, and LIMIT messages;
 - the fixed top-navigation probe produced a parent-validated `SECURITY_ERROR` report, the parent remained visible, and no top-navigation sandbox token was present.
 
 These results are not a certification or proof that a future arbitrary-code execution service is safe. They do not establish CPU or memory isolation, resistance to resource exhaustion, execution time limits, reliable cancellation, popup/download restrictions, data-exfiltration resistance, or behavior across other browsers and devices.
@@ -73,7 +73,7 @@ These results are not a certification or proof that a future arbitrary-code exec
 
 - execution of user-provided code (intentionally absent);
 - CPU, memory, process, or filesystem isolation and exhaustion;
-- timeout enforcement and cancellation under load;
+- actual runtime timeout enforcement and cancellation under load (only synthetic protocol state transitions are tested);
 - popups, downloads, form submission, self-navigation, redirects, or other browser escape surfaces;
 - hostile-code attempts against a future runtime;
 - cross-browser compatibility or production deployment behavior;
