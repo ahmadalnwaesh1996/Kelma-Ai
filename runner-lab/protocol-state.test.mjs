@@ -116,6 +116,21 @@ test('accepts fixed Worker policy probe only from the connected frame, origin, a
   assert.equal(acceptPolicyProbe(state, event(probe)), true);
 });
 
+test('accepts browser-reported fallback and element directives without weakening source checks', () => {
+  const state = connectedState();
+  const probe = {
+    type: 'POLICY_PROBE_RESULT',
+    nonce,
+    checks: [
+      { name: 'fetch', result: 'CSP_BLOCKED', directive: 'default-src' },
+      { name: 'remote-module-import', result: 'CSP_BLOCKED', directive: 'script-src-elem' }
+    ]
+  };
+  assert.equal(acceptPolicyProbe(state, event(probe)), true);
+  assert.equal(acceptPolicyProbe(state, event(probe, { source: {} })), false);
+  assert.equal(acceptPolicyProbe(state, event(probe, { origin: 'https://evil.example' })), false);
+});
+
 test('rejects malformed Worker probe results and probe messages before READY', () => {
   const state = createBridgeState({ expectedSource: source, expectedOrigin: origin, nonce });
   const probe = {
