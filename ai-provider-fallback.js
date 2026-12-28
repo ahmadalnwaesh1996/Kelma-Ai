@@ -8,6 +8,8 @@ function createAskGemini({
   systemInstruction,
   getSystemInstruction,
   requestGemini,
+  requestFreeProvider,
+  isFreeMode = () => false,
   requestGroq,
   requestOpenRouter,
   isTemporaryGeminiError,
@@ -18,6 +20,25 @@ function createAskGemini({
     const currentSystemInstruction = typeof getSystemInstruction === "function"
       ? getSystemInstruction()
       : systemInstruction;
+
+    // FREE_MODE must never silently fall through to a provider that may bill.
+    if (typeof isFreeMode === "function" && isFreeMode()) {
+      if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
+      if (typeof requestFreeProvider !== "function") {
+        const error = new Error("المزوّد المجاني غير مضبوط حالياً؛ لم يتم استخدام أي مزوّد قد يفرض رسوماً.");
+        error.status = 503;
+        error.code = "FREE_PROVIDER_NOT_CONFIGURED";
+        throw error;
+      }
+      const answer = await requestFreeProvider(contents, signal, currentSystemInstruction);
+      if (typeof answer !== "string" || !answer.trim()) {
+        const error = new Error("لم يُرجع المزوّد المجاني إجابة صالحة.");
+        error.status = 503;
+        error.code = "FREE_PROVIDER_EMPTY_RESPONSE";
+        throw error;
+      }
+      return answer.trim();
+    }
 
     const useOpenRouter = async context => {
       if (signal?.aborted) throw new DOMException("تم إيقاف الطلب", "AbortError");
