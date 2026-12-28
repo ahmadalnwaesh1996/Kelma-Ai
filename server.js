@@ -3581,11 +3581,13 @@ app.post("/api/agency/execute", guestQuotaMiddleware, agencyLimiter, chatLimiter
 
 
 
-app.post("/api/images/generate", requireAuthenticatedUser, imageGenerationLimiter, async (req, res) => {
-  res.setHeader("Cache-Control", "no-store");
+app.post("/api/images/generate", requireAuthenticatedUser, (req, res, next) => {
   if (process.env.IMAGE_GENERATION_ENABLED !== "true") {
     return res.status(503).json({ error: "خدمة إنشاء الصور متوقفة حالياً حتى يتم ضبط سقف الإنفاق وتفعيلها بأمان." });
   }
+  return next();
+}, imageGenerationLimiter, async (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
   const prompt = typeof req.body?.prompt === "string" ? req.body.prompt.trim() : "";
   if (!prompt || prompt.length > 2000) return res.status(400).json({ error: "اكتب وصفاً لا يتجاوز 2000 حرف." });
   let sourceImage = null;
