@@ -31801,3 +31801,50 @@ html[data-theme="light"] #view .developer-repair-report .developer-code-scan-con
 @keyframes composerSearchPulse{0%,100%{opacity:.65;transform:scale(.92)}50%{opacity:1;transform:scale(1.06)}}
 @media(prefers-reduced-motion:reduce){.thinking-search-indicator svg{animation:none}}
 [data-app-theme="light"] .thinking-search-indicator{background:rgba(22,143,168,.07);border-color:rgba(22,143,168,.22);}
+
+/* AI Agent Agency — additive screen styles; existing app screens remain unchanged. */
+#view .agency-page{display:grid;gap:18px;width:min(100%,980px);margin:0 auto;padding:20px 16px 48px;box-sizing:border-box;color:var(--text,#edf2f7)}
+#view .agency-page *{box-sizing:border-box;min-width:0}
+#view .agency-page .agency-page-heading{display:flex;align-items:center;gap:14px;padding:4px 0 8px}
+#view .agency-back-button{width:42px;height:42px;flex:0 0 42px;border:1px solid var(--line,rgba(145,165,157,.2));border-radius:12px;background:var(--surface-card,rgba(255,255,255,.035));color:var(--lime,#C4F52B);font-size:23px;cursor:pointer}
+#view .agency-eyebrow{display:block;color:var(--lime,#C4F52B);font-size:10px;font-weight:800;letter-spacing:.09em}
+#view .agency-page-heading h1{margin:3px 0;font-size:clamp(20px,4vw,28px);font-weight:850}
+#view .agency-page-heading p,#view .agency-intro-panel p{margin:3px 0 0;color:var(--text-muted,#9aa6b5);font-size:12px;line-height:1.8}
+#view .agency-intro-panel{display:flex;align-items:center;gap:14px;padding:17px;border:1px solid rgba(196,245,43,.2);border-radius:17px;background:linear-gradient(135deg,rgba(196,245,43,.075),rgba(255,255,255,.018))}
+#view .agency-intro-symbol{display:grid;place-items:center;width:46px;height:46px;flex:0 0 46px;border-radius:14px;background:rgba(196,245,43,.12);color:var(--lime,#C4F52B);font-size:24px}
+#view .agency-intro-panel strong{font-size:14px}
+#view .agency-compose-panel,.agency-result-panel{display:grid;gap:12px;padding:17px;border:1px solid var(--line,rgba(145,165,157,.2));border-radius:17px;background:var(--surface-card,rgba(255,255,255,.025))}
+#view .agency-compose-panel>label{font-size:13px;font-weight:800}
+#view .agency-compose-panel textarea{width:100%;min-height:126px;resize:vertical;padding:13px;border:1px solid var(--line,rgba(145,165,157,.24));border-radius:12px;background:var(--surface,rgba(0,0,0,.14));color:var(--text,#edf2f7);font:inherit;font-size:13px;line-height:1.8;outline:none}
+#view .agency-compose-panel textarea:focus{border-color:rgba(196,245,43,.55);box-shadow:0 0 0 3px rgba(196,245,43,.07)}
+#view .agency-compose-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+#view .agency-compose-footer>span,.agency-section-heading>span{color:var(--text-muted,#9aa6b5);font-size:10px}
+#view .agency-compose-footer>div{display:flex;align-items:center;gap:8px;margin-inline-start:auto}
+#view .agency-run-button{min-height:42px;padding:9px 17px;border-radius:11px}
+#view .agency-cancel-button{min-height:40px;padding:8px 13px;border:1px solid rgba(239,110,110,.3);border-radius:10px;background:rgba(239,110,110,.07);color:#e99a9a;font:inherit;font-size:12px;cursor:pointer}
+#view .agency-progress{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(196,245,43,.055)}
+#view .agency-progress>span{width:9px;height:9px;flex:0 0 9px;border-radius:50%;background:var(--lime,#C4F52B);box-shadow:0 0 0 5px rgba(196,245,43,.1);animation:agencyPulse 1.1s infinite}
+#view .agency-progress p,.agency-error{margin:0;color:var(--text-muted,#9aa6b5);font-size:11px;line-height:1.7}
+#view .agency-error{padding:10px 12px;border:1px solid rgba(239,110,110,.25);border-radius:10px;color:#e99a9a}
+#view .agency-section-heading,.agency-result-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#view .agency-section-heading h2,.agency-result-heading h2{margin:3px 0 0;font-size:17px}
+#view .agency-agent-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:11px}
+#view .agency-agent-card{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line,rgba(145,165,157,.17));border-radius:13px;background:var(--surface-card,rgba(255,255,255,.02))}
+#view .agency-agent-mark{display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:rgba(196,245,43,.09);color:var(--lime,#C4F52B)}
+#view .agency-agent-card strong{font-size:11px}
+#view .agency-agent-card p{margin:4px 0 0;color:var(--text-muted,#9aa6b5);font-size:10px;line-height:1.65}
+#view .agency-status-pill{padding:5px 9px;border:1px solid rgba(196,245,43,.22);border-radius:999px;color:var(--lime,#C4F52B);font-size:10px}
+#view .agency-final-answer{padding:13px;border:1px solid rgba(196,245,43,.18);border-radius:12px;background:rgba(196,245,43,.045)}
+#view .agency-final-answer h3{margin:0 0 8px;font-size:12px}
+#view .agency-output-text{margin:0;color:var(--text,#edf2f7);font-size:12px;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+#view .agency-summary-text{margin:0;color:var(--text-muted,#9aa6b5);font-size:11px;line-height:1.8}
+#view .agency-task-results{display:grid;gap:8px}
+#view .agency-task-result{padding:11px;border:1px solid var(--line,rgba(145,165,157,.16));border-radius:11px}
+#view .agency-task-result>div{display:flex;justify-content:space-between;gap:10px}
+#view .agency-task-result strong{font-size:11px}
+#view .agency-task-result span{color:var(--text-muted,#9aa6b5);font-size:10px}
+#view .agency-task-result>p{margin:8px 0 0}
+#view .agency-safety-note{margin:0;color:var(--text-muted,#929eac);font-size:10px;line-height:1.8}
+@keyframes agencyPulse{50%{opacity:.45;transform:scale(.84)}}
+@media(max-width:650px){#view .agency-page{padding:14px 11px 34px;gap:14px}#view .agency-agent-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#view .agency-intro-panel,#view .agency-compose-panel,.agency-result-panel{padding:13px}#view .agency-compose-footer{align-items:flex-start;flex-direction:column}#view .agency-compose-footer>div{width:100%;margin:0}#view .agency-run-button{flex:1}}
+@media(max-width:380px){#view .agency-agent-grid{grid-template-columns:1fr}}

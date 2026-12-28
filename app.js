@@ -1039,6 +1039,11 @@ let developerAlertSyncError = '';
 
 let page = 'chat';
 let pageHistory = [];
+let agencyGoal = '';
+let agencyBusy = false;
+let agencyError = '';
+let agencyResult = null;
+let agencyController = null;
 let developerReturnPage = null;
 let settingsSection = 'main';
 let settingsSectionHistory = [];
@@ -1256,7 +1261,7 @@ function safeRemoveSessionItem(key) {
 }
 
 function persistNavigationState() {
-  if (['chat','history','archived','account','settings','developer'].includes(page)) {
+  if (['chat','history','archived','account','settings','developer','agency'].includes(page)) {
     safeSetItem(LAST_PAGE_KEY, page);
     safeSetItem(LAST_SETTINGS_SECTION_KEY, page === 'settings' ? (settingsSection || 'main') : (safeGetItem(LAST_SETTINGS_SECTION_KEY) || 'main'));
     safeSetItem(LAST_PROJECT_KEY, activeProjectId || '');
@@ -1267,7 +1272,7 @@ function persistNavigationState() {
 async function restoreNavigationState() {
   if (safeGetItem('kelma_restore_last_page') === 'false') return false;
   const remembered = safeGetItem(LAST_PAGE_KEY);
-  if (!['chat','history','archived','account','settings','developer'].includes(remembered)) return false;
+  if (!['chat','history','archived','account','settings','developer','agency'].includes(remembered)) return false;
   if ((remembered === 'history' || remembered === 'archived') && !currentSession) { page = 'chat'; return false; }
   page = remembered;
   if (remembered === 'settings') {
@@ -1882,7 +1887,8 @@ function go(target) {
     'account',
     'library',
     'images',
-    'customize'
+    'customize',
+    'agency'
   ];
 
   if (
@@ -8667,6 +8673,7 @@ function renderSidebar() {
       </div>
       ${sidebarSearchOpen ? `<div class="sidebar-search sidebar-search-active"><input id="conversationSearch" type="search" aria-label="البحث في المحادثات" placeholder="ابحث في محادثاتك..." value="${escapeHtml(conversationSearch)}" oninput="scheduleConversationSearch(this.value)" oncompositionstart="beginConversationSearchComposition()" oncompositionend="endConversationSearchComposition(this.value)" onkeydown="handleConversationSearchKeydown(event)" autocomplete="off"></div>` : ''}
       <nav class="sidebar-primary-nav" aria-label="التنقل الرئيسي">
+        <button class="sidebar-nav-button ${page === 'agency' ? 'active' : ''}" type="button" aria-current="${page === 'agency' ? 'page' : 'false'}" onclick="go('agency')"><span class="sidebar-nav-icon" aria-hidden="true">✦</span><span>وكالة المساعدين</span></button>
         <button class="sidebar-nav-button ${page === 'images' ? 'active' : ''}" type="button" aria-current="${page === 'images' ? 'page' : 'false'}" onclick="openLibraryPage('images')"><span class="sidebar-nav-icon kelma-icon kelma-icon-images" aria-hidden="true"><svg viewBox="0 0 32 32"><rect class="icon-line" x="5" y="6" width="22" height="20" rx="5"/><circle class="icon-line icon-detail" cx="12" cy="13" r="2.3"/><path class="icon-line" d="m7 23 6-6 4 4 3-3 5 5"/></svg></span><span>الصور</span></button>
         <button class="sidebar-nav-button ${page === 'library' ? 'active' : ''}" type="button" aria-current="${page === 'library' ? 'page' : 'false'}" onclick="openLibraryPage('library')"><span class="sidebar-nav-icon kelma-icon kelma-icon-library" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M5 9 16 4l11 5v14l-11 5L5 23z"/><path class="icon-line" d="m5 9 11 5 11-5M16 14v14"/><path class="icon-line icon-detail" d="m10 7 11 5"/></svg></span><span>المكتبة</span></button>
         <button class="sidebar-nav-button ${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'active' : ''}" type="button" aria-current="${(page === 'customize' || (page === 'settings' && settingsSection === 'appearance')) ? 'page' : 'false'}" onclick="openSidebarAppearance()"><span class="sidebar-nav-icon kelma-icon kelma-icon-custom" aria-hidden="true"><svg viewBox="0 0 32 32"><path class="icon-line" d="M6 9h20M6 16h20M6 23h20"/><circle class="icon-knob" cx="12" cy="9" r="3"/><circle class="icon-knob" cx="21" cy="16" r="3"/><circle class="icon-knob" cx="15" cy="23" r="3"/></svg></span><span>تخصيص</span></button>
@@ -11444,6 +11451,78 @@ function scrollChatToLatest() {
   requestAnimationFrame(handleChatWindowScroll);
 }
 
+function openAgency() { go('agency'); }
+
+function agencyStatusLabel(value) {
+  const labels = { completed: 'مكتملة', partial: 'مكتملة جزئياً', failed: 'فشلت', blocked: 'متوقفة' };
+  return labels[String(value || '').toLowerCase()] || String(value || 'غير محدد');
+}
+
+function renderAgencyPage() {
+  const specialists = [
+    { id: 'researcher', name: 'باحث المعلومات', detail: 'جمع المعرفة وترتيب المصادر والمفاهيم.' },
+    { id: 'analyst', name: 'محلل البيانات والأعمال', detail: 'تحليل المعطيات واستخلاص النتائج.' },
+    { id: 'developer', name: 'مهندس البرمجيات', detail: 'حل المشكلات التقنية وتصميم الحلول البرمجية.' },
+    { id: 'designer', name: 'المصمم الإبداعي', detail: 'اقتراح التجارب والأفكار والاتجاهات البصرية.' },
+    { id: 'writer', name: 'كاتب المحتوى', detail: 'صياغة النصوص والخطط والمحتوى.' },
+    { id: 'finance', name: 'المحلل المالي', detail: 'تنظيم الحسابات والتقديرات والسيناريوهات.' },
+    { id: 'teacher', name: 'المعلم الذكي', detail: 'شرح المفاهيم وبناء خطوات تعلم واضحة.' },
+    { id: 'security_reviewer', name: 'مراجع الأمان', detail: 'مراجعة المخاطر والضوابط الأمنية.' },
+    { id: 'project_manager', name: 'مدير المشاريع', detail: 'تقسيم العمل ومتابعة المهام والنتائج.' }
+  ];
+  const cards = specialists.map(agent => '<article class="agency-agent-card"><span class="agency-agent-mark">✦</span><div><strong>' + escapeHtml(agent.name) + '</strong><p>' + escapeHtml(agent.detail) + '</p></div></article>').join('');
+  const result = agencyResult;
+  const resultItems = Array.isArray(result?.results) ? result.results : [];
+  const counts = result?.summary && typeof result.summary === 'object' ? result.summary : {};
+  const summaryText = result?.summary ? (Number(counts.completed || 0) + ' من ' + Number(counts.total || resultItems.length) + ' مهام اكتملت · ' + Number(counts.failed || 0) + ' فشلت · ' + Number(counts.blocked || 0) + ' متوقفة') : '';
+  const resultMarkup = result ? '<section class="agency-result-panel" aria-live="polite"><div class="agency-result-heading"><div><span class="agency-eyebrow">تقرير الفريق</span><h2>نتيجة تنفيذ الوكالة</h2></div><span class="agency-status-pill">' + escapeHtml(agencyStatusLabel(result.status || 'completed')) + '</span></div>'
+    + (result.finalAnswer ? '<div class="agency-final-answer"><h3>الخلاصة النهائية</h3><div class="agency-output-text">' + escapeHtml(result.finalAnswer) + '</div></div>' : '')
+    + (summaryText ? '<p class="agency-summary-text">' + escapeHtml(summaryText) + '</p>' : '')
+    + '<div class="agency-task-results">' + resultItems.map(item => '<article class="agency-task-result"><div><strong>' + escapeHtml(item.title || item.agentId || 'مهمة') + '</strong><span>' + escapeHtml(agencyStatusLabel(item.status || '')) + '</span></div>' + (item.output ? '<p class="agency-output-text">' + escapeHtml(item.output) + '</p>' : item.errorCode ? '<p>' + escapeHtml(item.errorCode) + '</p>' : '') + '</article>').join('') + '</div></section>' : '';
+  return '<main class="standard-page agency-page" dir="rtl"><header class="agency-page-heading"><button class="agency-back-button" type="button" onclick="goBack()" aria-label="رجوع">←</button><div><span class="agency-eyebrow">KELMA AI · TEAM WORKSPACE</span><h1>وكالة المساعدين الذكية</h1><p>مدير عام يوزّع المهمة على مساعدين متخصصين ثم يجمع النتائج في إجابة واحدة.</p></div></header>'
+    + '<section class="agency-intro-panel"><div class="agency-intro-symbol">✦</div><div><strong>فريق واحد، تخصصات متعددة</strong><p>اكتب هدفك بوضوح، وسيضع المدير خطة عمل ويختار المساعدين المناسبين وينسّق مخرجاتهم.</p></div></section>'
+    + '<section class="agency-compose-panel"><label for="agencyGoalInput">ما المهمة التي تريد من الوكالة إنجازها؟</label><textarea id="agencyGoalInput" maxlength="3000" rows="5" oninput="agencyGoal=this.value" placeholder="مثال: أعد خطة إطلاق منتج رقمي، حلّل الجمهور والتكاليف، واقترح مراحل التنفيذ...">' + escapeHtml(agencyGoal) + '</textarea><div class="agency-compose-footer"><span>حتى 3000 حرف · قد يستغرق التنفيذ بعض الوقت</span><div>'
+    + (agencyBusy ? '<button type="button" class="agency-cancel-button" onclick="cancelAgentAgency()">إيقاف التنفيذ</button>' : '')
+    + '<button type="button" class="primary-button agency-run-button" onclick="runAgentAgency()" ' + (agencyBusy ? 'disabled' : '') + '>' + (agencyBusy ? 'جارٍ تنسيق الفريق…' : 'تشغيل الوكالة') + '</button></div></div>'
+    + (agencyBusy ? '<div class="agency-progress" role="status"><span></span><p>المدير العام يخطط للمهمة، ثم يوزعها على المساعدين ويجمع النتائج. لا تغلق الصفحة أثناء التنفيذ.</p></div>' : '')
+    + (agencyError ? '<p class="agency-error" role="alert">' + escapeHtml(agencyError) + '</p>' : '') + '</section>'
+    + '<section class="agency-team-section"><div class="agency-section-heading"><div><span class="agency-eyebrow">SPECIALIST TEAM</span><h2>أعضاء الوكالة</h2></div><span>9 تخصصات</span></div><div class="agency-agent-grid">' + cards + '</div></section>'
+    + resultMarkup + '<p class="agency-safety-note">حدود التشغيل الحالية: حتى 3 مهام متخصصة في الطلب، وبحد أقصى مساعدَين يعملان بالتوازي. الوكالة حالياً تنشئ مخرجات نصية فقط؛ لا تتصفح المواقع ولا ترسل رسائل ولا تنفذ تغييرات خارجية.</p></main>';
+}
+
+async function runAgentAgency() {
+  if (agencyBusy) return;
+  const field = document.getElementById('agencyGoalInput');
+  agencyGoal = String(field?.value ?? agencyGoal).trim();
+  if (!agencyGoal) { showNotice('اكتب المهمة التي تريد من الوكالة إنجازها أولاً.'); return; }
+  if (agencyGoal.length > 3000) { showNotice('يجب ألا يتجاوز وصف المهمة 3000 حرف.'); return; }
+  agencyBusy = true; agencyError = ''; agencyResult = null;
+  const controller = new AbortController(); agencyController = controller;
+  render();
+  const deadline = setTimeout(() => controller.abort(), 155000);
+  try {
+    const headers = await getApiAuthHeaders({ 'Content-Type': 'application/json' });
+    const response = await fetch(window.location.origin + '/api/agency/execute', {
+      method: 'POST', headers, cache: 'no-store', signal: controller.signal,
+      body: JSON.stringify({ goal: agencyGoal })
+    });
+    const payload = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(payload.error || 'تعذر تشغيل الوكالة.');
+    agencyResult = payload.agency || null;
+    if (!agencyResult) throw new Error('وصل رد غير مكتمل من خدمة الوكالة.');
+    syncGuestQuotaFromResponse(response);
+  } catch (error) {
+    agencyError = error?.name === 'AbortError' ? 'تم إيقاف التنفيذ أو تجاوز الحد الزمني. يمكنك المحاولة مجدداً.' : (error.message || 'تعذر الاتصال بوكالة المساعدين.');
+  } finally {
+    clearTimeout(deadline); agencyBusy = false; agencyController = null;
+    if (page === 'agency') render();
+  }
+}
+
+function cancelAgentAgency() {
+  if (agencyController) agencyController.abort();
+}
+
 function renderApp() {
   if (!view) return;
 
@@ -11495,6 +11574,10 @@ function renderApp() {
 
     case 'chat':
       content = renderChatPage();
+      break;
+
+    case 'agency':
+      content = renderAgencyPage();
       break;
 
     case 'history':
