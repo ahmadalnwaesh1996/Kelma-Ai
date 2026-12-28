@@ -44,7 +44,7 @@ window.addEventListener('message', (event) => {
     return;
   }
   const summary = message.checks
-    .map((check) => `${check.name}: ${check.result}`)
+    .map((check) => `${check.name}: ${check.result}${check.directive ? ` (${check.directive})` : ''}`)
     .join('; ');
   status.textContent += ` Worker policy probe: ${summary}.`;
 });
