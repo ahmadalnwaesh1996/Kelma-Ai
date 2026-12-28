@@ -52,6 +52,22 @@ use synthetic events and are not a substitute for this step. No files here are
 part of the deployed Render static site.
 
 
+## Parent DOM and storage boundary probe
+
+The fixed runner frame now performs three read-only cross-origin access checks
+before sending READY:
+
+- parent document element access;
+- parent `localStorage` access using only a fixed nonexistent probe key;
+- parent `sessionStorage` access using only a fixed nonexistent probe key.
+
+Expected result for each check is `ACCESS_DENIED` (a browser
+`SecurityError`). `UNEXPECTEDLY_ACCESSIBLE` is a failed manual gate.
+`OTHER_FAILURE` is inconclusive and must not be counted as a pass. These
+checks do not read stored values, write storage, navigate, open popups, or
+execute user-provided code. They are displayed inside the child frame and
+require a real browser run; Node tests alone do not prove this boundary.
+
 ## CSP attribution probe
 
 The fixed Worker probe listens for the browser `securitypolicyviolation` event and reports the observed effective directive. A rejected request without a matching event is reported as `NETWORK_OR_OTHER_FAILURE`, not as proof of CSP enforcement. A resolved request is reported as `UNEXPECTEDLY_ALLOWED`. These checks remain a browser diagnostic only and do not make this a hardened sandbox.
