@@ -3514,7 +3514,7 @@ app.post("/api/agency/execute", guestQuotaMiddleware, agencyLimiter, chatLimiter
               "هدف المستخدم: " + goal,
               "حالة تنفيذ الفريق: " + result.status,
               "مخرجات المساعدين: " + JSON.stringify(completedOutputs)
-            ].join("\\n\\n")
+            ].join("\n\n")
           }]
         }], controller.signal);
       } catch (synthesisError) {
