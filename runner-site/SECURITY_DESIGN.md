@@ -187,9 +187,11 @@ application data. It performs five fixed policy probes:
 
 The first four are expected to be blocked by the Worker script response's
 `connect-src 'none'`; the remote module import is expected to be blocked by
-the Worker script response's `script-src 'self'`. Each probe uses bounded
-settling logic; XHR, WebSocket, and EventSource probes include a 1.5-second
-local timeout/cleanup path. A rejected operation without a matching CSP
+the Worker script response's `script-src 'self'`. XHR, WebSocket, and EventSource probes include a 1.5-second
+local timeout/cleanup path. The iframe also enforces a 10-second overall
+watchdog for the fixed Worker: it terminates the Worker and reports a bounded
+PROBE_ERROR if the full probe sequence does not finish in time. The watchdog
+is cleared on a complete result or Worker error. A rejected operation without a matching CSP
 violation is reported as `NETWORK_OR_OTHER_FAILURE`, not proof of CSP
 enforcement. A resolved operation is `UNEXPECTEDLY_ALLOWED`.
 
