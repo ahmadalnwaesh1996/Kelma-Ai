@@ -322,3 +322,16 @@ Official references reviewed:
 - Render free service and bandwidth/build allowance behavior: https://render.com/docs/free
 
 Decision update: Prefer a separate Render Static Site on a dedicated branch and subdirectory as the simpler path to a separate test origin. The separate-repository requirement is optional, not mandatory. This is static hosting only; it does not provide a server-side sandbox and is not yet safe to execute arbitrary code until the headers, origin isolation, iframe sandbox, and runtime protocol are tested.
+
+
+## Render isolated runner static site created (28 December 2026)
+
+- Created Render Static Site `kelma-ai-runner-test`, service ID `srv-dcp8jcsipgvc739vdhng`.
+- URL: `https://kelma-ai-runner-test.onrender.com`.
+- Repository: this repository; branch `runner-isolated`; rootDir `runner-site`; publishPath `.`; empty build command; autoDeploy disabled.
+- Initial deploy `dep-dcp8jcsipgvc739vdi70` reached Render status `live` at 2026-12-28T16:09:32Z.
+- The deployed content is only a static placeholder. It does not include JavaScript execution, Pyodide, an iframe bridge, or a code editor.
+- URL could not be independently fetched from the current verification environment, so HTTP response/body and security headers are not claimed as verified.
+- Before adding executable code, manually configure and verify Render Dashboard > service > Headers. Initial placeholder policy should include: `Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; script-src 'none'; connect-src 'none'; img-src 'none'; style-src 'none'; frame-ancestors https://auth-integration-kelma-ai.kelma-ai-app.workers.dev`; `X-Content-Type-Options: nosniff`; `Referrer-Policy: no-referrer`; `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()`. Do not add `X-Frame-Options: DENY` because the planned test embedding is cross-origin and is instead restricted using CSP `frame-ancestors`.
+- This CSP is only for the current no-script placeholder; it must be deliberately revised and retested when a self-hosted module worker/runtime is introduced. Do not loosen it pre-emptively.
+- No custom domain, paid add-on, API key, database binding, or production change was made.
