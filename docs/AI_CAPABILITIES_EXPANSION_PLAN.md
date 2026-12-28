@@ -114,3 +114,5 @@ A test-branch-only video analysis route and standalone UI were added. The backen
 - Unit tests were added for request mapping, unconfirmed-plan refusal, image rejection, and quota handling. Tests have not yet been executed in a runtime and no live provider request or deployment has occurred.
 - Cloudflare currently documents 10,000 free Neurons per day on Workers Free; usage beyond the daily allocation fails on Workers Free. A Workers Paid account can incur charges above the allocation, so the account plan must be independently verified before enabling the confirmation flag. See official docs: https://developers.cloudflare.com/workers-ai/platform/pricing/ and https://developers.cloudflare.com/workers-ai/models/glm-4.7-flash/.
 - Current state: adapter and routing are committed to the test branch; runtime validation, free-plan verification, credentials configuration, and live testing remain pending.
+
+- The separate `/api/chat/stream` route was also updated: when free mode is enabled it skips Gemini/Groq/OpenRouter streaming and uses the same Cloudflare text adapter; quota/provider failures do not trigger a paid fallback.
