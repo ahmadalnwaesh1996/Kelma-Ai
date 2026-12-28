@@ -107,3 +107,23 @@ The dependency-free Node.js test harness in `protocol-validation.test.mjs` curre
 - Language allow-list, LIMIT reason allow-list, and string-only source/output.
 
 These are local/CI test definitions, not yet a reported passing CI run. Browser-only checks in sections A, C, and F remain unimplemented. The harness does not execute submitted code.
+
+## 6. Parent-side message state tests (local-only)
+
+Implemented in `runner-lab/protocol-state.mjs` and
+`runner-lab/protocol-state.test.mjs`. The lab directory is outside Render's
+configured `runner-site` root and is not part of the deployed static site.
+
+Covered by Node.js built-in tests:
+- exact frame reference and exact non-opaque origin checks;
+- READY accepted only once and only with the matching protocol version and nonce;
+- one active request at a time;
+- replay rejection for previously used request IDs;
+- rejection of stale IDs, foreign sources/origins, malformed envelopes, and late results;
+- terminal state transitions for RESULT, ERROR, and LIMIT.
+
+The CI workflow runs both the envelope tests and these state tests. The tests
+exercise a pure state machine with synthetic event objects; they do not create
+real browser windows, iframes, or Workers. They do not establish browser
+isolation, CSP enforcement, CPU/memory limits, or safe execution of untrusted
+code. No user-provided source is evaluated.
