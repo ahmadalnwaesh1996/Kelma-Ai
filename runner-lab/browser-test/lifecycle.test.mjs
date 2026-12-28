@@ -11,6 +11,18 @@ try {
     document.querySelector('#status')?.textContent.includes('READY accepted')
   );
 
+  // Verify the browser-enforced sandbox and Worker CSP outcomes, not just
+  // the Node-side envelope validators.
+  await page.waitForFunction(() =>
+    document.querySelector('#status')?.textContent.includes('Worker policy probe:')
+  );
+  const initialStatus = await page.locator('#status').innerText();
+  assert.match(initialStatus, /SecurityError/u, 'Top navigation must be rejected by the sandbox');
+  for (const directive of ['fetch: CSP_BLOCKED', 'xhr: CSP_BLOCKED', 'websocket: CSP_BLOCKED', 'eventsource: CSP_BLOCKED', 'remote-module-import: CSP_BLOCKED']) {
+    assert.ok(initialStatus.includes(directive), `Expected browser CSP result: ${directive}`);
+  }
+  assert.equal(page.url(), 'http://127.0.0.1:4173/', 'The parent page must not be replaced by the navigation sentinel');
+
   await page.getByRole('button', { name: 'Start Worker lifecycle observation' }).click();
   await page.waitForFunction(() =>
     document.querySelector('#status')?.textContent.includes('Lifecycle Worker connected')
