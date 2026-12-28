@@ -1,0 +1,8 @@
+{
+  "name": "kelma-runner-browser-tests",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "playwright": "^1.56.0"
+  }
+}
