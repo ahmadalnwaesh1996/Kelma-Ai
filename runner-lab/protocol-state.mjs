@@ -20,6 +20,20 @@ function validateEnvelope(message) {
         typeof message.id === 'string' && UUID_V4.test(message.id) &&
         ['javascript', 'python'].includes(message.language) &&
         typeof message.source === 'string' && utf8Bytes(message.source) <= 65536;
+    case 'POLICY_PROBE_RESULT':
+      return exactKeys(message, ['type', 'nonce', 'checks']) &&
+        typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
+        Array.isArray(message.checks) && message.checks.length === 2 &&
+        message.checks.every((check) =>
+          exactKeys(check, ['name', 'result']) &&
+          ['fetch', 'remote-module-import'].includes(check.name) &&
+          ['BLOCKED', 'UNEXPECTEDLY_ALLOWED'].includes(check.result)
+        ) &&
+        new Set(message.checks.map((check) => check.name)).size === 2;
+    case 'PROBE_ERROR':
+      return exactKeys(message, ['type', 'nonce', 'message']) &&
+        typeof message.nonce === 'string' && NONCE.test(message.nonce) &&
+        typeof message.message === 'string' && utf8Bytes(message.message) <= 512;
     case 'RESULT':
       return exactKeys(message, ['type', 'id', 'output']) &&
         typeof message.id === 'string' && UUID_V4.test(message.id) &&
@@ -95,5 +109,14 @@ export function acceptRunnerMessage(state, event) {
   if (message.type === 'RESULT') state.phase = 'completed';
   else if (message.type === 'ERROR') state.phase = 'failed';
   else state.phase = message.reason === 'cancelled' ? 'cancelled' : 'limited';
+  return true;
+}
+
+export function acceptPolicyProbe(state, event) {
+  if (!state || state.phase !== 'ready' || !validEvent(event, state)) return false;
+  const message = event.data;
+  if (!validateEnvelope(message) ||
+      !['POLICY_PROBE_RESULT', 'PROBE_ERROR'].includes(message.type) ||
+      message.nonce !== state.nonce) return false;
   return true;
 }
