@@ -6754,7 +6754,9 @@ app.post(
           ? "حجم محتويات الملف يتجاوز الحد الآمن المسموح."
           : error.statusCode === 400
             ? (error.message || "الملف غير صالح أو بنيته لا تطابق نوعه المعلن.")
-            : "تعذر قراءة أحد الملفات. تأكد من سلامة الملف وحاول مرة أخرى."
+            : error.statusCode === 503
+              ? (error.message || "خدمة استخراج النص غير متاحة حالياً.")
+              : "تعذر قراءة أحد الملفات. تأكد من سلامة الملف وحاول مرة أخرى."
       });
     } finally {
       // Clear uploaded bytes after parsing and response construction, on both success and failure.
