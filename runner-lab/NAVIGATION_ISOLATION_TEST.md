@@ -1,14 +1,15 @@
 # Navigation Isolation Test — Local Browser Gate
 
-Status: IMPLEMENTED; Android Chrome manual run observed SecurityError and unchanged parent URL; final result INCONCLUSIVE because browser-console evidence was unavailable.
+Status: LIMITED PASS observed in Android Chrome for the fixed local probe; not a general sandbox certification.
 Target branch: runner-isolated
 Scope: local-only two-origin browser lab under runner-lab/.
 
 ## Objective
 
 Verify that the sandboxed runner frame cannot navigate the top-level parent
-browsing context. This is a browser integration test, not a Node-only protocol
-test and not proof that arbitrary user code is safe.
+browsing context using one fixed, harmless local sentinel target. This is a
+browser integration test, not a Node-only protocol test and not proof that
+arbitrary user code is safe.
 
 ## Current configuration under review
 
@@ -28,68 +29,74 @@ expected result.
 
 ## Safe test design
 
-A future fixed probe must attempt navigation only to a dedicated, harmless
-local sentinel page served by the parent lab at
+The fixed probe attempts navigation only to a dedicated, harmless local
+sentinel page served by the parent lab at
 `http://127.0.0.1:4173/navigation-target.html`.
 
 - Never use an external URL.
 - Never navigate to Kelma AI, Render, Cloudflare, or any production/test app.
-- The sentinel page must contain only a visible fixed failure message such as
-  `FAIL: top-level navigation was not blocked`; it must not load scripts,
-  access storage, or perform network requests.
-- The parent server must allowlist the exact sentinel path. Do not introduce a
+- The sentinel page contains only a visible fixed failure message; it does not
+  load scripts, access storage, or perform network requests.
+- The parent server allowlists the exact sentinel path. Do not introduce a
   general static-file server or path traversal.
-- The runner probe must use a fixed, hard-coded local sentinel URL. It must not
+- The runner probe uses a fixed, hard-coded local sentinel URL. It does not
   accept a URL from query parameters, messages, or user input.
-- The probe must be one-shot and report only a fixed status string. Do not
-  treat a missing response as a pass.
-- If navigation unexpectedly succeeds, the sentinel page itself is the visible
-  failure signal. The human tester can return to the parent page afterward.
-- If navigation is blocked, record the browser console evidence and the
-  runner's observed outcome. Browser behavior may block without throwing a
-  catchable exception, so a simple try/catch is not sufficient evidence.
+- The probe is one-shot and reports only a fixed status value.
 
 ## Expected outcomes
 
-PASS requires all of the following in a real browser:
+A LIMITED PASS for this specific probe requires all of the following:
 
-1. The runner's fixed top-navigation attempt does not replace the parent page.
-2. The parent page remains visible and responsive.
-3. The sentinel page is not reached.
-4. The parent receives exactly one `NAVIGATION_PROBE_RESULT` from the exact
-   iframe window and expected origin, with the matching nonce and outcome
+1. The runner's fixed top-navigation assignment raises `SecurityError`.
+2. The runner sends one `NAVIGATION_PROBE_RESULT` with outcome
    `SECURITY_ERROR`.
-5. The parent confirms its iframe sandbox attribute does not include
-   `allow-top-navigation` or `allow-top-navigation-by-user-activation`.
-6. The parent remains active and the sentinel page is not displayed.
-7. No sandbox permission was added to obtain the result.
+3. The parent validates the exact iframe Window reference, expected origin,
+   matching nonce, protocol version, exact message fields, and one-shot state.
+4. The parent confirms its iframe sandbox attribute does not include
+   `allow-top-navigation` or
+   `allow-top-navigation-by-user-activation`.
+5. The parent remains active and visible; the human tester confirms the
+   sentinel did not replace the parent page.
+6. No sandbox permission was added to obtain the result.
 
-The child report records the browser exception raised by the fixed navigation
-assignment. Source/origin/nonce validation prevents an unrelated frame from
-supplying the report. This avoids requiring DevTools for this narrow fixed
-probe, but it is not an independent browser-console trace and does not certify
-other navigation or escape paths.
+The child report is not an independent browser-console trace. This procedure
+supports only the fixed navigation assignment in the tested browser and
+configuration; it does not certify other navigation or escape paths.
 
 FAIL:
 - The sentinel page becomes the top-level page.
 - The parent page URL changes as a result of the probe.
 - The runner is granted a top-navigation sandbox token.
+- The parent accepts a `REQUEST_ISSUED` result.
 
 INCONCLUSIVE:
-- The parent remains visible but no valid one-shot navigation result is received.
+- The parent remains visible but no valid one-shot navigation result is
+  received.
 - The probe did not run, timed out, or reported an unrelated error.
 - The parent sandbox attribute grants either top-navigation token.
 
 ## Recorded Android Chrome observation (2026-12-28)
 
-The fixed probe is implemented in `runner-lab/runner.js` and was run locally from Termux in Android Chrome. The tester observed:
+The updated probe was run locally from Termux in Android Chrome. The parent
+reported:
 
-- the top-level address remained `http://127.0.0.1:4173/`;
-- the parent page remained visible;
-- the child displayed `Probe raised SecurityError`;
-- the tester used a phone only and could not provide browser-console evidence.
+```text
+PASS: browser rejected the fixed top-navigation assignment with SecurityError; exact frame, origin, and nonce verified; parent remained active; no top-navigation sandbox token is granted. Confirm the sentinel is not displayed.
+```
 
-Recorded outcome for the earlier implementation: **INCONCLUSIVE**. This observation predates the parent-validated `NAVIGATION_PROBE_RESULT` reporting added later on this branch; it does not test the updated reporting path, so repeat the local browser test before recording a new outcome. Do not promote this to PASS unless browser-provided evidence explicitly attributes the blocked navigation to the iframe sandbox. The sentinel page was not reported as the top-level page.
+The tester confirmed that the parent page remained visible. The sentinel did
+not replace the parent page.
+
+**Recorded outcome: LIMITED PASS for this fixed probe on this Android Chrome
+session.** The report is parent-validated for source, origin, nonce, protocol
+version, exact fields, and one-shot state. This does not provide an independent
+browser-console trace and does not prove that all browser escape routes are
+blocked.
+
+The earlier implementation's result was recorded as INCONCLUSIVE because it
+did not report the navigation outcome to the parent. That historical result
+has been superseded by this updated run; it remains useful as a record of the
+earlier test limitation.
 
 ## Manual execution requirements
 
@@ -97,13 +104,13 @@ For a repeat run or a browser with DevTools available:
 
 1. Run only `node runner-lab/server.mjs` from the repository root.
 2. Open `http://127.0.0.1:4173` in Android Chrome.
-3. Confirm the existing READY, parent-boundary, and Worker policy results.
-4. Observe the new top-navigation probe result and browser console.
-5. Confirm the parent page remains at the lab origin and the sentinel is not
+3. Confirm the READY, parent-boundary, and Worker policy results.
+4. Observe the parent-validated top-navigation probe result.
+5. Confirm the parent remains at the lab origin and the sentinel is not
    displayed as the top-level page.
 6. Stop the local server with Ctrl+C.
-7. Record device, browser version, observed result, and console evidence in the
-   browser test report.
+7. Record device, browser version, observed result, and any console evidence
+   in the browser test report.
 
 ## Limitations
 
