@@ -95,3 +95,15 @@ Do not enable the runner in the Kelma AI test app until:
 7. A separate review approves the exact CSP changes; the current placeholder CSP remains unchanged until then.
 
 Passing this plan does not prove protection from browser-engine vulnerabilities or guarantee hard CPU/RAM isolation. The feature remains best-effort browser-local execution, not a hardened server sandbox.
+
+## Automated envelope checks added (2026-12-28)
+
+The dependency-free Node.js test harness in `protocol-validation.test.mjs` currently covers:
+- JSON parsing and presence of the seven protocol message definitions.
+- Valid examples for INIT, READY, RUN, CANCEL, RESULT, ERROR, and LIMIT.
+- Unknown types, non-object values, missing/extra fields.
+- UUID v4 shape, protocol version, and nonce shape.
+- Source/output/error UTF-8 byte limits, including multi-byte Unicode.
+- Language allow-list, LIMIT reason allow-list, and string-only source/output.
+
+These are local/CI test definitions, not yet a reported passing CI run. Browser-only checks in sections A, C, and F remain unimplemented. The harness does not execute submitted code.
