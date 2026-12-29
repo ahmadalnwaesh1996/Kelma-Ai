@@ -56,6 +56,10 @@ export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")
     "utf8"
   );
 
+  // Wrangler must not treat the Pages Worker entry as a public static asset.
+  // An empty ignore file opts into the intentional _worker.js upload behavior.
+  await writeFile(resolve(output, ".assetsignore"), "", "utf8");
+
   return {
     output,
     copiedFiles: [...PREVIEW_PUBLIC_FILES],
