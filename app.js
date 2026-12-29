@@ -3033,27 +3033,28 @@ function openGoogleSignInSheet() {
   // Legacy inline handler: the official Google button is rendered directly in the auth page.
   initializeGoogleIdentityButton();
 }async function signInWithGoogleOAuth(button) {
-  if (!sb || googleIdentityPending) return;
-  googleIdentityPending = true;
+  // Use Google's ID-token flow on this page instead of redirect-based OAuth.
+  // This prevents the browser from returning to Supabase's configured Site URL
+  // when the user started sign-in from a Pages branch preview.
+  if (!sb || googleIdentityPending || googleIdentityButtonInitializing) return;
+  googleIdentityButtonInitializing = true;
   if (button) {
     button.disabled = true;
     button.setAttribute('aria-busy', 'true');
   }
   try {
     closeGoogleSignInSheet();
-    const redirectTo = window.location.origin + window.location.pathname;
-    const { error } = await sb.auth.signInWithOAuth({
-      provider: 'google',
-      options: { redirectTo }
-    });
-    if (error) throw error;
+    await prepareGoogleAccountChooser();
+    googleIdentityButtonInitializing = false;
+    startGoogleAccountChooser(button);
   } catch (error) {
-    console.error('Supabase Google OAuth error:', error);
+    console.error('Google Identity sign-in preparation failed:', error);
     showNotice(getAuthErrorMessage(error, 'google'));
-    googleIdentityPending = false;
+    googleIdentityButtonInitializing = false;
     if (button) {
       button.disabled = false;
       button.removeAttribute('aria-busy');
+      button.innerHTML = '<span class="google-brand-mark" aria-hidden="true">G</span><span>إعادة المحاولة</span>';
     }
   }
 }
