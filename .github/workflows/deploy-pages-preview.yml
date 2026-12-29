@@ -46,11 +46,20 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GUEST_QUOTA_SECRET: ${{ secrets.GUEST_QUOTA_SECRET }}
+          BACKEND_ORIGIN: https://kelma-ai-test.onrender.com
         shell: bash
         run: |
           set +x
-          if [[ -z "$CLOUDFLARE_API_TOKEN" || -z "$CLOUDFLARE_ACCOUNT_ID" ]]; then
-            echo "::error::Cloudflare deployment credentials are missing."
-            exit 1
-          fi
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID GUEST_QUOTA_SECRET BACKEND_ORIGIN; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required Pages Preview configuration is missing: $name"
+              exit 1
+            fi
+          done
+
+          # Configure the Pages Preview environment only. Production is untouched.
+          printf '%s' "$GUEST_QUOTA_SECRET" | npx --yes wrangler@4 pages secret put GUEST_QUOTA_SECRET --project-name kelma-ai --env preview
+          printf '%s' "$BACKEND_ORIGIN" | npx --yes wrangler@4 pages secret put BACKEND_ORIGIN --project-name kelma-ai --env preview
+
           npx --yes wrangler@4 pages deploy dist --project-name kelma-ai --branch auth-integration
