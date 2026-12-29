@@ -4,7 +4,7 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { buildPreviewAssets } from "../scripts/build-preview-assets.mjs";
 
-test("preview build contains only public assets and keeps the Worker entry outside dist", async () => {
+test("preview build contains public assets and the guarded Pages Worker entry", async () => {
   const tempRoot = await mkdtemp(resolve(process.cwd(), ".preview-build-test-"));
   const output = join(tempRoot, "dist");
   try {
@@ -42,7 +42,11 @@ test("preview build contains only public assets and keeps the Worker entry outsi
       "video-analysis-ui.js"
     ]);
     assert.notEqual(await readFile(join(output, "index.html"), "utf8"), "");
-    for (const file of ["_worker.js", "_routes.json", ".assetsignore"]) {
+    assert.equal(
+      await readFile(join(output, "_worker.js"), "utf8"),
+      await readFile(resolve(process.cwd(), "worker.mjs"), "utf8")
+    );
+    for (const file of ["_routes.json", ".assetsignore"]) {
       await assert.rejects(readFile(join(output, file)), { code: "ENOENT" });
     }
   } finally {
