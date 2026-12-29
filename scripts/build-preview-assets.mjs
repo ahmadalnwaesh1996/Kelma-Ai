@@ -1,4 +1,4 @@
-import { cp, mkdir, rm, writeFile } from "node:fs/promises";
+import { cp, mkdir, rm } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,24 +47,11 @@ export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")
     await cp(resolve(ROOT, file), resolve(output, file));
   }
 
-  // Cloudflare Pages Advanced Mode detects this entry point and binds ASSETS
-  // to the generated static files. Restrict Worker execution to API routes.
-  await cp(resolve(ROOT, "worker.mjs"), resolve(output, "_worker.js"));
-  await writeFile(
-    resolve(output, "_routes.json"),
-    JSON.stringify({ version: 1, include: ["/api/*"], exclude: [] }, null, 2) + "\n",
-    "utf8"
-  );
-
-  // Wrangler must not treat the Pages Worker entry as a public static asset.
-  // An empty ignore file opts into the intentional _worker.js upload behavior.
-  await writeFile(resolve(output, ".assetsignore"), "", "utf8");
-
+  // Workers Static Assets uses the root wrangler.json "main": "worker.mjs"
+  // entry point. Keep the Worker outside dist so it is never exposed as an asset.
   return {
     output,
-    copiedFiles: [...PREVIEW_PUBLIC_FILES],
-    workerEntry: "_worker.js",
-    routesFile: "_routes.json"
+    copiedFiles: [...PREVIEW_PUBLIC_FILES]
   };
 }
 
