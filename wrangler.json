@@ -15,5 +15,12 @@
       "BACKEND_ORIGIN": "https://kelma-ai-test.onrender.com"
     }
   },
-  "keep_vars": true
+  "keep_vars": true,
+  "env": {
+    "preview": {
+      "vars": {
+        "BACKEND_ORIGIN": "https://kelma-ai-test.onrender.com"
+      }
+    }
+  }
 }
