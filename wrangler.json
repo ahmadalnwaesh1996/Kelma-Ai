@@ -1,19 +1,13 @@
 {
+  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "kelma-ai",
-  "main": "worker.mjs",
+  "pages_build_output_dir": "./dist",
   "compatibility_date": "2026-12-16",
-  "assets": {
-    "directory": "./dist",
-    "binding": "ASSETS",
-    "run_worker_first": [
-      "/api",
-      "/api/*"
-    ]
-  },
-  "previews": {
-    "vars": {
-      "BACKEND_ORIGIN": "https://kelma-ai-test.onrender.com"
+  "env": {
+    "preview": {
+      "vars": {
+        "BACKEND_ORIGIN": "https://kelma-ai-test.onrender.com"
+      }
     }
-  },
-  "keep_vars": true
+  }
 }
