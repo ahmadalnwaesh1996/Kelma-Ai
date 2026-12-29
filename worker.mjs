@@ -129,11 +129,13 @@ export async function handleRequest(request, env) {
     }});
   }
 
-  let stage = "configuration";
+  let stage = "guest_quota_secret";
   let upstreamStatus = null;
   try {
     const masterKey = await importHmacKey(env.GUEST_QUOTA_SECRET);
+    stage = "cookie_signing_key";
     const cookieKey = await deriveHmacKey(masterKey, "kelma-cookie-signing-v1");
+    stage = "proxy_proof_key";
     const proxyKey = await deriveHmacKey(masterKey, "kelma-proxy-proof-v2");
     stage = "backend_url";
     const target = backendUrl(env.BACKEND_ORIGIN, request.url);
@@ -169,8 +171,6 @@ export async function handleRequest(request, env) {
     headers.set("Cache-Control", "no-store");
 
     const upstreamBase = new Request(target.toString(), request);
-    // Build from the sanitized header set, not upstreamBase.headers: the latter
-    // still contains client-supplied cookies that were intentionally removed.
     const upstreamHeaders = new Headers(headers);
     const upstreamRequest = new Request(upstreamBase, {
       headers: upstreamHeaders,
@@ -182,7 +182,6 @@ export async function handleRequest(request, env) {
     stage = "append_cookie";
     return appendCookie(upstream, visitor.cookieValue);
   } catch (error) {
-    // Safe diagnostics: never log secrets, cookies, proof values, request bodies, or user content.
     console.error("Kelma API proxy failed:", {
       rayId: String(request.headers.get("CF-Ray") || "").slice(0, 40),
       method: String(request.method || "").slice(0, 10),
