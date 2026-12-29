@@ -11,6 +11,8 @@ test("preview asset build copies only the explicit public allowlist", async () =
   try {
     const result = await buildPreviewAssets(output);
     assert.equal(result.copiedFiles.length, PREVIEW_PUBLIC_FILES.length);
+    assert.equal(result.workerEntry, "_worker.js");
+    assert.equal(await readFile(join(output, "_worker.js"), "utf8"), await readFile(join(root, "worker.mjs"), "utf8"));
     for (const file of PREVIEW_PUBLIC_FILES) await access(join(output, file));
     await assert.rejects(access(join(output, "runner-lab", "README.md")));
     await assert.rejects(access(join(output, "runner-site", "SECURITY_DESIGN.md")));
