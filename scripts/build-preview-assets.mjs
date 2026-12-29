@@ -47,11 +47,14 @@ export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")
     await cp(resolve(ROOT, file), resolve(output, file));
   }
 
-  // Workers Static Assets uses the root wrangler.json "main": "worker.mjs"
-  // entry point. Keep the Worker outside dist so it is never exposed as an asset.
+  // Cloudflare Pages advanced mode loads _worker.js from the output root.
+  // Keep the same guarded API proxy on the Pages preview hostname as on Workers.
+  await cp(resolve(ROOT, "worker.mjs"), resolve(output, "_worker.js"));
+
   return {
     output,
-    copiedFiles: [...PREVIEW_PUBLIC_FILES]
+    copiedFiles: [...PREVIEW_PUBLIC_FILES],
+    workerEntry: "_worker.js"
   };
 }
 
