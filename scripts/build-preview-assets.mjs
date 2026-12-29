@@ -52,7 +52,7 @@ export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")
   await cp(resolve(ROOT, "worker.mjs"), resolve(output, "_worker.js"));
   await writeFile(
     resolve(output, "_routes.json"),
-    JSON.stringify({ version: 1, include: ["/api/*"], exclude: [] }, null, 2) + "\\n",
+    JSON.stringify({ version: 1, include: ["/api/*"], exclude: [] }, null, 2) + "\n",
     "utf8"
   );
 
