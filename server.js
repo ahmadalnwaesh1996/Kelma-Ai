@@ -309,6 +309,7 @@ app.use((req, res, next) => {
 // السماح للنطاقات المعتمدة فقط، مع إمكانية إضافة نطاقات من إعدادات Render.
 const allowedOrigins = new Set([
   "https://kelma-ai.pages.dev",
+  "https://auth-integration.kelma-ai.pages.dev",
   "https://auth-integration-kelma-ai.kelma-ai-app.workers.dev",
   ...(process.env.ALLOWED_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean)
 ]);
