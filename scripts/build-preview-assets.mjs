@@ -1,4 +1,4 @@
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -50,6 +50,10 @@ export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")
   // Cloudflare Pages advanced mode loads _worker.js from the output root.
   // Keep the same guarded API proxy on the Pages preview hostname as on Workers.
   await cp(resolve(ROOT, "worker.mjs"), resolve(output, "_worker.js"));
+  // Explicitly mark the Pages advanced-mode Worker as intentional. Without an
+  // empty .assetsignore in the asset root, Wrangler treats _worker.js as a
+  // public asset and refuses to deploy it.
+  await writeFile(resolve(output, ".assetsignore"), "", "utf8");
 
   return {
     output,
