@@ -4,22 +4,47 @@ import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { buildPreviewAssets } from "../scripts/build-preview-assets.mjs";
 
-test("preview build includes the Pages Worker and API-only route manifest", async () => {
+test("preview build contains only public assets and keeps the Worker entry outside dist", async () => {
   const tempRoot = await mkdtemp(resolve(process.cwd(), ".preview-build-test-"));
   const output = join(tempRoot, "dist");
   try {
     const result = await buildPreviewAssets(output);
-    const worker = await readFile(join(output, "_worker.js"), "utf8");
-    const sourceWorker = await readFile(resolve(process.cwd(), "worker.mjs"), "utf8");
-    const routes = JSON.parse(await readFile(join(output, "_routes.json"), "utf8"));
-    const assetsIgnore = await readFile(join(output, ".assetsignore"), "utf8");
+    const wrangler = JSON.parse(await readFile(resolve(process.cwd(), "wrangler.json"), "utf8"));
 
-    assert.equal(worker, sourceWorker);
-    assert.deepEqual(routes, { version: 1, include: ["/api/*"], exclude: [] });
-    assert.equal(assetsIgnore, "");
-    assert.equal(result.workerEntry, "_worker.js");
-    assert.equal(result.routesFile, "_routes.json");
-    assert.equal(await readFile(join(output, "index.html"), "utf8") !== "", true);
+    assert.equal(wrangler.main, "worker.mjs");
+    assert.equal(wrangler.assets.directory, "./dist");
+    assert.equal(result.output, output);
+    assert.deepEqual(result.copiedFiles, [
+      "index.html",
+      "_redirects",
+      "style.css",
+      "app.js",
+      "manifest.webmanifest",
+      "favicon.svg",
+      "brain.svg",
+      "welcome-brain.svg",
+      "privacy.html",
+      "terms.html",
+      "attachment-url-guard.js",
+      "attachment-cleanup-guard.js",
+      "attachment-cleanup-policy.js",
+      "attachment-cleanup-runner.js",
+      "attachment-reference-pager.js",
+      "attachment-extraction-response.js",
+      "attachment-upload-recovery.js",
+      "pull-to-refresh.js",
+      "guest-conversation-import.js",
+      "account-local-cleanup.js",
+      "conversation-memory.js",
+      "smart-tutor-ui.js",
+      "powerpoint-ui.js",
+      "image-studio.js",
+      "video-analysis-ui.js"
+    ]);
+    assert.notEqual(await readFile(join(output, "index.html"), "utf8"), "");
+    for (const file of ["_worker.js", "_routes.json", ".assetsignore"]) {
+      await assert.rejects(readFile(join(output, file)), { code: "ENOENT" });
+    }
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
