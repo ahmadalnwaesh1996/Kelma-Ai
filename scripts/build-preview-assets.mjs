@@ -1,4 +1,4 @@
-import { cp, mkdir, rm } from "node:fs/promises";
+import { cp, mkdir, rm, writeFile } from "node:fs/promises";
 import { dirname, isAbsolute, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -47,7 +47,21 @@ export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")
     await cp(resolve(ROOT, file), resolve(output, file));
   }
 
-  return { output, copiedFiles: [...PREVIEW_PUBLIC_FILES] };
+  // Cloudflare Pages Advanced Mode detects this entry point and binds ASSETS
+  // to the generated static files. Restrict Worker execution to API routes.
+  await cp(resolve(ROOT, "worker.mjs"), resolve(output, "_worker.js"));
+  await writeFile(
+    resolve(output, "_routes.json"),
+    JSON.stringify({ version: 1, include: ["/api/*"], exclude: [] }, null, 2) + "\\n",
+    "utf8"
+  );
+
+  return {
+    output,
+    copiedFiles: [...PREVIEW_PUBLIC_FILES],
+    workerEntry: "_worker.js",
+    routesFile: "_routes.json"
+  };
 }
 
 const invokedPath = process.argv[1] ? resolve(process.argv[1]) : "";
