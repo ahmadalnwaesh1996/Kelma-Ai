@@ -5,10 +5,11 @@
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
-    "run_worker_first": [
-      "/api",
-      "/api/*"
-    ]
+    "run_worker_first": ["/api", "/api/*"]
   },
-  "previews": {}
+  "previews": {
+    "vars": {
+      "BACKEND_ORIGIN": "https://kelma-ai-test.onrender.com"
+    }
+  }
 }
