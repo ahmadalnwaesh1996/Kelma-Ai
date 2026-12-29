@@ -46,9 +46,8 @@ test("preview build contains public assets and the guarded Pages Worker entry", 
       await readFile(join(output, "_worker.js"), "utf8"),
       await readFile(resolve(process.cwd(), "worker.mjs"), "utf8")
     );
-    for (const file of ["_routes.json", ".assetsignore"]) {
-      await assert.rejects(readFile(join(output, file)), { code: "ENOENT" });
-    }
+    assert.equal(await readFile(join(output, ".assetsignore"), "utf8"), "");
+    await assert.rejects(readFile(join(output, "_routes.json")), { code: "ENOENT" });
   } finally {
     await rm(tempRoot, { recursive: true, force: true });
   }
