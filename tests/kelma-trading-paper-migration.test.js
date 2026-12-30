@@ -65,13 +65,10 @@ test("private paper state is committed through backend-only atomic RPC functions
 });
 
 test("paper RPC execution is explicitly denied to public client roles", () => {
-  for (const fn of [
-    "kelma_paper_load_account(uuid)",
-    "kelma_paper_commit_state(uuid, bigint, jsonb, jsonb, jsonb)"
-  ]) {
-    assert.match(sql, new RegExp("revoke all on function public\\." + fn.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&") + " from public, anon, authenticated", "i"));
-    assert.match(sql, new RegExp("grant execute on function public\\." + fn.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&") + " to service_role", "i"));
-  }
+  assert.match(sql, /revoke all on function public\\.kelma_paper_load_account\\(uuid\\) from public, anon, authenticated/i);
+  assert.match(sql, /revoke all on function public\\.kelma_paper_commit_state\\(uuid, bigint, jsonb, jsonb, jsonb\\) from public, anon, authenticated/i);
+  assert.match(sql, /grant execute on function public\\.kelma_paper_load_account\\(uuid\\) to service_role/i);
+  assert.match(sql, /grant execute on function public\\.kelma_paper_commit_state\\(uuid, bigint, jsonb, jsonb, jsonb\\) to service_role/i);
 });
 
 test("atomic state commits use optimistic concurrency and persist duplicate protection", () => {
