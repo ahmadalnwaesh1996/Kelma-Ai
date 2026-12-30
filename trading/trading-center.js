@@ -74,11 +74,14 @@
     const quoteRows = marketQuotes.map(item => `
       <button class="ktr-market-row" type="button" onclick="selectTradingAsset('${item.symbol}')">
         <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
-        <span class="ktr-market-price">${money(item.price)}<small>عرض تجريبي · ${escapeHtml(item.source)}</small></span>
+        <span class="ktr-market-price">${money(item.price)}<small>${item.isDemo ? "سعر تجريبي" : "سوق مباشر"} · ${escapeHtml(item.source)}</small></span>
       </button>`).join("") || '<div class="ktr-empty">لا توجد أسعار متاحة من الخادم حالياً.</div>';
+    const providerStatusText = (marketDataMeta?.providers || [])
+      .map(provider => provider.label + ": " + provider.status)
+      .join(" · ");
     const initialQuote = marketQuotes.find(item => item.symbol === "AAPL") || marketQuotes[0] || null;
     const initialQuoteMarkup = initialQuote
-      ? '<span>' + escapeHtml(initialQuote.name) + ' · ' + escapeHtml(initialQuote.assetClass) + '</span><strong>' + money(initialQuote.price) + '</strong><small>شراء ' + money(initialQuote.ask) + ' · بيع ' + money(initialQuote.bid) + ' · سعر اصطناعي تجريبي</small>'
+      ? '<span>' + escapeHtml(initialQuote.name) + ' · ' + escapeHtml(initialQuote.assetClass) + '</span><strong>' + money(initialQuote.price) + '</strong><small>شراء ' + money(initialQuote.ask) + ' · بيع ' + money(initialQuote.bid) + ' · ' + (initialQuote.isDemo ? "سعر تجريبي" : "سوق مباشر") + '</small>'
       : '<span>بانتظار بيانات الأسعار من الخادم</span>';
     const positionRows = summary.positions.length ? summary.positions.map(item => `
       <div class="ktr-data-row"><span><b>${escapeHtml(item.symbol)}</b><small>${item.quantity} وحدة · متوسط ${money(item.averagePrice)}</small></span><span>${money(item.marketValue)}<small class="${item.unrealizedPnl >= 0 ? "positive" : "negative"}">${money(item.unrealizedPnl)}</small></span></div>`).join("") : '<div class="ktr-empty">لا توجد مراكز مفتوحة بعد. اختر أصلاً وابدأ بمحاكاة أول أمر.</div>';
@@ -91,7 +94,7 @@
           <div><span class="ktr-eyebrow">KELMA AI · PAPER MARKETS</span><h1>Kelma AI Trading</h1><p>مركز التداول الذكي · بيئة محاكاة تعليمية</p></div>
           <span class="ktr-live-state"><i></i> محاكاة فقط</span>
         </header>
-        <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "محاكاة فقط · لا يوجد تداول حقيقي"}</b><span>${escapeHtml(serverError || (marketDataError ? marketDataError + " " : "") + (marketDataMeta?.label || "أسعار اصطناعية تجريبية") + ". الأسعار موحّدة بين شاشة السوق ومحرك المحاكاة، وليست أسعاراً حية أو متأخرة من البورصات. المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط.")}</span>${serverError || marketDataError ? '<button type="button" class="ktr-reset" onclick="loadTradingAccount(true)">إعادة المحاولة</button>' : ""}</div>
+        <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "محاكاة فقط · لا يوجد تداول حقيقي"}</b><span>${escapeHtml(serverError || (marketDataError ? marketDataError + " " : "") + (marketDataMeta?.label || "أسعار اصطناعية تجريبية") + ". " + (marketDataMeta?.isLive ? "مصدر مباشر لبعض العملات الرقمية، وبقية الأصول تجريبية. وقت السعر المباشر هو وقت استلام الخادم للاستجابة وليس توقيتاً مؤكداً من البورصة. " : "جميع الأسعار المعروضة اصطناعية وتجريبية وليست بيانات سوق. ") + (providerStatusText ? "حالة المصادر: " + providerStatusText + ". " : "") + "المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط.")}</span>${serverError || marketDataError ? '<button type="button" class="ktr-reset" onclick="loadTradingAccount(true)">إعادة المحاولة</button>' : ""}</div>
         <section class="ktr-metrics">
           <article><small>قيمة المحفظة</small><strong>${hasAccount ? money(summary.equity) : "—"}</strong><em>${hasAccount ? "الرصيد الافتتاحي " + money(10000) : "بانتظار تحميل الحساب"}</em></article>
           <article><small>الرصيد النقدي</small><strong>${hasAccount ? money(summary.cash) : "—"}</strong><em>${hasAccount ? "متاح للأوامر التجريبية" : "غير متاح حالياً"}</em></article>
@@ -138,7 +141,7 @@
     const symbol = document.getElementById("ktr-symbol")?.value;
     const quote = marketQuotes.find(item => item.symbol === symbol);
     const host = document.getElementById("ktr-selected-quote");
-    if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small>شراء ' + money(quote.ask) + ' · بيع ' + money(quote.bid) + ' · سعر اصطناعي تجريبي</small>';
+    if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small>شراء ' + money(quote.ask) + ' · بيع ' + money(quote.bid) + ' · ' + (quote.isDemo ? "سعر تجريبي" : "سوق مباشر") + '</small>';
   };
   window.setTradingMode = async function (mode) {
     if (!serverAccount || !["manual", "auto_paper"].includes(mode)) return;
