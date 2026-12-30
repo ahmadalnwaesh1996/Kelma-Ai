@@ -178,3 +178,25 @@ end
 $$;
 
 reset role;
+
+
+-- Account erasure must cascade through every trading record.
+reset role;
+delete from auth.users where id = '3b4c5d6e-7f80-4912-8234-56789abcdef0';
+
+do $$
+begin
+  if exists (
+    select 1 from private.trading_accounts
+    where user_id = '3b4c5d6e-7f80-4912-8234-56789abcdef0'
+  ) then
+    raise exception 'deleted auth user still has a paper account';
+  end if;
+  if (select count(*) from private.trading_accounts) <> 1 then
+    raise exception 'paper account deletion did not cascade';
+  end if;
+  if (select count(*) from private.trading_ledger) <> 4 then
+    raise exception 'paper ledger deletion did not cascade';
+  end if;
+end
+$$;
