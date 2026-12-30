@@ -34,7 +34,7 @@ function readPaperAccount(userId) {
     summary: snapshot(entry.account),
     execution: "paper",
     persistence: "memory_only",
-    marketDataMode: "simulated_demo"
+    marketDataMode: quoteProvider.mode || "simulated_demo"
   };
 }
 
@@ -163,6 +163,9 @@ async function executePaperOrder(userId, input, idempotencyKey) {
     realizedPnl,
     quoteTimestamp: fill.quoteTimestamp,
     quoteSource: quote.source,
+    quoteVenue: quote.venue || null,
+    quoteCurrency: quote.quoteCurrency || null,
+    quoteTimestampKind: quote.timestampKind || "provider_timestamp",
     idempotencyKey: key,
     mode: account.mode
   };
@@ -174,7 +177,7 @@ async function executePaperOrder(userId, input, idempotencyKey) {
     summary: snapshot(account),
     execution: "paper",
     persistence: "memory_only",
-    marketDataMode: "simulated_demo",
+    marketDataMode: quoteProvider.mode || "simulated_demo",
     duplicate: false
   };
   entry.idempotency.set(key, response);
