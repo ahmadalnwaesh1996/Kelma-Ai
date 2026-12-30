@@ -120,7 +120,7 @@ begin
       "positions":[],"orders":[],"mode":"manual","emergencyStop":false
     }'::jsonb,
     null,
-    '[{"entryType":"reset","amount":0,"balanceAfter":10000,"idempotencyKey":"paper-reset-key-0001"}]'::jsonb
+    '[{"entryType":"reset","amount":199.1,"balanceAfter":10000,"idempotencyKey":"paper-reset-key-0001"}]'::jsonb
   );
   if v_reset->>'ok' <> 'true' then
     raise exception 'paper account reset commit failed: %', v_reset;
