@@ -526,6 +526,15 @@ app.get("/api/trading/paper", paperTradingLimiter, requireAuthenticatedUser, asy
     return res.json(await activePaperTradingStore.readPaperAccount(req.authenticatedUser.id));
   } catch (error) { return paperTradingError(res, error); }
 });
+app.get("/api/trading/paper/market", paperTradingLimiter, requireAuthenticatedUser, async (_req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    if (typeof activePaperTradingStore.getMarketQuotes !== "function") {
+      return res.status(503).json({ error: "بيانات السوق التجريبية غير متاحة حالياً." });
+    }
+    return res.json(await activePaperTradingStore.getMarketQuotes());
+  } catch (error) { return paperTradingError(res, error); }
+});
 app.patch("/api/trading/paper/mode", paperTradingLimiter, requireAuthenticatedUser, async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   try {
