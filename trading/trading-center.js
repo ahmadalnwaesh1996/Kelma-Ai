@@ -54,6 +54,7 @@
   function fmtChange(value) { return (value > 0 ? "+" : "") + Number(value).toFixed(2) + "%"; }
   function renderTradingPage() {
     const account = loadAccount();
+    const hasAccount = Boolean(serverAccount);
     const summary = serverSummary || KelmaPaperPortfolio.snapshot(account);
     const quoteRows = KelmaPaperPortfolio.QUOTES.map(item => `
       <button class="ktr-market-row" type="button" onclick="selectTradingAsset('${item.symbol}')">
@@ -73,16 +74,16 @@
         </header>
         <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "وضع تجريبي على الخادم"}</b><span>${escapeHtml(serverError || "الأسعار المعروضة افتراضية وليست أسعار سوق مباشرة. المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط أو تداول حقيقي.")}</span>${serverError ? '<button type="button" class="ktr-reset" onclick="loadTradingAccount(true)">إعادة المحاولة</button>' : ""}</div>
         <section class="ktr-metrics">
-          <article><small>قيمة المحفظة</small><strong>${money(summary.equity)}</strong><em>الرصيد الافتتاحي ${money(10000)}</em></article>
-          <article><small>الرصيد النقدي</small><strong>${money(summary.cash)}</strong><em>متاح للأوامر التجريبية</em></article>
-          <article><small>الربح / الخسارة غير المحققة</small><strong class="${summary.unrealizedPnl >= 0 ? "positive" : "negative"}">${money(summary.unrealizedPnl)}</strong><em>تقديري حسب أسعار العرض</em></article>
-          <article><small>المراكز المفتوحة</small><strong>${summary.positions.length}</strong><em>من أصل 7 فئات أصول</em></article>
+          <article><small>قيمة المحفظة</small><strong>${hasAccount ? money(summary.equity) : "—"}</strong><em>${hasAccount ? "الرصيد الافتتاحي " + money(10000) : "بانتظار تحميل الحساب"}</em></article>
+          <article><small>الرصيد النقدي</small><strong>${hasAccount ? money(summary.cash) : "—"}</strong><em>${hasAccount ? "متاح للأوامر التجريبية" : "غير متاح حالياً"}</em></article>
+          <article><small>الربح / الخسارة غير المحققة</small><strong class="${summary.unrealizedPnl >= 0 ? "positive" : "negative"}">${hasAccount ? money(summary.unrealizedPnl) : "—"}</strong><em>تقديري حسب أسعار العرض</em></article>
+          <article><small>المراكز المفتوحة</small><strong>${hasAccount ? summary.positions.length : "—"}</strong><em>من أصل 7 فئات أصول</em></article>
         </section>
         <div class="ktr-grid">
           <section class="ktr-panel ktr-order-panel">
             <div class="ktr-panel-head"><div><h2>تنفيذ أمر تجريبي</h2><p>الموافقة اليدوية هي الوضع الافتراضي</p></div><span class="ktr-pill">PAPER</span></div>
             <div class="ktr-mode-switch">
-              <button type="button" class="${account.mode === "manual" ? "active" : ""}" onclick="setTradingMode('manual')">مساعد ذكي · موافقة يدوية</button>
+              <button type="button" class="${account.mode === "manual" ? "active" : ""}" onclick="setTradingMode('manual')" ${!hasAccount || serverLoading ? "disabled" : ""}>مساعد ذكي · موافقة يدوية</button>
               <button type="button" class="${account.mode === "auto_paper" ? "active" : ""}" onclick="setTradingMode('auto_paper')" ${!serverAccount || serverLoading ? "disabled" : ""}>تلقائي تجريبي</button>
             </div>
             <form class="ktr-order-form" onsubmit="submitPaperTradingOrder(event)">
@@ -103,9 +104,9 @@
         </div>
         <div class="ktr-grid ktr-lower-grid">
           <section class="ktr-panel"><div class="ktr-panel-head"><div><h2>المراكز المفتوحة</h2><p>المحفظة التجريبية الحالية</p></div></div><div class="ktr-data-list">${positionRows}</div></section>
-          <section class="ktr-panel"><div class="ktr-panel-head"><div><h2>سجل الأوامر</h2><p>آخر العمليات التجريبية</p></div><button class="ktr-reset" type="button" onclick="resetPaperTrading()">إعادة ضبط المحاكاة</button></div><div class="ktr-data-list">${orderRows}</div></section>
+          <section class="ktr-panel"><div class="ktr-panel-head"><div><h2>سجل الأوامر</h2><p>آخر العمليات التجريبية</p></div><button class="ktr-reset" type="button" onclick="resetPaperTrading()" ${!hasAccount || serverLoading ? "disabled" : ""}>إعادة ضبط المحاكاة</button></div><div class="ktr-data-list">${orderRows}</div></section>
         </div>
-        <footer class="ktr-footer"><span>الحساب التجريبي منفصل عن أي حساب وساطة.</span><button type="button" onclick="toggleTradingEmergencyStop()">${account.emergencyStop ? "إلغاء إيقاف الطوارئ" : "إيقاف طوارئ"}</button></footer>
+        <footer class="ktr-footer"><span>الحساب التجريبي منفصل عن أي حساب وساطة.</span><button type="button" onclick="toggleTradingEmergencyStop()" ${!hasAccount || serverLoading ? "disabled" : ""}>${account.emergencyStop ? "إلغاء إيقاف الطوارئ" : "إيقاف طوارئ"}</button></footer>
       </main>`;
   }
   window.renderTradingPage = renderTradingPage;
