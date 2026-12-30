@@ -33,7 +33,7 @@ create table if not exists private.trading_ledger (
   account_id uuid not null references private.trading_accounts(id) on delete restrict,
   entry_type text not null
     check (entry_type in ('initial_funding', 'trade_debit', 'trade_credit', 'fee', 'adjustment')),
-  amount numeric(20, 8) not null check (amount <> 0),
+  amount numeric(20, 8) not null check (amount <> 0 or entry_type = 'reset'),
   balance_after numeric(20, 8) not null check (balance_after >= 0),
   reference_type text,
   reference_id uuid,
