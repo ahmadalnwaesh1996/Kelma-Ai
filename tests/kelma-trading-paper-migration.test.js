@@ -77,3 +77,13 @@ test("atomic state commits use optimistic concurrency and persist duplicate prot
   assert.match(sql, /unique \(account_id, idempotency_key\)/i);
   assert.match(sql, /grant select, insert, update, delete on private\.trading_positions to service_role/i);
 });
+
+
+test("paper account reads rehydrate persistent order history and positions", () => {
+  assert.match(sql, /from private\.trading_orders[\s\S]*?limit 100/i);
+  assert.match(sql, /from private\.trading_positions as position_row/i);
+  assert.match(sql, /'averagePrice', position_row\.average_entry_price/i);
+  assert.match(sql, /'realizedPnl', order_row\.realized_pnl/i);
+  assert.match(sql, /jsonb_set\(v_state, '\{orders\}', v_orders, true\)/i);
+  assert.match(sql, /jsonb_set\(v_state, '\{positions\}', v_positions, true\)/i);
+});
