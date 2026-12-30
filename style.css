@@ -32428,3 +32428,27 @@ html[data-theme="light"] #view .developer-repair-report .developer-code-scan-con
   #kelmaSidebar.sidebar,#kelmaSidebar *,.sidebar-backdrop.show{animation:none!important;transition:none!important;filter:none!important}
   #kelmaSidebar:not(.open) .sidebar-header,#kelmaSidebar:not(.open) .sidebar-search,#kelmaSidebar:not(.open) .sidebar-primary-nav,#kelmaSidebar:not(.open) .sidebar-projects,#kelmaSidebar:not(.open) .sidebar-divider,#kelmaSidebar:not(.open) .sidebar-conversations,#kelmaSidebar:not(.open) .sidebar-more-button,#kelmaSidebar:not(.open) .sidebar-account-area{opacity:1;transform:none}
 }
+
+
+/* KELMA AI — Harmonized multicolor sidebar icons / 2026-12-30
+   Color is applied to icon glyphs only; navigation behavior and layout stay intact. */
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button:nth-child(1) .sidebar-nav-icon{color:#C4F52B!important;filter:drop-shadow(0 0 5px rgba(196,245,43,.16))}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button:nth-child(2) .sidebar-nav-icon{color:#67C8F5!important;filter:drop-shadow(0 0 4px rgba(103,200,245,.14))}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button:nth-child(3) .sidebar-nav-icon{color:#A9B8D0!important;filter:drop-shadow(0 0 4px rgba(169,184,208,.12))}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button:nth-child(4) .sidebar-nav-icon{color:#B5A0F5!important;filter:drop-shadow(0 0 4px rgba(181,160,245,.14))}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-archived-link .sidebar-nav-icon{color:#8FA7C4!important;filter:drop-shadow(0 0 4px rgba(143,167,196,.12))}
+#kelmaSidebar #kelma-smart-tutor-nav .sidebar-nav-icon{color:#55D6C2!important;filter:drop-shadow(0 0 5px rgba(85,214,194,.15))}
+#kelmaSidebar #kelma-presentation-maker-nav .sidebar-nav-icon{color:#E9B96E!important;filter:drop-shadow(0 0 5px rgba(233,185,110,.14))}
+#kelmaSidebar #kelma-image-studio-nav .sidebar-nav-icon{color:#E49BCB!important;filter:drop-shadow(0 0 5px rgba(228,155,203,.14))}
+#kelmaSidebar #kelma-video-analysis-nav .sidebar-nav-icon{color:#78A9FF!important;filter:drop-shadow(0 0 5px rgba(120,169,255,.15))}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button:hover .sidebar-nav-icon,
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button:focus-visible .sidebar-nav-icon,
+#kelmaSidebar .sidebar-primary-nav>.sidebar-archived-link:hover .sidebar-nav-icon,
+#kelmaSidebar .sidebar-primary-nav>.sidebar-archived-link:focus-visible .sidebar-nav-icon{
+  transform:scale(1.08);
+  filter:brightness(1.16) drop-shadow(0 0 7px currentColor)!important;
+  text-shadow:none!important;
+}
+#kelmaSidebar .sidebar-primary-nav .sidebar-nav-icon svg{stroke:currentColor;fill:none}
+#kelmaSidebar .sidebar-primary-nav .sidebar-nav-icon .icon-line,
+#kelmaSidebar .sidebar-primary-nav .sidebar-nav-icon .icon-knob{stroke:currentColor}
