@@ -6,6 +6,17 @@ const store = require("../trading/paper-store");
 
 test.beforeEach(() => store.clearAllForTests());
 
+test("market catalogue is server-generated and explicitly labeled synthetic demo data", () => {
+  const market = store.getMarketQuotes();
+  assert.equal(market.provider, "simulated_demo");
+  assert.equal(market.isLive, false);
+  assert.equal(market.quotes.length, 10);
+  const apple = market.quotes.find(item => item.symbol === "AAPL");
+  assert.equal(apple.price, 189.4);
+  assert.equal(apple.source, "simulated_demo");
+  assert.equal(apple.isDemo, true);
+});
+
 test("paper accounts are isolated by authenticated user id", () => {
   const a = store.readPaperAccount("user-a");
   const b = store.readPaperAccount("user-b");
