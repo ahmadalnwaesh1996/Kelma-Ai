@@ -187,6 +187,7 @@ begin
     jsonb_agg(
       jsonb_build_object(
         'id', coalesce(order_row.metadata->>'id', order_row.id::text),
+        'idempotencyKey', order_row.idempotency_key,
         'symbol', order_row.symbol,
         'name', order_row.name,
         'assetClass', order_row.asset_class,
