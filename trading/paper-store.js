@@ -3,12 +3,12 @@
 const { randomUUID } = require("crypto");
 const { createAccount, snapshot } = require("./paper-portfolio");
 const { evaluatePaperOrder } = require("./paper-engine");
-const { createDemoQuoteProvider } = require("./demo-quote-provider");
+const { createMarketDataProvider } = require("./market-data-provider");
 
 const accounts = new Map();
 const MAX_ACCOUNTS = 5000;
 const MAX_IDEMPOTENCY_KEYS = 500;
-const quoteProvider = createDemoQuoteProvider();
+const quoteProvider = createMarketDataProvider();
 
 function money(value) {
   return Math.round((Number(value) + Number.EPSILON) * 1e8) / 1e8;
@@ -38,21 +38,8 @@ function readPaperAccount(userId) {
   };
 }
 
-function getMarketQuotes() {
-  const quotes = Object.keys(require("./demo-quote-provider").DEMO_INSTRUMENTS)
-    .map(symbol => quoteProvider.getQuoteSync(symbol))
-    .filter(Boolean)
-    .map(quote => ({
-      symbol: quote.symbol, name: quote.name, assetClass: quote.assetClass,
-      bid: quote.bid, ask: quote.ask, price: (quote.bid + quote.ask) / 2,
-      timestamp: quote.timestamp, source: quote.source, isDemo: quote.isDemo
-    }));
-  return {
-    provider: "simulated_demo",
-    label: "أسعار اصطناعية تجريبية",
-    isLive: false,
-    quotes
-  };
+async function getMarketQuotes() {
+  return quoteProvider.listQuotes();
 }
 
 function setPaperMode(userId, mode) {
@@ -66,7 +53,7 @@ function setPaperMode(userId, mode) {
   return readPaperAccount(userId);
 }
 
-function executePaperOrder(userId, input, idempotencyKey) {
+async function executePaperOrder(userId, input, idempotencyKey) {
   const entry = getAccount(userId);
   const key = String(idempotencyKey || "").trim();
   if (!key || key.length < 8 || key.length > 128) {
@@ -83,13 +70,20 @@ function executePaperOrder(userId, input, idempotencyKey) {
     throw error;
   }
 
-  const quote = quoteProvider.getQuoteSync(input.symbol);
+  const quote = await quoteProvider.getQuote(input.symbol);
   if (!quote) {
     const error = new Error("الأصل غير موجود في قائمة الأسعار التجريبية.");
     error.code = "QUOTE_UNAVAILABLE";
     throw error;
   }
   const account = entry.account;
+  if (typeof quote.isDemo !== "boolean" || !quote.source ||
+      (quote.isDemo && quote.source !== "simulated_demo") ||
+      (!quote.isDemo && quote.source === "simulated_demo")) {
+    const error = new Error("مصدر السعر غير موثوق أو غير محدد.");
+    error.code = "QUOTE_UNAVAILABLE";
+    throw error;
+  }
   const fill = evaluatePaperOrder({
     symbol: input.symbol,
     assetClass: quote.assetClass,
