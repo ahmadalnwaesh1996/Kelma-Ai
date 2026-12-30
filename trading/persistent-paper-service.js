@@ -62,7 +62,7 @@ function createPersistentPaperService(options = {}) {
       const saved = await commit(userId, current, updated, null, ledger);
       if (saved?.conflict) continue;
       if (!saved?.ok) throw new Error("تعذر حفظ تغييرات محفظة التداول.");
-      return response({ account: saved.account || next, stateVersion: saved.stateVersion });
+      return response({ account: saved.account || updated, stateVersion: saved.stateVersion });
     }
     throw new PaperStateConflictError();
   }
