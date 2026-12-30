@@ -14,7 +14,7 @@ create table if not exists private.trading_accounts (
   currency text not null default 'USD' check (currency = 'USD'),
   initial_cash numeric(20, 8) not null default 10000 check (initial_cash = 10000),
   cash_balance numeric(20, 8) not null default 10000 check (cash_balance >= 0),
-  account_state jsonb not null default '{"version":1,"initialCash":10000,"cash":10000,"positions":[],"orders":[],"mode":"manual","emergencyStop":false}'::jsonb,
+  account_state jsonb not null default '{"version":1,"initialCash":10000,"cash":10000,"positions":[],"orders":[],"mode":"manual","emergencyStop":false}'::jsonb check (jsonb_typeof(account_state) = 'object'),
   state_version bigint not null default 0 check (state_version >= 0),
   status text not null default 'active' check (status in ('active', 'paused', 'closed')),
   created_at timestamptz not null default now(),
@@ -32,7 +32,7 @@ create table if not exists private.trading_settings (
 
 create table if not exists private.trading_ledger (
   id uuid primary key default gen_random_uuid(),
-  account_id uuid not null references private.trading_accounts(id) on delete restrict,
+  account_id uuid not null references private.trading_accounts(id) on delete cascade,
   entry_type text not null
     check (entry_type in ('initial_funding', 'trade_debit', 'trade_credit', 'fee', 'adjustment', 'reset')),
   amount numeric(20, 8) not null check (amount <> 0 or entry_type = 'reset'),
@@ -47,7 +47,7 @@ create table if not exists private.trading_ledger (
 
 create table if not exists private.trading_orders (
   id uuid primary key default gen_random_uuid(),
-  account_id uuid not null references private.trading_accounts(id) on delete restrict,
+  account_id uuid not null references private.trading_accounts(id) on delete cascade,
   idempotency_key text not null check (length(idempotency_key) between 8 and 128),
   symbol text not null check (length(symbol) between 1 and 32),
   name text,
@@ -64,8 +64,8 @@ create table if not exists private.trading_orders (
   submitted_at timestamptz not null default now(),
   completed_at timestamptz,
   rejection_reason text,
-  fill_price numeric(20, 8),
-  notional numeric(24, 8),
+  fill_price numeric(20, 8) check (fill_price is null or fill_price > 0),
+  notional numeric(24, 8) check (notional is null or notional >= 0),
   fee numeric(20, 8) not null default 0 check (fee >= 0),
   realized_pnl numeric(20, 8) not null default 0,
   quote_timestamp timestamptz,
@@ -77,7 +77,7 @@ create table if not exists private.trading_orders (
 
 create table if not exists private.trading_positions (
   id uuid primary key default gen_random_uuid(),
-  account_id uuid not null references private.trading_accounts(id) on delete restrict,
+  account_id uuid not null references private.trading_accounts(id) on delete cascade,
   symbol text not null check (length(symbol) between 1 and 32),
   name text,
   asset_class text not null
@@ -137,9 +137,9 @@ grant select, insert on private.trading_signals to service_role;
 comment on schema private is
   'Private backend-only data. Kelma AI Trading paper-trading records are not exposed through the client Data API.';
 comment on table private.trading_accounts is
-  'Paper accounts only. Initial virtual cash is fixed at USD 10,000; no live account support.';
+  'Paper accounts only. Initial virtual cash is fixed at USD 10,000; account_state is the versioned canonical portfolio snapshot; no live account support.';
 comment on table private.trading_ledger is
-  'Append-only from application privileges: service_role receives no UPDATE or DELETE grant.';
+  'Append-only from application privileges: service_role receives no UPDATE or DELETE grant. Reset entries are retained for audit.';
 comment on table private.trading_signals is
   'AI-generated analysis records only; signals are not executable broker orders.';
 
