@@ -17,13 +17,13 @@ test("market catalogue is server-generated and explicitly labeled synthetic demo
   assert.equal(apple.isDemo, true);
 });
 
-test("paper accounts are isolated by authenticated user id", () => {
+test("paper accounts are isolated by authenticated user id", async () => {
   const a = store.readPaperAccount("user-a");
   const b = store.readPaperAccount("user-b");
   assert.equal(a.summary.cash, 10000);
   assert.equal(b.summary.cash, 10000);
   assert.equal(a.marketDataMode, "simulated_demo");
-  store.setPaperMode("user-a", "auto_paper");
+  await store.setPaperMode("user-a", "auto_paper");
   assert.equal(store.readPaperAccount("user-b").account.mode, "manual");
 });
 
@@ -38,12 +38,23 @@ test("paper order requires an idempotency key and duplicate key cannot fill twic
   assert.equal(store.readPaperAccount("user-a").summary.positions[0].quantity, 1);
 });
 
+test("concurrent duplicate requests are serialized and cannot double-fill", async () => {
+  const input = { symbol: "AAPL", side: "buy", quantity: 1, approved: true };
+  const results = await Promise.all([
+    store.executePaperOrder("user-a", input, "concurrent-order-001"),
+    store.executePaperOrder("user-a", input, "concurrent-order-001")
+  ]);
+  assert.equal(results.filter(item => item.duplicate).length, 1);
+  assert.equal(store.readPaperAccount("user-a").account.orders.length, 1);
+  assert.equal(store.readPaperAccount("user-a").summary.positions[0].quantity, 1);
+});
+
 test("manual approval, risk checks and emergency stop remain enforced by paper engine", async () => {
   await assert.rejects(
     store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1 }, "manual-no-approval"),
     error => error.code === "APPROVAL_REQUIRED"
   );
-  store.setEmergencyStop("user-a", true);
+  await store.setEmergencyStop("user-a", true);
   await assert.rejects(
     store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1, approved: true }, "stopped-key-001"),
     error => error.code === "EMERGENCY_STOP"
@@ -62,16 +73,16 @@ test("paper engine enforces order size, position concentration, and no short sel
 });
 
 test("auto-paper mode can execute without manual approval but still uses the risk engine", async () => {
-  store.setPaperMode("user-a", "auto_paper");
+  await store.setPaperMode("user-a", "auto_paper");
   const result = await store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1 }, "auto-paper-key-01");
   assert.equal(result.account.orders.length, 1);
   assert.equal(result.order.mode, "auto_paper");
 });
 
-test("reset clears one user's paper account and leaves other accounts untouched", () => {
-  store.setPaperMode("user-a", "auto_paper");
-  store.setPaperMode("user-b", "auto_paper");
-  store.resetPaperAccount("user-a");
+test("reset clears one user's paper account and leaves other accounts untouched", async () => {
+  await store.setPaperMode("user-a", "auto_paper");
+  await store.setPaperMode("user-b", "auto_paper");
+  await store.resetPaperAccount("user-a");
   assert.equal(store.readPaperAccount("user-a").account.mode, "manual");
   assert.equal(store.readPaperAccount("user-b").account.mode, "auto_paper");
 });
