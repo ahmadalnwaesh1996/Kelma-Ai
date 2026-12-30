@@ -263,8 +263,9 @@ begin
   end if;
 
   if coalesce((p_state->>'cash')::numeric, -1) < 0
+     or p_state->>'mode' is null
      or p_state->>'mode' not in ('manual', 'auto_paper')
-     or jsonb_typeof(p_state->'emergencyStop') <> 'boolean' then
+     or jsonb_typeof(p_state->'emergencyStop') is distinct from 'boolean' then
     raise exception 'invalid_paper_account_fields' using errcode = '22023';
   end if;
 
