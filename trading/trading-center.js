@@ -9,6 +9,9 @@
   let serverLoading = false;
   let serverError = "سجّل الدخول أولاً لفتح محفظة التداول التجريبية الخاصة بحسابك.";
   let serverNotice = "";
+  let marketQuotes = [];
+  let marketDataMeta = null;
+  let marketDataError = "";
   let orderSubmitting = false;
   function loadAccount() { return serverAccount || KelmaPaperPortfolio.createAccount(); }
   function saveAccount(account) { serverAccount = account; }
@@ -43,6 +46,18 @@
       serverSummary = result.summary;
       serverUserId = userId;
       serverError = "";
+      try {
+        const market = await tradingApi("/api/trading/paper/market");
+        if (currentSession?.user?.id === userId) {
+          marketQuotes = Array.isArray(market.quotes) ? market.quotes : [];
+          marketDataMeta = market;
+          marketDataError = "";
+        }
+      } catch (marketError) {
+        marketQuotes = [];
+        marketDataMeta = null;
+        marketDataError = marketError.message || "تعذر تحميل بيانات السوق التجريبية.";
+      }
     } catch (error) {
       serverAccount = null; serverSummary = null; serverUserId = userId;
       serverError = error.message || "تعذر تحميل المحفظة التجريبية.";
@@ -56,11 +71,11 @@
     const account = loadAccount();
     const hasAccount = Boolean(serverAccount);
     const summary = serverSummary || KelmaPaperPortfolio.snapshot(account);
-    const quoteRows = KelmaPaperPortfolio.QUOTES.map(item => `
+    const quoteRows = marketQuotes.map(item => `
       <button class="ktr-market-row" type="button" onclick="selectTradingAsset('${item.symbol}')">
         <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
-        <span class="ktr-market-price">${money(item.price)}<small class="${item.changePct >= 0 ? "positive" : "negative"}">${fmtChange(item.changePct)}</small></span>
-      </button>`).join("");
+        <span class="ktr-market-price">${money(item.price)}<small>عرض تجريبي · ${escapeHtml(item.source)}</small></span>
+      </button>`).join("") || '<div class="ktr-empty">لا توجد أسعار متاحة من الخادم حالياً.</div>';
     const positionRows = summary.positions.length ? summary.positions.map(item => `
       <div class="ktr-data-row"><span><b>${escapeHtml(item.symbol)}</b><small>${item.quantity} وحدة · متوسط ${money(item.averagePrice)}</small></span><span>${money(item.marketValue)}<small class="${item.unrealizedPnl >= 0 ? "positive" : "negative"}">${money(item.unrealizedPnl)}</small></span></div>`).join("") : '<div class="ktr-empty">لا توجد مراكز مفتوحة بعد. اختر أصلاً وابدأ بمحاكاة أول أمر.</div>';
     const orderRows = summary.orders.length ? summary.orders.slice(0, 8).map(item => `
@@ -72,7 +87,7 @@
           <div><span class="ktr-eyebrow">KELMA AI · PAPER MARKETS</span><h1>Kelma AI Trading</h1><p>مركز التداول الذكي · بيئة محاكاة تعليمية</p></div>
           <span class="ktr-live-state"><i></i> محاكاة فقط</span>
         </header>
-        <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "وضع تجريبي على الخادم"}</b><span>${escapeHtml(serverError || "الأسعار المعروضة افتراضية وليست أسعار سوق مباشرة. المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط أو تداول حقيقي.")}</span>${serverError ? '<button type="button" class="ktr-reset" onclick="loadTradingAccount(true)">إعادة المحاولة</button>' : ""}</div>
+        <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "محاكاة فقط · لا يوجد تداول حقيقي"}</b><span>${escapeHtml(serverError || (marketDataError ? marketDataError + " " : "") + (marketDataMeta?.label || "أسعار اصطناعية تجريبية") + ". الأسعار موحّدة بين شاشة السوق ومحرك المحاكاة، وليست أسعاراً حية أو متأخرة من البورصات. المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط.")}</span>${serverError || marketDataError ? '<button type="button" class="ktr-reset" onclick="loadTradingAccount(true)">إعادة المحاولة</button>' : ""}</div>
         <section class="ktr-metrics">
           <article><small>قيمة المحفظة</small><strong>${hasAccount ? money(summary.equity) : "—"}</strong><em>${hasAccount ? "الرصيد الافتتاحي " + money(10000) : "بانتظار تحميل الحساب"}</em></article>
           <article><small>الرصيد النقدي</small><strong>${hasAccount ? money(summary.cash) : "—"}</strong><em>${hasAccount ? "متاح للأوامر التجريبية" : "غير متاح حالياً"}</em></article>
@@ -87,7 +102,7 @@
               <button type="button" class="${account.mode === "auto_paper" ? "active" : ""}" onclick="setTradingMode('auto_paper')" ${!serverAccount || serverLoading ? "disabled" : ""}>تلقائي تجريبي</button>
             </div>
             <form class="ktr-order-form" onsubmit="submitPaperTradingOrder(event)">
-              <label>الأصل<select id="ktr-symbol" name="symbol" onchange="updateTradingQuote()">${KelmaPaperPortfolio.QUOTES.map(q => `<option value="${q.symbol}">${q.symbol} — ${q.name}</option>`).join("")}</select></label>
+              <label>الأصل<select id="ktr-symbol" name="symbol" onchange="updateTradingQuote()">${marketQuotes.map(q => `<option value="${escapeHtml(q.symbol)}">${escapeHtml(q.symbol)} — ${escapeHtml(q.name)}</option>`).join("")}</select></label>
               <div class="ktr-order-quote" id="ktr-selected-quote"></div>
               <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked><span>شراء</span></label><label><input type="radio" name="side" value="sell"><span>بيع</span></label></div>
               <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" required></label>
@@ -117,9 +132,9 @@
   };
   window.updateTradingQuote = function () {
     const symbol = document.getElementById("ktr-symbol")?.value;
-    const quote = KelmaPaperPortfolio.QUOTES.find(item => item.symbol === symbol);
+    const quote = marketQuotes.find(item => item.symbol === symbol);
     const host = document.getElementById("ktr-selected-quote");
-    if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small class="' + (quote.changePct >= 0 ? "positive" : "negative") + '">' + fmtChange(quote.changePct) + ' · سعر عرض افتراضي</small>';
+    if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small>شراء ' + money(quote.ask) + ' · بيع ' + money(quote.bid) + ' · سعر اصطناعي تجريبي</small>';
   };
   window.setTradingMode = async function (mode) {
     if (!serverAccount || !["manual", "auto_paper"].includes(mode)) return;
