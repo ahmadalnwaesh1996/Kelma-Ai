@@ -4,6 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { createAccount } = require("../trading/paper-portfolio");
 const { createPersistentPaperService } = require("../trading/persistent-paper-service");
+const { createDemoQuoteProvider } = require("../trading/demo-quote-provider");
 
 function fakeStore() {
   let account = createAccount();
@@ -40,25 +41,35 @@ function fakeStore() {
   };
 }
 
+function serviceFor(store, options = {}) {
+  return createPersistentPaperService({
+    store,
+    quoteProvider: options.quoteProvider || createDemoQuoteProvider({ now: () => 1760000000000 }),
+    engineOptions: { nowMs: 1760000000000, slippageBps: 5, feeBps: 5 }
+  });
+}
+
 test("persistent service loads the server account without creating a local fallback", async () => {
   const store = fakeStore();
-  const service = createPersistentPaperService({ store });
-  const result = await service.readPaperAccount("user-1");
+  const result = await serviceFor(store).readPaperAccount("user-1");
   assert.equal(result.account.cash, 10000);
   assert.equal(result.persistence, "supabase");
   assert.equal(result.execution, "paper");
+  assert.equal(result.marketDataMode, "simulated_demo");
   assert.equal(result.stateVersion, 0);
 });
 
-test("paper orders persist an idempotency key and balanced trade/fee ledger entries", async () => {
+test("persistent paper orders pass through the risk engine and persist balanced ledger entries", async () => {
   const store = fakeStore();
-  const service = createPersistentPaperService({ store });
+  const service = serviceFor(store);
   const input = { symbol: "AAPL", side: "buy", quantity: 1, approved: true };
   const first = await service.executePaperOrder("user-1", input, "order-key-0001");
   const duplicate = await service.executePaperOrder("user-1", input, "order-key-0001");
 
   assert.equal(first.account.orders.length, 1);
   assert.equal(first.account.orders[0].idempotencyKey, "order-key-0001");
+  assert.equal(first.account.orders[0].quoteSource, "simulated_demo");
+  assert.equal(first.account.positions[0].quantity, 1);
   assert.equal(duplicate.duplicate, true);
   assert.equal(duplicate.account.orders.length, 1);
   assert.equal(store.commits.length, 1);
@@ -67,22 +78,66 @@ test("paper orders persist an idempotency key and balanced trade/fee ledger entr
   assert.ok(Math.abs(ledgerDelta - Number((first.account.cash - 10000).toFixed(8))) < 1e-8);
 });
 
-test("manual approval and emergency stop remain enforced by the paper portfolio engine", async () => {
-  const service = createPersistentPaperService({ store: fakeStore() });
+test("manual approval, auto-paper mode and emergency stop are enforced by the risk engine", async () => {
+  const store = fakeStore();
+  const service = serviceFor(store);
   await assert.rejects(
     service.executePaperOrder("user-1", { symbol: "AAPL", side: "buy", quantity: 1 }, "manual-key-0001"),
-    /اعتماد/
+    error => error.code === "APPROVAL_REQUIRED"
   );
+  await service.setPaperMode("user-1", "auto_paper");
+  const automatic = await service.executePaperOrder(
+    "user-1", { symbol: "AAPL", side: "buy", quantity: 1 }, "auto-paper-key-01"
+  );
+  assert.equal(automatic.account.orders.length, 1);
   await service.setEmergencyStop("user-1", true);
   await assert.rejects(
-    service.executePaperOrder("user-1", { symbol: "AAPL", side: "buy", quantity: 1, approved: true }, "stopped-key-001"),
-    /الطوارئ/
+    service.executePaperOrder("user-1", { symbol: "AAPL", side: "buy", quantity: 1 }, "stopped-key-001"),
+    error => error.code === "EMERGENCY_STOP"
+  );
+});
+
+test("risk engine rejects oversized orders, short selling and unsupported symbols", async () => {
+  const service = serviceFor(fakeStore());
+  await assert.rejects(
+    service.executePaperOrder("user-1", { symbol: "AAPL", side: "buy", quantity: 10, approved: true }, "large-order-001"),
+    error => error.code === "ORDER_LIMIT_EXCEEDED"
+  );
+  await assert.rejects(
+    service.executePaperOrder("user-1", { symbol: "AAPL", side: "sell", quantity: 1, approved: true }, "short-order-001"),
+    error => error.code === "SHORT_SELL_DISABLED"
+  );
+  await assert.rejects(
+    service.executePaperOrder("user-1", { symbol: "UNKNOWN", side: "buy", quantity: 1, approved: true }, "unknown-symbol-01"),
+    error => error.code === "QUOTE_UNAVAILABLE"
+  );
+});
+
+test("stale and non-demo quote sources fail closed", async () => {
+  const staleProvider = createDemoQuoteProvider({ now: () => 1000 });
+  const staleService = createPersistentPaperService({
+    store: fakeStore(), quoteProvider: staleProvider,
+    engineOptions: { nowMs: 100000, maxQuoteAgeMs: 1000 }
+  });
+  await assert.rejects(
+    staleService.executePaperOrder("user-1", { symbol: "AAPL", side: "buy", quantity: 1, approved: true }, "stale-quote-001"),
+    error => error.code === "STALE_QUOTE"
+  );
+
+  const untrustedService = createPersistentPaperService({
+    store: fakeStore(),
+    quoteProvider: { getQuote: async () => ({ bid: 10, ask: 10, timestamp: 1760000000000, assetClass: "equity" }) },
+    engineOptions: { nowMs: 1760000000000 }
+  });
+  await assert.rejects(
+    untrustedService.executePaperOrder("user-1", { symbol: "AAPL", side: "buy", quantity: 1, approved: true }, "untrusted-quote-01"),
+    error => error.code === "QUOTE_UNAVAILABLE"
   );
 });
 
 test("mode changes and emergency stop use versioned persistent commits", async () => {
   const store = fakeStore();
-  const service = createPersistentPaperService({ store });
+  const service = serviceFor(store);
   const changed = await service.setPaperMode("user-1", "auto_paper");
   const stopped = await service.setEmergencyStop("user-1", true);
   assert.equal(changed.account.mode, "auto_paper");
@@ -93,8 +148,7 @@ test("mode changes and emergency stop use versioned persistent commits", async (
 test("optimistic conflicts reload state and retry instead of overwriting concurrent changes", async () => {
   const store = fakeStore();
   store.setForceConflict(true);
-  const service = createPersistentPaperService({ store });
-  const result = await service.setPaperMode("user-1", "auto_paper");
+  const result = await serviceFor(store).setPaperMode("user-1", "auto_paper");
   assert.equal(result.account.mode, "auto_paper");
   assert.equal(result.stateVersion, 2);
 });
