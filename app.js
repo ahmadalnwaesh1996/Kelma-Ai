@@ -11664,6 +11664,7 @@ function renderApp() {
     ${content}
     ${renderSidebar()}
   `;
+  if (page === 'trading') updateTradingQuote();
   if (page === 'developer') setDeveloperSection(developerActiveSection);
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
   if (page === 'developer' && isDeveloperAdmin && developerPanelToken && !developerFeedback && !developerFeedbackLoading) loadDeveloperFeedback();
