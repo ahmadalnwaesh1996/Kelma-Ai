@@ -14,6 +14,8 @@ create table if not exists private.trading_accounts (
   currency text not null default 'USD' check (currency = 'USD'),
   initial_cash numeric(20, 8) not null default 10000 check (initial_cash = 10000),
   cash_balance numeric(20, 8) not null default 10000 check (cash_balance >= 0),
+  account_state jsonb not null default '{"version":1,"initialCash":10000,"cash":10000,"positions":[],"orders":[],"mode":"manual","emergencyStop":false}'::jsonb,
+  state_version bigint not null default 0 check (state_version >= 0),
   status text not null default 'active' check (status in ('active', 'paused', 'closed')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -32,7 +34,7 @@ create table if not exists private.trading_ledger (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references private.trading_accounts(id) on delete restrict,
   entry_type text not null
-    check (entry_type in ('initial_funding', 'trade_debit', 'trade_credit', 'fee', 'adjustment')),
+    check (entry_type in ('initial_funding', 'trade_debit', 'trade_credit', 'fee', 'adjustment', 'reset')),
   amount numeric(20, 8) not null check (amount <> 0 or entry_type = 'reset'),
   balance_after numeric(20, 8) not null check (balance_after >= 0),
   reference_type text,
@@ -48,6 +50,7 @@ create table if not exists private.trading_orders (
   account_id uuid not null references private.trading_accounts(id) on delete restrict,
   idempotency_key text not null check (length(idempotency_key) between 8 and 128),
   symbol text not null check (length(symbol) between 1 and 32),
+  name text,
   asset_class text not null
     check (asset_class in ('equity', 'forex', 'crypto', 'commodity', 'index', 'future', 'option')),
   side text not null check (side in ('buy', 'sell')),
@@ -61,6 +64,12 @@ create table if not exists private.trading_orders (
   submitted_at timestamptz not null default now(),
   completed_at timestamptz,
   rejection_reason text,
+  fill_price numeric(20, 8),
+  notional numeric(24, 8),
+  fee numeric(20, 8) not null default 0 check (fee >= 0),
+  realized_pnl numeric(20, 8) not null default 0,
+  quote_timestamp timestamptz,
+  execution text not null default 'paper' check (execution = 'paper'),
   metadata jsonb not null default '{}'::jsonb,
   unique (account_id, idempotency_key),
   check ((order_type = 'limit' and limit_price > 0) or (order_type = 'market' and limit_price is null))
@@ -70,6 +79,7 @@ create table if not exists private.trading_positions (
   id uuid primary key default gen_random_uuid(),
   account_id uuid not null references private.trading_accounts(id) on delete restrict,
   symbol text not null check (length(symbol) between 1 and 32),
+  name text,
   asset_class text not null
     check (asset_class in ('equity', 'forex', 'crypto', 'commodity', 'index', 'future', 'option')),
   quantity numeric(24, 10) not null check (quantity > 0),
