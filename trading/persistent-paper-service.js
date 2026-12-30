@@ -2,7 +2,7 @@
 
 const { createAccount, snapshot } = require("./paper-portfolio");
 const { evaluatePaperOrder } = require("./paper-engine");
-const { createDemoQuoteProvider } = require("./demo-quote-provider");
+const { createMarketDataProvider } = require("./market-data-provider");
 
 class PaperStateConflictError extends Error {
   constructor() {
@@ -20,7 +20,7 @@ function money(value) {
 function createPersistentPaperService(options = {}) {
   const store = options.store;
   const makeId = options.makeId || (() => require("crypto").randomUUID());
-  const quoteProvider = options.quoteProvider || createDemoQuoteProvider();
+  const quoteProvider = options.quoteProvider || createMarketDataProvider();
   const engineOptions = options.engineOptions || {};
   if (!store || typeof store.readPaperAccount !== "function" ||
       typeof store.commitPaperState !== "function") {
@@ -147,15 +147,17 @@ function createPersistentPaperService(options = {}) {
         error.status = 503;
         throw error;
       }
-      const quotes = await quoteProvider.listQuotes();
+      const market = await quoteProvider.listQuotes();
+      if (!Array.isArray(market)) return market;
       return {
         provider: "simulated_demo",
         label: "أسعار اصطناعية تجريبية",
         isLive: false,
-        quotes: quotes.filter(Boolean).map(quote => ({
+        providers: [{ id: "simulated_demo", status: "active", isLive: false }],
+        quotes: market.filter(Boolean).map(quote => ({
           symbol: quote.symbol, name: quote.name, assetClass: quote.assetClass,
           bid: quote.bid, ask: quote.ask, price: (quote.bid + quote.ask) / 2,
-          timestamp: quote.timestamp, source: quote.source, isDemo: quote.isDemo
+          timestamp: quote.timestamp, source: quote.source, isDemo: quote.isDemo === true
         }))
       };
     },
@@ -215,7 +217,9 @@ function createPersistentPaperService(options = {}) {
         if (alreadySaved) return response(current, true);
 
         const quote = await quoteProvider.getQuote(input.symbol);
-        if (!quote || quote.isDemo !== true || quote.source !== "simulated_demo") {
+        if (!quote || typeof quote.isDemo !== "boolean" || !quote.source ||
+            (quote.isDemo && quote.source !== "simulated_demo") ||
+            (!quote.isDemo && quote.source === "simulated_demo")) {
           const error = new Error("مصدر السعر التجريبي غير متاح أو غير معرّف بوضوح.");
           error.code = "QUOTE_UNAVAILABLE";
           error.status = 503;
