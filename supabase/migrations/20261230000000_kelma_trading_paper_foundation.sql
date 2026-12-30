@@ -118,6 +118,7 @@ revoke all on private.trading_signals from public, anon, authenticated;
 
 grant select, insert, update on private.trading_accounts to service_role;
 grant select, insert, update on private.trading_settings to service_role;
+revoke update, delete on private.trading_ledger from service_role;
 grant select, insert on private.trading_ledger to service_role;
 grant select, insert, update on private.trading_orders to service_role;
 grant select, insert, update, delete on private.trading_positions to service_role;
