@@ -93,7 +93,7 @@ test("persistent paper execution accepts only a valid server-side live quote and
   const order = result.account.orders[0];
   assert.equal(order.quoteSource, "binance_spot_rest");
   assert.equal(order.quoteVenue, "Binance Spot");
-  assert.equal(order.quoteCurrency, "USDT");
+  assert.equal(order.quoteCurrency, "USD");
   assert.equal(order.quoteTimestampKind, "received_at");
   assert.equal(result.marketDataMode, "mixed");
 });
