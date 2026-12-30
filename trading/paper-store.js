@@ -38,6 +38,23 @@ function readPaperAccount(userId) {
   };
 }
 
+function getMarketQuotes() {
+  const quotes = Object.keys(require("./demo-quote-provider").DEMO_INSTRUMENTS)
+    .map(symbol => quoteProvider.getQuoteSync(symbol))
+    .filter(Boolean)
+    .map(quote => ({
+      symbol: quote.symbol, name: quote.name, assetClass: quote.assetClass,
+      bid: quote.bid, ask: quote.ask, price: (quote.bid + quote.ask) / 2,
+      timestamp: quote.timestamp, source: quote.source, isDemo: quote.isDemo
+    }));
+  return {
+    provider: "simulated_demo",
+    label: "أسعار اصطناعية تجريبية",
+    isLive: false,
+    quotes
+  };
+}
+
 function setPaperMode(userId, mode) {
   if (!["manual", "auto_paper"].includes(mode)) {
     const error = new Error("وضع التشغيل غير صالح.");
@@ -197,6 +214,7 @@ function clearAllForTests() {
 
 module.exports = {
   readPaperAccount,
+  getMarketQuotes,
   setPaperMode,
   executePaperOrder,
   setEmergencyStop,
