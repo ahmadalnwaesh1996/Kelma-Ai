@@ -56,9 +56,10 @@ function createPersistentPaperService(options = {}) {
     for (let attempt = 0; attempt < 3; attempt++) {
       const current = await load(userId);
       const next = structuredClone(current.account);
-      const result = mutate(next, current);
-      const ledger = ledgerFactory(current.account, next, result);
-      const saved = await commit(userId, current, next, null, ledger);
+      const mutationResult = mutate(next, current);
+      const updated = mutationResult && typeof mutationResult === "object" ? mutationResult : next;
+      const ledger = ledgerFactory(current.account, updated, mutationResult);
+      const saved = await commit(userId, current, updated, null, ledger);
       if (saved?.conflict) continue;
       if (!saved?.ok) throw new Error("تعذر حفظ تغييرات محفظة التداول.");
       return response({ account: saved.account || next, stateVersion: saved.stateVersion });
