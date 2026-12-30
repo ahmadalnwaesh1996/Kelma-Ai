@@ -1,6 +1,8 @@
 "use strict";
 
-const { createAccount, snapshot, placeOrder } = require("./paper-portfolio");
+const { createAccount, snapshot } = require("./paper-portfolio");
+const { evaluatePaperOrder } = require("./paper-engine");
+const { createDemoQuoteProvider } = require("./demo-quote-provider");
 
 class PaperStateConflictError extends Error {
   constructor() {
@@ -11,12 +13,21 @@ class PaperStateConflictError extends Error {
   }
 }
 
+function money(value) {
+  return Math.round((Number(value) + Number.EPSILON) * 1e8) / 1e8;
+}
+
 function createPersistentPaperService(options = {}) {
   const store = options.store;
   const makeId = options.makeId || (() => require("crypto").randomUUID());
+  const quoteProvider = options.quoteProvider || createDemoQuoteProvider();
+  const engineOptions = options.engineOptions || {};
   if (!store || typeof store.readPaperAccount !== "function" ||
       typeof store.commitPaperState !== "function") {
     throw new TypeError("A persistent paper store is required.");
+  }
+  if (!quoteProvider || typeof quoteProvider.getQuote !== "function") {
+    throw new TypeError("A server-side quote provider is required.");
   }
 
   function response(payload, duplicate = false) {
@@ -29,6 +40,7 @@ function createPersistentPaperService(options = {}) {
       summary: snapshot(account),
       execution: "paper",
       persistence: "supabase",
+      marketDataMode: "simulated_demo",
       stateVersion: payload.stateVersion,
       duplicate
     };
@@ -67,6 +79,62 @@ function createPersistentPaperService(options = {}) {
     throw new PaperStateConflictError();
   }
 
+  function applyFill(account, input, quote, fill) {
+    const position = (account.positions || []).find(item =>
+      item.symbol === fill.symbol && item.assetClass === fill.assetClass
+    );
+    const held = position ? Number(position.quantity) : 0;
+    let realizedPnl = 0;
+
+    if (fill.side === "buy") {
+      const nextQuantity = money(held + fill.quantity);
+      const averagePrice = held > 0
+        ? money(((Number(position.averagePrice) * held) + fill.fillPrice * fill.quantity) / nextQuantity)
+        : fill.fillPrice;
+      if (position) {
+        position.quantity = nextQuantity;
+        position.averagePrice = averagePrice;
+      } else {
+        account.positions.push({
+          symbol: fill.symbol,
+          name: quote.name,
+          assetClass: fill.assetClass,
+          quantity: nextQuantity,
+          averagePrice
+        });
+      }
+    } else {
+      realizedPnl = money((fill.fillPrice - Number(position.averagePrice)) * fill.quantity - fill.fee);
+      position.quantity = money(held - fill.quantity);
+      if (position.quantity <= 0.00000001) {
+        account.positions = account.positions.filter(item => item !== position);
+      }
+    }
+
+    account.cash = money(Number(account.cash) + fill.cashDelta);
+    const order = {
+      id: "P-" + makeId(),
+      symbol: fill.symbol,
+      name: quote.name,
+      assetClass: fill.assetClass,
+      side: fill.side,
+      quantity: fill.quantity,
+      price: fill.fillPrice,
+      notional: fill.notional,
+      fee: fill.fee,
+      status: "filled",
+      execution: "paper",
+      orderType: "market",
+      createdAt: new Date().toISOString(),
+      realizedPnl,
+      quoteTimestamp: fill.quoteTimestamp,
+      quoteSource: quote.source,
+      mode: account.mode
+    };
+    account.orders = [order, ...(account.orders || [])].slice(0, 100);
+    return order;
+  }
+
   return Object.freeze({
     async readPaperAccount(userId) {
       return response(await load(userId));
@@ -96,9 +164,9 @@ function createPersistentPaperService(options = {}) {
       return updateAccount(
         userId,
         () => createAccount(),
-        (before, after) => [{
+        (before) => [{
           entryType: "reset",
-          amount: Number((10000 - Number(before.cash)).toFixed(8)),
+          amount: money(10000 - Number(before.cash)),
           balanceAfter: 10000,
           idempotencyKey: "reset-" + makeId(),
           metadata: { positionsCleared: (before.positions || []).length, ordersRetainedInHistory: true }
@@ -114,35 +182,73 @@ function createPersistentPaperService(options = {}) {
         error.status = 400;
         throw error;
       }
+      if (!input || typeof input !== "object") {
+        const error = new Error("بيانات الأمر غير صالحة.");
+        error.code = "INVALID_ORDER";
+        error.status = 400;
+        throw error;
+      }
 
       for (let attempt = 0; attempt < 3; attempt++) {
         const current = await load(userId);
         const alreadySaved = (current.account.orders || []).find(order => order.idempotencyKey === key);
         if (alreadySaved) return response(current, true);
 
-        const next = structuredClone(current.account);
-        const result = placeOrder(next, input);
-        const order = {
-          ...result.order,
-          idempotencyKey: key,
-          mode: next.mode
-        };
-        next.orders = next.orders.map(item => item.id === order.id ? order : item);
+        const quote = await quoteProvider.getQuote(input.symbol);
+        if (!quote || quote.isDemo !== true || quote.source !== "simulated_demo") {
+          const error = new Error("مصدر السعر التجريبي غير متاح أو غير معرّف بوضوح.");
+          error.code = "QUOTE_UNAVAILABLE";
+          error.status = 503;
+          throw error;
+        }
 
-        const beforeCash = Number(current.account.cash);
-        const tradeBalance = input.side === "buy"
-          ? beforeCash - Number(order.notional)
-          : beforeCash + Number(order.notional);
+        const next = structuredClone(current.account);
+        const fill = evaluatePaperOrder({
+          symbol: input.symbol,
+          assetClass: quote.assetClass,
+          side: input.side,
+          quantity: input.quantity,
+          orderType: "market",
+          approved: input.approved === true,
+          quote
+        }, {
+          ...engineOptions,
+          operatingMode: next.mode || "manual",
+          emergencyStop: next.emergencyStop === true,
+          account: {
+            cashBalance: Number(next.cash),
+            positions: (next.positions || []).map(position => ({
+              symbol: position.symbol,
+              assetClass: position.assetClass,
+              quantity: Number(position.quantity),
+              averageEntryPrice: Number(position.averagePrice),
+              markPrice: Number(position.averagePrice)
+            })),
+            dailyPnlPct: Number.isFinite(next.dailyPnlPct) ? next.dailyPnlPct : 0
+          }
+        });
+
+        if (fill.status !== "filled") {
+          const error = new Error("هذا النوع من الأوامر غير مدعوم في مسار الحفظ الدائم حالياً.");
+          error.code = "ORDER_NOT_EXECUTABLE";
+          error.status = 422;
+          throw error;
+        }
+
+        const order = applyFill(next, input, quote, fill);
+        order.idempotencyKey = key;
+        const tradeAmount = input.side === "buy" ? -Number(fill.notional) : Number(fill.notional);
+        const tradeBalance = money(Number(current.account.cash) + tradeAmount);
         const ledgerEntries = [
           {
             entryType: input.side === "buy" ? "trade_debit" : "trade_credit",
-            amount: input.side === "buy" ? -Number(order.notional) : Number(order.notional),
-            balanceAfter: Number(tradeBalance.toFixed(8)),
+            amount: tradeAmount,
+            balanceAfter: tradeBalance,
             idempotencyKey: key + ":trade"
           },
           {
             entryType: "fee",
-            amount: -Number(order.fee),
+            amount: -Number(fill.fee),
             balanceAfter: Number(next.cash),
             idempotencyKey: key + ":fee"
           }
