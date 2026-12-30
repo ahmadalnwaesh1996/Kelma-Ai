@@ -64,8 +64,9 @@ test("persistent service returns the same clearly labeled server-side demo quote
   assert.equal(market.provider, "simulated_demo");
   assert.equal(market.isLive, false);
   assert.equal(market.label, "أسعار اصطناعية تجريبية");
-  assert.equal(market.quotes.length, 10);
+  assert.equal(market.quotes.length, 12);
   assert.equal(market.quotes.find(item => item.symbol === "AAPL").price, 189.4);
+  assert.equal(market.quotes.find(item => item.symbol === "BTCUSDT").isDemo, true);
 });
 
 test("persistent paper orders pass through the risk engine and persist balanced ledger entries", async () => {
