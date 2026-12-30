@@ -59,6 +59,15 @@ test("persistent service loads the server account without creating a local fallb
   assert.equal(result.stateVersion, 0);
 });
 
+test("persistent service returns the same clearly labeled server-side demo quote catalogue", async () => {
+  const market = await serviceFor(fakeStore()).getMarketQuotes();
+  assert.equal(market.provider, "simulated_demo");
+  assert.equal(market.isLive, false);
+  assert.equal(market.label, "أسعار اصطناعية تجريبية");
+  assert.equal(market.quotes.length, 10);
+  assert.equal(market.quotes.find(item => item.symbol === "AAPL").price, 189.4);
+});
+
 test("persistent paper orders pass through the risk engine and persist balanced ledger entries", async () => {
   const store = fakeStore();
   const service = serviceFor(store);
