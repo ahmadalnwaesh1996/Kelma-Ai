@@ -11595,7 +11595,10 @@ function renderApp() {
       break;
 
     case 'trading':
-      content = renderTradingPage();
+      if (typeof window.renderTradingPage !== 'function') {
+        throw new Error('تعذر تحميل واجهة مركز التداول: الدالة window.renderTradingPage غير متاحة. تحقق من تحميل trading/trading-center.js.');
+      }
+      content = window.renderTradingPage();
       break;
 
     case 'history':
