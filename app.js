@@ -11664,7 +11664,10 @@ function renderApp() {
     ${content}
     ${renderSidebar()}
   `;
-  if (page === 'trading') updateTradingQuote();
+  if (page === 'trading') {
+    updateTradingQuote();
+    if (typeof window.loadTradingAccount === 'function') window.loadTradingAccount();
+  }
   if (page === 'developer') setDeveloperSection(developerActiveSection);
   if (page === 'developer' && isDeveloperAdmin && !developerDiagnostics && !developerDiagnosticsLoading) loadDeveloperDiagnostics();
   if (page === 'developer' && isDeveloperAdmin && developerPanelToken && !developerFeedback && !developerFeedbackLoading) loadDeveloperFeedback();
