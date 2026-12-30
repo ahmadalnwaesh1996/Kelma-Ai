@@ -102,10 +102,10 @@ test("persistent RPC columns exist on the normalized tables they read and write"
   for (const column of ["name", "fill_price", "notional", "fee", "realized_pnl", "quote_timestamp", "execution"]) {
     assert.match(sql, new RegExp("\\b" + column + "\\b", "i"));
   }
-  assert.match(sql, /name text,[\\s\\S]*?average_entry_price numeric/i);
+  assert.match(sql, /name text,[\s\S]*?average_entry_price numeric/i);
 });
 
 test("reset ledger entries are allowed by both the type and amount constraints", () => {
-  assert.match(sql, /entry_type in \\([^)]*'reset'[^)]*\\)/i);
+  assert.match(sql, /entry_type in \([^)]*'reset'[^)]*\)/i);
   assert.match(sql, /amount <> 0 or entry_type = 'reset'/i);
 });
