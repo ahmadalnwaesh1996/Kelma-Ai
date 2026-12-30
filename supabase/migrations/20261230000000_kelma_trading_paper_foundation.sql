@@ -268,6 +268,9 @@ declare
   v_item jsonb;
   v_order_id uuid;
   v_order_key text;
+  v_previous_cash numeric(20, 8);
+  v_ledger_delta numeric(20, 8);
+  v_ledger_count integer;
 begin
   if p_user_id is null or p_expected_version is null
      or jsonb_typeof(p_state) <> 'object'
@@ -282,8 +285,8 @@ begin
     raise exception 'order_idempotency_key_required' using errcode = '22023';
   end if;
 
-  select id, state_version
-    into v_account_id, v_version
+  select id, state_version, cash_balance
+    into v_account_id, v_version, v_previous_cash
   from private.trading_accounts
   where user_id = p_user_id
   for update;
@@ -323,6 +326,38 @@ begin
 
   v_mode := p_state->>'mode';
   v_emergency_stop := (p_state->>'emergencyStop')::boolean;
+
+  select count(*), coalesce(sum((entry.value->>'amount')::numeric), 0)
+    into v_ledger_count, v_ledger_delta
+  from jsonb_array_elements(coalesce(p_ledger_entries, '[]'::jsonb)) as entry(value);
+
+  if round(v_ledger_delta, 8) <>
+     round((p_state->>'cash')::numeric - v_previous_cash, 8) then
+    raise exception 'paper_ledger_cash_delta_mismatch' using errcode = '22023';
+  end if;
+
+  if v_ledger_count > 0 and
+     round((p_ledger_entries -> (v_ledger_count - 1) ->> 'balanceAfter')::numeric, 8) <>
+     round((p_state->>'cash')::numeric, 8) then
+    raise exception 'paper_ledger_final_balance_mismatch' using errcode = '22023';
+  end if;
+
+  if p_order is not null and (
+    v_ledger_count <> 2
+    or not exists (
+      select 1
+      from jsonb_array_elements(p_ledger_entries) as entry(value)
+      where entry.value->>'entryType' = 'fee'
+    )
+    or not exists (
+      select 1
+      from jsonb_array_elements(p_ledger_entries) as entry(value)
+      where entry.value->>'entryType' =
+        case when p_order->>'side' = 'buy' then 'trade_debit' else 'trade_credit' end
+    )
+  ) then
+    raise exception 'paper_order_ledger_incomplete' using errcode = '22023';
+  end if;
 
   update private.trading_accounts
   set cash_balance = (p_state->>'cash')::numeric,
