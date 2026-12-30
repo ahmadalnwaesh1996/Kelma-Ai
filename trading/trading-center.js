@@ -1,27 +1,58 @@
 "use strict";
 
 (function () {
-  const STORAGE_PREFIX = "kelma_trading_paper_v1:";
   const money = value => new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }).format(Number(value) || 0);
   const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-  const userKey = () => {
-    const id = window.currentSession?.user?.id || window.currentSession?.id || "signed-in";
-    return STORAGE_PREFIX + String(id).replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 80);
-  };
-  function loadAccount() {
-    try {
-      const raw = localStorage.getItem(userKey());
-      if (!raw) return KelmaPaperPortfolio.createAccount();
-      const parsed = JSON.parse(raw);
-      if (!parsed || parsed.version !== 1 || parsed.initialCash !== 10000 || !Array.isArray(parsed.positions) || !Array.isArray(parsed.orders)) return KelmaPaperPortfolio.createAccount();
-      return parsed;
-    } catch (_) { return KelmaPaperPortfolio.createAccount(); }
+  let serverAccount = null;
+  let serverSummary = null;
+  let serverUserId = null;
+  let serverLoading = false;
+  let serverError = "";
+  let serverNotice = "";
+  let orderSubmitting = false;
+  function loadAccount() { return serverAccount || KelmaPaperPortfolio.createAccount(); }
+  function saveAccount(account) { serverAccount = account; }
+  function showTradingPage() { if (typeof render === "function" && window.page === "trading") render(); }
+  async function tradingApi(path, method = "GET", body = null, extraHeaders = {}) {
+    const headers = await getApiAuthHeaders({ ...extraHeaders, ...(body ? { "Content-Type": "application/json" } : {}) });
+    if (!headers.Authorization) throw new Error("يتطلب مركز التداول تسجيل الدخول بحساب Kelma AI.");
+    const response = await fetch(API_URL + path, {
+      method, headers, cache: "no-store",
+      ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(result.error || "تعذر الاتصال بخادم التداول التجريبي.");
+    return result;
   }
-  function saveAccount(account) { localStorage.setItem(userKey(), JSON.stringify(account)); }
+  window.loadTradingAccount = async function (force = false) {
+    const userId = currentSession?.user?.id || null;
+    if (!userId) {
+      serverAccount = null; serverSummary = null; serverUserId = null;
+      serverError = "سجّل الدخول أولاً لفتح محفظة التداول التجريبية الخاصة بحسابك.";
+      return;
+    }
+    if (serverLoading || (!force && serverUserId === userId && serverAccount)) return;
+    serverLoading = true; serverError = ""; serverNotice = "";
+    showTradingPage();
+    try {
+      const result = await tradingApi("/api/trading/paper");
+      if (currentSession?.user?.id !== userId) return;
+      serverAccount = result.account;
+      serverSummary = result.summary;
+      serverUserId = userId;
+      serverError = "";
+    } catch (error) {
+      serverAccount = null; serverSummary = null; serverUserId = userId;
+      serverError = error.message || "تعذر تحميل المحفظة التجريبية.";
+    } finally {
+      serverLoading = false;
+      showTradingPage();
+    }
+  };
   function fmtChange(value) { return (value > 0 ? "+" : "") + Number(value).toFixed(2) + "%"; }
   function renderTradingPage() {
     const account = loadAccount();
-    const summary = KelmaPaperPortfolio.snapshot(account);
+    const summary = serverSummary || KelmaPaperPortfolio.snapshot(account);
     const quoteRows = KelmaPaperPortfolio.QUOTES.map(item => `
       <button class="ktr-market-row" type="button" onclick="selectTradingAsset('${item.symbol}')">
         <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
@@ -38,7 +69,7 @@
           <div><span class="ktr-eyebrow">KELMA AI · PAPER MARKETS</span><h1>Kelma AI Trading</h1><p>مركز التداول الذكي · بيئة محاكاة تعليمية</p></div>
           <span class="ktr-live-state"><i></i> محاكاة فقط</span>
         </header>
-        <div class="ktr-notice"><b>وضع تجريبي محلي</b><span>الأسعار المعروضة افتراضية للعرض وليست أسعار سوق مباشرة. لا يوجد اتصال بوسيط أو تداول حقيقي.</span></div>
+        <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "وضع تجريبي على الخادم"}</b><span>${escapeHtml(serverError || "الأسعار المعروضة افتراضية وليست أسعار سوق مباشرة. المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط أو تداول حقيقي.")}</span></div>
         <section class="ktr-metrics">
           <article><small>قيمة المحفظة</small><strong>${money(summary.equity)}</strong><em>الرصيد الافتتاحي ${money(10000)}</em></article>
           <article><small>الرصيد النقدي</small><strong>${money(summary.cash)}</strong><em>متاح للأوامر التجريبية</em></article>
@@ -50,7 +81,7 @@
             <div class="ktr-panel-head"><div><h2>تنفيذ أمر تجريبي</h2><p>الموافقة اليدوية هي الوضع الافتراضي</p></div><span class="ktr-pill">PAPER</span></div>
             <div class="ktr-mode-switch">
               <button type="button" class="${account.mode === "manual" ? "active" : ""}" onclick="setTradingMode('manual')">مساعد ذكي · موافقة يدوية</button>
-              <button type="button" class="${account.mode === "auto_paper" ? "active" : ""}" onclick="setTradingMode('auto_paper')">تلقائي تجريبي</button>
+              <button type="button" class="${account.mode === "auto_paper" ? "active" : ""}" onclick="setTradingMode('auto_paper')" ${!serverAccount || serverLoading ? "disabled" : ""}>تلقائي تجريبي</button>
             </div>
             <form class="ktr-order-form" onsubmit="submitPaperTradingOrder(event)">
               <label>الأصل<select id="ktr-symbol" name="symbol" onchange="updateTradingQuote()">${KelmaPaperPortfolio.QUOTES.map(q => `<option value="${q.symbol}">${q.symbol} — ${q.name}</option>`).join("")}</select></label>
@@ -58,8 +89,8 @@
               <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked><span>شراء</span></label><label><input type="radio" name="side" value="sell"><span>بيع</span></label></div>
               <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" required></label>
               <label class="ktr-approve-check"><input type="checkbox" name="approved" ${account.mode === "manual" ? "checked" : ""}><span>${account.mode === "manual" ? "أوافق على تنفيذ هذا الأمر التجريبي" : "تأكيد تشغيل المحاكاة التلقائية"}</span></label>
-              <button class="ktr-submit" type="submit" ${account.emergencyStop ? "disabled" : ""}>تنفيذ في المحاكاة فقط</button>
-              <p class="ktr-form-feedback" id="ktr-feedback" role="status"></p>
+              <button class="ktr-submit" type="submit" ${account.emergencyStop || !serverAccount || serverLoading || orderSubmitting ? "disabled" : ""}>${orderSubmitting ? "جارٍ التنفيذ..." : "تنفيذ في المحاكاة فقط"}</button>
+              <p class="ktr-form-feedback" id="ktr-feedback" role="status">${escapeHtml(serverNotice || serverError || (serverLoading ? "جارٍ الاتصال بالخادم..." : ""))}</p>
             </form>
             <div class="ktr-risk-note"><b>ضوابط النموذج</b><span>حد الأمر 5% من المحفظة · حد المركز 20% · رسوم وانزلاق افتراضيان · البيع على المكشوف معطّل.</span></div>
           </section>
@@ -87,37 +118,51 @@
     const host = document.getElementById("ktr-selected-quote");
     if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small class="' + (quote.changePct >= 0 ? "positive" : "negative") + '">' + fmtChange(quote.changePct) + ' · سعر عرض افتراضي</small>';
   };
-  window.setTradingMode = function (mode) {
-    const account = loadAccount();
-    if (!["manual", "auto_paper"].includes(mode)) return;
-    account.mode = mode; saveAccount(account); render();
+  window.setTradingMode = async function (mode) {
+    if (!serverAccount || !["manual", "auto_paper"].includes(mode)) return;
+    try {
+      const result = await tradingApi("/api/trading/paper/mode", "PATCH", { mode });
+      serverAccount = result.account; serverSummary = result.summary;
+      serverNotice = mode === "manual" ? "تم تفعيل الموافقة اليدوية." : "تم تفعيل المحاكاة التلقائية ضمن حدود المخاطر.";
+      serverError = ""; showTradingPage();
+    } catch (error) { serverNotice = error.message; showTradingPage(); }
   };
-  window.submitPaperTradingOrder = function (event) {
+  window.submitPaperTradingOrder = async function (event) {
     event.preventDefault();
+    if (!serverAccount || orderSubmitting) return;
     const form = event.currentTarget;
     const data = new FormData(form);
-    const account = loadAccount();
+    orderSubmitting = true; serverNotice = ""; showTradingPage();
     try {
-      const result = KelmaPaperPortfolio.placeOrder(account, {
+      const key = (window.crypto?.randomUUID?.() || ("paper-" + Date.now() + "-" + Math.random().toString(36).slice(2)));
+      const result = await tradingApi("/api/trading/paper/orders", "POST", {
         symbol: data.get("symbol"), side: data.get("side"),
         quantity: data.get("quantity"), approved: data.get("approved") === "on"
-      });
-      saveAccount(result.account);
-      render();
-      const feedback = document.getElementById("ktr-feedback");
-      if (feedback) feedback.textContent = "تم تسجيل أمر تجريبي فقط: " + result.order.side + " " + result.order.quantity + " " + result.order.symbol + " بسعر " + money(result.order.price) + ".";
-    } catch (error) {
-      const feedback = document.getElementById("ktr-feedback");
-      if (feedback) feedback.textContent = error.message || "تعذر تنفيذ المحاكاة.";
-    }
+      }, { "Idempotency-Key": key });
+      serverAccount = result.account; serverSummary = result.summary;
+      serverNotice = result.duplicate ? "تم التعرف على طلب مكرر ولم تتم إعادة تنفيذه." :
+        "تم تنفيذ أمر تجريبي فقط: " + result.order.side + " " + result.order.quantity + " " + result.order.symbol + " بسعر " + money(result.order.price) + ".";
+      serverError = "";
+    } catch (error) { serverNotice = error.message || "تعذر تنفيذ المحاكاة."; }
+    finally { orderSubmitting = false; showTradingPage(); }
   };
-  window.resetPaperTrading = function () {
-    if (!window.confirm("سيتم حذف سجل ومراكز المحاكاة المحلية وإعادة الرصيد إلى 10,000 دولار. هل تريد المتابعة؟")) return;
-    saveAccount(KelmaPaperPortfolio.createAccount()); render();
+  window.resetPaperTrading = async function () {
+    if (!serverAccount || !window.confirm("سيتم حذف سجل ومراكز المحاكاة وإعادة الرصيد إلى 10,000 دولار. هل تريد المتابعة؟")) return;
+    try {
+      const result = await tradingApi("/api/trading/paper/reset", "POST", {});
+      serverAccount = result.account; serverSummary = result.summary;
+      serverNotice = "تمت إعادة ضبط المحفظة التجريبية على الخادم.";
+    } catch (error) { serverNotice = error.message; }
+    showTradingPage();
   };
-  window.toggleTradingEmergencyStop = function () {
-    const account = loadAccount(); account.emergencyStop = !account.emergencyStop;
-    saveAccount(account); render();
+  window.toggleTradingEmergencyStop = async function () {
+    if (!serverAccount) return;
+    try {
+      const result = await tradingApi("/api/trading/paper/emergency-stop", "PATCH", { enabled: !serverAccount.emergencyStop });
+      serverAccount = result.account; serverSummary = result.summary;
+      serverNotice = serverAccount.emergencyStop ? "تم تفعيل إيقاف الطوارئ." : "تم إلغاء إيقاف الطوارئ.";
+    } catch (error) { serverNotice = error.message; }
+    showTradingPage();
   };
   document.addEventListener("DOMContentLoaded", function () {
     if (window.page === "trading") updateTradingQuote();
