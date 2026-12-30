@@ -120,7 +120,7 @@ grant select, insert, update on private.trading_accounts to service_role;
 grant select, insert, update on private.trading_settings to service_role;
 grant select, insert on private.trading_ledger to service_role;
 grant select, insert, update on private.trading_orders to service_role;
-grant select, insert, update on private.trading_positions to service_role;
+grant select, insert, update, delete on private.trading_positions to service_role;
 grant select, insert on private.trading_signals to service_role;
 
 comment on schema private is
@@ -131,3 +131,242 @@ comment on table private.trading_ledger is
   'Append-only from application privileges: service_role receives no UPDATE or DELETE grant.';
 comment on table private.trading_signals is
   'AI-generated analysis records only; signals are not executable broker orders.';
+
+
+-- The canonical JSON state is committed together with the normalized order,
+-- ledger, and position rows in one Postgres transaction.
+create or replace function public.kelma_paper_load_account(p_user_id uuid)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_account_id uuid;
+  v_state jsonb;
+  v_version bigint;
+  v_mode text;
+  v_emergency_stop boolean;
+begin
+  if p_user_id is null then
+    raise exception 'user_id_required' using errcode = '22023';
+  end if;
+
+  insert into private.trading_accounts (user_id)
+  values (p_user_id)
+  on conflict (user_id) do nothing;
+
+  select id, account_state, state_version
+    into v_account_id, v_state, v_version
+  from private.trading_accounts
+  where user_id = p_user_id
+  for update;
+
+  insert into private.trading_settings (account_id)
+  values (v_account_id)
+  on conflict (account_id) do nothing;
+
+  select operating_mode, emergency_stop
+    into v_mode, v_emergency_stop
+  from private.trading_settings
+  where account_id = v_account_id;
+
+  insert into private.trading_ledger (
+    account_id, entry_type, amount, balance_after, idempotency_key, metadata
+  )
+  values (
+    v_account_id, 'initial_funding', 10000, 10000,
+    'initial-funding-v1', jsonb_build_object('currency', 'USD')
+  )
+  on conflict (account_id, idempotency_key) do nothing;
+
+  v_state := jsonb_set(
+    jsonb_set(v_state, '{mode}', to_jsonb(v_mode), true),
+    '{emergencyStop}', to_jsonb(v_emergency_stop), true
+  );
+
+  return jsonb_build_object(
+    'accountId', v_account_id,
+    'account', v_state,
+    'stateVersion', v_version,
+    'execution', 'paper',
+    'persistence', 'supabase'
+  );
+end;
+$function$;
+
+create or replace function public.kelma_paper_commit_state(
+  p_user_id uuid,
+  p_expected_version bigint,
+  p_state jsonb,
+  p_order jsonb default null,
+  p_ledger_entries jsonb default '[]'::jsonb
+)
+returns jsonb
+language plpgsql
+security invoker
+set search_path = ''
+as $function$
+declare
+  v_account_id uuid;
+  v_version bigint;
+  v_existing_order_id uuid;
+  v_mode text;
+  v_emergency_stop boolean;
+  v_item jsonb;
+  v_order_id uuid;
+  v_order_key text;
+begin
+  if p_user_id is null or p_expected_version is null
+     or jsonb_typeof(p_state) <> 'object'
+     or jsonb_typeof(coalesce(p_ledger_entries, '[]'::jsonb)) <> 'array'
+     or jsonb_typeof(coalesce(p_state->'positions', '[]'::jsonb)) <> 'array'
+     or jsonb_typeof(coalesce(p_state->'orders', '[]'::jsonb)) <> 'array' then
+    raise exception 'invalid_paper_state' using errcode = '22023';
+  end if;
+
+  v_order_key := nullif(p_order->>'idempotencyKey', '');
+  if p_order is not null and v_order_key is null then
+    raise exception 'order_idempotency_key_required' using errcode = '22023';
+  end if;
+
+  select id, state_version
+    into v_account_id, v_version
+  from private.trading_accounts
+  where user_id = p_user_id
+  for update;
+
+  if v_account_id is null then
+    raise exception 'paper_account_not_found' using errcode = 'P0002';
+  end if;
+
+  if v_order_key is not null then
+    select id into v_existing_order_id
+    from private.trading_orders
+    where account_id = v_account_id and idempotency_key = v_order_key;
+
+    if v_existing_order_id is not null then
+      return jsonb_build_object(
+        'ok', true, 'duplicate', true,
+        'stateVersion', v_version,
+        'account', (select account_state from private.trading_accounts where id = v_account_id)
+      );
+    end if;
+  end if;
+
+  if v_version <> p_expected_version then
+    return jsonb_build_object(
+      'ok', false, 'conflict', true,
+      'stateVersion', v_version,
+      'account', (select account_state from private.trading_accounts where id = v_account_id)
+    );
+  end if;
+
+  if coalesce((p_state->>'cash')::numeric, -1) < 0
+     or p_state->>'mode' not in ('manual', 'auto_paper')
+     or jsonb_typeof(p_state->'emergencyStop') <> 'boolean' then
+    raise exception 'invalid_paper_account_fields' using errcode = '22023';
+  end if;
+
+  v_mode := p_state->>'mode';
+  v_emergency_stop := (p_state->>'emergencyStop')::boolean;
+
+  update private.trading_accounts
+  set cash_balance = (p_state->>'cash')::numeric,
+      account_state = p_state,
+      state_version = state_version + 1,
+      updated_at = now()
+  where id = v_account_id;
+
+  update private.trading_settings
+  set operating_mode = v_mode,
+      emergency_stop = v_emergency_stop,
+      updated_at = now()
+  where account_id = v_account_id;
+
+  delete from private.trading_positions where account_id = v_account_id;
+
+  for v_item in select value from jsonb_array_elements(coalesce(p_state->'positions', '[]'::jsonb))
+  loop
+    insert into private.trading_positions (
+      account_id, symbol, name, asset_class, quantity, average_entry_price, updated_at
+    )
+    values (
+      v_account_id,
+      upper(v_item->>'symbol'),
+      nullif(v_item->>'name', ''),
+      v_item->>'assetClass',
+      (v_item->>'quantity')::numeric,
+      coalesce(nullif(v_item->>'averagePrice', '')::numeric,
+               nullif(v_item->>'averageEntryPrice', '')::numeric),
+      now()
+    );
+  end loop;
+
+  if p_order is not null then
+    insert into private.trading_orders (
+      account_id, idempotency_key, symbol, name, asset_class, side,
+      order_type, quantity, limit_price, status, requested_mode,
+      completed_at, fill_price, notional, fee, realized_pnl,
+      quote_timestamp, execution, metadata
+    )
+    values (
+      v_account_id, v_order_key,
+      upper(p_order->>'symbol'),
+      nullif(p_order->>'name', ''),
+      p_order->>'assetClass',
+      p_order->>'side',
+      coalesce(nullif(p_order->>'orderType', ''), 'market'),
+      (p_order->>'quantity')::numeric,
+      nullif(p_order->>'limitPrice', '')::numeric,
+      coalesce(nullif(p_order->>'status', ''), 'filled'),
+      coalesce(nullif(p_order->>'mode', ''), v_mode),
+      case when coalesce(p_order->>'status', 'filled') = 'filled' then now() else null end,
+      nullif(p_order->>'price', '')::numeric,
+      nullif(p_order->>'notional', '')::numeric,
+      coalesce(nullif(p_order->>'fee', '')::numeric, 0),
+      coalesce(nullif(p_order->>'realizedPnl', '')::numeric, 0),
+      nullif(p_order->>'quoteTimestamp', '')::timestamptz,
+      'paper',
+      p_order
+    )
+    returning id into v_order_id;
+  end if;
+
+  for v_item in select value from jsonb_array_elements(coalesce(p_ledger_entries, '[]'::jsonb))
+  loop
+    insert into private.trading_ledger (
+      account_id, entry_type, amount, balance_after,
+      reference_type, reference_id, idempotency_key, metadata
+    )
+    values (
+      v_account_id,
+      v_item->>'entryType',
+      (v_item->>'amount')::numeric,
+      (v_item->>'balanceAfter')::numeric,
+      case when v_order_id is not null then 'order' else 'account' end,
+      v_order_id,
+      v_item->>'idempotencyKey',
+      coalesce(v_item->'metadata', '{}'::jsonb)
+    )
+    on conflict (account_id, idempotency_key) do nothing;
+  end loop;
+
+  return jsonb_build_object(
+    'ok', true, 'duplicate', false,
+    'stateVersion', p_expected_version + 1,
+    'account', p_state,
+    'orderId', v_order_id
+  );
+end;
+$function$;
+
+revoke all on function public.kelma_paper_load_account(uuid) from public, anon, authenticated;
+revoke all on function public.kelma_paper_commit_state(uuid, bigint, jsonb, jsonb, jsonb) from public, anon, authenticated;
+grant execute on function public.kelma_paper_load_account(uuid) to service_role;
+grant execute on function public.kelma_paper_commit_state(uuid, bigint, jsonb, jsonb, jsonb) to service_role;
+
+comment on function public.kelma_paper_load_account(uuid) is
+  'Backend-only initializer/reader for one authenticated paper account. Never call from a browser.';
+comment on function public.kelma_paper_commit_state(uuid, bigint, jsonb, jsonb, jsonb) is
+  'Backend-only optimistic-lock commit. Updates portfolio, normalized positions, order, and ledger atomically.';
