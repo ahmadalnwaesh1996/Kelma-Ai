@@ -19,23 +19,26 @@ function createDemoQuoteProvider(options = {}) {
   const now = typeof options.now === "function" ? options.now : () => Date.now();
   const spreadBps = Number.isFinite(options.spreadBps) ? Math.max(0, options.spreadBps) : 2;
 
+  function getQuoteSync(symbol) {
+    const key = String(symbol || "").trim().toUpperCase();
+    const instrument = DEMO_INSTRUMENTS[key];
+    if (!instrument) return null;
+    const halfSpread = spreadBps / 20000;
+    return {
+      symbol: key,
+      name: instrument.name,
+      assetClass: instrument.assetClass,
+      bid: instrument.mid * (1 - halfSpread),
+      ask: instrument.mid * (1 + halfSpread),
+      timestamp: now(),
+      source: "simulated_demo",
+      isDemo: true
+    };
+  }
+
   return Object.freeze({
-    async getQuote(symbol) {
-      const key = String(symbol || "").trim().toUpperCase();
-      const instrument = DEMO_INSTRUMENTS[key];
-      if (!instrument) return null;
-      const halfSpread = spreadBps / 20000;
-      return {
-        symbol: key,
-        name: instrument.name,
-        assetClass: instrument.assetClass,
-        bid: instrument.mid * (1 - halfSpread),
-        ask: instrument.mid * (1 + halfSpread),
-        timestamp: now(),
-        source: "simulated_demo",
-        isDemo: true
-      };
-    }
+    getQuoteSync,
+    async getQuote(symbol) { return getQuoteSync(symbol); }
   });
 }
 
