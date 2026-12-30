@@ -147,6 +147,8 @@ declare
   v_version bigint;
   v_mode text;
   v_emergency_stop boolean;
+  v_orders jsonb;
+  v_positions jsonb;
 begin
   if p_user_id is null then
     raise exception 'user_id_required' using errcode = '22023';
@@ -180,9 +182,58 @@ begin
   )
   on conflict (account_id, idempotency_key) do nothing;
 
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'id', coalesce(order_row.metadata->>'id', order_row.id::text),
+        'symbol', order_row.symbol,
+        'name', order_row.name,
+        'assetClass', order_row.asset_class,
+        'side', order_row.side,
+        'quantity', order_row.quantity,
+        'price', order_row.fill_price,
+        'notional', order_row.notional,
+        'fee', order_row.fee,
+        'status', order_row.status,
+        'execution', order_row.execution,
+        'createdAt', order_row.submitted_at,
+        'realizedPnl', order_row.realized_pnl
+      ) order by order_row.submitted_at desc
+    ), '[]'::jsonb
+  )
+  into v_orders
+  from (
+    select *
+    from private.trading_orders
+    where account_id = v_account_id
+    order by submitted_at desc
+    limit 100
+  ) as order_row;
+
+  select coalesce(
+    jsonb_agg(
+      jsonb_build_object(
+        'symbol', position_row.symbol,
+        'name', position_row.name,
+        'assetClass', position_row.asset_class,
+        'quantity', position_row.quantity,
+        'averagePrice', position_row.average_entry_price
+      ) order by position_row.symbol
+    ), '[]'::jsonb
+  )
+  into v_positions
+  from private.trading_positions as position_row
+  where account_id = v_account_id;
+
   v_state := jsonb_set(
-    jsonb_set(v_state, '{mode}', to_jsonb(v_mode), true),
-    '{emergencyStop}', to_jsonb(v_emergency_stop), true
+    jsonb_set(
+      jsonb_set(
+        jsonb_set(v_state, '{mode}', to_jsonb(v_mode), true),
+        '{emergencyStop}', to_jsonb(v_emergency_stop), true
+      ),
+      '{orders}', v_orders, true
+    ),
+    '{positions}', v_positions, true
   );
 
   return jsonb_build_object(
