@@ -119,3 +119,44 @@ jobs:
           PGDATABASE: kelma_test
           PGPASSWORD: postgres
         run: bash tests/postgres/account-deletion-lock-race.sh
+
+
+  paper-trading-migration:
+    name: PostgreSQL paper trading persistence migration
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: kelma_paper_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d kelma_paper_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes postgresql-client
+      - name: Prepare isolated Supabase role and auth fixtures
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname kelma_paper_test --set ON_ERROR_STOP=1 --file tests/postgres/kelma-paper-migration-setup.sql
+      - name: Apply paper trading migration in isolated PostgreSQL
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname kelma_paper_test --set ON_ERROR_STOP=1 --file supabase/migrations/20261230000000_kelma_trading_paper_foundation.sql
+      - name: Verify paper account persistence, idempotency, reset, and access controls
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql --host 127.0.0.1 --username postgres --dbname kelma_paper_test --set ON_ERROR_STOP=1 --file tests/postgres/kelma-paper-migration-verify.sql
