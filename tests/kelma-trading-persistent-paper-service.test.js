@@ -69,6 +69,35 @@ test("persistent service returns the same clearly labeled server-side demo quote
   assert.equal(market.quotes.find(item => item.symbol === "BTCUSDT").isDemo, true);
 });
 
+test("persistent paper execution accepts only a valid server-side live quote and records its provenance", async () => {
+  const store = fakeStore();
+  const quoteProvider = {
+    mode: "mixed",
+    async getQuote(symbol) {
+      return {
+        symbol, name: "Bitcoin / Tether", assetClass: "crypto",
+        bid: 64999, ask: 65001, timestamp: 1760000000000,
+        timestampKind: "received_at", source: "binance_spot_rest",
+        venue: "Binance Spot", quoteCurrency: "USDT", isDemo: false
+      };
+    },
+    async listQuotes() { return { provider: "mixed", isLive: true, quotes: [] }; }
+  };
+  const service = createPersistentPaperService({
+    store, quoteProvider,
+    engineOptions: { nowMs: 1760000000000, slippageBps: 5, feeBps: 5 }
+  });
+  const result = await service.executePaperOrder(
+    "user-1", { symbol: "BTCUSDT", side: "buy", quantity: 0.001, approved: true }, "live-crypto-key-01"
+  );
+  const order = result.account.orders[0];
+  assert.equal(order.quoteSource, "binance_spot_rest");
+  assert.equal(order.quoteVenue, "Binance Spot");
+  assert.equal(order.quoteCurrency, "USDT");
+  assert.equal(order.quoteTimestampKind, "received_at");
+  assert.equal(result.marketDataMode, "mixed");
+});
+
 test("persistent paper orders pass through the risk engine and persist balanced ledger entries", async () => {
   const store = fakeStore();
   const service = serviceFor(store);
