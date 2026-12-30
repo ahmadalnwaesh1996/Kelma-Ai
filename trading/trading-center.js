@@ -33,7 +33,7 @@
       if (changed) showTradingPage();
       return;
     }
-    if (serverLoading || (!force && serverUserId === userId && serverAccount)) return;
+    if (serverLoading || (!force && serverUserId === userId && (serverAccount || serverError))) return;
     serverLoading = true; serverError = ""; serverNotice = "";
     showTradingPage();
     try {
@@ -71,7 +71,7 @@
           <div><span class="ktr-eyebrow">KELMA AI · PAPER MARKETS</span><h1>Kelma AI Trading</h1><p>مركز التداول الذكي · بيئة محاكاة تعليمية</p></div>
           <span class="ktr-live-state"><i></i> محاكاة فقط</span>
         </header>
-        <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "وضع تجريبي على الخادم"}</b><span>${escapeHtml(serverError || "الأسعار المعروضة افتراضية وليست أسعار سوق مباشرة. المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط أو تداول حقيقي.")}</span></div>
+        <div class="ktr-notice"><b>${serverLoading ? "جارٍ تحميل الحساب..." : serverError ? "الحساب غير متاح" : "وضع تجريبي على الخادم"}</b><span>${escapeHtml(serverError || "الأسعار المعروضة افتراضية وليست أسعار سوق مباشرة. المحفظة محفوظة مؤقتاً في ذاكرة الخادم وقد تُصفّر عند إعادة تشغيله. لا يوجد اتصال بوسيط أو تداول حقيقي.")}</span>${serverError ? '<button type="button" class="ktr-reset" onclick="loadTradingAccount(true)">إعادة المحاولة</button>' : ""}</div>
         <section class="ktr-metrics">
           <article><small>قيمة المحفظة</small><strong>${money(summary.equity)}</strong><em>الرصيد الافتتاحي ${money(10000)}</em></article>
           <article><small>الرصيد النقدي</small><strong>${money(summary.cash)}</strong><em>متاح للأوامر التجريبية</em></article>
