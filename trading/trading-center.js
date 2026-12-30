@@ -7,12 +7,12 @@
   let serverSummary = null;
   let serverUserId = null;
   let serverLoading = false;
-  let serverError = "";
+  let serverError = "سجّل الدخول أولاً لفتح محفظة التداول التجريبية الخاصة بحسابك.";
   let serverNotice = "";
   let orderSubmitting = false;
   function loadAccount() { return serverAccount || KelmaPaperPortfolio.createAccount(); }
   function saveAccount(account) { serverAccount = account; }
-  function showTradingPage() { if (typeof render === "function" && window.page === "trading") render(); }
+  function showTradingPage() { if (typeof render === "function" && typeof page !== "undefined" && page === "trading") render(); }
   async function tradingApi(path, method = "GET", body = null, extraHeaders = {}) {
     const headers = await getApiAuthHeaders({ ...extraHeaders, ...(body ? { "Content-Type": "application/json" } : {}) });
     if (!headers.Authorization) throw new Error("يتطلب مركز التداول تسجيل الدخول بحساب Kelma AI.");
@@ -27,8 +27,10 @@
   window.loadTradingAccount = async function (force = false) {
     const userId = currentSession?.user?.id || null;
     if (!userId) {
+      const changed = serverAccount !== null || serverUserId !== null || !serverError;
       serverAccount = null; serverSummary = null; serverUserId = null;
       serverError = "سجّل الدخول أولاً لفتح محفظة التداول التجريبية الخاصة بحسابك.";
+      if (changed) showTradingPage();
       return;
     }
     if (serverLoading || (!force && serverUserId === userId && serverAccount)) return;
@@ -88,7 +90,7 @@
               <div class="ktr-order-quote" id="ktr-selected-quote"></div>
               <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked><span>شراء</span></label><label><input type="radio" name="side" value="sell"><span>بيع</span></label></div>
               <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" required></label>
-              <label class="ktr-approve-check"><input type="checkbox" name="approved" ${account.mode === "manual" ? "checked" : ""}><span>${account.mode === "manual" ? "أوافق على تنفيذ هذا الأمر التجريبي" : "تأكيد تشغيل المحاكاة التلقائية"}</span></label>
+              <label class="ktr-approve-check"><input type="checkbox" name="approved"><span>${account.mode === "manual" ? "أوافق على تنفيذ هذا الأمر التجريبي" : "تأكيد تشغيل المحاكاة التلقائية"}</span></label>
               <button class="ktr-submit" type="submit" ${account.emergencyStop || !serverAccount || serverLoading || orderSubmitting ? "disabled" : ""}>${orderSubmitting ? "جارٍ التنفيذ..." : "تنفيذ في المحاكاة فقط"}</button>
               <p class="ktr-form-feedback" id="ktr-feedback" role="status">${escapeHtml(serverNotice || serverError || (serverLoading ? "جارٍ الاتصال بالخادم..." : ""))}</p>
             </form>
