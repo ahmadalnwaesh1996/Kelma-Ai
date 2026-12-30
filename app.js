@@ -11775,8 +11775,9 @@ function render() {
         <main class="standard-page">
           <div class="settings-card">
             <div>
-              <strong>حدث خطأ غير متوقع</strong>
-              <p>اضغط الزر لإعادة تحميل التطبيق.</p>
+              <strong>حدث خطأ أثناء عرض ${page === 'trading' ? 'مركز التداول' : 'التطبيق'}</strong>
+              <p>${page === 'trading' ? 'تفاصيل الخطأ التشخيصية:' : 'اضغط الزر لإعادة تحميل التطبيق.'}</p>
+              ${page === 'trading' ? '<pre id="trading-render-error" dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;color:var(--muted)"></pre>' : ''}
             </div>
             <button class="primary-button"
               onclick="location.reload()">
@@ -11785,6 +11786,10 @@ function render() {
           </div>
         </main>
       `;
+      if (page === 'trading') {
+        const detail = document.getElementById('trading-render-error');
+        if (detail) detail.textContent = String(error && error.message || error || 'Unknown rendering error');
+      }
     }
   }
 }
