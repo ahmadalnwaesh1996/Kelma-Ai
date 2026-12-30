@@ -51,3 +51,32 @@ test("AI signals are stored separately from executable orders", () => {
   assert.match(sql, /create table if not exists private\.trading_signals/i);
   assert.match(sql, /comment on table private\.trading_signals is[\s\S]*signals are not executable broker orders/i);
 });
+
+
+test("private paper state is committed through backend-only atomic RPC functions", () => {
+  assert.match(sql, /create or replace function public\.kelma_paper_load_account\(p_user_id uuid\)/i);
+  assert.match(sql, /create or replace function public\.kelma_paper_commit_state\([\s\S]*?p_expected_version bigint[\s\S]*?p_state jsonb/i);
+  assert.match(sql, /security invoker[\s\S]*?set search_path = ''/i);
+  assert.match(sql, /for update/i);
+  assert.match(sql, /state_version = state_version \+ 1/i);
+  assert.match(sql, /delete from private\.trading_positions/i);
+  assert.match(sql, /insert into private\.trading_orders/i);
+  assert.match(sql, /insert into private\.trading_ledger/i);
+});
+
+test("paper RPC execution is explicitly denied to public client roles", () => {
+  for (const fn of [
+    "kelma_paper_load_account(uuid)",
+    "kelma_paper_commit_state(uuid, bigint, jsonb, jsonb, jsonb)"
+  ]) {
+    assert.match(sql, new RegExp("revoke all on function public\\." + fn.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&") + " from public, anon, authenticated", "i"));
+    assert.match(sql, new RegExp("grant execute on function public\\." + fn.replace(/[.*+?^${}()|[\\]\\\\]/g, "\\$&") + " to service_role", "i"));
+  }
+});
+
+test("atomic state commits use optimistic concurrency and persist duplicate protection", () => {
+  assert.match(sql, /if v_version <> p_expected_version then/i);
+  assert.match(sql, /where account_id = v_account_id and idempotency_key = v_order_key/i);
+  assert.match(sql, /unique \(account_id, idempotency_key\)/i);
+  assert.match(sql, /grant select, insert, update, delete on private\.trading_positions to service_role/i);
+});
