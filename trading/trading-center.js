@@ -74,14 +74,14 @@
     const quoteRows = marketQuotes.map(item => `
       <button class="ktr-market-row" type="button" onclick="selectTradingAsset('${item.symbol}')">
         <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
-        <span class="ktr-market-price">${money(item.price)}<small>${item.isDemo ? "سعر تجريبي" : "سوق مباشر"} · ${escapeHtml(item.source)}</small></span>
+        <span class="ktr-market-price">${money(item.price)}<small>${item.isDemo ? "سعر تجريبي" : "سوق مباشر"} · ${escapeHtml(item.quoteCurrency || "USD")} · ${escapeHtml(item.source)}</small></span>
       </button>`).join("") || '<div class="ktr-empty">لا توجد أسعار متاحة من الخادم حالياً.</div>';
     const providerStatusText = (marketDataMeta?.providers || [])
       .map(provider => provider.label + ": " + provider.status)
       .join(" · ");
     const initialQuote = marketQuotes.find(item => item.symbol === "AAPL") || marketQuotes[0] || null;
     const initialQuoteMarkup = initialQuote
-      ? '<span>' + escapeHtml(initialQuote.name) + ' · ' + escapeHtml(initialQuote.assetClass) + '</span><strong>' + money(initialQuote.price) + '</strong><small>شراء ' + money(initialQuote.ask) + ' · بيع ' + money(initialQuote.bid) + ' · ' + (initialQuote.isDemo ? "سعر تجريبي" : "سوق مباشر") + '</small>'
+      ? '<span>' + escapeHtml(initialQuote.name) + ' · ' + escapeHtml(initialQuote.assetClass) + '</span><strong>' + money(initialQuote.price) + '</strong><small>شراء ' + money(initialQuote.ask) + ' · بيع ' + money(initialQuote.bid) + ' · ' + (initialQuote.isDemo ? "سعر تجريبي" : "سوق مباشر") + ' · ' + escapeHtml(initialQuote.quoteCurrency || "USD") + '</small>'
       : '<span>بانتظار بيانات الأسعار من الخادم</span>';
     const positionRows = summary.positions.length ? summary.positions.map(item => `
       <div class="ktr-data-row"><span><b>${escapeHtml(item.symbol)}</b><small>${item.quantity} وحدة · متوسط ${money(item.averagePrice)}</small></span><span>${money(item.marketValue)}<small class="${item.unrealizedPnl >= 0 ? "positive" : "negative"}">${money(item.unrealizedPnl)}</small></span></div>`).join("") : '<div class="ktr-empty">لا توجد مراكز مفتوحة بعد. اختر أصلاً وابدأ بمحاكاة أول أمر.</div>';
@@ -141,7 +141,7 @@
     const symbol = document.getElementById("ktr-symbol")?.value;
     const quote = marketQuotes.find(item => item.symbol === symbol);
     const host = document.getElementById("ktr-selected-quote");
-    if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small>شراء ' + money(quote.ask) + ' · بيع ' + money(quote.bid) + ' · ' + (quote.isDemo ? "سعر تجريبي" : "سوق مباشر") + '</small>';
+    if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small>شراء ' + money(quote.ask) + ' · بيع ' + money(quote.bid) + ' · ' + (quote.isDemo ? "سعر تجريبي" : "سوق مباشر") + ' · ' + escapeHtml(quote.quoteCurrency || "USD") + '</small>';
   };
   window.setTradingMode = async function (mode) {
     if (!serverAccount || !["manual", "auto_paper"].includes(mode)) return;
