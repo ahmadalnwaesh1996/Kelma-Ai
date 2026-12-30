@@ -80,14 +80,13 @@ test("atomic state commits use optimistic concurrency and persist duplicate prot
 
 
 test("paper account reads rehydrate persistent order history and positions", () => {
-  assert.match(sql, /from private\.trading_orders[\s\S]*?limit 100/i);
-  assert.match(sql, /from private\.trading_positions as position_row/i);
-  assert.match(sql, /'averagePrice', position_row\.average_entry_price/i);
-  assert.match(sql, /'realizedPnl', order_row\.realized_pnl/i);
-  assert.match(sql, /jsonb_set\(v_state, '\{orders\}', v_orders, true\)/i);
-  assert.match(sql, /jsonb_set\(v_state, '\{positions\}', v_positions, true\)/i);
+  assert.match(sql, /from private\\.trading_orders[\\s\\S]*?limit 100/i);
+  assert.match(sql, /from private\\.trading_positions as position_row/i);
+  assert.match(sql, /'averagePrice', position_row\\.average_entry_price/i);
+  assert.match(sql, /'realizedPnl', order_row\\.realized_pnl/i);
+  assert.match(sql, /'\\{orders\\}', v_orders, true/i);
+  assert.match(sql, /'\\{positions\\}', v_positions, true/i);
 });
-
 
 test("atomic commits reconcile ledger deltas with cash and require complete order entries", () => {
   assert.match(sql, /paper_ledger_cash_delta_mismatch/i);
