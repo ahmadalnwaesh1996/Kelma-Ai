@@ -140,6 +140,26 @@ function createPersistentPaperService(options = {}) {
       return response(await load(userId));
     },
 
+    async getMarketQuotes() {
+      if (typeof quoteProvider.listQuotes !== "function") {
+        const error = new Error("مزود الأسعار لا يدعم عرض قائمة السوق.");
+        error.code = "MARKET_DATA_UNAVAILABLE";
+        error.status = 503;
+        throw error;
+      }
+      const quotes = await quoteProvider.listQuotes();
+      return {
+        provider: "simulated_demo",
+        label: "أسعار اصطناعية تجريبية",
+        isLive: false,
+        quotes: quotes.filter(Boolean).map(quote => ({
+          symbol: quote.symbol, name: quote.name, assetClass: quote.assetClass,
+          bid: quote.bid, ask: quote.ask, price: (quote.bid + quote.ask) / 2,
+          timestamp: quote.timestamp, source: quote.source, isDemo: quote.isDemo
+        }))
+      };
+    },
+
     async setPaperMode(userId, mode) {
       if (!["manual", "auto_paper"].includes(mode)) {
         const error = new Error("وضع التشغيل غير صالح.");
