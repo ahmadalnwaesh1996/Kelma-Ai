@@ -344,7 +344,7 @@ begin
 
   if round(v_ledger_delta, 8) <>
      round((p_state->>'cash')::numeric - v_previous_cash, 8) then
-    raise exception 'paper_ledger_cash_delta_mismatch' using errcode = '22023';
+    raise exception 'paper_ledger_cash_delta_mismatch: ledger delta %, cash delta %, previous cash %, next cash %', v_ledger_delta, (p_state->>'cash')::numeric - v_previous_cash, v_previous_cash, (p_state->>'cash')::numeric using errcode = '22023';
   end if;
 
   if v_ledger_count > 0 and
