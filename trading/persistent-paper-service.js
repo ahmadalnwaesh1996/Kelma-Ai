@@ -40,7 +40,7 @@ function createPersistentPaperService(options = {}) {
       summary: snapshot(account),
       execution: "paper",
       persistence: "supabase",
-      marketDataMode: "simulated_demo",
+      marketDataMode: quoteProvider.mode || "simulated_demo",
       stateVersion: payload.stateVersion,
       duplicate
     };
@@ -129,6 +129,9 @@ function createPersistentPaperService(options = {}) {
       realizedPnl,
       quoteTimestamp: fill.quoteTimestamp,
       quoteSource: quote.source,
+      quoteVenue: quote.venue || null,
+      quoteCurrency: quote.quoteCurrency || null,
+      quoteTimestampKind: quote.timestampKind || "provider_timestamp",
       mode: account.mode
     };
     account.orders = [order, ...(account.orders || [])].slice(0, 100);
