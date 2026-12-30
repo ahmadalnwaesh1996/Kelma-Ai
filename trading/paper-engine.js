@@ -67,6 +67,14 @@ function evaluatePaperOrder(input, options = {}) {
   if (ask < bid) {
     throw new PaperTradeError("INVALID_QUOTE", "بيانات سعر السوق غير متسقة.");
   }
+  const accountCurrency = String(options.accountCurrency || "USD").trim().toUpperCase();
+  const quoteCurrency = String(quote.quoteCurrency || accountCurrency).trim().toUpperCase();
+  if (quoteCurrency !== accountCurrency) {
+    throw new PaperTradeError(
+      "QUOTE_CURRENCY_MISMATCH",
+      "عملة تسعير الأصل (" + quoteCurrency + ") لا تطابق عملة المحفظة (" + accountCurrency + "). يلزم تحويل عملات موثوق قبل التنفيذ."
+    );
+  }
 
   const nowMs = Number.isFinite(options.nowMs) ? options.nowMs : Date.now();
   const quoteTime = typeof quote.timestamp === "number"
@@ -156,6 +164,7 @@ function evaluatePaperOrder(input, options = {}) {
     fee,
     cashDelta: side === "buy" ? money(-(notional + fee)) : money(notional - fee),
     quoteTimestamp: new Date(quoteTime).toISOString(),
+    quoteCurrency,
     execution: "paper",
     brokerConnected: false
   };
