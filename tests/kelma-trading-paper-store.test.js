@@ -6,11 +6,11 @@ const store = require("../trading/paper-store");
 
 test.beforeEach(() => store.clearAllForTests());
 
-test("market catalogue is server-generated and explicitly labeled synthetic demo data", () => {
-  const market = store.getMarketQuotes();
+test("market catalogue is server-generated and explicitly labeled synthetic demo data by default", async () => {
+  const market = await store.getMarketQuotes();
   assert.equal(market.provider, "simulated_demo");
   assert.equal(market.isLive, false);
-  assert.equal(market.quotes.length, 10);
+  assert.equal(market.quotes.length, 12);
   const apple = market.quotes.find(item => item.symbol === "AAPL");
   assert.equal(apple.price, 189.4);
   assert.equal(apple.source, "simulated_demo");
@@ -27,43 +27,43 @@ test("paper accounts are isolated by authenticated user id", () => {
   assert.equal(store.readPaperAccount("user-b").account.mode, "manual");
 });
 
-test("paper order requires an idempotency key and duplicate key cannot fill twice", () => {
+test("paper order requires an idempotency key and duplicate key cannot fill twice", async () => {
   const input = { symbol: "AAPL", side: "buy", quantity: 1, approved: true };
-  assert.throws(() => store.executePaperOrder("user-a", input), error => error.code === "IDEMPOTENCY_KEY_REQUIRED");
-  const first = store.executePaperOrder("user-a", input, "order-key-0001");
-  const second = store.executePaperOrder("user-a", input, "order-key-0001");
+  await assert.rejects(store.executePaperOrder("user-a", input), error => error.code === "IDEMPOTENCY_KEY_REQUIRED");
+  const first = await store.executePaperOrder("user-a", input, "order-key-0001");
+  const second = await store.executePaperOrder("user-a", input, "order-key-0001");
   assert.equal(first.order.id, second.order.id);
   assert.equal(first.order.quoteSource, "simulated_demo");
   assert.equal(second.duplicate, true);
   assert.equal(store.readPaperAccount("user-a").summary.positions[0].quantity, 1);
 });
 
-test("manual approval, risk checks and emergency stop remain enforced by paper engine", () => {
-  assert.throws(
-    () => store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1 }, "manual-no-approval"),
+test("manual approval, risk checks and emergency stop remain enforced by paper engine", async () => {
+  await assert.rejects(
+    store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1 }, "manual-no-approval"),
     error => error.code === "APPROVAL_REQUIRED"
   );
   store.setEmergencyStop("user-a", true);
-  assert.throws(
-    () => store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1, approved: true }, "stopped-key-001"),
+  await assert.rejects(
+    store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1, approved: true }, "stopped-key-001"),
     error => error.code === "EMERGENCY_STOP"
   );
 });
 
-test("paper engine enforces order size, position concentration, and no short selling", () => {
-  assert.throws(
-    () => store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 10, approved: true }, "large-order-001"),
+test("paper engine enforces order size, position concentration, and no short selling", async () => {
+  await assert.rejects(
+    store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 10, approved: true }, "large-order-001"),
     error => error.code === "ORDER_LIMIT_EXCEEDED"
   );
-  assert.throws(
-    () => store.executePaperOrder("user-a", { symbol: "AAPL", side: "sell", quantity: 1, approved: true }, "short-order-001"),
+  await assert.rejects(
+    store.executePaperOrder("user-a", { symbol: "AAPL", side: "sell", quantity: 1, approved: true }, "short-order-001"),
     error => error.code === "SHORT_SELL_DISABLED"
   );
 });
 
-test("auto-paper mode can execute without manual approval but still uses the risk engine", () => {
+test("auto-paper mode can execute without manual approval but still uses the risk engine", async () => {
   store.setPaperMode("user-a", "auto_paper");
-  const result = store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1 }, "auto-paper-key-01");
+  const result = await store.executePaperOrder("user-a", { symbol: "AAPL", side: "buy", quantity: 1 }, "auto-paper-key-01");
   assert.equal(result.account.orders.length, 1);
   assert.equal(result.order.mode, "auto_paper");
 });
