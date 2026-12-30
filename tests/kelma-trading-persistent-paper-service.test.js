@@ -78,7 +78,7 @@ test("persistent paper execution accepts only a valid server-side live quote and
         symbol, name: "Bitcoin / Tether", assetClass: "crypto",
         bid: 64999, ask: 65001, timestamp: 1760000000000,
         timestampKind: "received_at", source: "binance_spot_rest",
-        venue: "Binance Spot", quoteCurrency: "USDT", isDemo: false
+        venue: "Binance Spot", quoteCurrency: "USD", isDemo: false
       };
     },
     async listQuotes() { return { provider: "mixed", isLive: true, quotes: [] }; }
@@ -96,6 +96,31 @@ test("persistent paper execution accepts only a valid server-side live quote and
   assert.equal(order.quoteCurrency, "USDT");
   assert.equal(order.quoteTimestampKind, "received_at");
   assert.equal(result.marketDataMode, "mixed");
+});
+
+test("persistent paper execution rejects a live quote whose currency differs from the USD account", async () => {
+  const quoteProvider = {
+    mode: "mixed",
+    async getQuote(symbol) {
+      return {
+        symbol, name: "Bitcoin / Tether", assetClass: "crypto",
+        bid: 64999, ask: 65001, timestamp: 1760000000000,
+        timestampKind: "received_at", source: "binance_spot_rest",
+        venue: "Binance Spot", quoteCurrency: "USDT", isDemo: false
+      };
+    },
+    async listQuotes() { return { provider: "mixed", isLive: true, quotes: [] }; }
+  };
+  const service = createPersistentPaperService({
+    store: fakeStore(), quoteProvider,
+    engineOptions: { nowMs: 1760000000000 }
+  });
+  await assert.rejects(
+    service.executePaperOrder(
+      "user-1", { symbol: "BTCUSDT", side: "buy", quantity: 0.001, approved: true }, "usdt-currency-key-01"
+    ),
+    error => error.code === "QUOTE_CURRENCY_MISMATCH"
+  );
 });
 
 test("persistent paper orders pass through the risk engine and persist balanced ledger entries", async () => {
