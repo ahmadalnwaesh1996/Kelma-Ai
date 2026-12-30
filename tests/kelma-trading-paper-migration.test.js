@@ -109,3 +109,17 @@ test("reset ledger entries are allowed by both the type and amount constraints",
   assert.match(sql, /entry_type in \([^)]*'reset'[^)]*\)/i);
   assert.match(sql, /amount <> 0 or entry_type = 'reset'/i);
 });
+
+
+test("paper schema includes versioned account state and normalized execution accounting", () => {
+  assert.match(sql, /account_state jsonb not null default '[^']*initialCash[^']*'::jsonb check \(jsonb_typeof\(account_state\) = 'object'\)/i);
+  assert.match(sql, /state_version bigint not null default 0/i);
+  assert.match(sql, /fill_price numeric\(20, 8\) check \(fill_price is null or fill_price > 0\)/i);
+  assert.match(sql, /notional numeric\(24, 8\) check \(notional is null or notional >= 0\)/i);
+});
+
+test("all child trading records cascade when the authenticated user is deleted", () => {
+  const childReferences = sql.match(/references private\.trading_accounts\(id\) on delete cascade/gi) || [];
+  assert.equal(childReferences.length, 5);
+  assert.match(sql, /user_id uuid not null references auth\.users\(id\) on delete cascade/i);
+});
