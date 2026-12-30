@@ -76,6 +76,10 @@
         <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
         <span class="ktr-market-price">${money(item.price)}<small>عرض تجريبي · ${escapeHtml(item.source)}</small></span>
       </button>`).join("") || '<div class="ktr-empty">لا توجد أسعار متاحة من الخادم حالياً.</div>';
+    const initialQuote = marketQuotes.find(item => item.symbol === "AAPL") || marketQuotes[0] || null;
+    const initialQuoteMarkup = initialQuote
+      ? '<span>' + escapeHtml(initialQuote.name) + ' · ' + escapeHtml(initialQuote.assetClass) + '</span><strong>' + money(initialQuote.price) + '</strong><small>شراء ' + money(initialQuote.ask) + ' · بيع ' + money(initialQuote.bid) + ' · سعر اصطناعي تجريبي</small>'
+      : '<span>بانتظار بيانات الأسعار من الخادم</span>';
     const positionRows = summary.positions.length ? summary.positions.map(item => `
       <div class="ktr-data-row"><span><b>${escapeHtml(item.symbol)}</b><small>${item.quantity} وحدة · متوسط ${money(item.averagePrice)}</small></span><span>${money(item.marketValue)}<small class="${item.unrealizedPnl >= 0 ? "positive" : "negative"}">${money(item.unrealizedPnl)}</small></span></div>`).join("") : '<div class="ktr-empty">لا توجد مراكز مفتوحة بعد. اختر أصلاً وابدأ بمحاكاة أول أمر.</div>';
     const orderRows = summary.orders.length ? summary.orders.slice(0, 8).map(item => `
@@ -103,7 +107,7 @@
             </div>
             <form class="ktr-order-form" onsubmit="submitPaperTradingOrder(event)">
               <label>الأصل<select id="ktr-symbol" name="symbol" onchange="updateTradingQuote()">${marketQuotes.map(q => `<option value="${escapeHtml(q.symbol)}">${escapeHtml(q.symbol)} — ${escapeHtml(q.name)}</option>`).join("")}</select></label>
-              <div class="ktr-order-quote" id="ktr-selected-quote"></div>
+              <div class="ktr-order-quote" id="ktr-selected-quote">${initialQuoteMarkup}</div>
               <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked><span>شراء</span></label><label><input type="radio" name="side" value="sell"><span>بيع</span></label></div>
               <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" required></label>
               <label class="ktr-approve-check"><input type="checkbox" name="approved"><span>${account.mode === "manual" ? "أوافق على تنفيذ هذا الأمر التجريبي" : "تأكيد تشغيل المحاكاة التلقائية"}</span></label>
