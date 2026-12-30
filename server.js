@@ -493,6 +493,55 @@ async function verifyOptionalSupabaseSession(req, res, next) {
 // تحقق من الجلسة أولاً حتى يمكن إعفاء محادثات الحسابات المسجلة من الحد العام.
 app.use("/api", verifyOptionalSupabaseSession, apiLimiter);
 
+// Paper trading API: authenticated, user-isolated, and deliberately memory-only
+// until a persistent database migration is explicitly approved.
+const paperTradingStore = require("./trading/paper-store");
+const paperTradingLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "طلبات التداول التجريبي كثيرة جداً. حاول بعد قليل." }
+});
+function paperTradingError(res, error) {
+  const status = error?.code === "IDEMPOTENCY_KEY_REQUIRED" || error?.code === "INVALID_MODE" ||
+    error?.code === "INVALID_EMERGENCY_STOP" ? 400 : 422;
+  return res.status(status).json({ error: error?.message || "تعذر تنفيذ طلب المحاكاة." });
+}
+app.get("/api/trading/paper", paperTradingLimiter, requireAuthenticatedUser, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  return res.json(paperTradingStore.readPaperAccount(req.authenticatedUser.id));
+});
+app.patch("/api/trading/paper/mode", paperTradingLimiter, requireAuthenticatedUser, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    return res.json(paperTradingStore.setPaperMode(req.authenticatedUser.id, req.body?.mode));
+  } catch (error) { return paperTradingError(res, error); }
+});
+app.post("/api/trading/paper/orders", paperTradingLimiter, requireAuthenticatedUser, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  const input = req.body && typeof req.body === "object" ? {
+    symbol: req.body.symbol,
+    side: req.body.side,
+    quantity: req.body.quantity,
+    approved: req.body.approved === true
+  } : null;
+  const idempotencyKey = req.get("Idempotency-Key") || req.body?.idempotencyKey;
+  try {
+    return res.status(201).json(paperTradingStore.executePaperOrder(req.authenticatedUser.id, input, idempotencyKey));
+  } catch (error) { return paperTradingError(res, error); }
+});
+app.patch("/api/trading/paper/emergency-stop", paperTradingLimiter, requireAuthenticatedUser, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  try {
+    return res.json(paperTradingStore.setEmergencyStop(req.authenticatedUser.id, req.body?.enabled));
+  } catch (error) { return paperTradingError(res, error); }
+});
+app.post("/api/trading/paper/reset", paperTradingLimiter, requireAuthenticatedUser, (req, res) => {
+  res.setHeader("Cache-Control", "no-store");
+  return res.json(paperTradingStore.resetPaperAccount(req.authenticatedUser.id));
+});
+
 // Permanent account deletion: requires a freshly authenticated session and explicit email confirmation.
 const accountDeletionLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
