@@ -38,7 +38,10 @@ function createDemoQuoteProvider(options = {}) {
 
   return Object.freeze({
     getQuoteSync,
-    async getQuote(symbol) { return getQuoteSync(symbol); }
+    async getQuote(symbol) { return getQuoteSync(symbol); },
+    async listQuotes() {
+      return Object.keys(DEMO_INSTRUMENTS).map(symbol => getQuoteSync(symbol));
+    }
   });
 }
 
