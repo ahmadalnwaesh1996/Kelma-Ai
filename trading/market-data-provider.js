@@ -105,6 +105,7 @@ function createMarketDataProvider(options = {}) {
   }
 
   return Object.freeze({
+    mode: liveProviders.length ? "mixed" : "simulated_demo",
     getQuote,
     listQuotes,
     getProviderStatuses: async () => (await listQuotes()).providers
