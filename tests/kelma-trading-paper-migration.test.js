@@ -87,3 +87,11 @@ test("paper account reads rehydrate persistent order history and positions", () 
   assert.match(sql, /jsonb_set\(v_state, '\{orders\}', v_orders, true\)/i);
   assert.match(sql, /jsonb_set\(v_state, '\{positions\}', v_positions, true\)/i);
 });
+
+
+test("atomic commits reconcile ledger deltas with cash and require complete order entries", () => {
+  assert.match(sql, /paper_ledger_cash_delta_mismatch/i);
+  assert.match(sql, /paper_ledger_final_balance_mismatch/i);
+  assert.match(sql, /paper_order_ledger_incomplete/i);
+  assert.match(sql, /'idempotencyKey', order_row\.idempotency_key/i);
+});
