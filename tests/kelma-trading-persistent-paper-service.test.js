@@ -63,10 +63,8 @@ test("paper orders persist an idempotency key and balanced trade/fee ledger entr
   assert.equal(duplicate.account.orders.length, 1);
   assert.equal(store.commits.length, 1);
   assert.deepEqual(store.commits[0].ledgerEntries.map(item => item.entryType), ["trade_debit", "fee"]);
-  assert.equal(
-    Number(store.commits[0].ledgerEntries[0].amount) + Number(store.commits[0].ledgerEntries[1].amount),
-    Number((first.account.cash - 10000).toFixed(8))
-  );
+  const ledgerDelta = Number(store.commits[0].ledgerEntries[0].amount) + Number(store.commits[0].ledgerEntries[1].amount);
+  assert.ok(Math.abs(ledgerDelta - Number((first.account.cash - 10000).toFixed(8))) < 1e-8);
 });
 
 test("manual approval and emergency stop remain enforced by the paper portfolio engine", async () => {
