@@ -48,6 +48,15 @@ test("automatic mode can evaluate without manual approval but remains paper-only
   assert.equal(result.status, "filled");
 });
 
+test("quote currency must match the USD paper account currency", () => {
+  codeFor({ ...base, quote: { ...base.quote, quoteCurrency: "USDT" } });
+  const result = evaluatePaperOrder(
+    { ...base, quote: { ...base.quote, quoteCurrency: "USD" } },
+    options
+  );
+  assert.equal(result.quoteCurrency, "USD");
+});
+
 test("stale and crossed quotes are rejected", () => {
   codeFor({ ...base, quote: { bid: 101, ask: 100, timestamp: now } });
   codeFor({ ...base, quote: { bid: 99, ask: 100, timestamp: now - 31000 } });
