@@ -6860,42 +6860,6 @@ function getSmartWelcomeCopy() {
   return { title: 'مرحباً بك، لنبدأ فكرة جديدة', subtitle: 'حتى في هذا الوقت، يمكن لفكرة صغيرة أن تصنع فرقاً.' };
 }
 
-function renderKelmaHomeDashboard() {
-  const recent = (Array.isArray(savedConversations) ? savedConversations : [])
-    .filter(item => !item.archived_at && !item.is_archived)
-    .slice(0, 2);
-  const recentMarkup = recent.length ? recent.map(item => `
-    <button type="button" class="kelma-home-recent-item" onclick="openSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">
-      <span class="kelma-home-recent-mark"><img src="brain.svg" alt="" aria-hidden="true"></span>
-      <span><strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong><small>تابع محادثتك</small></span><b>‹</b>
-    </button>`).join('') : '<p class="kelma-home-muted">ستظهر محادثاتك الأخيرة هنا بعد بدء الاستخدام.</p>';
-  return `
-    <section class="kelma-home-dashboard" aria-label="لوحة Kelma AI الرئيسية">
-      <div class="kelma-home-hero">
-        <div class="kelma-home-hero-copy">
-          <span class="kelma-home-eyebrow">KELMA AI · YOUR INTELLIGENT WORKSPACE</span>
-          <h1>👋 مرحباً بك في <em>Kelma AI</em></h1>
-          <p>منصتك الشاملة للذكاء الاصطناعي... كل ما تحتاجه في مكان واحد.</p>
-          <div class="kelma-home-orb" aria-hidden="true"><img src="brain.svg" alt="" class="kelma-home-brand-icon"><i></i><b></b></div>
-        </div>
-        <div class="kelma-home-prompt-hint"><span>✦</span> ابدأ محادثتك مع كلمة AI واكتشف أدواتك الذكية من مكان واحد.</div>
-      </div>
-      <div class="kelma-home-tools" aria-label="أدوات Kelma AI">
-        <button type="button" class="kelma-home-tool kelma-home-tool-tutor" onclick="useSuggestion(0)"><span class="kelma-home-tool-icon">🎓</span><strong>التعليم والتحليل</strong><small>تعلّم، حلّل، واكتشف</small><b>←</b></button>
-        <button type="button" class="kelma-home-tool kelma-home-tool-code" onclick="useSuggestion(1)"><span class="kelma-home-tool-icon">⌘</span><strong>البرمجة والتطوير</strong><small>اكتب كودك بسهولة</small><b>←</b></button>
-        <button type="button" class="kelma-home-tool kelma-home-tool-media" onclick="openLibraryPage('images')"><span class="kelma-home-tool-icon">▧</span><strong>إنشاء الصور والفيديو</strong><small>استكشف أدوات الوسائط</small><b>←</b></button>
-        <button type="button" class="kelma-home-tool kelma-home-tool-trading" onclick="go('trading')"><span class="kelma-home-tool-icon">▥</span><strong>مركز التداول الذكي</strong><small>تداول بذكاء وأمان</small><b>←</b></button>
-        <button type="button" class="kelma-home-tool kelma-home-tool-all" onclick="go('agency')"><span class="kelma-home-tool-icon">▦</span><strong>جميع الأدوات</strong><small>أدوات متقدمة ومتنوعة</small><b>←</b></button>
-      </div>
-      <div class="kelma-home-panels">
-        <section class="kelma-home-panel kelma-home-status"><h2><span>●</span> حالة المنصة</h2><strong>مرحباً بك في مساحة عملك</strong><p>اختر أداة أو ابدأ محادثة جديدة للانطلاق.</p><button type="button" onclick="openSettingsSection('main')">إعدادات المنصة ←</button></section>
-        <section class="kelma-home-panel kelma-home-quick"><h2>⚡ أدوات سريعة</h2><div class="kelma-home-quick-grid"><button type="button" onclick="go('agency')">✦ وكالة المساعدين</button><button type="button" onclick="openLibraryPage('images')">▧ معرض الصور</button><button type="button" onclick="go('history')">◷ سجل المحادثات</button><button type="button" onclick="openSettingsSection('main')">⚙ الإعدادات</button></div></section>
-        <section class="kelma-home-panel kelma-home-recent"><h2>◴ أحدث المحادثات <button type="button" onclick="go('history')">عرض الكل ←</button></h2><div class="kelma-home-recent-list">${recentMarkup}</div></section>
-      </div>
-      <button type="button" class="kelma-home-trading-banner" onclick="go('trading')"><span class="kelma-home-chart" aria-hidden="true">▂▅▃▆▇▃▅▇</span><span><small>محاكاة فقط · لا يوجد تداول حقيقي</small><strong>مركز التداول الذكي – بيئة محاكاة تعليمية متقدمة</strong></span><b>ابدأ الآن　←</b></button>
-    </section>`;
-}
-
 function renderMessages() {
   if (!messages.length && !isSending) {
     if (isTemporaryChat) {
@@ -6916,7 +6880,24 @@ function renderMessages() {
         </section>
       `;
     }
-    return renderKelmaHomeDashboard();
+    const welcomeCopy = getSmartWelcomeCopy();
+    return `
+      <div class="chat-empty-state">
+        <div class="chat-empty-icon" aria-hidden="true"><img class="kelma-emblem-image sidebar-brand-mark chat-welcome-mark" src="brain.svg" alt=""></div>
+        <span class="chat-empty-kicker">مساحة أفكارك تبدأ هنا</span>
+        <h2>${escapeHtml(welcomeCopy.title)}</h2>
+        <p>${escapeHtml(welcomeCopy.subtitle)}</p>
+        <div class="chat-suggestions">
+          ${SUGGESTION_PROMPTS.map((item, index) => `
+            <button type="button" class="suggestion-chip" onclick="useSuggestion(${index})">
+              ${escapeHtml(item.label)}
+            </button>
+          `).join('')}
+        </div>
+
+
+      </div>
+    `;
   }
 
   return `
@@ -8684,7 +8665,7 @@ function renderSidebar() {
   ].filter(Boolean).join('') || (conversationSearch.trim() ? '<div class="sidebar-empty sidebar-search-empty">لا توجد نتائج مطابقة.<button type="button" onclick="setConversationSearch(&quot;&quot;)">مسح البحث</button></div>' : '<div class="sidebar-empty">لا توجد محادثات بعد.</div>');
   return `
     <div class="sidebar-backdrop ${sidebarOpen ? 'show' : ''}" onclick="closeSidebar()" aria-hidden="true"></div>
-    <aside id="kelmaSidebar" class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية" aria-hidden="${!sidebarOpen && window.innerWidth < 1000}" ${!sidebarOpen && window.innerWidth < 1000 ? "inert" : ""}>
+    <aside id="kelmaSidebar" class="sidebar ${sidebarOpen ? 'open' : ''}" aria-label="القائمة الرئيسية" aria-hidden="${!sidebarOpen}" ${sidebarOpen ? "" : "inert"}>
       <div class="sidebar-header">
         <div class="sidebar-brand" role="button" tabindex="0" aria-label="بدء محادثة جديدة" title="محادثة جديدة" onclick="startNewChat()" onkeydown="handleSidebarBrandKeydown(event)">
           <img class="kelma-emblem-image kelma-emblem-top sidebar-brand-mark" src="brain.svg" alt="" aria-hidden="true"><span class="sidebar-brand-name">كــلــمــة <b>AI</b></span>
