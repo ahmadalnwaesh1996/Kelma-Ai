@@ -19,7 +19,7 @@
   let modeRequestId = 0;
   function loadAccount() { return serverAccount || KelmaPaperPortfolio.createAccount(); }
   function saveAccount(account) { serverAccount = account; }
-  function showTradingPage() { if (typeof render === "function" && typeof page !== "undefined" && page === "trading") render(); }
+  function showTradingPage() { ensureTradingAlertPolling(); if (typeof render === "function" && typeof page !== "undefined" && page === "trading") render(); }
   function tradingLocalKey(kind) {
     const userId = currentSession?.user?.id;
     return userId ? "kelma-ai-trading:" + userId + ":" + kind + ":v1" : null;
