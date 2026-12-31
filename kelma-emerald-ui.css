@@ -271,3 +271,126 @@ table{border-color:var(--line)}th{background:rgba(196,245,43,.07);color:var(--te
  .kelma-home-orb{right:-18px!important;width:125px!important;height:125px!important}
  .kelma-home-orb .kelma-home-brand-icon{width:76px!important;height:76px!important}
 }
+
+
+/* KELMA AI — Neural Flow visual correction (dark native palette) */
+:root{
+  --kelma-neural-bg:#090c14;
+  --kelma-neural-surface:#121a28;
+  --kelma-neural-surface-2:#172234;
+  --kelma-neural-line:rgba(148,163,184,.16);
+  --kelma-neural-lime:#C4F52B;
+}
+html,body,#app{background:#090c14!important}
+#app{color:#f4f6fc}
+.kelma-home-dashboard{gap:16px!important}
+.kelma-home-hero{
+  min-height:210px!important;
+  padding:clamp(22px,3.2vw,38px)!important;
+  border:1px solid rgba(196,245,43,.16)!important;
+  border-radius:22px!important;
+  background:
+    radial-gradient(ellipse at 82% 48%,rgba(196,245,43,.075),transparent 34%),
+    linear-gradient(125deg,#101a29 0%,#121a28 58%,#0d1724 100%)!important;
+  box-shadow:inset 0 1px rgba(255,255,255,.035),0 14px 38px rgba(0,0,0,.2)!important;
+}
+.kelma-home-hero:after{border-color:rgba(196,245,43,.10)!important;box-shadow:none!important}
+.kelma-home-eyebrow{color:#a9c77b!important;letter-spacing:1.8px}
+.kelma-home-hero h1{color:#f4f6fc!important}
+.kelma-home-hero h1 em{color:var(--kelma-neural-lime)!important}
+.kelma-home-hero p{color:#aeb9c9!important}
+.kelma-home-orb{
+  width:190px!important;height:190px!important;
+  border-color:rgba(196,245,43,.18)!important;
+  background:radial-gradient(circle at 35% 30%,rgba(196,245,43,.10),rgba(18,26,40,.72) 52%,rgba(9,12,20,.94) 78%)!important;
+  box-shadow:0 0 38px rgba(196,245,43,.06),inset 0 0 25px rgba(196,245,43,.05)!important;
+}
+.kelma-home-orb i,.kelma-home-orb b{border-color:rgba(196,245,43,.18)!important;box-shadow:none!important}
+.kelma-home-orb .kelma-home-brand-icon{filter:drop-shadow(0 0 16px rgba(196,245,43,.16))!important}
+.kelma-home-tools{gap:11px!important}
+.kelma-home-tool{
+  min-height:116px!important;padding:15px!important;
+  border:1px solid var(--kelma-neural-line)!important;
+  border-radius:17px!important;
+  background:linear-gradient(145deg,#151f2f,#101827)!important;
+  color:#f1f5fb!important;box-shadow:inset 0 1px rgba(255,255,255,.025),0 8px 22px rgba(0,0,0,.13)!important;
+}
+.kelma-home-tool:hover{border-color:rgba(196,245,43,.38)!important;box-shadow:0 10px 26px rgba(0,0,0,.2),0 0 15px rgba(196,245,43,.045)!important}
+.kelma-home-tool-icon{color:#c4f52b!important;text-shadow:0 0 12px rgba(196,245,43,.12)!important}
+.kelma-home-tool-tutor .kelma-home-tool-icon,.kelma-home-tool-code .kelma-home-tool-icon,.kelma-home-tool-media .kelma-home-tool-icon,.kelma-home-tool-trading .kelma-home-tool-icon{color:#c4f52b!important}
+.kelma-home-tool small{color:#9aa8ba!important}
+.kelma-home-tool>b{color:#c4f52b!important}
+.kelma-home-panels{gap:12px!important}
+.kelma-home-panel{
+  border:1px solid var(--kelma-neural-line)!important;border-radius:17px!important;
+  background:linear-gradient(145deg,#151f2f,#101827)!important;
+  box-shadow:0 8px 22px rgba(0,0,0,.12)!important;
+}
+.kelma-home-panel h2{color:#edf2f8!important}
+.kelma-home-status h2 span,.kelma-home-status>strong{color:var(--kelma-neural-lime)!important}
+.kelma-home-muted,.kelma-home-panel p{color:#9aa8ba!important}
+.kelma-home-panel>button,.kelma-home-quick-grid button,.kelma-home-recent-item{
+  border-color:var(--kelma-neural-line)!important;background:#0e1725!important;color:#e6edf5!important;
+}
+.kelma-home-recent-item:hover,.kelma-home-quick-grid button:hover{border-color:rgba(196,245,43,.32)!important}
+.kelma-home-recent-item>b,.kelma-home-recent h2 button{color:var(--kelma-neural-lime)!important}
+.kelma-home-recent-mark{background:rgba(196,245,43,.07)!important;border-color:rgba(196,245,43,.2)!important}
+.kelma-home-trading-banner{
+  border:1px solid rgba(196,245,43,.25)!important;border-radius:17px!important;
+  background:linear-gradient(105deg,#111c2b,#172437 60%,#101a28)!important;
+  box-shadow:inset 0 0 20px rgba(196,245,43,.025)!important;
+}
+.kelma-home-chart{color:#c4f52b!important;text-shadow:0 0 12px rgba(196,245,43,.15)!important}
+.kelma-home-trading-banner small{color:#c4f52b!important}
+.kelma-home-trading-banner>b{background:#c4f52b!important;color:#111827!important}
+.chat-page:has(.kelma-home-dashboard){
+  gap:14px!important;min-height:0!important;align-content:start!important;
+}
+.chat-page:has(.kelma-home-dashboard) .chat-composer{
+  position:relative!important;inset:auto!important;bottom:auto!important;
+  margin:0!important;align-self:stretch!important;z-index:2!important;
+}
+.chat-page:has(.kelma-home-dashboard) .composer-box{
+  border:1px solid rgba(196,245,43,.42)!important;border-radius:18px!important;
+  background:#111b29!important;box-shadow:0 8px 24px rgba(0,0,0,.2)!important;
+}
+.chat-page:has(.kelma-home-dashboard) #messageInput{color:#f4f6fc!important}
+#kelmaSidebar.sidebar{
+  background:linear-gradient(180deg,#101a29 0%,#0c1421 100%)!important;
+  border-inline-start:1px solid rgba(148,163,184,.14)!important;
+  box-shadow:-18px 0 45px rgba(0,0,0,.28)!important;
+}
+#kelmaSidebar .sidebar-brand{justify-content:flex-start!important}
+#kelmaSidebar .sidebar-brand-mark{display:block!important;width:34px!important;height:34px!important}
+#kelmaSidebar .sidebar-brand-name{font-size:20px!important;color:#f4f6fc!important}
+#kelmaSidebar .sidebar-brand-name b{color:#c4f52b!important}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button,
+#kelmaSidebar .sidebar-primary-nav>.sidebar-archived-link{
+  min-height:44px!important;border-radius:11px!important;
+  background:transparent!important;border-color:transparent!important;
+}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button.active,
+#kelmaSidebar .sidebar-primary-nav>.sidebar-archived-link.active{
+  background:linear-gradient(100deg,rgba(196,245,43,.11),rgba(18,26,40,.7))!important;
+  border-color:rgba(196,245,43,.18)!important;color:#f4f6fc!important;
+}
+#kelmaSidebar .sidebar-primary-nav>.sidebar-nav-button:after,
+#kelmaSidebar .sidebar-primary-nav>.sidebar-archived-link:after{background:#c4f52b!important;box-shadow:0 0 8px rgba(196,245,43,.25)!important}
+#kelmaSidebar .sidebar-nav-icon{color:#9aa8ba!important}
+#kelmaSidebar .sidebar-nav-button.active .sidebar-nav-icon,
+#kelmaSidebar .sidebar-archived-link.active .sidebar-nav-icon{color:#c4f52b!important}
+#kelmaSidebar .sidebar-projects{background:rgba(18,26,40,.38)!important;border-color:rgba(148,163,184,.12)!important}
+@media(min-width:1000px){
+  #kelmaSidebar .sidebar-brand{justify-content:flex-start!important}
+  #kelmaSidebar .sidebar-brand-mark{display:block!important}
+  #kelmaSidebar .sidebar-brand-name{font-size:20px!important}
+}
+@media(max-width:620px){
+  .kelma-home-dashboard{gap:12px!important}
+  .kelma-home-hero{min-height:190px!important;padding:19px 16px!important}
+  .kelma-home-orb{width:116px!important;height:116px!important;right:-14px!important}
+  .kelma-home-orb .kelma-home-brand-icon{width:72px!important;height:72px!important}
+  .kelma-home-tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .kelma-home-tool{min-height:108px!important;padding:12px!important}
+  .chat-page:has(.kelma-home-dashboard) .chat-composer{position:relative!important;bottom:auto!important;margin-top:0!important}
+}
