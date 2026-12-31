@@ -106,7 +106,7 @@
   function ensureTradingAlertPolling() {
     if (window.__kelmaTradingAlertPoll) return;
     window.__kelmaTradingAlertPoll = window.setInterval(() => {
-      if (window.page === "trading" && document.visibilityState === "visible" && serverAccount && !marketRefreshing) {
+      if (document.querySelector(".ktr-page") && document.visibilityState === "visible" && serverAccount && !marketRefreshing) {
         window.refreshTradingMarket?.();
       }
     }, 60000);
