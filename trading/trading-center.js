@@ -20,6 +20,98 @@
   function loadAccount() { return serverAccount || KelmaPaperPortfolio.createAccount(); }
   function saveAccount(account) { serverAccount = account; }
   function showTradingPage() { if (typeof render === "function" && typeof page !== "undefined" && page === "trading") render(); }
+  function tradingLocalKey(kind) {
+    const userId = currentSession?.user?.id;
+    return userId ? "kelma-ai-trading:" + userId + ":" + kind + ":v1" : null;
+  }
+  function readTradingLocal(kind) {
+    try {
+      const key = tradingLocalKey(kind);
+      if (!key) return [];
+      const value = JSON.parse(localStorage.getItem(key) || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch (_) { return []; }
+  }
+  function writeTradingLocal(kind, value) {
+    try {
+      const key = tradingLocalKey(kind);
+      if (!key) throw new Error("يجب تسجيل الدخول أولاً.");
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      serverNotice = error?.name === "QuotaExceededError" ? "مساحة التخزين المحلية ممتلئة؛ تعذر حفظ التغيير." : (error.message || "تعذر حفظ البيانات محلياً.");
+      return false;
+    }
+  }
+  window.toggleTradingFavorite = function (symbol) {
+    const quote = marketQuotes.find(item => item.symbol === symbol);
+    if (!quote) return;
+    const items = readTradingLocal("favorites");
+    const exists = items.some(item => item.symbol === symbol);
+    const next = exists ? items.filter(item => item.symbol !== symbol) : [...items, { symbol, name: quote.name, assetClass: quote.assetClass }];
+    if (writeTradingLocal("favorites", next)) serverNotice = exists ? "تمت إزالة " + symbol + " من المفضلة." : "تمت إضافة " + symbol + " إلى المفضلة على هذا المتصفح.";
+    showTradingPage();
+  };
+  window.addTradingPriceAlert = function (event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const data = new FormData(form);
+    const symbol = String(data.get("symbol") || "");
+    const direction = String(data.get("direction") || "");
+    const targetPrice = Number(data.get("targetPrice"));
+    if (!marketQuotes.some(item => item.symbol === symbol) || !["above", "below"].includes(direction) || !Number.isFinite(targetPrice) || targetPrice <= 0) {
+      serverNotice = "تحقق من الأصل واتجاه التنبيه والسعر المستهدف.";
+      showTradingPage(); return;
+    }
+    const items = readTradingLocal("alerts");
+    if (items.length >= 30) { serverNotice = "وصلت إلى الحد المؤقت: 30 تنبيهاً سعرياً."; showTradingPage(); return; }
+    const id = window.crypto?.randomUUID?.() || ("alert-" + Date.now() + "-" + Math.random().toString(36).slice(2));
+    items.unshift({ id, symbol, direction, targetPrice, createdAt: Date.now(), triggeredAt: null });
+    if (writeTradingLocal("alerts", items)) {
+      serverNotice = "تم حفظ التنبيه محلياً. سيُفحص عند تحديث الأسعار أثناء فتح المركز.";
+      form.reset();
+    }
+    showTradingPage();
+  };
+  window.removeTradingPriceAlert = function (id) {
+    if (writeTradingLocal("alerts", readTradingLocal("alerts").filter(item => item.id !== id))) {
+      serverNotice = "تم حذف التنبيه.";
+    }
+    showTradingPage();
+  };
+  function checkTradingPriceAlerts() {
+    if (!marketFetchedAt || Date.now() - marketFetchedAt > 180000 || !marketQuotes.length) return;
+    const alerts = readTradingLocal("alerts");
+    let changed = false;
+    const triggered = [];
+    for (const item of alerts) {
+      if (item.triggeredAt) continue;
+      const quote = marketQuotes.find(value => value.symbol === item.symbol);
+      const price = Number(quote?.price);
+      if (!quote || !Number.isFinite(price) || price <= 0) continue;
+      if ((item.direction === "above" && price >= Number(item.targetPrice)) ||
+          (item.direction === "below" && price <= Number(item.targetPrice))) {
+        item.triggeredAt = Date.now();
+        item.triggerPrice = price;
+        item.triggerSource = quote.isDemo ? "demo" : "market";
+        triggered.push(item.symbol + " عند " + money(price));
+        changed = true;
+      }
+    }
+    if (changed) {
+      writeTradingLocal("alerts", alerts);
+      serverNotice = "تحقق تنبيه سعري: " + triggered.join("، ") + ". هذا إشعار فقط ولا ينفذ أوامر.";
+    }
+  }
+  function ensureTradingAlertPolling() {
+    if (window.__kelmaTradingAlertPoll) return;
+    window.__kelmaTradingAlertPoll = window.setInterval(() => {
+      if (window.page === "trading" && document.visibilityState === "visible" && serverAccount && !marketRefreshing) {
+        window.refreshTradingMarket?.();
+      }
+    }, 60000);
+  }
+
   async function tradingApi(path, method = "GET", body = null, extraHeaders = {}) {
     const headers = await getApiAuthHeaders({ ...extraHeaders, ...(body ? { "Content-Type": "application/json" } : {}) });
     if (!headers.Authorization) throw new Error("يتطلب مركز التداول تسجيل الدخول بحساب Kelma AI.");
@@ -57,6 +149,7 @@
           marketDataMeta = market;
           marketFetchedAt = Date.now();
           marketDataError = "";
+          checkTradingPriceAlerts();
         }
       } catch (marketError) {
         marketQuotes = [];
@@ -81,11 +174,19 @@
     const equityValue = Number(summary.equity || 0);
     const exposurePct = equityValue > 0 ? exposure / equityValue * 100 : 0;
     const portfolioReturn = Number(account.initialCash || 10000) > 0 ? totalPnl / Number(account.initialCash || 10000) * 100 : 0;
+    const favoriteSymbols = readTradingLocal("favorites").map(item => item.symbol);
     const quoteRows = marketQuotes.map(item => `
-      <button class="ktr-market-row" type="button" onclick="selectTradingAsset('${item.symbol}')">
-        <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
-        <span class="ktr-market-price">${money(item.price)}<small>${item.isDemo ? "سعر تجريبي" : "سوق مباشر"} · ${escapeHtml(item.quoteCurrency || "USD")} · ${escapeHtml(item.source)}</small></span>
-      </button>`).join("") || '<div class="ktr-empty">لا توجد أسعار متاحة من الخادم حالياً.</div>';
+      <div class="ktr-market-row">
+        <button class="ktr-market-main" type="button" onclick="selectTradingAsset('${escapeHtml(item.symbol)}')">
+          <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
+          <span class="ktr-market-price">${money(item.price)}<small>${item.isDemo ? "سعر تجريبي" : "سوق مباشر"} · ${escapeHtml(item.quoteCurrency || "USD")} · ${escapeHtml(item.source)}</small></span>
+        </button>
+        <button class="ktr-fav-toggle ${favoriteSymbols.includes(item.symbol) ? "is-favorite" : ""}" type="button" onclick="toggleTradingFavorite('${escapeHtml(item.symbol)}')" aria-label="${favoriteSymbols.includes(item.symbol) ? "إزالة من المفضلة" : "إضافة إلى المفضلة"}">${favoriteSymbols.includes(item.symbol) ? "★" : "☆"}</button>
+      </div>`).join("") || '<div class="ktr-empty">لا توجد أسعار متاحة من الخادم حالياً.</div>';
+    const favoriteRows = readTradingLocal("favorites").map(item => `
+      <div class="ktr-local-row"><span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name || item.assetClass || "أصل مفضل")}</small></span><button type="button" onclick="selectTradingAsset('${escapeHtml(item.symbol)}')">عرض</button><button type="button" class="ktr-local-remove" onclick="toggleTradingFavorite('${escapeHtml(item.symbol)}')">إزالة</button></div>`).join("") || '<div class="ktr-empty">لم تضف أصولاً إلى المفضلة بعد. اضغط ☆ بجانب أي أصل.</div>';
+    const alertRows = readTradingLocal("alerts").map(item => `
+      <div class="ktr-local-row"><span><b>${escapeHtml(item.symbol)} · ${item.direction === "above" ? "عند الارتفاع إلى" : "عند الانخفاض إلى"} ${money(item.targetPrice)}</b><small>${item.triggeredAt ? "تم التفعيل · " + new Date(item.triggeredAt).toLocaleString("ar-JO") : "بانتظار تحقق السعر · تنبيه لمرة واحدة"}</small></span><span class="ktr-alert-state ${item.triggeredAt ? "is-triggered" : ""}">${item.triggeredAt ? "مُفعّل" : "نشط"}</span><button type="button" class="ktr-local-remove" onclick="removeTradingPriceAlert('${escapeHtml(item.id)}')">حذف</button></div>`).join("") || '<div class="ktr-empty">لا توجد تنبيهات سعرية. أضف تنبيهاً من النموذج.</div>';
     const providerStatusText = (marketDataMeta?.providers || [])
       .map(provider => provider.label + ": " + provider.status)
       .join(" · ");
@@ -147,6 +248,23 @@
             <div class="ktr-market-list">${quoteRows}</div>
           </section>
         </div>
+        <div class="ktr-grid ktr-watch-alert-grid">
+          <section class="ktr-panel">
+            <div class="ktr-panel-head"><div><h2>قائمة المفضلة</h2><p>محفوظة على هذا المتصفح لهذا الحساب فقط</p></div><span class="ktr-market-tag">${readTradingLocal("favorites").length} أصول</span></div>
+            <div class="ktr-local-list">${favoriteRows}</div>
+          </section>
+          <section class="ktr-panel">
+            <div class="ktr-panel-head"><div><h2>التنبيهات السعرية</h2><p>تنبيه محلي لمرة واحدة عند تحقق السعر</p></div><span class="ktr-market-tag">${readTradingLocal("alerts").filter(item => !item.triggeredAt).length} نشط</span></div>
+            <form class="ktr-alert-form" onsubmit="addTradingPriceAlert(event)">
+              <label>الأصل<select name="symbol" required>${marketQuotes.map(q => `<option value="${escapeHtml(q.symbol)}">${escapeHtml(q.symbol)} — ${escapeHtml(q.name)}</option>`).join("")}</select></label>
+              <label>شرط التنبيه<select name="direction"><option value="above">عندما يصل السعر إلى الهدف أو يتجاوزه</option><option value="below">عندما يصل السعر إلى الهدف أو ينخفض دونه</option></select></label>
+              <label>السعر المستهدف (USD)<input name="targetPrice" type="number" min="0.00000001" step="any" placeholder="مثال: 65000" required></label>
+              <button class="ktr-alert-submit" type="submit" ${!hasAccount || !marketQuotes.length ? "disabled" : ""}>إضافة تنبيه</button>
+              <p class="ktr-local-disclaimer">مجاني ومؤقت: تُحفظ البيانات في متصفحك، وقد لا تظهر على جهاز آخر أو بعد مسح بيانات المتصفح. فحص التنبيهات يتم أثناء فتح المركز وتحديث الأسعار فقط؛ لا توجد مراقبة خلفية أو إشعارات عند إغلاق الموقع.</p>
+            </form>
+            <div class="ktr-local-list ktr-alert-list">${alertRows}</div>
+          </section>
+        </div>
         <div class="ktr-grid ktr-lower-grid">
           <section class="ktr-panel"><div class="ktr-panel-head"><div><h2>المراكز المفتوحة</h2><p>المحفظة التجريبية الحالية</p></div></div><div class="ktr-data-list">${positionRows}</div></section>
           <section class="ktr-panel"><div class="ktr-panel-head"><div><h2>سجل الأوامر</h2><p>آخر العمليات التجريبية</p></div><button class="ktr-reset" type="button" onclick="resetPaperTrading()" ${!hasAccount || serverLoading ? "disabled" : ""}>إعادة ضبط المحاكاة</button></div><div class="ktr-data-list">${orderRows}</div></section>
@@ -166,7 +284,8 @@
       marketDataMeta = market;
       marketFetchedAt = Date.now();
       marketDataError = "";
-      serverNotice = "تم جلب أحدث الأسعار المتاحة من الخادم.";
+      checkTradingPriceAlerts();
+      serverNotice = serverNotice.startsWith("تحقق تنبيه سعري:") ? serverNotice : "تم جلب أحدث الأسعار المتاحة من الخادم.";
     } catch (error) {
       marketDataError = error.message || "تعذر تحديث بيانات السوق.";
       serverNotice = marketDataError;
@@ -298,6 +417,7 @@
     showTradingPage();
   };
   document.addEventListener("DOMContentLoaded", function () {
+    ensureTradingAlertPolling();
     if (window.page === "trading") { updateTradingQuote(); updateTradingOrderEstimate(); }
   });
 })();
