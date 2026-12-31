@@ -394,3 +394,135 @@ html,body,#app{background:#090c14!important}
   .kelma-home-tool{min-height:108px!important;padding:12px!important}
   .chat-page:has(.kelma-home-dashboard) .chat-composer{position:relative!important;bottom:auto!important;margin-top:0!important}
 }
+
+
+/* FULL SITE — Neural Flow design system */
+:root{
+ --bg:#090c14!important;--bg2:#0d1421!important;--panel:#121a28!important;
+ --panel2:#182235!important;--panel3:#202c40!important;
+ --line:rgba(148,163,184,.16)!important;--line-hover:rgba(196,245,43,.42)!important;
+ --text:#f4f6fc!important;--text2:#d5dced!important;--muted:#98a5b8!important;
+ --lime:#C4F52B!important;--lime-soft:rgba(196,245,43,.10)!important;
+ --shadow:0 16px 44px rgba(0,0,0,.28)!important;
+}
+html,body{background:#090c14!important;color:#f4f6fc!important}
+body{background:radial-gradient(ellipse at 52% -22%,rgba(20,190,125,.075),transparent 48%),#090c14!important}
+#app{max-width:1600px!important;padding:16px clamp(14px,2vw,30px) 30px!important;background:transparent!important}
+#view{min-height:calc(100dvh - 70px)}
+.topbar{
+ background:rgba(15,22,35,.92)!important;border:1px solid rgba(148,163,184,.15)!important;
+ border-radius:16px!important;box-shadow:0 8px 26px rgba(0,0,0,.2)!important;
+ backdrop-filter:blur(18px)!important;
+}
+.menu-toggle,.topbar-logo,.topbar-account,.topbar-login,.sidebar-close,.icon-btn,.chat-action,.new-chat-button,.topbar-back-button{
+ background:#151f30!important;border-color:rgba(148,163,184,.16)!important;color:#e6edf7!important;
+}
+.menu-toggle:hover,.icon-btn:hover,.chat-action:hover,.topbar-back-button:hover{border-color:rgba(196,245,43,.38)!important;color:#C4F52B!important}
+.sidebar{
+ width:270px!important;padding:20px 16px!important;
+ background:linear-gradient(180deg,#101a29 0%,#0b1320 100%)!important;
+ border-inline-start:1px solid rgba(148,163,184,.16)!important;
+ box-shadow:-18px 0 48px rgba(0,0,0,.32)!important;
+}
+.sidebar-header{border-color:rgba(148,163,184,.14)!important}
+.sidebar-brand-mark{width:38px!important;height:38px!important;object-fit:contain!important;display:block!important}
+.sidebar-brand-name{color:#f4f6fc!important;font-weight:800!important}
+.sidebar-brand-name b{color:#C4F52B!important}
+.sidebar-primary-nav{gap:5px!important}
+.sidebar-nav-button,.sidebar-archived-link{
+ min-height:46px!important;padding:10px 12px!important;border:1px solid transparent!important;
+ border-radius:12px!important;background:transparent!important;color:#cbd5e1!important;
+}
+.sidebar-nav-button:hover,.sidebar-archived-link:hover,
+.sidebar-nav-button.active,.sidebar-archived-link.active{
+ background:linear-gradient(100deg,rgba(196,245,43,.12),rgba(24,34,53,.8))!important;
+ border-color:rgba(196,245,43,.18)!important;color:#f4f6fc!important;
+}
+.sidebar-nav-button.active .sidebar-nav-icon,.sidebar-archived-link.active .sidebar-nav-icon{color:#C4F52B!important}
+.sidebar-projects{background:rgba(18,26,40,.58)!important;border:1px solid rgba(148,163,184,.13)!important;border-radius:15px!important}
+.sidebar-projects-heading{color:#9aa8ba!important}
+.sidebar-project-item{color:#cbd5e1!important}
+.sidebar-project-item.active{background:rgba(196,245,43,.09)!important;color:#C4F52B!important}
+.sidebar-item{color:#d5dced!important}
+.sidebar-item:hover,.sidebar-item-active{background:rgba(196,245,43,.07)!important;color:#C4F52B!important}
+.sidebar-account-card{background:#151f30!important;border:1px solid rgba(148,163,184,.16)!important;border-radius:14px!important}
+.sidebar-account-avatar{background:rgba(196,245,43,.12)!important;color:#C4F52B!important}
+.sidebar-dock-chat{background:#C4F52B!important;color:#10150a!important;border-radius:12px!important}
+.sidebar-backdrop.show{background:rgba(0,0,0,.55)!important}
+.standard-page,.agency-page,.account-page{color:#f4f6fc!important}
+.page-heading{border-color:rgba(148,163,184,.14)!important}
+.page-heading:after{background:linear-gradient(90deg,#C4F52B,transparent)!important}
+.panel,.setting-card,.settings-card,.developer-card,.dashboard-card,.stat-card,.feature-card,
+.history-card,.history-item,.conversation-item,.library-item,.agency-agent-card,
+.agency-intro-panel,.agency-compose-panel,.agency-result-panel,.settings-control-tile,
+.settings-control-hero,.settings-account-feature,.settings-group,.account-profile-panel{
+ background:linear-gradient(145deg,#151f30,#101827)!important;
+ border-color:rgba(148,163,184,.16)!important;
+ box-shadow:0 10px 28px rgba(0,0,0,.16)!important;
+}
+.panel,.settings-card,.history-card,.history-item,.conversation-item,.library-item,.agency-agent-card{border-radius:17px!important}
+.settings-control-hero{
+ background:radial-gradient(ellipse at 82% 40%,rgba(20,190,125,.09),transparent 38%),linear-gradient(120deg,#111d2c,#101827 70%,#0d1724)!important;
+}
+.settings-account-feature{background:linear-gradient(100deg,#172437,#111b2b)!important}
+.settings-control-tile{background:linear-gradient(145deg,#172437,#111b2b)!important}
+.settings-tile-icon,.settings-account-avatar,.settings-hero-symbol,.agency-agent-mark{
+ background:rgba(196,245,43,.09)!important;color:#C4F52B!important;border-color:rgba(196,245,43,.2)!important;
+}
+.settings-link-card,.settings-hub-row,.settings-preference-row,.settings-group-heading{border-color:rgba(148,163,184,.14)!important}
+.settings-link-card:hover,.settings-hub-row:hover,.settings-control-tile:hover,
+.history-card:hover,.library-item:hover,.agency-agent-card:hover{
+ border-color:rgba(196,245,43,.34)!important;transform:translateY(-2px);
+}
+input,textarea,select,.field,.history-search input,.library-toolbar,.sidebar-search{
+ background:#0d1523!important;border-color:rgba(148,163,184,.18)!important;color:#f4f6fc!important;
+}
+input::placeholder,textarea::placeholder{color:#7f8da2!important}
+input:focus,textarea:focus,select:focus,.field:focus{
+ border-color:rgba(196,245,43,.48)!important;box-shadow:0 0 0 3px rgba(196,245,43,.07)!important;
+}
+.primary-button,.btn:not(.secondary):not(.ghost),.auth-submit,.ktr-submit{
+ background:linear-gradient(115deg,#d4ff48,#b8ed20)!important;color:#111827!important;
+}
+.btn.secondary,.btn.ghost,.settings-link-card,.settings-hub-row{
+ background:#172235!important;border-color:rgba(148,163,184,.16)!important;color:#e5edf7!important;
+}
+.auth-card{
+ background:radial-gradient(ellipse at 50% 0,rgba(20,190,125,.07),transparent 48%),linear-gradient(145deg,#151f30,#0e1725)!important;
+ border-color:rgba(148,163,184,.18)!important;
+}
+.chat-page{width:min(100%,1200px)!important}
+.chat-messages{max-width:1000px!important}
+.user-message{background:#1a2639!important;border-color:rgba(148,163,184,.14)!important}
+.assistant-message{color:#e5edf7!important}
+.chat-composer{background:rgba(16,25,40,.96)!important;border-color:rgba(196,245,43,.24)!important}
+.composer-box{background:transparent!important}
+.composer-add,.composer-mic,.composer-live-voice{background:#172437!important;border:1px solid rgba(148,163,184,.18)!important;color:#cbd5e1!important}
+.send-button{background:linear-gradient(135deg,#C4F52B,#a9e51b)!important;color:#10150a!important}
+.ktr-metrics article,.ktr-panel{background:linear-gradient(145deg,#151f30,#101827)!important;border-color:rgba(148,163,184,.16)!important}
+.ktr-notice,.ktr-auto-note{background:rgba(196,245,43,.055)!important;border-color:rgba(196,245,43,.18)!important}
+.ktr-mode-switch{background:#0d1523!important}
+.ktr-mode-switch button.active{background:#1b2a40!important;color:#C4F52B!important}
+.ktr-order-form select,.ktr-order-form input[type=number]{background:#0d1523!important;border-color:rgba(148,163,184,.18)!important}
+.ktr-market-row,.ktr-data-row{border-color:rgba(148,163,184,.13)!important}
+.ktr-live-state,.ktr-pill,.ktr-market-tag{color:#C4F52B!important}
+#kelma-image-studio .ki-panel,#kelma-video-analysis .kv-panel,#kelma-presentation-maker .kp-panel{
+ background:linear-gradient(145deg,#151f30,#0e1725)!important;border-color:rgba(148,163,184,.2)!important;
+}
+@media(min-width:1000px){
+ #app{padding-right:300px!important;padding-left:30px!important}
+ .sidebar{transform:translateX(0)!important}
+ .sidebar-backdrop{display:none!important}
+ .topbar{max-width:none!important}
+}
+@media(max-width:999px){
+ #app{padding:10px 12px calc(20px + env(safe-area-inset-bottom))!important}
+ .sidebar{transform:translateX(105%)!important}
+ .sidebar.open{transform:translateX(0)!important}
+}
+@media(max-width:620px){
+ .history-list,.library-grid,.settings-control-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .settings-control-hero{border-radius:20px!important}
+ .chat-composer{background:rgba(16,25,40,.98)!important}
+}
+@media(prefers-reduced-motion:reduce){.sidebar,.sidebar-backdrop{transition:none!important}}
