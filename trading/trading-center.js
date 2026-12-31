@@ -73,6 +73,11 @@
     const account = loadAccount();
     const hasAccount = Boolean(serverAccount);
     const summary = serverSummary || KelmaPaperPortfolio.snapshot(account);
+    const totalPnl = Number(summary.realizedPnl || 0) + Number(summary.unrealizedPnl || 0);
+    const exposure = (summary.positions || []).reduce((sum, item) => sum + Number(item.marketValue || 0), 0);
+    const equityValue = Number(summary.equity || 0);
+    const exposurePct = equityValue > 0 ? exposure / equityValue * 100 : 0;
+    const portfolioReturn = Number(account.initialCash || 10000) > 0 ? totalPnl / Number(account.initialCash || 10000) * 100 : 0;
     const quoteRows = marketQuotes.map(item => `
       <button class="ktr-market-row" type="button" onclick="selectTradingAsset('${item.symbol}')">
         <span><b>${escapeHtml(item.symbol)}</b><small>${escapeHtml(item.name)} · ${escapeHtml(item.assetClass)}</small></span>
@@ -100,8 +105,20 @@
         <section class="ktr-metrics">
           <article><small>قيمة المحفظة</small><strong>${hasAccount ? money(summary.equity) : "—"}</strong><em>${hasAccount ? "الرصيد الافتتاحي " + money(10000) : "بانتظار تحميل الحساب"}</em></article>
           <article><small>الرصيد النقدي</small><strong>${hasAccount ? money(summary.cash) : "—"}</strong><em>${hasAccount ? "متاح للأوامر التجريبية" : "غير متاح حالياً"}</em></article>
-          <article><small>الربح / الخسارة غير المحققة</small><strong class="${summary.unrealizedPnl >= 0 ? "positive" : "negative"}">${hasAccount ? money(summary.unrealizedPnl) : "—"}</strong><em>تقديري حسب أسعار العرض</em></article>
+          <article><small>الأداء الإجمالي</small><strong class="${totalPnl >= 0 ? "positive" : "negative"}">${hasAccount ? money(totalPnl) : "—"}</strong><em>${hasAccount ? (portfolioReturn >= 0 ? "+" : "") + portfolioReturn.toFixed(2) + "% من الرصيد الافتتاحي" : "بانتظار تحميل الحساب"}</em></article>
           <article><small>المراكز المفتوحة</small><strong>${hasAccount ? summary.positions.length : "—"}</strong><em>من أصل 7 فئات أصول</em></article>
+        </section>
+        <section class="ktr-performance-panel">
+          <div class="ktr-panel-head"><div><h2>ملخص الأداء والمخاطر</h2><p>قراءة مبسطة لحالة المحفظة التجريبية</p></div><span class="ktr-market-tag">تحليل المحفظة</span></div>
+          <div class="ktr-performance-grid">
+            <div><small>الربح المحقق</small><strong class="${Number(summary.realizedPnl || 0) >= 0 ? "positive" : "negative"}">${hasAccount ? money(summary.realizedPnl || 0) : "—"}</strong></div>
+            <div><small>الربح غير المحقق</small><strong class="${Number(summary.unrealizedPnl || 0) >= 0 ? "positive" : "negative"}">${hasAccount ? money(summary.unrealizedPnl || 0) : "—"}</strong></div>
+            <div><small>قيمة المراكز المفتوحة</small><strong>${hasAccount ? money(exposure) : "—"}</strong></div>
+            <div><small>نسبة رأس المال المستثمر</small><strong>${hasAccount ? exposurePct.toFixed(1) + "%" : "—"}</strong></div>
+          </div>
+          <div class="ktr-exposure-line"><span>التعرض الحالي للمحفظة</span><b>${hasAccount ? money(exposure) + " من " + money(equityValue) : "—"}</b></div>
+          <div class="ktr-exposure-track"><i style="width:${Math.max(0,Math.min(100,exposurePct)).toFixed(1)}%"></i></div>
+          <p class="ktr-performance-hint">حد المركز الواحد 20% من قيمة المحفظة، وحد الأمر الواحد 5%. هذه النسب توضح حجم الاستثمار ولا تمثل توقعاً للربح أو ضماناً لتقليل الخسارة.</p>
         </section>
         <div class="ktr-grid">
           <section class="ktr-panel ktr-order-panel">
