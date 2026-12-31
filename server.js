@@ -326,7 +326,7 @@ app.use((req, res, next) => {
   }
 
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, PATCH, DELETE, OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, X-Developer-Panel-Token, X-Account-Deletion-Capability");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Idempotency-Key, X-Developer-Panel-Token, X-Account-Deletion-Capability");
   res.setHeader("Access-Control-Expose-Headers", "X-Kelma-Guest-Quota-Limit, X-Kelma-Guest-Quota-Used, X-Kelma-Guest-Quota-Remaining, X-Kelma-Guest-Quota-Date");
 
   if (req.method === "OPTIONS") return res.sendStatus(204);
