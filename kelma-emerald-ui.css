@@ -1,0 +1,110 @@
+/* KELMA AI — Unified Emerald Futuristic UI
+   Presentation-only layer. Keeps existing markup, routes and interactions intact. */
+:root{
+  --bg:#061713;--bg2:#091f1a;--panel:#0d2922;--panel2:#12372d;--panel3:#194538;
+  --line:rgba(125,220,183,.16);--line-hover:rgba(196,245,43,.48);
+  --text:#f3fbf7;--text2:#d4e9df;--muted:#91b2a5;
+  --lime:#c4f52b;--lime-soft:rgba(196,245,43,.10);
+  --shadow:0 16px 44px rgba(0,0,0,.28);
+  --radius-sm:12px;--radius:18px;--radius-lg:23px;
+  --transition:.24s cubic-bezier(.2,.75,.25,1);
+}
+html,body{background-color:var(--bg);color:var(--text)}
+body{
+ background:
+  radial-gradient(ellipse at 78% -18%,rgba(20,190,125,.13),transparent 42%),
+  radial-gradient(ellipse at 8% 42%,rgba(196,245,43,.045),transparent 34%),
+  var(--bg);
+}
+#app{max-width:1440px;padding:18px clamp(12px,2.3vw,32px) 30px}
+#view{min-height:calc(100dvh - 50px)}
+.page{animation:kelmaPageIn .32s ease both}
+@keyframes kelmaPageIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+h1,h2,h3,h4{letter-spacing:-.2px}
+h1{font-size:clamp(24px,3vw,34px)}
+p{color:var(--muted)}
+/* shared surfaces across home, settings, tools, auth and dashboards */
+.panel,.auth-card,.project,.tool,.setting-card,.settings-card,.developer-card,
+.dashboard-card,.stat-card,.feature-card,.modal-content,.dialog-content{
+ background:linear-gradient(145deg,rgba(17,57,45,.88),rgba(8, thirty,24,.96));
+ background:linear-gradient(145deg,rgba(17,57,45,.88),rgba(8,30,24,.96));
+ border-color:var(--line);
+ box-shadow:0 10px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.025);
+}
+.panel{border-radius:22px}
+.tool,.project{transition:transform var(--transition),border-color var(--transition),box-shadow var(--transition)}
+.tool:hover,.project:hover{transform:translateY(-3px);border-color:var(--line-hover);box-shadow:0 14px 34px rgba(0,0,0,.22),0 0 22px rgba(196,245,43,.045)}
+.tool .ico,.project .ico{box-shadow:0 0 22px rgba(196,245,43,.10)}
+/* navigation and top bars */
+.topbar,.chat-header{border-color:var(--line)}
+.chat-header{background:rgba(6,23,19,.88);backdrop-filter:blur(18px)}
+.menu-toggle,.topbar-logo,.topbar-account,.topbar-login,.sidebar-close,
+.icon-btn,.chat-action,.new-chat-button,.topbar-back-button{
+ background:rgba(15,48,39,.88);border-color:var(--line);color:var(--text2);
+ transition:all var(--transition)
+}
+.menu-toggle:hover,.icon-btn:hover,.chat-action:hover,.topbar-back-button:hover{
+ background:rgba(196,245,43,.09);border-color:var(--line-hover);color:var(--lime)
+}
+.sidebar{
+ background:linear-gradient(180deg,#0b241d 0%,#071a15 100%)!important;
+ border-inline-start:1px solid rgba(125,220,183,.18);
+ box-shadow:-18px 0 55px rgba(0,0,0,.35);
+}
+.sidebar-backdrop{background:rgba(0,8,6,.58);backdrop-filter:blur(3px)}
+.sidebar-item,.sidebar-item-open{border:1px solid transparent;border-radius:13px;transition:all var(--transition)}
+.sidebar-item:hover,.sidebar-item-open:hover{background:rgba(196,245,43,.075);border-color:rgba(196,245,43,.16)}
+.sidebar-item.active,.sidebar-item-open.active{background:rgba(196,245,43,.12);border-color:rgba(196,245,43,.25);color:var(--lime)}
+/* inputs and controls */
+.field,input,textarea,select,.chat-composer,.composer-box{
+ background-color:rgba(4,20,16,.78);border-color:var(--line);color:var(--text)
+}
+.field:focus,input:focus,textarea:focus,select:focus,.chat-composer:focus-within,.composer-box:focus-within{
+ border-color:rgba(196,245,43,.55);box-shadow:0 0 0 3px rgba(196,245,43,.075),0 0 22px rgba(196,245,43,.04)
+}
+.primary-button,.btn:not(.secondary):not(.ghost),.auth-submit{
+ background:linear-gradient(115deg,#d5ff49,#b9ed20);color:#102014;
+ box-shadow:0 7px 24px rgba(196,245,43,.12)
+}
+.primary-button:hover,.btn:not(.secondary):not(.ghost):hover{box-shadow:0 10px 30px rgba(196,245,43,.2)}
+.btn.secondary,.btn.ghost{background:rgba(17,55,44,.72);border-color:var(--line);color:var(--text2)}
+.btn.secondary:hover,.btn.ghost:hover{border-color:var(--line-hover);color:var(--lime)}
+/* chat */
+.chat-page{max-width:1000px;margin-inline:auto}
+.chat-welcome{background:radial-gradient(ellipse at center,rgba(15,130,85,.08),transparent 65%);border-radius:26px}
+.message,.message-bubble{border-color:var(--line)}
+.chat-composer,.composer-box{border-radius:22px}
+.composer-mic,.composer-tools button{transition:all var(--transition)}
+.composer-mic:hover,.composer-tools button:hover{color:var(--lime);border-color:var(--line-hover)}
+/* tables, chips, badges and status blocks */
+.chip,.tag{background:rgba(16,54,43,.62);border-color:var(--line);color:var(--text2)}
+table{border-color:var(--line)}
+th{background:rgba(196,245,43,.07);color:var(--text2)}
+td,th{border-color:var(--line)}
+hr{border-color:var(--line)}
+/* trading center keeps its specialized layout; only align its shared palette */
+#view [class*="trading"]{--bg:#061713;--panel:#0d2922;--line:rgba(125,220,183,.16)}
+/* focus and reduced motion */
+:focus-visible{outline-color:var(--lime)}
+@media(hover:hover){
+ button:not(:disabled),a{transition:color var(--transition),background var(--transition),border-color var(--transition),box-shadow var(--transition),transform var(--transition)}
+}
+@media(min-width:900px){
+ #app{padding-top:24px}
+ .home-page{padding-top:42px;padding-bottom:54px}
+ .tool-grid{gap:16px}
+}
+@media(max-width:700px){
+ #app{padding:10px 12px calc(18px + env(safe-area-inset-bottom))}
+ .panel{padding:16px;border-radius:18px}
+ .hero{padding:25px 6px 18px}
+ .hero h1{font-size:clamp(25px,7vw,32px)}
+ .tool-grid{gap:10px}
+ .tool{min-height:96px;padding:12px;border-radius:17px}
+ .tool .ico{width:44px;height:44px;border-radius:14px;font-size:21px}
+ .topbar{gap:7px}
+ .chat-header{gap:8px}
+ .chat-actions{gap:5px}
+ .chat-action{padding:7px 9px}
+}
+@media(prefers-reduced-motion:reduce){.page{animation:none}}
