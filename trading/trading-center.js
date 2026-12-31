@@ -81,7 +81,7 @@
     const providerStatusText = (marketDataMeta?.providers || [])
       .map(provider => provider.label + ": " + provider.status)
       .join(" · ");
-    const initialQuote = marketQuotes.find(item => item.symbol === "AAPL") || marketQuotes[0] || null;
+    const initialQuote = marketQuotes[0] || null;
     const initialQuoteMarkup = initialQuote
       ? '<span>' + escapeHtml(initialQuote.name) + ' · ' + escapeHtml(initialQuote.assetClass) + '</span><strong>' + money(initialQuote.price) + '</strong><small>شراء ' + money(initialQuote.ask) + ' · بيع ' + money(initialQuote.bid) + ' · ' + (initialQuote.isDemo ? "سعر تجريبي" : "سوق مباشر") + ' · ' + escapeHtml(initialQuote.quoteCurrency || "USD") + '</small>'
       : '<span>بانتظار بيانات الأسعار من الخادم</span>';
@@ -113,8 +113,9 @@
             <form class="ktr-order-form" onsubmit="submitPaperTradingOrder(event)">
               <label>الأصل<select id="ktr-symbol" name="symbol" onchange="updateTradingQuote()">${marketQuotes.map(q => `<option value="${escapeHtml(q.symbol)}">${escapeHtml(q.symbol)} — ${escapeHtml(q.name)}</option>`).join("")}</select></label>
               <div class="ktr-order-quote" id="ktr-selected-quote">${initialQuoteMarkup}</div>
-              <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked><span>شراء</span></label><label><input type="radio" name="side" value="sell"><span>بيع</span></label></div>
-              <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" required></label>
+              <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked onchange="updateTradingOrderEstimate()"><span>شراء</span></label><label><input type="radio" name="side" value="sell" onchange="updateTradingOrderEstimate()"><span>بيع</span></label></div>
+              <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" oninput="updateTradingOrderEstimate()" required></label>
+              <div class="ktr-order-estimate" id="ktr-order-estimate" aria-live="polite"><b>تقدير قيمة الأمر</b><span>أدخل الكمية أو غيّر اتجاه الأمر لعرض القيمة والحد المسموح.</span></div>
               ${account.mode === "manual" ? '<label class="ktr-approve-check"><input type="checkbox" name="approved"><span>أوافق على تنفيذ هذا الأمر التجريبي</span></label>' : '<div class="ktr-auto-note">التنفيذ التلقائي التجريبي مفعّل؛ لن تحتاج إلى الموافقة على كل أمر. تظل حدود المخاطر وإيقاف الطوارئ سارية.</div>'}
               <button class="ktr-submit" type="submit" ${account.emergencyStop || !serverAccount || serverLoading || orderSubmitting ? "disabled" : ""}>${orderSubmitting ? "جارٍ التنفيذ..." : "تنفيذ في المحاكاة فقط"}</button>
               <p class="ktr-form-feedback" id="ktr-feedback" role="status">${escapeHtml(serverNotice || serverError || (serverLoading ? "جارٍ الاتصال بالخادم..." : ""))}</p>
@@ -144,6 +145,54 @@
     const quote = marketQuotes.find(item => item.symbol === symbol);
     const host = document.getElementById("ktr-selected-quote");
     if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small>شراء ' + money(quote.ask) + ' · بيع ' + money(quote.bid) + ' · ' + (quote.isDemo ? "سعر تجريبي" : "سوق مباشر") + ' · ' + escapeHtml(quote.quoteCurrency || "USD") + '</small>';
+    updateTradingOrderEstimate();
+  };
+  window.updateTradingOrderEstimate = function () {
+    const host = document.getElementById("ktr-order-estimate");
+    const form = document.querySelector(".ktr-order-form");
+    if (!host || !form) return;
+    const data = new FormData(form);
+    const quantity = Number(data.get("quantity"));
+    const symbol = data.get("symbol");
+    const side = data.get("side") || "buy";
+    const quote = marketQuotes.find(item => item.symbol === symbol);
+    const submit = form.querySelector(".ktr-submit");
+    const equity = Number(serverSummary?.equity ?? serverAccount?.initialBalance ?? 10000);
+    const maxOrder = Math.max(0, equity * 0.05);
+    const quoteCurrency = String(quote?.quoteCurrency || "USD").toUpperCase();
+    if (!quote || !Number.isFinite(quantity) || quantity <= 0) {
+      host.className = "ktr-order-estimate is-warning";
+      host.innerHTML = "<b>تقدير قيمة الأمر</b><span>أدخل كمية صحيحة واختر أصلاً لاحتساب القيمة.</span>";
+      if (submit) submit.disabled = true;
+      return;
+    }
+    if (quoteCurrency !== "USD") {
+      host.className = "ktr-order-estimate is-warning";
+      host.innerHTML = "<b>لا يمكن تقدير التنفيذ بالدولار</b><span>سعر هذا الأصل بعملة " + escapeHtml(quoteCurrency) + "، ولا يتوفر حالياً تحويل موثوق إلى عملة المحفظة USD؛ لذلك سيُرفض التنفيذ لحماية الرصيد.</span>";
+      if (submit) submit.disabled = true;
+      return;
+    }
+    const basePrice = Number(side === "buy" ? quote.ask : quote.bid);
+    if (!Number.isFinite(basePrice) || basePrice <= 0) {
+      host.className = "ktr-order-estimate is-warning";
+      host.innerHTML = "<b>السعر غير متاح</b><span>لا يمكن احتساب قيمة الأمر قبل وصول سعر صالح.</span>";
+      if (submit) submit.disabled = true;
+      return;
+    }
+    const estimatedPrice = basePrice * (side === "buy" ? 1.0005 : 0.9995);
+    const notional = estimatedPrice * quantity;
+    const fee = notional * 0.0005;
+    const total = side === "buy" ? notional + fee : notional - fee;
+    const exceeds = notional > maxOrder + 1e-8;
+    const ratio = maxOrder > 0 ? Math.min(100, notional / maxOrder * 100) : 0;
+    host.className = "ktr-order-estimate" + (exceeds ? " is-danger" : " is-ok");
+    host.innerHTML = "<b>تقدير قيمة الأمر بالدولار</b>" +
+      "<div class=\"ktr-estimate-values\"><span>قيمة الأمر <strong>" + money(notional) + "</strong></span><span>الرسوم التقديرية <strong>" + money(fee) + "</strong></span><span>" + (side === "buy" ? "إجمالي التكلفة" : "صافي المتحصل") + " <strong>" + money(total) + "</strong></span></div>" +
+      "<div class=\"ktr-estimate-limit\"><span>الحد الأقصى للأمر (5%)</span><strong>" + money(maxOrder) + "</strong></div>" +
+      "<div class=\"ktr-estimate-track\"><i style=\"width:" + ratio.toFixed(1) + "%\"></i></div>" +
+      "<span>" + (exceeds ? "الكمية تتجاوز الحد بمقدار " + money(notional - maxOrder) + "؛ خفّض الكمية للمتابعة." : "الكمية ضمن حد الأمر. المتبقي من الحد " + money(maxOrder - notional) + ".") + "</span>" +
+      "<small>الحساب تقديري باستخدام سعر الشراء/البيع مع انزلاق 0.05% ورسوم 0.05%. يعتمد القبول النهائي على فحص الخادم وحدود المركز أيضاً.</small>";
+    if (submit) submit.disabled = !serverAccount || serverLoading || orderSubmitting || serverAccount.emergencyStop || exceeds;
   };
   window.setTradingMode = async function (mode) {
     if (!serverAccount || modeSaving || !["manual", "auto_paper"].includes(mode) || serverAccount.mode === mode) return;
@@ -209,6 +258,6 @@
     showTradingPage();
   };
   document.addEventListener("DOMContentLoaded", function () {
-    if (window.page === "trading") updateTradingQuote();
+    if (window.page === "trading") { updateTradingQuote(); updateTradingOrderEstimate(); }
   });
 })();
