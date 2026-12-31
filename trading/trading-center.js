@@ -12,6 +12,8 @@
   let marketQuotes = [];
   let marketDataMeta = null;
   let marketDataError = "";
+  let marketRefreshing = false;
+  let marketFetchedAt = null;
   let orderSubmitting = false;
   let modeSaving = false;
   let modeRequestId = 0;
@@ -53,6 +55,7 @@
         if (currentSession?.user?.id === userId) {
           marketQuotes = Array.isArray(market.quotes) ? market.quotes : [];
           marketDataMeta = market;
+          marketFetchedAt = Date.now();
           marketDataError = "";
         }
       } catch (marketError) {
@@ -140,7 +143,7 @@
             <div class="ktr-risk-note"><b>ضوابط المخاطر في المحاكاة</b><span>الأمر الواحد: حتى 5% من قيمة المحفظة (500$ عند رصيد 10,000$). المركز الواحد: حتى 20% (2,000$ عند الرصيد الافتتاحي). تُحتسب الرسوم والانزلاق، والبيع على المكشوف معطّل.</span></div>
           </section>
           <section class="ktr-panel">
-            <div class="ktr-panel-head"><div><h2>مراقبة الأسواق</h2><p>قائمة رموز تجريبية من فئات متعددة</p></div><span class="ktr-market-tag">بيانات وهمية</span></div>
+            <div class="ktr-panel-head"><div><h2>مراقبة الأسواق</h2><p>قائمة رموز من فئات متعددة</p><small class="ktr-market-updated">${marketFetchedAt ? "آخر جلب من الخادم: " + new Date(marketFetchedAt).toLocaleTimeString("ar-JO") : "لم يتم تحديث الأسعار بعد"}</small></div><button class="ktr-reset" type="button" onclick="refreshTradingMarket()" ${marketRefreshing || !hasAccount ? "disabled" : ""}>${marketRefreshing ? "جارٍ التحديث..." : "تحديث الأسعار ↻"}</button></div>
             <div class="ktr-market-list">${quoteRows}</div>
           </section>
         </div>
@@ -152,6 +155,26 @@
       </main>`;
   }
   window.renderTradingPage = renderTradingPage;
+  window.refreshTradingMarket = async function () {
+    if (marketRefreshing || !serverAccount) return;
+    marketRefreshing = true;
+    marketDataError = "";
+    showTradingPage();
+    try {
+      const market = await tradingApi("/api/trading/paper/market");
+      marketQuotes = Array.isArray(market.quotes) ? market.quotes : [];
+      marketDataMeta = market;
+      marketFetchedAt = Date.now();
+      marketDataError = "";
+      serverNotice = "تم جلب أحدث الأسعار المتاحة من الخادم.";
+    } catch (error) {
+      marketDataError = error.message || "تعذر تحديث بيانات السوق.";
+      serverNotice = marketDataError;
+    } finally {
+      marketRefreshing = false;
+      showTradingPage();
+    }
+  };
   window.selectTradingAsset = function (symbol) {
     const select = document.getElementById("ktr-symbol");
     if (select) { select.value = symbol; updateTradingQuote(); }
