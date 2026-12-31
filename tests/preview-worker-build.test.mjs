@@ -40,7 +40,10 @@ test("preview build contains public assets and the guarded Pages Worker entry", 
       "smart-tutor-ui.js",
       "powerpoint-ui.js",
       "image-studio.js",
-      "video-analysis-ui.js"
+      "video-analysis-ui.js",
+      "trading/paper-portfolio.js",
+      "trading/trading-center.js",
+      "trading/trading-center.css"
     ]);
     assert.notEqual(await readFile(join(output, "index.html"), "utf8"), "");
     assert.equal(
