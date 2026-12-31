@@ -113,7 +113,7 @@
               <div class="ktr-order-quote" id="ktr-selected-quote">${initialQuoteMarkup}</div>
               <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked><span>شراء</span></label><label><input type="radio" name="side" value="sell"><span>بيع</span></label></div>
               <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" required></label>
-              <label class="ktr-approve-check"><input type="checkbox" name="approved"><span>${account.mode === "manual" ? "أوافق على تنفيذ هذا الأمر التجريبي" : "تأكيد تشغيل المحاكاة التلقائية"}</span></label>
+              ${account.mode === "manual" ? '<label class="ktr-approve-check"><input type="checkbox" name="approved"><span>أوافق على تنفيذ هذا الأمر التجريبي</span></label>' : '<div class="ktr-auto-note">التنفيذ التلقائي التجريبي مفعّل؛ لن تحتاج إلى الموافقة على كل أمر. تظل حدود المخاطر وإيقاف الطوارئ سارية.</div>'}
               <button class="ktr-submit" type="submit" ${account.emergencyStop || !serverAccount || serverLoading || orderSubmitting ? "disabled" : ""}>${orderSubmitting ? "جارٍ التنفيذ..." : "تنفيذ في المحاكاة فقط"}</button>
               <p class="ktr-form-feedback" id="ktr-feedback" role="status">${escapeHtml(serverNotice || serverError || (serverLoading ? "جارٍ الاتصال بالخادم..." : ""))}</p>
             </form>
