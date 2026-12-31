@@ -6866,7 +6866,7 @@ function renderKelmaHomeDashboard() {
     .slice(0, 2);
   const recentMarkup = recent.length ? recent.map(item => `
     <button type="button" class="kelma-home-recent-item" onclick="openSavedConversation(decodeURIComponent('${safeInlineValue(item.id)}'))">
-      <span class="kelma-home-recent-mark">K</span>
+      <span class="kelma-home-recent-mark"><img src="brain.svg" alt="" aria-hidden="true"></span>
       <span><strong>${escapeHtml(item.title || 'محادثة جديدة')}</strong><small>تابع محادثتك</small></span><b>‹</b>
     </button>`).join('') : '<p class="kelma-home-muted">ستظهر محادثاتك الأخيرة هنا بعد بدء الاستخدام.</p>';
   return `
@@ -6876,16 +6876,16 @@ function renderKelmaHomeDashboard() {
           <span class="kelma-home-eyebrow">KELMA AI · YOUR INTELLIGENT WORKSPACE</span>
           <h1>👋 مرحباً بك في <em>Kelma AI</em></h1>
           <p>منصتك الشاملة للذكاء الاصطناعي... كل ما تحتاجه في مكان واحد.</p>
-          <div class="kelma-home-orb" aria-hidden="true"><span>K</span><i></i><b></b></div>
+          <div class="kelma-home-orb" aria-hidden="true"><img src="brain.svg" alt="" class="kelma-home-brand-icon"><i></i><b></b></div>
         </div>
-        <div class="kelma-home-prompt-hint"><span>✦</span> ابدأ بفكرة... ودع كلمة AI تساعدك على تحويلها إلى إنجاز.</div>
+        <div class="kelma-home-prompt-hint"><span>✦</span> ابدأ محادثتك مع كلمة AI واكتشف أدواتك الذكية من مكان واحد.</div>
       </div>
       <div class="kelma-home-tools" aria-label="أدوات Kelma AI">
         <button type="button" class="kelma-home-tool kelma-home-tool-tutor" onclick="useSuggestion(0)"><span class="kelma-home-tool-icon">🎓</span><strong>التعليم والتحليل</strong><small>تعلّم، حلّل، واكتشف</small><b>←</b></button>
         <button type="button" class="kelma-home-tool kelma-home-tool-code" onclick="useSuggestion(1)"><span class="kelma-home-tool-icon">⌘</span><strong>البرمجة والتطوير</strong><small>اكتب كودك بسهولة</small><b>←</b></button>
-        <button type="button" class="kelma-home-tool kelma-home-tool-media" onclick="openLibraryPage('images')"><span class="kelma-home-tool-icon">▶</span><strong>الصور والفيديو</strong><small>استكشف أدوات الوسائط</small><b>←</b></button>
+        <button type="button" class="kelma-home-tool kelma-home-tool-media" onclick="openLibraryPage('images')"><span class="kelma-home-tool-icon">▧</span><strong>إنشاء الصور والفيديو</strong><small>استكشف أدوات الوسائط</small><b>←</b></button>
         <button type="button" class="kelma-home-tool kelma-home-tool-trading" onclick="go('trading')"><span class="kelma-home-tool-icon">▥</span><strong>مركز التداول الذكي</strong><small>تداول بذكاء وأمان</small><b>←</b></button>
-        <button type="button" class="kelma-home-tool kelma-home-tool-all" onclick="go('agency')"><span class="kelma-home-tool-icon">▦</span><strong>جميع الأدوات</strong><small>وكالة المساعدين والمزيد</small><b>←</b></button>
+        <button type="button" class="kelma-home-tool kelma-home-tool-all" onclick="go('agency')"><span class="kelma-home-tool-icon">▦</span><strong>جميع الأدوات</strong><small>أدوات متقدمة ومتنوعة</small><b>←</b></button>
       </div>
       <div class="kelma-home-panels">
         <section class="kelma-home-panel kelma-home-status"><h2><span>●</span> حالة المنصة</h2><strong>مرحباً بك في مساحة عملك</strong><p>اختر أداة أو ابدأ محادثة جديدة للانطلاق.</p><button type="button" onclick="openSettingsSection('main')">إعدادات المنصة ←</button></section>
