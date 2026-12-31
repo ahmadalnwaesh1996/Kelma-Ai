@@ -114,13 +114,13 @@
               <label>الأصل<select id="ktr-symbol" name="symbol" onchange="updateTradingQuote()">${marketQuotes.map(q => `<option value="${escapeHtml(q.symbol)}">${escapeHtml(q.symbol)} — ${escapeHtml(q.name)}</option>`).join("")}</select></label>
               <div class="ktr-order-quote" id="ktr-selected-quote">${initialQuoteMarkup}</div>
               <div class="ktr-side-toggle"><label><input type="radio" name="side" value="buy" checked onchange="updateTradingOrderEstimate()"><span>شراء</span></label><label><input type="radio" name="side" value="sell" onchange="updateTradingOrderEstimate()"><span>بيع</span></label></div>
-              <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" oninput="updateTradingOrderEstimate()" required></label>
+              <label>الكمية<input type="number" name="quantity" min="0.0001" step="any" value="1" oninput="updateTradingOrderEstimate()" required><small class="ktr-quantity-help">الكمية تعني عدد وحدات الأصل، وليست مبلغاً بالدولار. مثال: 0.01 وحدة × 50,000$ = 500$ تقريباً قبل الرسوم.</small></label>
               <div class="ktr-order-estimate" id="ktr-order-estimate" aria-live="polite"><b>تقدير قيمة الأمر</b><span>أدخل الكمية أو غيّر اتجاه الأمر لعرض القيمة والحد المسموح.</span></div>
               ${account.mode === "manual" ? '<label class="ktr-approve-check"><input type="checkbox" name="approved"><span>أوافق على تنفيذ هذا الأمر التجريبي</span></label>' : '<div class="ktr-auto-note">التنفيذ التلقائي التجريبي مفعّل؛ لن تحتاج إلى الموافقة على كل أمر. تظل حدود المخاطر وإيقاف الطوارئ سارية.</div>'}
               <button class="ktr-submit" type="submit" ${account.emergencyStop || !serverAccount || serverLoading || orderSubmitting ? "disabled" : ""}>${orderSubmitting ? "جارٍ التنفيذ..." : "تنفيذ في المحاكاة فقط"}</button>
               <p class="ktr-form-feedback" id="ktr-feedback" role="status">${escapeHtml(serverNotice || serverError || (serverLoading ? "جارٍ الاتصال بالخادم..." : ""))}</p>
             </form>
-            <div class="ktr-risk-note"><b>ضوابط النموذج</b><span>حد الأمر 5% من المحفظة · حد المركز 20% · رسوم وانزلاق افتراضيان · البيع على المكشوف معطّل.</span></div>
+            <div class="ktr-risk-note"><b>ضوابط المخاطر في المحاكاة</b><span>الأمر الواحد: حتى 5% من قيمة المحفظة (500$ عند رصيد 10,000$). المركز الواحد: حتى 20% (2,000$ عند الرصيد الافتتاحي). تُحتسب الرسوم والانزلاق، والبيع على المكشوف معطّل.</span></div>
           </section>
           <section class="ktr-panel">
             <div class="ktr-panel-head"><div><h2>مراقبة الأسواق</h2><p>قائمة رموز تجريبية من فئات متعددة</p></div><span class="ktr-market-tag">بيانات وهمية</span></div>
