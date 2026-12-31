@@ -8,6 +8,7 @@ export const PREVIEW_PUBLIC_FILES = Object.freeze([
   "index.html",
   "_redirects",
   "style.css",
+  "kelma-emerald-ui.css",
   "app.js",
   "manifest.webmanifest",
   "favicon.svg",
