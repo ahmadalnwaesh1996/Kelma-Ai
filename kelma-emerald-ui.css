@@ -26,7 +26,6 @@ p{color:var(--muted)}
 /* shared surfaces across home, settings, tools, auth and dashboards */
 .panel,.auth-card,.project,.tool,.setting-card,.settings-card,.developer-card,
 .dashboard-card,.stat-card,.feature-card,.modal-content,.dialog-content{
- background:linear-gradient(145deg,rgba(17,57,45,.88),rgba(8, thirty,24,.96));
  background:linear-gradient(145deg,rgba(17,57,45,.88),rgba(8,30,24,.96));
  border-color:var(--line);
  box-shadow:0 10px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.025);
