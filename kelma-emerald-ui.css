@@ -242,3 +242,32 @@ table{border-color:var(--line)}th{background:rgba(196,245,43,.07);color:var(--te
  .kelma-home-trading-banner>b{padding:10px;font-size:10px}
  .kelma-home-trading-banner strong{font-size:11px}
 }
+
+
+/* Reference layout refinement: composer belongs directly under the welcome hero */
+.chat-page:has(.kelma-home-dashboard){display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-areas:"welcome" "composer" "tools" "panels" "trading";align-content:start;gap:18px;min-height:calc(100dvh - 100px)}
+.chat-page:has(.kelma-home-dashboard) .chat-messages{display:contents!important}
+.chat-page:has(.kelma-home-dashboard) .kelma-home-dashboard{display:contents!important}
+.chat-page:has(.kelma-home-dashboard) .kelma-home-hero{grid-area:welcome;min-height:255px}
+.chat-page:has(.kelma-home-dashboard) .chat-composer{grid-area:composer;width:100%;max-width:none;margin:0;position:relative;z-index:2}
+.chat-page:has(.kelma-home-dashboard) .kelma-home-tools{grid-area:tools}
+.chat-page:has(.kelma-home-dashboard) .kelma-home-panels{grid-area:panels}
+.chat-page:has(.kelma-home-dashboard) .kelma-home-trading-banner{grid-area:trading}
+.chat-page:has(.kelma-home-dashboard) .kelma-home-prompt-hint{display:none}
+.chat-page:has(.kelma-home-dashboard) .composer-box{border:1px solid rgba(196,245,43,.78)!important;border-radius:20px!important;background:linear-gradient(110deg,rgba(2,24,19,.98),rgba(4,43,33,.98))!important;box-shadow:0 0 0 1px rgba(196,245,43,.08),0 0 26px rgba(105,230,64,.11)!important}
+.chat-page:has(.kelma-home-dashboard) #messageInput{min-height:58px!important;font-size:15px!important}
+.kelma-home-orb{right:5%!important;width:230px!important;height:230px!important}
+.kelma-home-orb .kelma-home-brand-icon{display:block!important;width:142px!important;height:142px!important;object-fit:contain!important;filter:drop-shadow(0 0 24px rgba(196,245,43,.22))}
+.kelma-home-recent-mark img{width:25px;height:25px;object-fit:contain;filter:drop-shadow(0 0 8px rgba(196,245,43,.25))}
+.kelma-home-recent-mark{background:rgba(196,245,43,.08)!important;border:1px solid rgba(196,245,43,.22)}
+@media(min-width:1000px){
+ .chat-page:has(.kelma-home-dashboard){gap:16px}
+ .chat-page:has(.kelma-home-dashboard) .kelma-home-hero{min-height:235px}
+ .chat-page:has(.kelma-home-dashboard) .kelma-home-panels{grid-template-columns:1fr 1.1fr 1.25fr}
+}
+@media(max-width:620px){
+ .chat-page:has(.kelma-home-dashboard){gap:12px}
+ .chat-page:has(.kelma-home-dashboard) .kelma-home-hero{min-height:200px}
+ .kelma-home-orb{right:-18px!important;width:125px!important;height:125px!important}
+ .kelma-home-orb .kelma-home-brand-icon{width:76px!important;height:76px!important}
+}
