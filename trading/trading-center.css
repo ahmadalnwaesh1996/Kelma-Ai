@@ -25,3 +25,4 @@
 .ktr-order-estimate.is-warning{border-color:rgba(242,180,90,.35);background:rgba(242,180,90,.045)}
 .ktr-order-estimate.is-warning>b{color:#f2b45a}
 @media(max-width:420px){.ktr-estimate-values{grid-template-columns:1fr 1fr}.ktr-estimate-values span:last-child{grid-column:1/-1}}
+.ktr-quantity-help{font-size:10px!important;color:var(--muted)!important;line-height:1.7}
