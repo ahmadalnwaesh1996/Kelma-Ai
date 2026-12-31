@@ -13,6 +13,8 @@
   let marketDataMeta = null;
   let marketDataError = "";
   let orderSubmitting = false;
+  let modeSaving = false;
+  let modeRequestId = 0;
   function loadAccount() { return serverAccount || KelmaPaperPortfolio.createAccount(); }
   function saveAccount(account) { serverAccount = account; }
   function showTradingPage() { if (typeof render === "function" && typeof page !== "undefined" && page === "trading") render(); }
@@ -105,8 +107,8 @@
           <section class="ktr-panel ktr-order-panel">
             <div class="ktr-panel-head"><div><h2>تنفيذ أمر تجريبي</h2><p>الموافقة اليدوية هي الوضع الافتراضي</p></div><span class="ktr-pill">PAPER</span></div>
             <div class="ktr-mode-switch">
-              <button type="button" class="${account.mode === "manual" ? "active" : ""}" onclick="setTradingMode('manual')" ${!hasAccount || serverLoading ? "disabled" : ""}>مساعد ذكي · موافقة يدوية</button>
-              <button type="button" class="${account.mode === "auto_paper" ? "active" : ""}" onclick="setTradingMode('auto_paper')" ${!serverAccount || serverLoading ? "disabled" : ""}>تلقائي تجريبي</button>
+              <button type="button" class="${account.mode === "manual" ? "active" : ""}" onclick="setTradingMode('manual')" ${!hasAccount || serverLoading || modeSaving ? "disabled" : ""}>مساعد ذكي · موافقة يدوية</button>
+              <button type="button" class="${account.mode === "auto_paper" ? "active" : ""}" onclick="setTradingMode('auto_paper')" ${!serverAccount || serverLoading || modeSaving ? "disabled" : ""}>${modeSaving ? "جارٍ حفظ الوضع..." : "تلقائي تجريبي"}</button>
             </div>
             <form class="ktr-order-form" onsubmit="submitPaperTradingOrder(event)">
               <label>الأصل<select id="ktr-symbol" name="symbol" onchange="updateTradingQuote()">${marketQuotes.map(q => `<option value="${escapeHtml(q.symbol)}">${escapeHtml(q.symbol)} — ${escapeHtml(q.name)}</option>`).join("")}</select></label>
@@ -144,13 +146,30 @@
     if (host && quote) host.innerHTML = '<span>' + escapeHtml(quote.name) + ' · ' + escapeHtml(quote.assetClass) + '</span><strong>' + money(quote.price) + '</strong><small>شراء ' + money(quote.ask) + ' · بيع ' + money(quote.bid) + ' · ' + (quote.isDemo ? "سعر تجريبي" : "سوق مباشر") + ' · ' + escapeHtml(quote.quoteCurrency || "USD") + '</small>';
   };
   window.setTradingMode = async function (mode) {
-    if (!serverAccount || !["manual", "auto_paper"].includes(mode)) return;
+    if (!serverAccount || modeSaving || !["manual", "auto_paper"].includes(mode) || serverAccount.mode === mode) return;
+    const previousMode = serverAccount.mode;
+    const requestId = ++modeRequestId;
+    modeSaving = true;
+    serverAccount = { ...serverAccount, mode };
+    serverNotice = mode === "manual" ? "تم اختيار الموافقة اليدوية؛ جارٍ حفظ التغيير..." : "تم اختيار التلقائي التجريبي؛ جارٍ حفظ التغيير...";
+    serverError = "";
+    showTradingPage();
     try {
       const result = await tradingApi("/api/trading/paper/mode", "PATCH", { mode });
+      if (requestId !== modeRequestId) return;
       serverAccount = result.account; serverSummary = result.summary;
       serverNotice = mode === "manual" ? "تم تفعيل الموافقة اليدوية." : "تم تفعيل المحاكاة التلقائية ضمن حدود المخاطر.";
-      serverError = ""; showTradingPage();
-    } catch (error) { serverNotice = error.message; showTradingPage(); }
+    } catch (error) {
+      if (requestId === modeRequestId) {
+        serverAccount = { ...serverAccount, mode: previousMode };
+        serverNotice = error.message || "تعذر حفظ وضع التداول؛ أُعيد الوضع السابق.";
+      }
+    } finally {
+      if (requestId === modeRequestId) {
+        modeSaving = false;
+        showTradingPage();
+      }
+    }
   };
   window.submitPaperTradingOrder = async function (event) {
     event.preventDefault();
