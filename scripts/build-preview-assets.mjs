@@ -29,7 +29,10 @@ export const PREVIEW_PUBLIC_FILES = Object.freeze([
   "smart-tutor-ui.js",
   "powerpoint-ui.js",
   "image-studio.js",
-  "video-analysis-ui.js"
+  "video-analysis-ui.js",
+  "trading/paper-portfolio.js",
+  "trading/trading-center.js",
+  "trading/trading-center.css"
 ]);
 
 export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")) {
@@ -44,7 +47,9 @@ export async function buildPreviewAssets(outputDirectory = resolve(ROOT, "dist")
   await mkdir(output, { recursive: true });
 
   for (const file of PREVIEW_PUBLIC_FILES) {
-    await cp(resolve(ROOT, file), resolve(output, file));
+    const destination = resolve(output, file);
+    await mkdir(dirname(destination), { recursive: true });
+    await cp(resolve(ROOT, file), destination);
   }
 
   // Cloudflare Pages advanced mode loads _worker.js from the output root.
